@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.4 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.5 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -15,7 +15,7 @@
 | F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | done | Robolectric 4.14.1 + Roborazzi 1.40.1; `ScreenshotInfraTest` (se borra en F10); `qaRelease` firmado con debug; 2 vueltas de revisión |
 | F0.2 | Cliente del API v2 y tipos | F0.1 | done | `HitbosssApiV2` (solo availability), tipos comunes, `ApiErrorDetails`, cliente S3 `@Named("s3")`, `core/format`, 145 ejemplos OpenAPI (4542ecc); token oculto en el log; 2 vueltas |
 | F0.3 | Sesión: refresco de token y salida limpia | F0.2 | done | `TokenAuthenticator` (1 repetición por llamada) + `SessionEvents.expired`; fallo pasajero de Firebase = no repite ni avisa; `FirebaseAuthException` = sin sesión |
-| F0.4 | Dev login y raíz con testTags | F0.1 | todo | Necesita el API local (`02-api-client.md` §6) |
+| F0.4 | Dev login y raíz con testTags | F0.1 | done | `core/dev/DevLogin` (solo `onCreate`, reinicia en tarea limpia); R8 lo quita de release/internal; `dev-login.sh`: token por stdin + `--activity-clear-task`; 2 vueltas |
 | F0.5 | Fuera Comunidad | F0.1 | todo | |
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | todo | |
 | F1.2 | Iconos y marca | F1.1 | todo | Deja la lista GA-ASSETS completa |
@@ -173,6 +173,18 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   pinta «sesión caducada» sin cerrar sesión: F2.3/F3 deciden si va un texto genérico.
 - F0.3: N 401 simultáneos hacen N `getIdToken(true)`; si Firebase responde too-many-requests, esas llamadas quedan sin
   repetir. Opcional: refresco con `synchronized` y reusar el token si ya cambió.
+- **API local**: levantado con `DISABLE_CRON=1` (override fuera del repo: `services.api.environment.DISABLE_CRON: "1"`
+  con `-f docker-compose.localdb.yml -f <override>`), porque el barrido de 15 min borra en S3 (bucket real) las claves
+  de los pendientes caducados. Propuesto a José que §6 de `02-api-client.md` lo diga.
+- Emulador: `/data` al 95 %; para poder instalar se dejó `settings put global sys_storage_threshold_percentage 2`
+  (deshacer: `settings delete global sys_storage_threshold_percentage`; alternativa de José: más espacio al AVD o wipe).
+- `emu.py launch --clear` (`pm clear`) quita `POST_NOTIFICATIONS` y el diálogo del sistema tapa la app: los e2e hacen
+  `adb shell pm grant com.hitbosss android.permission.POST_NOTIFICATIONS` o pulsan `permission_allow_button`.
+- `testTagsAsResourceId` está en el `Box` raíz: `Dialog`/`ModalBottomSheet`/`Popup` son otra raíz y no lo heredan; en
+  sus contenidos hay que volver a aplicar `devTestTagsAsResourceId()` para que `emu.py --id` los vea. La 3.x no tiene
+  ningún `testTag`: la primera prueba real en el dispositivo será con F1/F2.
+- `dev-login.sh` siempre dice «Abierta la app…» (manda `am start` a `/dev/null`), aunque no esté instalada.
+- Docstring de `emu.py` dice «(la 4.0 lo hace en debug)»: cambiar a «con DEV_HOOKS» cuando se toque.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -183,3 +195,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F0.1 done: Robolectric/Roborazzi, dependencias de test, `DEV_HOOKS`, `qaRelease`. `:app:assemble` necesita flags de memoria (documentados). |
 | 2026-11-17 | F0.2 done: cliente v2 + tipos + formato de cifras + cliente S3; peso a 2 decimales (A19 → ranking.md); `redactHeader(Authorization)`. 54/54. |
 | 2026-11-17 | F0.3 done: refresco de token con `TokenAuthenticator` y `SessionEvents.expired`. 64/64. |
+| 2026-11-17 | F0.4 done: dev login con `DEV_HOOKS` y testTags como resource-id; probado en el emulador contra el API local (sin cron). 71/71. |

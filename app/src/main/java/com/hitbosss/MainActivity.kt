@@ -11,10 +11,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.hitbosss.core.deeplink.DeepLinkBus
+import com.hitbosss.core.dev.DevLogin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.HitbosssTheme
 import com.hitbosss.presentation.navigation.AppNavHost
@@ -35,6 +39,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Deeplink con el que se abrió la app (hitbosss://group|event/{id}).
         DeepLinkBus.post(intent?.data)
+        // Dev login (A25): solo en un arranque nuevo, no al recrear la actividad.
+        if (BuildConfig.DEV_HOOKS && savedInstanceState == null) DevLogin.handle(this, intent)
         requestNotificationsPermission()
         enableEdgeToEdge()
         setContent {
@@ -43,7 +49,7 @@ class MainActivity : ComponentActivity() {
                     // Barra de estado visible; el contenido queda debajo gracias al padding superior
                     // de AppNavHost. El color de sus iconos (claro/oscuro) lo ajusta AppNavHost según
                     // la pantalla (oscuros sobre el fondo blanco, claros en Launch/Welcome).
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().devTestTagsAsResourceId()) {
                         AppNavHost()
                     }
                 }
@@ -66,3 +72,8 @@ class MainActivity : ComponentActivity() {
         DeepLinkBus.post(intent.data)
     }
 }
+
+/** Con DEV_HOOKS (A25), los `testTag` salen como resource-id para uiautomator (`emu.py ui`, `tap --id`). */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun Modifier.devTestTagsAsResourceId(): Modifier =
+    if (BuildConfig.DEV_HOOKS) semantics { testTagsAsResourceId = true } else this
