@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.feature.community
 
+import com.hitbosss.core.network.toUserMessage
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -85,7 +86,7 @@ class CreateEventViewModel @Inject constructor(
                     coverPic = cover,
                 ),
             ).onSuccess { refreshCoordinator.invalidateCommunity(); _state.update { it.copy(isLoading = false, success = true) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.err_create_event)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context, R.string.err_create_event)) } }
         }
     }
 

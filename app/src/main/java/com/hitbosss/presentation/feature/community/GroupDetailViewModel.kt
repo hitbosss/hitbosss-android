@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.community
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.network.toUserMessage
 import com.hitbosss.domain.model.GroupDetail
 import com.hitbosss.domain.repository.CommunityRepository
 import com.hitbosss.domain.repository.UserRepository
@@ -74,7 +75,7 @@ class GroupDetailViewModel @Inject constructor(
                     refreshCoordinator.invalidateCommunity()
                     _state.update { it.copy(isLoading = false, group = g) }
                 }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
         getCurrentUser()?.uid?.let { uid ->
             viewModelScope.launch {
@@ -99,7 +100,7 @@ class GroupDetailViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, error = null) }
             communityRepository.getGroup(groupId)
                 .onSuccess { g -> refreshCoordinator.invalidateCommunity(); _state.update { it.copy(isLoading = false, group = g) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
     }
 
@@ -108,7 +109,7 @@ class GroupDetailViewModel @Inject constructor(
             _state.update { it.copy(leaving = true) }
             communityRepository.leaveGroup(groupId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); _state.update { it.copy(leaving = false, left = true) } }
-                .onFailure { e -> _state.update { it.copy(leaving = false, error = context.getString(R.string.err_leave)) } }
+                .onFailure { e -> _state.update { it.copy(leaving = false, error = e.toUserMessage(context, R.string.err_leave)) } }
         }
     }
 
@@ -117,7 +118,7 @@ class GroupDetailViewModel @Inject constructor(
             _state.update { it.copy(leaving = true) }
             communityRepository.deleteGroup(groupId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); _state.update { it.copy(leaving = false, deleted = true) } }
-                .onFailure { e -> _state.update { it.copy(leaving = false, error = context.getString(R.string.err_delete)) } }
+                .onFailure { e -> _state.update { it.copy(leaving = false, error = e.toUserMessage(context, R.string.err_delete)) } }
         }
     }
 
@@ -130,6 +131,7 @@ class GroupDetailViewModel @Inject constructor(
         }
     }
 
+    fun clearError() = _state.update { it.copy(error = null) }
     fun clearReportResult() = _state.update { it.copy(reportSent = false, reportFailed = false) }
 
     /** Da admin a un miembro (solo admin) y recarga la lista. */
@@ -137,7 +139,7 @@ class GroupDetailViewModel @Inject constructor(
         viewModelScope.launch {
             communityRepository.makeGroupAdmin(groupId, userId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); reloadGroup() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 
@@ -146,7 +148,7 @@ class GroupDetailViewModel @Inject constructor(
         viewModelScope.launch {
             communityRepository.removeGroupMember(groupId, userId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); reloadGroup() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 }

@@ -128,11 +128,12 @@ fun CompleteProfileScreen(
         }
     }
 
-    // Popup de error al guardar el perfil (1:1 con iOS: texto fijo "Error inesperado").
+    // Popup de error al guardar el perfil. El mensaje lo aporta la VM (mapeado por errorCode);
+    // cae al genérico si el código no tiene mensaje propio.
     state.error?.let {
         HitPopup(
-            title = stringResource(R.string.common_unexpected_error),
-            message = stringResource(R.string.common_unexpected_error_msg),
+            title = it.title,
+            message = it.message,
             confirmText = stringResource(R.string.common_accept),
             onConfirm = viewModel::clearError,
             onDismissRequest = viewModel::clearError,

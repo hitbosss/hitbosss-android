@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.network.toUserMessage
 import com.hitbosss.domain.model.Member
 import com.hitbosss.domain.repository.CommunityRepository
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
@@ -50,9 +51,9 @@ class CommunityMembersViewModel @Inject constructor(
     private fun reload() {
         viewModelScope.launch {
             if (isGroup) communityRepository.getGroup(id).onSuccess { g -> _state.update { it.copy(isLoading = false, members = g.members, creatorId = g.createdBy?.id) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
             else communityRepository.getEvent(id).onSuccess { e -> _state.update { it.copy(isLoading = false, members = e.members, creatorId = e.createdBy?.id) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
     }
 
@@ -60,7 +61,7 @@ class CommunityMembersViewModel @Inject constructor(
         viewModelScope.launch {
             val result = if (isGroup) communityRepository.makeGroupAdmin(id, userId) else communityRepository.makeEventAdmin(id, userId)
             result.onSuccess { refreshCoordinator.invalidateCommunity(); reload() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 
@@ -68,7 +69,7 @@ class CommunityMembersViewModel @Inject constructor(
         viewModelScope.launch {
             val result = if (isGroup) communityRepository.removeGroupMember(id, userId) else communityRepository.removeEventMember(id, userId)
             result.onSuccess { refreshCoordinator.invalidateCommunity(); reload() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 

@@ -18,6 +18,7 @@ class AuthInterceptor @Inject constructor() : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val builder = chain.request().newBuilder()
             .header("X-App-Version", Environment.API_VERSION)
+            .header("X-Client-Version", com.hitbosss.BuildConfig.VERSION_NAME) // métricas: adopción de versiones
 
         firebaseToken()?.let { token ->
             builder.header("Authorization", "Bearer $token")

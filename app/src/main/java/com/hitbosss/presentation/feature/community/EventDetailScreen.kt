@@ -222,6 +222,16 @@ fun EventDetailScreen(
         onConfirm = { comment -> showReport = false; viewModel.report(comment) },
         onDismiss = { showReport = false },
     )
+    // Errores de salir/eliminar/acciones (antes se guardaban en el estado y nunca se mostraban).
+    state.error?.let { error ->
+        HitPopup(
+            title = stringResource(R.string.common_something_wrong),
+            message = error,
+            confirmText = stringResource(R.string.common_accept),
+            onConfirm = viewModel::clearError,
+            onDismissRequest = viewModel::clearError,
+        )
+    }
     // Confirmación tras enviar la denuncia (éxito) / error si falla.
     if (state.reportSent) HitPopup(
         title = stringResource(R.string.report_sent_title),

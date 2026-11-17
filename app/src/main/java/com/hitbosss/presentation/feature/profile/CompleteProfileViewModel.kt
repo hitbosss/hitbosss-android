@@ -15,6 +15,9 @@ import java.util.Calendar
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import com.hitbosss.R
+import com.hitbosss.core.network.toApiError
+import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toUiError
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.compose.foundation.layout.height
@@ -35,7 +38,7 @@ data class CompleteProfileUiState(
     val birthYear: Int = Calendar.getInstance().get(Calendar.YEAR) - 25,
     val username: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: UiError? = null,
     val usernameTaken: Boolean = false,
     val success: Boolean = false,
 ) {
@@ -119,17 +122,17 @@ class CompleteProfileViewModel @Inject constructor(
                 ),
             ).onSuccess { _state.update { it.copy(isLoading = false, success = true) } }
                 .onFailure { e ->
-                    // Retrofit no incluye el body en e.message: hay que leer el errorBody del 409.
-                    // El backend usa 409 para dos casos: "Username already exists" (nombre cogido)
-                    // y "User already exists" (este uid ya tiene perfil → continuar como éxito).
-                    val body = (e as? retrofit2.HttpException)?.response()?.errorBody()?.string().orEmpty()
+                    // El backend usa 409 para dos casos: nombre cogido (USERNAME_TAKEN) y este uid ya
+                    // tiene perfil (USER_ALREADY_EXISTS → continuar como éxito). Se mapea por errorCode;
+                    // se conserva el fallback por texto para seguir funcionando contra el API antiguo.
+                    val err = e.toApiError()
                     when {
-                        body.contains("Username already exists", true) ->
+                        err?.errorCode == "USERNAME_TAKEN" || err?.serverMessage?.contains("Username already exists", true) == true ->
                             _state.update { it.copy(isLoading = false, usernameTaken = true, error = null) }
-                        body.contains("User already exists", true) ->
+                        err?.errorCode == "USER_ALREADY_EXISTS" || err?.serverMessage?.contains("User already exists", true) == true ->
                             _state.update { it.copy(isLoading = false, success = true) }
                         else ->
-                            _state.update { it.copy(isLoading = false, error = context.getString(R.string.err_create_profile)) }
+                            _state.update { it.copy(isLoading = false, error = e.toUiError(context)) }
                     }
                 }
         }

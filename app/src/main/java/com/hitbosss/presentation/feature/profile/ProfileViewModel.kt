@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.profile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.network.toUserMessage
 import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.repository.HitRepository
@@ -138,7 +139,7 @@ class ProfileViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, error = null) }
             userRepository.getUserProfile(uid)
                 .onSuccess { profile -> _state.update { it.copy(isLoading = false, profile = profile) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = appContext.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(appContext)) } }
         }
     }
 

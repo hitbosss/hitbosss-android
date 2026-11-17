@@ -200,8 +200,8 @@ fun EditProfileScreen(onBack: () -> Unit, onSaved: () -> Unit = onBack, viewMode
 
     state.error?.let {
         HitPopup(
-            title = stringResource(R.string.common_something_wrong),
-            message = stringResource(R.string.common_unexpected_error_msg),
+            title = it.title,      // título + cuerpo ya localizados por la VM (mapeados por errorCode)
+            message = it.message,
             confirmText = stringResource(R.string.common_accept),
             onConfirm = viewModel::clearError,
             onDismissRequest = viewModel::clearError,

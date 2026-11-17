@@ -2,6 +2,7 @@ package com.hitbosss.presentation.feature.ranking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.network.toUserMessage
 import com.hitbosss.domain.model.RankingCategory
 import com.hitbosss.domain.model.RankingEntry
 import com.hitbosss.domain.model.Sport
@@ -133,6 +134,7 @@ class RankingViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RankingUiState(currentUserId = getCurrentUser()?.uid))
@@ -179,7 +181,7 @@ class RankingViewModel @Inject constructor(
             if (showRefreshing) _state.update { it.copy(isRefreshing = true) }
             rankingRepository.getRanking(_state.value.sport)
                 .onSuccess { r -> _state.update { it.copy(ranking = r, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: "Error") } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
             getCurrentUser()?.uid?.let { uid ->
                 userRepository.getUserProfile(uid).onSuccess { p ->
                     _state.update { it.copy(currentUserCountry = p.countryCode, currentUserPicUrl = p.profilePicUrl) }
@@ -199,7 +201,7 @@ class RankingViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, error = null, sport = sport, selectedCategory = official) }
             rankingRepository.getRanking(sport)
                 .onSuccess { ranking -> _state.update { it.copy(isLoading = false, ranking = ranking) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.message ?: "Error") } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
     }
 

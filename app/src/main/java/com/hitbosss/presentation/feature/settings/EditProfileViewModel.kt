@@ -10,6 +10,8 @@ import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.hitbosss.R
+import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toUiError
 import coil.imageLoader
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -55,7 +57,7 @@ data class EditProfileUiState(
     val coverPicUri: Uri? = null,
     val saving: Boolean = false,
     val saved: Boolean = false,
-    val error: String? = null,
+    val error: UiError? = null,
     val original: PersonalInfo? = null,
 ) {
     val canSave: Boolean get() = hasChanges && fullName.isNotBlank() && username.isNotBlank() && !saving
@@ -127,7 +129,7 @@ class EditProfileViewModel @Inject constructor(
                         profilePicUrl = p.profilePicUrl, coverPicUrl = p.coverPicUrl,
                     )
                 }
-            }.onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+            }.onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUiError(context)) } }
         }
     }
 
@@ -227,7 +229,7 @@ class EditProfileViewModel @Inject constructor(
                     refreshCoordinator.invalidateProfile()  // refleja los cambios al volver al perfil
                     _state.update { it.copy(saving = false, saved = true) }
                 }
-                .onFailure { e -> _state.update { it.copy(saving = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(saving = false, error = e.toUiError(context)) } }
         }
     }
 

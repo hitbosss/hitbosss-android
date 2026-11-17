@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.community
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.network.toUserMessage
 import com.hitbosss.domain.model.EventDetail
 import com.hitbosss.domain.repository.CommunityRepository
 import com.hitbosss.domain.repository.UserRepository
@@ -73,7 +74,7 @@ class EventDetailViewModel @Inject constructor(
                     refreshCoordinator.invalidateCommunity()
                     _state.update { it.copy(isLoading = false, event = e) }
                 }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
         getCurrentUser()?.uid?.let { uid ->
             viewModelScope.launch {
@@ -98,7 +99,7 @@ class EventDetailViewModel @Inject constructor(
             _state.update { it.copy(isLoading = true, error = null) }
             communityRepository.getEvent(eventId)
                 .onSuccess { e -> refreshCoordinator.invalidateCommunity(); _state.update { it.copy(isLoading = false, event = e) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = context.getString(R.string.common_unexpected_error_msg)) } }
+                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
         }
     }
 
@@ -107,7 +108,7 @@ class EventDetailViewModel @Inject constructor(
             _state.update { it.copy(leaving = true) }
             communityRepository.leaveEvent(eventId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); _state.update { it.copy(leaving = false, left = true) } }
-                .onFailure { e -> _state.update { it.copy(leaving = false, error = context.getString(R.string.err_leave)) } }
+                .onFailure { e -> _state.update { it.copy(leaving = false, error = e.toUserMessage(context, R.string.err_leave)) } }
         }
     }
 
@@ -116,7 +117,7 @@ class EventDetailViewModel @Inject constructor(
             _state.update { it.copy(leaving = true) }
             communityRepository.deleteEvent(eventId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); _state.update { it.copy(leaving = false, deleted = true) } }
-                .onFailure { e -> _state.update { it.copy(leaving = false, error = context.getString(R.string.err_delete)) } }
+                .onFailure { e -> _state.update { it.copy(leaving = false, error = e.toUserMessage(context, R.string.err_delete)) } }
         }
     }
 
@@ -129,6 +130,7 @@ class EventDetailViewModel @Inject constructor(
         }
     }
 
+    fun clearError() = _state.update { it.copy(error = null) }
     fun clearReportResult() = _state.update { it.copy(reportSent = false, reportFailed = false) }
 
     /** Resetea (anula) el hit de un participante (solo admin) y recarga el ranking. */
@@ -136,7 +138,7 @@ class EventDetailViewModel @Inject constructor(
         viewModelScope.launch {
             communityRepository.resetEventHit(eventId, hitId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); reloadEvent() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 
@@ -144,7 +146,7 @@ class EventDetailViewModel @Inject constructor(
         viewModelScope.launch {
             communityRepository.makeEventAdmin(eventId, userId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); reloadEvent() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 
@@ -152,7 +154,7 @@ class EventDetailViewModel @Inject constructor(
         viewModelScope.launch {
             communityRepository.removeEventMember(eventId, userId)
                 .onSuccess { refreshCoordinator.invalidateCommunity(); reloadEvent() }
-                .onFailure { e -> _state.update { it.copy(error = context.getString(R.string.err_generic_action)) } }
+                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
         }
     }
 }
