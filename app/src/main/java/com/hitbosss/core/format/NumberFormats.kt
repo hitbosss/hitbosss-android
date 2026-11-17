@@ -9,8 +9,8 @@ import java.util.Locale
 
 // Formato de cifras de la 4.0 (A19, ranking.md «Formato de cifras»): separadores del idioma de la app (es: miles
 // «.», decimales «,»), redondeo a la mitad hacia arriba sobre el valor decimal que da el servidor (76.85 → 76,9 HP).
-// El `locale` es el de la app: `LocalConfiguration.current.locales[0]` en Compose o
-// `context.resources.configuration.locales[0]` fuera (no `Locale.getDefault()`). Las mayúsculas («KG») las
+// El `locale` es el idioma con el que se resolvieron los recursos (es/en), no `Locale.getDefault()` ni
+// `locales[0]` del sistema: con el sistema en fr saldría «1 412» con textos en español. Las mayúsculas («KG») las
 // pone el estilo, no el texto.
 
 /**

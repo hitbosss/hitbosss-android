@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: cierre de F0 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -199,6 +199,16 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   1 NewApi) y 4 UnusedResources (`ic_launcher_background`, `ic_launcher_foreground`, `app_name`,
   `err_create_profile`). «Sin errores nuevos» se mide contra esto.
 - Perfil 3.x: «132,5 kg» se corta en la tarjeta de marcas (de antes; lo rehace F6).
+- Cierre F0 (revisión de fase): `S3ClientTest` comprueba `client.interceptors.isEmpty()`; el S3 falso de A25 (F5.2b)
+  corre en debug, así que F5.2b cambia ese test o mete el S3 falso sin interceptor en ese cliente.
+- Enums repetidos 3.x/v2 en paquetes distintos (ojo con los imports hasta F4/F8): `RankingOrder`
+  (`presentation.feature.ranking` / `domain.model`) y `MeasureSystem` (`presentation.feature.settings` / `domain.model`).
+- La subida multipart v1 (`CountingRequestBody`, no `isOneShot`) también pasa por `TokenAuthenticator`: ante un 401
+  reenvía el vídeo entero una vez (idempotente por `clientRequestId`; desaparece con F5).
+- `AuthInterceptor` espera a Firebase con `Tasks.await` sin tope (de antes); `TokenAuthenticator` tiene 30 s. Unificar
+  en F2.3. Su comentario (`AuthInterceptor.kt:15`) habla de «endpoints públicos (config, ranking, deeplink)»: con
+  API·P3 solo `config` es público.
+- `CLAUDE.md:46` todavía dice «crear grupos» en el ejemplo de escritura (de José).
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -211,3 +221,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F0.3 done: refresco de token con `TokenAuthenticator` y `SessionEvents.expired`. 64/64. |
 | 2026-11-17 | F0.4 done: dev login con `DEV_HOOKS` y testTags como resource-id; probado en el emulador contra el API local (sin cron). 71/71. |
 | 2026-11-17 | F0.5 done: fuera Comunidad (UI, datos, rutas, deeplinks, strings); HITs guardados de grupo/evento se suben como global. 75/75. |
+| 2026-11-17 | **Cierre F0**: 75/75, verifyRoborazzi OK, lint = línea base (74 errores), `:app:assemble` con flags OK, R8 sin dev login en release/internal, e2e `e2e/F0.md` OK (y repetido por la revisión de fase), revisión de fase APROBADA. Tag `a4-f0-done`. |

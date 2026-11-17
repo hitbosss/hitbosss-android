@@ -1,19 +1,19 @@
 # Estado de la migración iOS → Android
 
 > Estado vivo. Actualizar cuando una feature se complete o cambie el estado de deploy.
-> Última actualización: 2026-09-01.
+> Última actualización: 2026-11-17.
 
 ## Resumen
 
 Migración iOS→Android **TERMINADA**. El trabajo actual son **fixes + features nuevas** y preparar el release
-a la tienda. Versión actual: **3.0.1 (versionCode 7)**. `release` va **ofuscado con R8** (ADR-004).
+a la tienda. La versión vive en `app/build.gradle.kts` (local, ignorado; hoy 3.0.2 / versionCode 9). `release` va **ofuscado con R8** (ADR-004).
 
 ## Features
 
 | Feature | Estado |
 |---|---|
 | Ranking (global, filtros, orden peso/Points, detalle) | ✅ (spec: feature-ranking.md) |
-| Community (grupos/eventos: listar, detalle, crear/editar, rankings) | ✅ (spec: feature-ranking.md) |
+| Community (grupos/eventos) | ❌ eliminada en la 4.0 (F0.5, API·P2) |
 | Hit (grabar + trim/pin + subida multipart idempotente + compartir/export + saved hits) | ✅ (spec: feature-hit-pipeline.md) |
 | Métricas (Físico + Fuerza) | ✅ (ya en develop) |
 | Auth (Firebase + Google Sign-In + check-user-exists) | ✅ |
@@ -29,18 +29,15 @@ a la tienda. Versión actual: **3.0.1 (versionCode 7)**. `release` va **ofuscado
   `slim_refactor`). Esas ramas ya se integraron/limpiaron; no existen sueltas.
 - **iOS** counterpart: `../Hitbosss_iOS` rama `develop` (verificar que esté actualizada antes de paridad).
 
-## Cambios de ESTA sesión en `develop` (SIN COMMITEAR — no commitear Android hasta que José lo diga)
+## 4.0 (rama `feature/4.0-android`)
 
-Fixes de bugs reportados por Rustam + preparación de release:
-- **Ranking**: bullet "Tú" desincronizado al ordenar por Points → sale de `displayedEntries` (global) y de
-  `entries` (grupo/evento). Ver feature-ranking.md.
-- **Compartir hit**: empezaba en el segundo 0 → `ClippingConfiguration` en `performedAt` (paridad iOS).
-- **Notificación de subida**: no salía en lock screen → canal `hit_upload_v2` con `lockscreenVisibility=PUBLIC`.
-- **Localización**: `CommunityScreen` "Ejercicios:" hardcodeado → recurso `community_exercises`.
-- **Build**: `release` con `isMinifyEnabled = true` + `proguard-rules.pro` (R8/ofuscación). Versión → 3.0.1/vc7.
+Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado vivo: `.claude/specs/4.0/STATUS.md`.
+- **F0 Base** (`a4-f0-done`): Robolectric/Roborazzi y dependencias de test, `DEV_HOOKS` y buildType `qaRelease`,
+  cliente v2 (tipos comunes, errores con `details`, cliente S3, formato de cifras), refresco de token ante 401 y
+  `SessionEvents`, dev login para el emulador, y fuera Comunidad.
 
-Pendiente (no hecho a propósito): localización por fases de varias pantallas (ADR-005); paridad de renumeración
-de ranking con filtros (feature-ranking.md).
+Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
+Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
 
 ## Dependencias externas / contraparte API
 

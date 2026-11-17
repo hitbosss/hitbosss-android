@@ -3,6 +3,9 @@
 > **Léelo primero.** Índice navegable del repo para orientarte sin re-explorar (eficiencia de contexto).
 > Para el *porqué* de las decisiones ver `.claude/specs/decisions/`. Para features concretas ver
 > `.claude/specs/features/`. Convenciones de código en `CLAUDE.md`.
+>
+> **4.0 en curso** (rama `feature/4.0-android`): la fuente de verdad pasa a ser el Figma y el API v2; plan y estado en
+> `.claude/specs/4.0/` (`README.md`, `STATUS.md`). Este mapa refleja el código hasta el último tag `a4-f*-done`.
 
 ## Qué es
 App Android (Kotlin + Jetpack Compose) **1:1 con la app iOS** (`../Hitbosss_iOS`). iOS es la **fuente de
@@ -10,7 +13,7 @@ verdad** de estética y comportamiento. Antes de comparar con iOS, **verifica qu
 (`git -C ../Hitbosss_iOS fetch && git status` — normalmente `develop`).
 
 Núcleo del producto: **ranking de levantamientos (hits)** — grabar vídeo del lift, subirlo, competir en
-rankings globales/grupos/eventos. Más: métricas, comunidad, perfil, ajustes.
+ranking global. Más: métricas, perfil, ajustes. (Comunidad —grupos y eventos— se eliminó en la 4.0, F0.5.)
 
 ## Capas (flujo unidireccional)
 ```
@@ -24,11 +27,13 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 ## Mapa de paquetes (`app/src/main/java/com/hitbosss/`)
 | Paquete | Contenido clave |
 |---|---|
-| `core/di/` | `NetworkModule` (Retrofit/OkHttp/Json), `RepositoryModule` (`@Binds` interfaz→impl) |
-| `core/network/` | `AuthInterceptor` (añade el token Firebase a cada request) |
-| `core/` | `RefreshCoordinator` (recarga por acción, ver más abajo) |
+| `core/di/` | `NetworkModule` (Retrofit v1 y v2 sobre el mismo OkHttp/Json; OkHttp `@Named("s3")` sin interceptores para el `PUT` a S3), `RepositoryModule` (`@Binds` interfaz→impl) |
+| `core/network/` | `AuthInterceptor` (token Firebase en cada request), `TokenAuthenticator` (401 → token nuevo → 1 repetición; si no, `SessionEvents.expired`), `ApiError` (+ `details`), `ApiErrorMessages` (errorCode → texto) |
+| `core/` | `RefreshCoordinator` (recarga por acción, ver más abajo), `SessionEvents` (sesión caducada) |
+| `core/format/` | `NumberFormats`: peso (hasta 2 decimales), HitPoints, conteos, con `Locale` explícito |
+| `core/dev/` | `DevLogin`: extra `dev_custom_token` solo con `BuildConfig.DEV_HOOKS` (R8 lo quita en release) |
 | `core/upload/` | `HitUploadManager` + `HitUploadService` (foreground service de subida de hit) |
-| `data/remote/` | `HitbosssApi.kt` (57 endpoints), `dto/` (`@Serializable`) |
+| `data/remote/` | `HitbosssApi.kt` (v1, 38 endpoints), `HitbosssApiV2.kt` (v2, `/api/v2/`), `dto/` y `dto/v2/` (`@Serializable`) |
 | `data/mapper/` | `toDomain()` DTO→modelo |
 | `data/repository/` | `XRepositoryImpl` — `runCatching { api...toDomain() }` → `Result` |
 | `domain/model/` | modelos de dominio (sin framework) |
@@ -39,19 +44,20 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `presentation/designsystem/components/` | componentes reutilizables (incl. `HitPopup`) |
 | `presentation/feature/<x>/` | `XScreen` + `XViewModel` (+ `XUi`/`XState`) por feature |
 
-Features (`presentation/feature/`): `auth`, `community`, `forceupdate`, `hit`, `launch`, `main`, `metrics`,
+Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `main`, `metrics`,
 `profile`, `ranking`, `settings`.
 
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).
-  `AuthInterceptor` mete el token Firebase. Logging `HEADERS` en debug / `NONE` en release.
+  `AuthInterceptor` mete el token Firebase y `TokenAuthenticator` lo renueva ante un 401. Logging `HEADERS` en debug
+  (con `Authorization` oculto) / `NONE` en release.
   Base URL = `BuildConfig.API_BASE_URL` (distinta por buildType, ver abajo).
 - **DI**: Hilt. Repos por `@Binds` en `RepositoryModule`; infra por `@Provides` en `NetworkModule`.
   ViewModels `@HiltViewModel` reciben repos/use cases por constructor. Nada de singletons manuales.
 - **Navegación**: un solo `AppNavHost` con `startDestination = Routes.LAUNCH`. Flujo:
   LAUNCH → (force-update | auth: welcome/signin/signup/recover/complete-profile) → MAIN (tab bar:
-  Ranking / Community / Metrics / Profile). Detalles de grupo/evento, create/edit, saved-hits, settings,
+  Ranking / Metrics / Profile). Saved-hits, settings,
   edit-profile, etc. cuelgan de ahí. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
 - **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. tras subir un
   hit se recargan ranking/perfil) + pull-to-refresh. Guarda de concurrencia, sin polling.
@@ -67,6 +73,10 @@ Features (`presentation/feature/`): `auth`, `community`, `forceupdate`, `hit`, `
 | `staging` | `https://pre.api.hitbosss.com/api/` | Preproducción (PRE). Firma debug, debuggable. |
 | `release` | `https://api.hitbosss.com/api/` | **Producción. `isMinifyEnabled = true` (R8/ofuscación).** Firma con keystore de prod (`keystore.properties`). |
 | `internal` | Render | `initWith(release)` → hereda R8+firma. |
+| `qaRelease` | `http://10.0.2.2:3001/api/` | `initWith(release)` con R8, firma debug y `DEV_HOOKS`: probar R8 contra el API local. |
+
+`BuildConfig.DEV_HOOKS` (A25): `true` en debug, lan y qaRelease; `false` en staging, release e internal. Compilar
+todos: `.claude/tools/gw :app:assemble --max-workers=2 -Pkotlin.daemon.jvmargs=-Xmx3g` (sin flags se queda sin memoria).
 
 **minSdk 26 · targetSdk 36 · versionName/versionCode en `defaultConfig`.**
 
@@ -78,6 +88,11 @@ Features (`presentation/feature/`): `auth`, `community`, `forceupdate`, `hit`, `
    `values-en/` (en). Inglés desde el `.xcstrings` de iOS (ver ADR-005 + skill `add-string`).
 3. **Paridad iOS**: comportamiento y estética 1:1 con `../Hitbosss_iOS` (rama actualizada).
 4. **`ignoreUnknownKeys`**: los DTOs no petan si la API añade campos; campos opcionales = nullable con default.
+
+## Tests (`app/src/test/`)
+JUnit + Robolectric 4.14 (sdk 35) + Roborazzi (capturas en `src/test/screenshots/`, ignoradas) + MockWebServer +
+Turbine. Ejemplos del OpenAPI v2 en `src/test/resources/openapi-v2/` (`testing/OpenApiFixtures`). Los tests de Compose
+solo corren en debug: `testDebugUnitTest`, `recordRoborazziDebug`/`verifyRoborazziDebug`.
 
 ## Estado
 Ver `.claude/specs/migration-status.md` (features + estado de ramas/deploy).
