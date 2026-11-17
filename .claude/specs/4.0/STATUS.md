@@ -5,14 +5,14 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.2 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
 
 | Id | Tarea | Depende de | Estado | Notas |
 |---|---|---|---|---|
-| F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | todo | |
+| F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | done | Robolectric 4.14.1 + Roborazzi 1.40.1; `ScreenshotInfraTest` (se borra en F10); `qaRelease` firmado con debug; 2 vueltas de revisión |
 | F0.2 | Cliente del API v2 y tipos | F0.1 | todo | |
 | F0.3 | Sesión: refresco de token y salida limpia | F0.2 | todo | |
 | F0.4 | Dev login y raíz con testTags | F0.1 | todo | Necesita el API local (`02-api-client.md` §6) |
@@ -133,6 +133,16 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `err_*` se quedan ahí (A13).
 - Robolectric: idioma en los qualifiers (`es-rES-…`), `night` antes de la densidad, `captureScreenRoboImage()` para
   hojas y diálogos, no mezclar `captureRoboImage {}` con `createComposeRule` (sale en blanco). Verificado.
+- `:app:assemble` (6 buildTypes) se queda sin memoria tal cual, y también con `-Xmx4g`/`kotlin.daemon -Xmx3g`. El
+  comando es `.claude/tools/gw :app:assemble --max-workers=2 -Pkotlin.daemon.jvmargs=-Xmx3g` (~20 min, `04-testing.md`
+  §1). `gradle.properties` sin tocar; alternativa (de José): `org.gradle.workers.max=2`, que frena Android Studio.
+- `ui-test-manifest` va como `debugImplementation`: los tests de Compose solo corren en debug (`testDebugUnitTest`,
+  `*RoborazziDebug`); `:app:test`/`:app:check` dan rojo en las otras variantes.
+- Robolectric pinta los `AlertDialog` a todo el ancho (390 dp) y sin velo: en F1.8a y en las hojas, comparar con el
+  Figma la tarjeta, no los márgenes de la ventana.
+- `HitbosssTheme` (3.x) no tiene oscuro: en F1.1, comprobar que la captura `night` de `HbTheme` cambia de verdad.
+- Capturas: métodos de test en camelCase (el nombre del método es el del PNG).
+- `app/build.gradle.kts.example` no tiene los buildTypes `lan` ni `internal` (de antes; llevan hosts privados).
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -140,3 +150,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | Fecha | Qué |
 |---|---|
 | 2026-11-17 | Rama `feature/4.0-android` desde `develop` (42a0d64). Primer commit: los cambios de robustez de errores que había sin commitear. Segundo: el plan, las 13 specs de diseño del Figma, herramientas verificadas, skills y agentes, con la revisión independiente del plan aplicada (bucket real, S3 falso que falla cerrado, `DEV_HOOKS`, idioma de las capturas, dependencias de test, tareas partidas). |
+| 2026-11-17 | F0.1 done: Robolectric/Roborazzi, dependencias de test, `DEV_HOOKS`, `qaRelease`. `:app:assemble` necesita flags de memoria (documentados). |

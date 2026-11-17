@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -48,8 +49,9 @@ android {
         // === development · Docker local ===
         debug {
             // localhost de la máquina anfitrión (donde corre `docker compose up`).
-            buildConfigField("String", "API_BASE_URL", "API_HOST_DEV"")
+            buildConfigField("String", "API_BASE_URL", "API_HOST_DEV")
             buildConfigField("String", "ENV_NAME", "\"development\"")
+            buildConfigField("boolean", "DEV_HOOKS", "true")
         }
 
         // === testflight/pre · preproducción (debuggable para test interno). (installStaging) ===
@@ -58,6 +60,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("String", "API_BASE_URL", "API_HOST_TESTFLIGHT")
             buildConfigField("String", "ENV_NAME", "\"staging\"")
+            buildConfigField("boolean", "DEV_HOOKS", "false")
             matchingFallbacks += listOf("debug")
         }
 
@@ -66,9 +69,21 @@ android {
             isMinifyEnabled = true   // R8: ofuscación + shrink de código (requisito de optimización de Play)
             buildConfigField("String", "API_BASE_URL", "API_HOST_PROD")
             buildConfigField("String", "ENV_NAME", "\"production\"")
+            buildConfigField("boolean", "DEV_HOOKS", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // keystore real si está disponible; si no, debug (instalable para probar prod en el móvil).
             signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
+        }
+
+        // === qa · build de release (R8) contra el Docker local del emulador, con ganchos de desarrollo. (installQaRelease) ===
+        // Para comprobar que R8 no rompe la deserialización ni los ganchos (04-testing §7). Firma debug.
+        create("qaRelease") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3001/api/\"")
+            buildConfigField("String", "ENV_NAME", "\"qa\"")
+            buildConfigField("boolean", "DEV_HOOKS", "true")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -81,6 +96,18 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // Sombras y elevaciones en las capturas de Roborazzi.
+            all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+        }
+    }
+}
+
+// Capturas de Roborazzi (record/verify): locales, no se versionan (A23).
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
 }
 
 dependencies {
@@ -124,10 +151,30 @@ dependencies {
     // Reproductor de vídeo (equivalente a AVPlayer/AVPlayerViewController de iOS)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    // Recorte de vídeo (equivalente a AVAssetExportSession de iOS)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.google.id)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
+    implementation(libs.play.services.location)
+
+    testImplementation(libs.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.navigation.testing)
+    testImplementation(libs.androidx.work.testing)
+    // ComponentActivity para createComposeRule() en los tests de JVM.
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

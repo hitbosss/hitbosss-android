@@ -14,10 +14,13 @@
 | Lint | `.claude/tools/gw :app:lintDebug` |
 | Release con R8 | `.claude/tools/gw :app:assembleRelease` (+ `app/build/outputs/mapping/release/mapping.txt`) |
 | Instalar en el emulador | `.claude/tools/gw :app:installDebug` |
-| Compilar **todos** los buildTypes (cierre de fase: `DEV_HOOKS` y código común) | `.claude/tools/gw :app:assemble` |
+| Compilar **todos** los buildTypes (cierre de fase: `DEV_HOOKS` y código común) | `.claude/tools/gw :app:assemble --max-workers=2 -Pkotlin.daemon.jvmargs=-Xmx3g` (sin los flags se queda sin memoria, ver abajo) |
 
 `gw` = Gradle 8.13 de `~/.gradle` + JDK de Android Studio (el repo no trae `gradlew`). Redirigir la salida a un log
 y mirar el código de salida; nunca `| tail` (oculta el fallo). Una sola compilación a la vez (comparten `build/`).
+`:app:assemble` compila los 6 buildTypes en paralelo: sin `--max-workers=2` se queda sin memoria (D8 con el
+`-Xmx2048m` de `gradle.properties` y, aun subiéndolo a 4 GB, el demonio de Kotlin con 3 GB y 6 compilaciones a la vez;
+comprobado en F0.1). Con los flags pasa (~20 min desde cero).
 
 ## 2. Tests unitarios (`app/src/test/java/com/hitbosss/...`)
 
@@ -112,11 +115,11 @@ del móvil con `DEV_HOOKS` (S3 falso, A25).
 | Pantalla | capturas de **cada estado** dibujado en el Figma (claro y oscuro) + `/figma-check` de las claras (las oscuras, contra los tokens); test del ViewModel; test de interacción de lo que tenga lógica; navegación cableada en su grafo |
 | Datos (DTO, repositorio) | test de contrato con los ejemplos del OpenAPI + MockWebServer |
 | Subida | §2 «Subida» completo |
-| Cierre de fase | todo lo anterior + `verifyRoborazziDebug` + `lintDebug` sin errores nuevos + `:app:assemble` (todos los buildTypes, incluido `release` con R8) + guion e2e de la fase en el emulador + revisión de fase |
+| Cierre de fase | todo lo anterior + `verifyRoborazziDebug` + `lintDebug` sin errores nuevos + `:app:assemble` con los flags de §1 (todos los buildTypes, incluido `release` con R8) + guion e2e de la fase en el emulador + revisión de fase |
 
 ## 7. Release (ADR-004)
 
-Al cerrar cada fase: `:app:assemble` (incluye `release` con R8) debe pasar. En F10, además, instalar una build con R8
+Al cerrar cada fase: `:app:assemble` con los flags de §1 (incluye `release` con R8) debe pasar. En F10, además, instalar una build con R8
 contra el API local para ver que deserializa: buildType `qaRelease` (`initWith(release)`, API
 `http://10.0.2.2:3001/api/`, firma debug, `matchingFallbacks += "release"`, `DEV_HOOKS = true`: tiene dev login y
 S3 falso), creado en F0.1. Comprobar que los ganchos no están en `release`: `mapping.txt` y

@@ -56,7 +56,7 @@ Cuando todas las tareas de `F<n>` estén `done` (o `blocked` por una puerta que 
 1. Escribe el guion `.claude/specs/4.0/e2e/F<n>.md` con lo que pide el «Cierre» de `tasks/F<n>.md` (formato de
    `e2e/README.md`; respeta lo prohibido contra el API local: reglas §3.2 y §3.3 de `00-decisions.md`).
 2. Comprobaciones completas (`04-testing.md` §6, «Cierre de fase»): `testDebugUnitTest`, `verifyRoborazziDebug`,
-   `lintDebug` (sin errores nuevos), `:app:assemble` (todos los buildTypes), y el guion e2e en el emulador contra el
+   `lintDebug` (sin errores nuevos), `:app:assemble` con los flags de `04-testing.md` §1 (todos los buildTypes), y el guion e2e en el emulador contra el
    API local, con `emu.py crash` limpio.
 3. Revisor de fase: Agent `a4-reviewer` con «Revisa la **fase F<n>** completa: `git diff <tag anterior>..HEAD`».
 4. Arreglos si hacen falta (tareas `F<n>.fix-1`…).
