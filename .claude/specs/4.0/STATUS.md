@@ -1,0 +1,142 @@
+# 4.0 Android — Estado
+
+> Lo actualiza el orquestador **en el mismo commit** de cada tarea. Estados: `todo` · `done` · `blocked` (motivo) ·
+> `gate` (espera a José). Una tarea está lista si sus dependencias están `done` **y** su fase es la actual (las fases
+> van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
+> GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
+
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.1 ·
+**Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
+
+## Tareas
+
+| Id | Tarea | Depende de | Estado | Notas |
+|---|---|---|---|---|
+| F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | todo | |
+| F0.2 | Cliente del API v2 y tipos | F0.1 | todo | |
+| F0.3 | Sesión: refresco de token y salida limpia | F0.2 | todo | |
+| F0.4 | Dev login y raíz con testTags | F0.1 | todo | Necesita el API local (`02-api-client.md` §6) |
+| F0.5 | Fuera Comunidad | F0.1 | todo | |
+| F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | todo | |
+| F1.2 | Iconos y marca | F1.1 | todo | Deja la lista GA-ASSETS completa |
+| F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | todo | |
+| F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | todo | |
+| F1.5 | Controles de formulario | F1.2 | todo | Sin Stepper |
+| F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | todo | |
+| F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | todo | Sin Group/Event Card, Person/Comment Row |
+| F1.7 | Navegación | F1.2 | todo | |
+| F1.8a | Dialog, Toast, Alert | F1.2 | todo | |
+| F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | todo | |
+| F1.9 | Componentes de ranking | F1.6a | todo | |
+| F1.10 | Catálogo de depuración | F1.3–F1.9 | todo | |
+| F2.1 | Rutas tipadas, barra y FAB | F1.* | todo | |
+| F2.2 | Splash, arranque y LOG-01.1 | F2.1 | todo | |
+| F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | todo | |
+| F2.4 | Enlaces `hitbosss.app` | F2.1 | todo | Verificación del dominio: GA-LINKS |
+| F3.1 | Acceso y primera apertura | F2.2 | todo | |
+| F3.2 | Iniciar sesión y errores | F3.1 | todo | |
+| F3.3 | Crear cuenta y términos | F3.2 | todo | |
+| F3.4a | Ficha: bienvenida y nombre | F3.3, F0.2 | todo | B11 (mayúsculas): GA-G2 provisional |
+| F3.4b | Ficha: foto, país, género, nacimiento, medidas | F3.4a | todo | |
+| F3.4c | Ficha: guardado y «¡Ficha completa!» | F3.4b | todo | |
+| F3.5 | Recuperar contraseña | F3.2 | todo | Parte in-app: GA-LINKS |
+| F3.6 | Novedades de la actualización | F2.2 | todo | |
+| F4.1 | Datos del ranking | F0.2 | todo | |
+| F4.1b | Tabla de niveles local | F0.2 | todo | La reutiliza F5.3 |
+| F4.2a | Ranking: lista, Tu posición, estados | F4.1, F1.9, F2.1 | todo | |
+| F4.2b | Ranking: cabecera, barra compacta, franjas | F4.2a, F4.1b | todo | Fotos del Hero: GA-ASSETS |
+| F4.3a | Hojas de filtro | F4.2b | todo | |
+| F4.3b | Localización («Cerca») y búsqueda | F4.3a | todo | |
+| F4.4 | Ver Hit y Comprobar peso | F4.2a | todo | Hits antiguos: G3 (B50) |
+| F4.5 | Visor de la foto | F4.2a | todo | |
+| F5.1 | Almacén local y migración 3.x | F0.2 | todo | |
+| F5.2a | Llamadas de subida y `UploadPipeline` | F5.1, F0.3 | todo | |
+| F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | todo | |
+| F5.2c | Notificación de subida | F5.2b | todo | Sin Live Update (B30) |
+| F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | todo | |
+| F5.4 | Grabación en dos pasos | F5.3 | todo | |
+| F5.5 | Revisar Hit y publicar | F5.4, F5.2c | todo | |
+| F5.6 | Subida en curso, Hit publicado y errores | F5.5 | todo | |
+| F5.7 | Hits pendientes | F5.5 | todo | |
+| F5.8 | Registros: guardar, editar, convertir | F5.3 | todo | G4/G5/G10 provisionales (B19, B20) |
+| F6.1 | Datos del perfil | F0.2 | todo | |
+| F6.2a | Mi ficha: cabecera y Resumen | F6.1 | todo | |
+| F6.2b | Mi ficha: Hits y Progreso | F6.2a | todo | |
+| F6.3 | Perfil de otro y opciones | F6.2b, F4.4 | todo | |
+| F6.4 | Gestionar mis Hits (provisional) | F6.2b | todo | Sin Figma: GA-DESIGN (B5) |
+| F6.5 | Compartir perfil (cromo) | F6.2a | todo | |
+| F6.6 | Vídeo de Compartir Hit | F4.4 | todo | Música: X8 |
+| F7.1 | Gráfica de evolución | F1.1 | todo | |
+| F7.2 | Físico: principal y medidas | F7.1, F2.1 | todo | Grasa: G1 provisional (B21) |
+| F7.3 | Físico: objetivos | F7.2 | todo | |
+| F7.4a | Físico: tarjeta y detalle de evolución | F7.2 | todo | |
+| F7.4b | Físico: registros | F7.4a | todo | |
+| F7.5 | Físico: fotos | F7.2 | todo | |
+| F7.6 | Fuerza: principal, rival, datos | F7.1, F4.1 | todo | |
+| F7.7 | Fuerza: objetivos, registros, evolución | F7.6, F5.8 | todo | |
+| F8.1 | Ajustes, idioma, medida, sesión, cuenta | F2.1 | todo | |
+| F8.2 | Editar perfil | F8.1, F0.2 | todo | G11 provisional (B25) |
+| F8.3a | Privacidad y textos legales | F8.1 | todo | |
+| F8.3b | Reglas y guía para grabar | F8.1 | todo | |
+| F8.3c | Calculadora de HitPoints | F8.1 | todo | |
+| F8.4 | Soporte, feedback, invitar, Hits ocultos | F8.1, F6.1 | todo | Hits ocultos sin Figma: GA-DESIGN (B5) |
+| F9.1 | Tutoriales | F4.2b, F6.2b, F4.4 | todo | |
+| F9.2 | Accesibilidad y textos | F4–F8 | todo | |
+| F9.3 | Inglés por revisar | F9.2 | todo | `done` al entregar la lista (A26); GA-COPY |
+| F9.4 | Analítica | GA-ANALYTICS | blocked | Decisión de José (A16) |
+| F10.1 | Borrar lo viejo | tag `a4-f9-done` | todo | |
+| F10.2 | Release con R8 y versión | F10.1 | todo | `versionCode`: José |
+| F10.3 | Recorrido completo y documentación | F10.2 | todo | |
+| F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
+
+## Puertas
+
+| Puerta | Qué falta | Estado |
+|---|---|---|
+| GA-ASSETS | Exportaciones que no salen bien del PDF (la lista completa la deja F1.2): fotos del Hero de cada ejercicio (el Figma solo dibuja 4 de 9), foto de fondo del splash, imagen de la tarjeta de la calculadora, iconos de YouTube/Strava/WhatsApp/correo, música del vídeo de compartir (licencia) | abierta |
+| GA-G2 | Decisiones de `05-api-gaps.md` (G1–G20) con backend y las «revisables» del API | abierta |
+| GA-DESIGN | Lista «Para diseño» de abajo | abierta |
+| GA-COPY | Inglés nuevo y textos que el Figma no trae | se abre en F9.3 |
+| GA-LINKS | `assetlinks.json` en `hitbosss.app` | abierta |
+| GA-ANALYTICS | ¿Firebase Analytics? (A16) | abierta |
+| GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
+| GA-PRE | API 4.0 en PRE + subida real con permiso + release interna | cuando el API pase sus puertas |
+
+## Para diseño (GA-DESIGN)
+
+- Barra: iconos de las 3 pestañas (B1); el Figma solo dibuja barras de 4 con Comunidad.
+- Gestionar Hits propios y Hits ocultos: sin pantallas (B5; F6.4, F8.4).
+- Estados no dibujados construidos con el DS (B6): se irán añadiendo aquí por pantalla.
+- Icono del launcher Android (B43).
+- Música del vídeo de compartir (B51, X8).
+- Apple en Android (B12) y código de 5 dígitos (B13): decisión de producto.
+
+## Inglés por revisar (GA-COPY)
+
+_(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
+
+## Contradicciones del Figma resueltas
+
+_(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
+
+## Hallazgos
+
+- `app/build.gradle.kts` está en `.gitignore` (A24): toda dependencia nueva va también a `app/build.gradle.kts.example`.
+- La app no bloquea la orientación; con `targetSdk 36`, Android 16 ignora los bloqueos en ≥ 600 dp: por eso B32.
+- La grabación de la 3.x es 720p sin bitrate fijado: 2:30 puede rozar los 200 MB del API (B41).
+- El bug de la 3.x en la ficha (cm/kg enviados como imperial) no se copia (B14).
+- `material3-adaptive` 1.1.0 es compatible con el BOM actual (según `adaptive.md`); verificar en F11.1.
+- **El API local escribe en el bucket real** (usa `.env.pre`): en el emulador no se suben/cambian fotos, no se borran
+  HITs publicados, no se cancelan pendientes ni se borra la cuenta (regla §3.2). El `PUT` de la subida nunca sale del
+  móvil en las builds con `DEV_HOOKS` (A25).
+- `hitbosss-api/scripts/gen-error-reference.js` lee los textos de error de `values/strings.xml` de Android: por eso los
+  `err_*` se quedan ahí (A13).
+- Robolectric: idioma en los qualifiers (`es-rES-…`), `night` antes de la densidad, `captureScreenRoboImage()` para
+  hojas y diálogos, no mezclar `captureRoboImage {}` con `createComposeRule` (sale en blanco). Verificado.
+- `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
+
+## Registro
+
+| Fecha | Qué |
+|---|---|
+| 2026-11-17 | Rama `feature/4.0-android` desde `develop` (42a0d64). Primer commit: los cambios de robustez de errores que había sin commitear. Segundo: el plan, las 13 specs de diseño del Figma, herramientas verificadas, skills y agentes, con la revisión independiente del plan aplicada (bucket real, S3 falso que falla cerrado, `DEV_HOOKS`, idioma de las capturas, dependencias de test, tareas partidas). |

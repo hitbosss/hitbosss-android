@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Gradle del proyecto sin gradlew en el repo: usa la distribución que pide gradle/wrapper/gradle-wrapper.properties
+# (ya descargada por Android Studio en ~/.gradle) y el JDK de Android Studio.
+#   .claude/tools/gw :app:testDebugUnitTest
+#   .claude/tools/gw :app:recordRoborazziDebug --tests 'com.hitbosss.ui.*'
+# Redirige la salida a un log y mira el código de salida: no lo pases por `| tail` (ocultaría el fallo).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+VERSION="$(sed -n 's/.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' "$ROOT/gradle/wrapper/gradle-wrapper.properties")"
+GRADLE="$(ls -d "$HOME"/.gradle/wrapper/dists/gradle-"$VERSION"-bin/*/gradle-"$VERSION"/bin/gradle 2>/dev/null | head -1)"
+if [[ -z "$GRADLE" ]]; then
+  echo "No está Gradle $VERSION en ~/.gradle/wrapper/dists: abre el proyecto una vez en Android Studio (lo descarga)." >&2
+  exit 2
+fi
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+exec "$GRADLE" -p "$ROOT" --console=plain "$@"

@@ -11,7 +11,7 @@ Tests en `app/src/test/java/com/hitbosss/...` (JUnit + kotlinx-coroutines-test +
 
 Según el tipo:
 - **Mapper**: dado un DTO de ejemplo, verifica el modelo de dominio resultante (campos, orden, nulos).
-- **Repository**: usa una `HitbosssApi` fake/mockk; verifica que mapea y que envuelve errores en `Result.failure`.
+- **Repository**: usa `MockWebServer` con los ejemplos del OpenAPI (`app/src/test/resources/openapi-v2/`, ver `/add-v2-call`); verifica que mapea y que envuelve errores en `Result.failure`.
 - **UseCase**: repositorio fake; verifica que delega y propaga éxito/fallo.
 - **ViewModel**: use case fake; usa `runTest` + dispatcher de test; verifica las transiciones de `UiState`
   (loading → success/error) con Turbine.
@@ -19,5 +19,5 @@ Según el tipo:
 Convenciones:
 - Nombrado: `fun \`hace X cuando Y\`()`.
 - Arrange / Act / Assert claros.
-- Sin red real ni Firebase real: todo fake/mockk.
+- Sin red real ni Firebase real: fakes mínimos escritos a mano (mockk no está en el proyecto).
 - Un fake mínimo > un mock complejo cuando sea posible.

@@ -1,30 +1,31 @@
 ---
 name: review
-description: Revisa el diff actual contra las convenciones del proyecto Android. Uso: /review
+description: Revisa el diff actual de la app Android contra las convenciones del proyecto y, en la rama 4.0, contra el Figma y el contrato v2. Uso: /review
 disable-model-invocation: true
 ---
 
-Revisa los cambios pendientes (`git diff`) de la app Android.
+Revisa los cambios pendientes (`git diff`, `git diff --cached`) de la app Android. En `feature/4.0-android` aplica
+además `.claude/specs/4.0/00-decisions.md` (y lo que haría el agente `a4-reviewer`, `.claude/agents/a4-reviewer.md`).
 
 Comprueba, en este orden:
 
-1. **Arquitectura**: respeta el flujo de capas (Composable→ViewModel→UseCase→Repository→API). Sin saltos
-   (un Composable no llama a un repositorio; un ViewModel no usa Retrofit directamente).
-2. **Design system**: cero colores/tipografías hardcodeadas — todo desde `designsystem/theme`.
-3. **Estado/UI**: el Composable es pasivo; el estado vive en el `ViewModel` (`StateFlow`); se usa
-   `collectAsStateWithLifecycle`. Nada de lógica de negocio en composables.
-4. **Concurrencia**: IO en `Dispatchers.IO` (repositorio), nada bloqueante en el main thread, `viewModelScope`
-   para corutinas de UI. Sin `GlobalScope`.
-5. **DI**: dependencias por constructor + Hilt; nada de singletons manuales ni `object` con estado mutable.
-6. **Errores**: los repositorios devuelven `Result`/error de dominio; no se filtran excepciones de red a la UI.
-7. **Fidelidad con iOS**: la pantalla/feature equivalente en `../Hitbosss_iOS` se respeta en estética y comportamiento.
-8. **Nulos/serialización**: DTOs con campos opcionales y `ignoreUnknownKeys`; nada peta si la API añade campos.
-9. **Localización (ADR-005)**: cero texto de usuario hardcodeado — todo `stringResource` con recurso en
-   `values/` (es) **y** `values-en/` (en). Marca cualquier `Text("…español…")`.
-10. **R8/release (ADR-004)**: si el diff añade/cambia un DTO `@Serializable` o algo con reflexión, ¿pasa
-    `assembleRelease` y está cubierto por las keep-rules? Un bug de R8 solo aparece en release, no en debug.
-11. **Regresiones / invariantes de feature**: si tocas un subsistema con spec (`.claude/specs/features/`),
-    verifica sus invariantes. En especial el **ranking**: el bullet "Tú" debe salir de la lista
-    ordenada/filtrada (`displayedEntries`/`entries`), no de la cruda (feature-ranking.md).
+1. **Arquitectura**: pantalla pasiva + `Route` + ViewModel (`StateFlow`, eventos de un solo uso); ViewModel →
+   repositorio (use case solo con lógica propia) → API. Sin saltos de capa; navegación solo en los grafos.
+2. **Design System**: en la 4.0 solo tokens `HbTheme` y componentes `Hb*`; cero `Color(0x…)`/`TextStyle(...)`
+   sueltos. (En pantallas 3.x aún sin migrar, los tokens viejos.)
+3. **Figma** (4.0): cada pantalla/componente tocado tiene capturas por estado en claro y oscuro y pasó `/figma-check`.
+4. **Datos**: DTOs tolerantes (nullable con defecto, `ignoreUnknownKeys`), `unit` en cada petición, la app no
+   calcula lo que da el servidor (puestos, HitPoints, niveles, totales), errores por `errorCode`.
+5. **Concurrencia**: nada bloqueante en el hilo principal, `viewModelScope`, sin `GlobalScope`, recursos liberados
+   (reproductor, cámara), cancelación de búsquedas.
+6. **Errores**: repositorios con `Result`; ninguna excepción de red llega a la UI sin `UiError`.
+7. **Localización**: cero texto de usuario hardcodeado; recurso en `values/` y `values-en/` (en la 4.0, en
+   `strings_<área>.xml`).
+8. **R8/release** (ADR-004): DTO nuevo `@Serializable` en `data.remote.dto.**`; `assembleRelease` al cerrar fase.
+9. **Flujos críticos**: auth en dos capas; la subida nunca pierde un vídeo (copia local hasta publicar), `clientHitId`
+   intacto.
+10. **Accesibilidad**: `contentDescription` en iconos que actúan, área táctil ≥ 48 dp.
+11. **Git**: nada de `app/build.gradle.kts`, `google-services.json`, `keystore.properties`, `*.jks` en el índice; si hay
+    dependencia nueva, también en `app/build.gradle.kts.example`.
 
-Devuelve una lista priorizada (bloqueante / recomendado / nit) con el fichero:línea y la corrección concreta.
+Devuelve una lista priorizada (bloqueante / recomendado / nit) con fichero:línea y la corrección concreta.

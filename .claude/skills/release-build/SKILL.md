@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 Genera y verifica un build de **release** (producción, ofuscado). Ver ADR-004.
 
+> **En la rama `feature/4.0-android`**: compila con `.claude/tools/gw`; la comprobación en ejecución se hace con la
+> build `qaRelease` (R8 + API local + `DEV_HOOKS`), **nunca** instalando `release` (apunta a PRO); y los commits del
+> orquestador por tarea están permitidos en esa rama (A2), aunque abajo diga lo contrario para la 3.x.
+
 ## Gotcha: no hay `gradlew` en el repo
 Se usa Android Studio, así que el wrapper no está commiteado. Para compilar por CLI, usa la distribución
 Gradle cacheada + el JBR de Android Studio (ajusta la ruta de la dist si cambia la versión):
@@ -21,7 +25,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ## 1. Versión (si vas a subir a la tienda)
 En `app/build.gradle.kts` (gitignored) `defaultConfig`:
 - `versionCode` **estrictamente mayor** que el último subido a Play (si no, Play rechaza).
-- `versionName` = marketing (= iOS).
+- `versionName` = marketing (la 4.0 sale como `4.0.0`; iOS lleva la misma).
 
 ## 2. Compilar
 `:app:assembleRelease` (APK para probar en el móvil) o `:app:bundleRelease` (AAB para subir a Play).

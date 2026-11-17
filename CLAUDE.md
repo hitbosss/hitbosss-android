@@ -3,11 +3,17 @@
 App Android nativa (Kotlin + Jetpack Compose), **migración 1:1 de la app iOS** (`../Hitbosss_iOS`).
 Mantener **estética y funcionamiento**. Misma API REST (la dockerizada en `../hitbosss-api`).
 
+> **Rediseño 4.0 — rama `feature/4.0-android`.** Antes de tocar nada en esa rama, lee
+> `.claude/specs/4.0/README.md` y usa la skill **`/a4-dev`**. En la 4.0 cambian cuatro cosas respecto a lo de abajo:
+> la fuente de verdad es el **Figma** (`.claude/specs/4.0/design/`), no iOS; hay **modo oscuro**; los datos van al
+> **API v2** (`.claude/specs/4.0/02-api-client.md`); y en esa rama (solo en esa) se hace **un commit local por tarea**
+> (nunca push ni merge). Decisiones: `.claude/specs/4.0/00-decisions.md`.
+
 ## Flujo de trabajo
 
 | Quiero... | Hacer |
 |---|---|
-| Pantalla nueva | `/new-screen NombrePantalla Feature` |
+| Pantalla nueva | `/new-screen <id de pantalla del Figma> [Feature]` (4.0) |
 | Use case nuevo | `/new-usecase NombreUseCase Feature` |
 | Tests nuevos | `/new-test NombreClase [Mapper\|Repository\|UseCase\|ViewModel]` |
 | Revisar cambios | `/review` |
@@ -77,7 +83,7 @@ com.hitbosss
 - Clean Architecture + MVVM (ADR 001).
 - Firebase Auth se mantiene aunque la DB sea Supabase (ADR 002).
 - Entornos por **buildType**: debug→Docker local (`10.0.2.2:3001`), staging→PRE, release→PROD (ADR 003).
-- Light-only (igual que iOS).
+- Light-only (igual que iOS) — **solo 3.x**: la 4.0 tiene claro y oscuro (A5).
 - Vídeo: no se sube desde galería, se graba en la app (igual que iOS).
 
 ## Flujos críticos (nunca pueden fallar)
