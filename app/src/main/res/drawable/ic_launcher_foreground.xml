@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder: mancuerna blanca centrada. Reemplazar por el icono oficial. -->
+<!-- Icono del launcher, primer plano (y capa monocroma): el isotipo de ic_brand_isotipo en blanco, centrado, con
+     el 55 % del alto visible (39,6 de 72 dp, como el isotipo en «Icono de app · App»: 13,2 de 24).
+     Propuesta de foundations.md §5.3 (B43): el Figma no define el icono del launcher, pendiente de diseño. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <group android:scaleX="1.1" android:scaleY="1.1" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#FFFFFF" android:pathData="M34,46h6v16h-6z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M28,42h6v24h-6z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M68,46h6v16h-6z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M74,42h6v24h-6z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M40,51h28v6h-28z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group
+        android:pivotX="12" android:pivotY="12"
+        android:scaleX="1.65" android:scaleY="1.65"
+        android:translateX="42" android:translateY="42">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M6.057,10.681L11.504,3.815C12.102,3.062 12.912,2.639 13.758,2.639L17.939,2.639L13.781,7.328L15.951,7.328C16.454,7.328 16.938,7.076 17.296,6.625L22.990,0.000L13.760,0.000C12.361,0.000 11.018,0.701 10.029,1.949L1.008,13.319L17.939,13.319L12.492,20.185C11.890,20.945 11.090,21.361 10.238,21.361L6.057,21.361L10.156,16.652L7.986,16.652C7.482,16.652 6.998,16.904 6.641,17.355L1.008,24.000L10.240,24.000C11.649,24.000 12.974,23.308 13.971,22.051L22.992,10.681L6.057,10.681" />
     </group>
 </vector>

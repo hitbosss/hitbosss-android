@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de app · Notificación (Brand/Marca/Icono de app.pdf, recorte 56 16 24 24). Extraído con .claude/tools/pdf2vec.py (foundations.md §5.6): no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#E00038" android:fillType="nonZero"
+        android:pathData="M24.000,12.000C24.000,18.627 18.627,24.000 12.000,24.000C5.373,24.000 0.000,18.627 0.000,12.000C0.000,5.373 5.373,0.000 12.000,0.000C18.627,0.000 24.000,5.373 24.000,12.000" />
+    <path android:fillColor="#FFFFFF" android:fillType="nonZero"
+        android:pathData="M8.732,11.274L11.728,7.498C12.057,7.084 12.502,6.851 12.968,6.851L15.267,6.851L12.980,9.430L14.174,9.430C14.451,9.430 14.717,9.292 14.913,9.044L18.045,5.400L12.969,5.400C12.200,5.400 11.461,5.785 10.917,6.472L5.955,12.726L15.267,12.726L12.272,16.502C11.940,16.919 11.500,17.149 11.032,17.149L8.732,17.149L10.986,14.558L9.793,14.558C9.516,14.558 9.250,14.697 9.053,14.945L5.955,18.600L11.033,18.600C11.808,18.600 12.537,18.219 13.085,17.528L18.046,11.274L8.732,11.274" />
+</vector>

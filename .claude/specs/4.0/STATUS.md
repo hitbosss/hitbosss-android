@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.2 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.3 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -18,7 +18,7 @@
 | F0.4 | Dev login y raíz con testTags | F0.1 | done | `core/dev/DevLogin` (solo `onCreate`, reinicia en tarea limpia); R8 lo quita de release/internal; `dev-login.sh`: token por stdin + `--activity-clear-task`; 2 vueltas |
 | F0.5 | Fuera Comunidad | F0.1 | done | 3 pestañas; HITs guardados de grupo/evento pasan a global (`ignoreUnknownKeys`); perfil sin segmento; 130 strings por idioma fuera |
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | done | 55 tokens claro/oscuro (B7), 33 estilos, Saira/Barlow OFL; `HbText` con caja de línea propia (nodo de layout, también con letra del sistema escalada); 3 vueltas |
-| F1.2 | Iconos y marca | F1.1 | todo | Deja la lista GA-ASSETS completa |
+| F1.2 | Iconos y marca | F1.1 | done | 83 `ic_ms_*` (31 con opsz 48) + aplauso; `HbIcons` (`@DrawableRes Int`), `HbBrand`, `HbLogo`; launcher adaptive con monocromo (B43, provisional); lista GA-ASSETS |
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | todo | |
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | todo | |
 | F1.5 | Controles de formulario | F1.2 | todo | Sin Stepper |
@@ -93,7 +93,7 @@
 
 | Puerta | Qué falta | Estado |
 |---|---|---|
-| GA-ASSETS | Exportaciones que no salen bien del PDF (la lista completa la deja F1.2): fotos del Hero de cada ejercicio (el Figma solo dibuja 4 de 9), foto de fondo del splash, imagen de la tarjeta de la calculadora, iconos de YouTube/Strava/WhatsApp/correo, música del vídeo de compartir (licencia) | abierta |
+| GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1.2) | abierta |
 | GA-G2 | Decisiones de `05-api-gaps.md` (G1–G20) con backend y las «revisables» del API | abierta |
 | GA-DESIGN | Lista «Para diseño» de abajo | abierta |
 | GA-COPY | Inglés nuevo y textos que el Figma no trae | se abre en F9.3 |
@@ -102,12 +102,36 @@
 | GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
 | GA-PRE | API 4.0 en PRE + subida real con permiso + release interna | cuando el API pase sus puertas |
 
+## Para José: GA-ASSETS (lista de F1.2)
+
+Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhdpi hace falta ≥ 1170 px de ancho.
+1. **Hero**: el PDF trae 4 fotos válidas (Powerhit, Sentadilla, Press de banca, Peso muerto, 1685×864) y la de la
+   ficha (1672×941). **Faltan las de los otros 5 ejercicios.**
+2. **Foto del podio** (Splash y cierre del vídeo de Compartir Hit): 864×1536. Insuficiente: ≥ 1170×2532.
+3. **Foto del Acceso** (dos atletas ante la «S» roja con brillo): va en capas (foto 768×1376, máscara, brillo,
+   «S»). Pedir la composición aplanada a ≥ 1170 px de ancho.
+4. **Textura oscura con tajo rojo** (cabecera de perfil, ficha, editar perfil): 1024×1536, por debajo (≥ 1170).
+5. **Ilustración del Tutorial 01** (monumento con la «S»): 941×1672 para 358 dp, por debajo (≥ 1074).
+6. **Iconos de terceros**: YouTube y Strava (Editar perfil), WhatsApp y correo (Invitar; el Figma pone «WA», «@»),
+   Instagram y TikTok en blanco (perfil; hoy solo los PNG de color de la 3.x), logos oficiales de Google («G», lo
+   necesita F1.3) y Apple (botón social, guías de marca).
+7. **Insignias oficiales** de App Store y Google Play (cierre del vídeo de Compartir Hit).
+8. **Música** del vídeo de compartir (licencia).
+9. **Por confirmar en F5**: foto de cabecera de «Hit publicado» (la nota pide cuadrada ≥ 1024; en el PDF, 941×1835)
+   y fondo de «Graba tu Hit» (depende de P19: ¿cámara o imagen?).
+
+Salen bien del PDF (no van a la puerta): la tarjeta de la calculadora (1536×864), las fotos de Subir Hit (1024–1376
+px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9).
+
 ## Para diseño (GA-DESIGN)
 
 - Barra: iconos de las 3 pestañas (B1); el Figma solo dibuja barras de 4 con Comunidad.
 - Gestionar Hits propios y Hits ocultos: sin pantallas (B5; F6.4, F8.4).
 - Estados no dibujados construidos con el DS (B6): se irán añadiendo aquí por pantalla.
-- Icono del launcher Android (B43).
+- Icono del launcher Android (B43): hecho provisional en F1.2 (adaptive, fondo #E00038, isotipo blanco al 55 %, capa
+  monocroma = el foreground). Falta el de 512 px de Play Store (§5.3).
+- Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
+  (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
 - Apple en Android (B12) y código de 5 dígitos (B13): decisión de producto.
 - Formato de HitPoints: hoy 1 decimal fijo (`formatHitPoints`); `ranking.md` Q32 y `profile.md` Q16 (sin ceros, hasta 2; la calculadora pinta «101,65»). Cambiarlo es tocar solo `formatHitPoints`.
@@ -131,6 +155,11 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.2 — Iconos (medido contra 8 variantes de Material Symbols por glifo): 31 de contorno son opsz 48 (sufijo
+  `_o48`, `symbols.py :o48`) aunque foundations §4.1 diga 24; `account_circle` y `calendar_today` van rellenos
+  (FILL 1) aunque la tabla §4.3 diga FILL 0; las filas «person/groups/trophy (FILL 1)» de Equivalencias son opsz 48,
+  pero se usa el relleno opsz 24 de 06 · Icons (manda 06 · Icons). `foundations.md` §4.1–4.3 y el comando de §4.2
+  quedan desfasados (el docstring de `symbols.py` lo explica); A14 (`ic_ms_<n>[_fill][_wNNN]`) gana `[_oNN]` (de José).
 - F1.1 — Title/S: la ficha dice 16/20, pero su fila en `03 · Typography` mide como 16/16. Se queda 16/20 por A20(3);
   que lo confirme diseño.
 
@@ -231,6 +260,14 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `Gray100` tapa la ventana oscura (solo se ve antes del primer frame).
 - Láminas de tokens: solo en test (`HbFoundationsScreenshotTest`), capturadas por `testTag` con qualifiers anchos
   (w720/w1440/w1020dp) para compararlas 1:1 con las páginas del Figma. Medir texto en Robolectric: `@GraphicsMode(NATIVE)`.
+- **F1.2 → F1.3–F1.9**: `HbIcons.X` es `@DrawableRes Int`. Las API de componentes reciben `Painter` (quien llama hace
+  `painterResource(HbIcons.X)`); en enums/datos (pestañas, `setSmallIcon`), `Int`. Donde las specs `ds-*` digan
+  `ImageVector`, léase así. Nombres: símbolo en PascalCase, `Fill` para el relleno; ojo: `Leaderboard` es el contorno
+  (el Figma solo dibuja `LeaderboardFill`) y no existe `AccountCircle` (es `AccountCircleFill`). Corregido el enum
+  `HbMainTab` de `ds-navigation-feedback.md`.
+- F1.2: `ic_stat_hitbosss` (silueta blanca) aún no se usa: lo cablea F5.2c. `HbLogo` no pasa solo al isotipo por
+  debajo de 120 dp: la variante la elige quien lo usa. Lint: VectorRaster ×4 (logos 233/255 dp) y VectorPath ×6, solo
+  warnings. UnusedResources baja a 2 (`app_name`, `err_create_profile`).
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -245,3 +282,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F0.5 done: fuera Comunidad (UI, datos, rutas, deeplinks, strings); HITs guardados de grupo/evento se suben como global. 75/75. |
 | 2026-11-17 | **Cierre F0**: 75/75, verifyRoborazzi OK, lint = línea base (74 errores), `:app:assemble` con flags OK, R8 sin dev login en release/internal, e2e `e2e/F0.md` OK (y repetido por la revisión de fase), revisión de fase APROBADA. Tag `a4-f0-done`. |
 | 2026-11-17 | F1.1 done: tokens, fuentes y `HbTheme`; `HbText` con caja de línea propia (3 revisiones: intrínsecos/alto acotado y letra escalada). 117/117. |
+| 2026-11-17 | F1.2 done: iconos Material Symbols (opsz 24/48 según el Figma), marca, launcher provisional; lista GA-ASSETS completa. 141/141. |

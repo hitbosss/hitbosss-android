@@ -367,10 +367,12 @@ Variantes Active = Ranking, Comunidad, Progreso, Perfil. Las 91 barras dibujadas
 
 ### API Compose propuesta
 ```kotlin
-enum class HbMainTab(@StringRes val label: Int, val icon: ImageVector) {
-    Ranking(R.string.tab_ranking, HbIcons.Leaderboard),
+// F1.2: HbIcons son @DrawableRes Int (A14, foundations §4.2). En enums/datos, Int; en las API de componentes, Painter
+// (`painterResource(HbIcons.X)`). Donde esta spec dice `ImageVector`, léase así.
+enum class HbMainTab(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    Ranking(R.string.tab_ranking, HbIcons.LeaderboardFill),   // relleno: el contorno `Leaderboard` no lo dibuja el Figma
     Progress(R.string.tab_progress, HbIcons.Monitoring),   // «Progreso» (hoy tab_metrics = «Métricas»)
-    Profile(R.string.tab_profile, HbIcons.AccountCircle),
+    Profile(R.string.tab_profile, HbIcons.AccountCircleFill),
 }
 
 @Composable
