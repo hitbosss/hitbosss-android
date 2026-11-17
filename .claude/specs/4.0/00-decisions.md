@@ -26,7 +26,7 @@
 | API·P20 | CDN para vídeos y fotos. | Nada en la app: las URLs llegan ya montadas (`videoUrl`, `profilePic`). |
 | API·C5 | Miniaturas: las genera el dispositivo desde el vídeo. | Coil con `coil-video` (ya está) y caché en disco (A12). |
 | API·C9 | La 4.0 traduce errores por `errorCode`, no por status. | `ApiError.errorCode` → copy (A8). |
-| API·C17 | HITs antiguos sin `segments`: sin reproducción del pesaje, se muestra el desglose. | `segments == null` → la UI oculta lo del pesaje. |
+| API·C17 | HITs antiguos sin `segments`: sin reproducción del pesaje, se muestra el desglose. | `segments == null` → Comprobar peso reproduce igual el vídeo entero (el de la 3.x ya empieza con el pesaje), sin etiqueta del tramo (B50, B55). |
 
 ## 2. Decisiones de Android (A1–A26)
 
@@ -133,7 +133,7 @@ Las marcadas **(revisable)** son valores por defecto que José puede cambiar sin
 | B39 | `last-load` nulo | Barra 20 kg (45 lb) y discos vacíos |
 | B40 | Peso corporal antes de grabar | Si el perfil no tiene peso, aviso con el copy de `USER_BODYWEIGHT_REQUIRED` y acción a Progreso › Físico; no se graba hasta tenerlo |
 | B41 | Límites de grabación | Máximo 2:30 (como la 3.x) con aviso al llegar; 720p con bitrate fijado a ~6 Mbps (`Recorder.Builder().setTargetVideoEncodingBitRate`) para que 2:30 quede en ~115 MB, lejos del tope de 200 MB del API (hoy no se fija y según el móvil puede rozarlo); si aun así el fichero pasa de 200 MB no se sube (aviso de `PAYLOAD_TOO_LARGE`); micrófono denegado → graba sin audio |
-| B42 | Recorte y segmentos | El recorte no puede cortar el pesaje ni el levantamiento (inicio ≤ `weighInStart`; fin ≥ `liftStart` + 1 s); «Inicio» ≥ `weighInEnd`; segundos recalculados sobre el vídeo final |
+| B42 | Recorte y segmentos | Las asas del recorte no cruzan el marcador: inicio del recorte < «Inicio» ≤ fin del recorte − 1 s. Segundos recalculados sobre el vídeo recortado (B55) |
 | B43 | Icono del launcher | Adaptive icon: fondo #E00038, isotipo blanco, capa monocroma; icono de notificación = silueta blanca. GA-DESIGN |
 | B44 | Exercise Selector | Dos disposiciones: la de la ficha (a todo ancho) y la de Subir Hit (flecha junto al nombre) |
 | B45 | Botones de enviar con el formulario incompleto | Deshabilitados hasta que el formulario es válido (los dibujos activos se toman como errata) |
@@ -141,8 +141,9 @@ Las marcadas **(revisable)** son valores por defecto que José puede cambiar sin
 | B47 | Franjas de nivel pegajosas | Solo con Género = Hombre o Mujer (ver B37) |
 | B48 | Qué abre cada toque en el ranking | Fila → Ver Hit (Ranking F07 manda sobre Perfil F06); foto de la fila → visor; usuario en Ver Hit → perfil |
 | B49 | Filtros del ranking | Hojas de una opción se cierran al elegir; las de varias (Nivel, Edad) se aplican al cerrar la hoja; búsqueda solo de competidores (sin «círculo»); contadores de Localización con `/summary` por lugar; «Nacional» sin país en el perfil → deshabilitado con aviso |
-| B50 | Hits antiguos sin `segments` | El reproductor empieza en 0 y Comprobar peso muestra solo el desglose, hasta que el API dé el `liftStart` de los antiguos (GA-G2) |
+| B50 | Hits antiguos sin `segments` | Ver Hit empieza en 0 hasta que el API dé el `liftStart` de los antiguos (GA-G2). Comprobar peso reproduce el vídeo entero como en los nuevos (B55), sin etiqueta del tramo |
 | B51 | Vídeo de Compartir Hit | «SUPERAS TU RÉCORD · +X» si `improvement` > 0; «NUEVO RÉCORD» si no había marca (`improvement` nulo); nada en otro caso. Sin música hasta tener licencia (GA-DESIGN) |
 | B52 | Colores de las métricas en gráficas | Los de la tarjeta de evolución (M4) de cada métrica, en todas las pantallas |
 | B53 | Hojas «i» de Fuerza que no cuadran con el cálculo | Se dejan los textos del Figma y se pide a backend ajustar el cálculo (GA-G2); mientras, cálculo actual (anotado en STATUS) |
 | B54 | Permiso de notificaciones (Android 13+) | Se pide la primera vez que se pulsa «Publicar Hit»; si se deniega, la subida sigue igual (el progreso se ve en la app) |
+| B55 | Grabar → Revisar → Comprobar peso (**confirmado por diseño el 2026-11-17**) | Un solo marcador. «Pasar al levantamiento» marca durante la grabación dónde empieza el ejercicio (= «Inicio»). En Revisar Hit (UPL-09.6, ya está en el Figma) el usuario puede publicar tal cual, mover «Inicio» (marcador rojo de la tira, la «chincheta» de la 3.x, y ±1 s) y recortar principio y fin. **Comprobar peso reproduce el vídeo publicado entero, de 0:00 al final**; **Ver Hit, de `liftStart` al final en bucle**. Segmentos enviados: `weighInStart = 0`, `weighInEnd = liftStart` (lo anterior al ejercicio es el pesaje). Ejemplo: 23 s recortados a 15 con «Inicio» en 10 → Comprobar peso 0–15, Ver Hit 10–15 en bucle |

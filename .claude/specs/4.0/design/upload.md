@@ -304,7 +304,7 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
     tramo 1 **rojo** (activo), tramo 2 gris oscuro. Debajo, **Botón grabar** en estado «Discos y barra» (anillo
     blanco, icono de levantador rojo dentro) + etiqueta «Pasar al levantamiento».
 - **Textos**: «{mm}:{ss}»; «Grabando discos y barra · {total} {unidad}»; «Pasar al levantamiento».
-- **Interacción**: tap en el botón → marca el fin del pesaje (`weighInEnd` = segundo actual del vídeo) y pasa a
+- **Interacción**: tap en el botón → marca dónde empieza el ejercicio («Inicio» = segundo actual del vídeo, B55) y pasa a
   UPL-09.5 **sin cortar la grabación**. Cambiar cámara: ver Preguntas P19. ←: no dibujado (Preguntas P16).
 - **Datos**: local (tiempo transcurrido).
 - **Notas del Figma**: Qué ocurre «Se graba el pesaje: discos de los dos lados y la barra.» · Producto «Un solo vídeo:
@@ -340,22 +340,22 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
 - **Textos**: «Revisar Hit»; «Powerhit»; «Sentadilla»; «180 KG»; «Peso»; «{m}:{ss} / {m}:{ss}»; «−1s»; «Inicio»;
   «{m}:{ss}»; «+1s»; «Publicar Hit».
 - **Interacción**:
-  - «Antes de publicar se revisa el vídeo: se puede marcar el inicio del levantamiento a mano y recortar.»
+  - «Antes de publicar se revisa el vídeo: se puede marcar el inicio del levantamiento a mano y recortar.» Si todo está
+    bien, se publica sin tocar nada (confirmado por diseño, B55).
   - Marcador rojo (arrastrar) y «−1s»/«+1s» mueven **Inicio** (`liftStart`). Valor inicial: el segundo en que se pulsó
     «Pasar al levantamiento».
   - Asas de recorte: inicio y fin del vídeo final.
-  - ▷ reproduce/pausa. «Peso»: no dibujado (propuesta: reproduce el tramo del pesaje como «Comprobar peso» del visor).
+  - ▷ reproduce/pausa. «Peso»: no dibujado (propuesta: como «Comprobar peso» del visor, RNK-07.2: desglose + vídeo local **entero
+    dentro del recorte**, aún sin exportar, con `ClippingConfiguration` de Media3; B55).
   - «Publicar Hit» → copia local + subida en segundo plano → **vuelve al Ranking al momento** (UPL-09.7). Se cierran
     Subir Hit, la cámara y la revisión (no quedan en la pila).
   - ←: no dibujado (Preguntas P16).
 - **Datos** (todo local hasta Publicar). Segmentos que se envían (segundos **del vídeo ya recortado**, decimales
   permitidos, `0 ≤ weighInStart ≤ weighInEnd ≤ liftStart ≤ durationSeconds`, API §3 paso 6):
   - `weighInStart` = 0 (el pesaje empieza al principio del vídeo recortado).
-  - `weighInEnd` = segundo del tap «Pasar al levantamiento» − inicio del recorte.
-  - `liftStart` = marcador «Inicio» − inicio del recorte. Si el usuario lo pone antes de `weighInEnd`, `weighInEnd` se
-    baja a `liftStart` (propuesta; Preguntas P20).
-  - El recorte no puede dejar fuera todo el pesaje ni el inicio del levantamiento (propuesta: inicio del recorte <
-    `weighInEnd`, fin del recorte > `liftStart`).
+  - `liftStart` = marcador «Inicio» − inicio del recorte.
+  - `weighInEnd` = `liftStart` (un solo marcador: lo anterior al ejercicio es el pesaje; B55).
+  - Las asas no cruzan el marcador: inicio del recorte < «Inicio» ≤ fin del recorte − 1 s (B42).
 - **Android**: Media3 ExoPlayer para la previsualización; miniaturas con `MediaMetadataRetriever` (se reutiliza
   `EditVideoViewModel.generateFrames`).
 
@@ -650,7 +650,7 @@ el proceso).
 | # | Momento | Antes de seguir, la app guarda en local | Llamada | Respuesta → siguiente |
 |---|---|---|---|---|
 | 0 | «Empezar grabación» | `clientHitId`, `performedAt` (ahora) | — | — |
-| 1 | «Terminar grabación» | vídeo original movido a `filesDir/pending_hits/`, `weighInEnd` del tap, `status=draft` | — | Revisar |
+| 1 | «Terminar grabación» | vídeo original movido a `filesDir/pending_hits/`, «Inicio» del tap, `status=draft` | — | Revisar |
 | 2 | «Publicar Hit» | `trim`, `segments`, `load`, `unit`, `exercise`, `status=queued` (**antes de exportar y de tocar la red**) | — | vuelve al Ranking, arranca el servicio |
 | 3 | Preparar | — | — (Media3: recorte + remux compatible iOS: sin audio AMR, con rotación) | guarda `video`, `sizeBytes` exacto, `durationSeconds`; borra el original |
 | 4 | Crear pendiente | `status=creating` | `POST /api/v2/hits` `{clientHitId, sport, exercise, unit, load:[{type:"bar",weight},{type:"plates",weight}], performedAt, segments, video:{contentType, sizeBytes, durationSeconds}}` | 201/200 `CreateHitResponse` → guarda `hitId` y `upload` (url, headers, expiresAt). 200 `HitDetail` (ya publicado) → paso 7 |
@@ -924,7 +924,7 @@ publicado, D24).
 | H8 | «El Hit se vincula al registro existente (record_id): no se duplica el punto» | `CreateHitRequest` no tiene `trainingId` | Añadir `trainingId?` a `POST /v2/hits` (el servidor borra/vincula el `strength_log` al publicar). Sin él: la app borra el entrenamiento tras publicar (no atómico) |
 | H9 | Street Hit (peso corporal + lastre, Dominada/Muscle-up/Fondo) | Sin ejercicios ni tipos `bodyweight`/`ballast` (P11: «después») | Fuera de la 4.0.0 (P1) |
 | H10 | Errores de la subida en segundo plano con motivo | Los códigos llegan, pero el diseño no tiene dónde mostrarlos | Pre-comprobar peso corporal antes de grabar (`GET /v2/users/{miId}.weight == null` → aviso `USER_BODYWEIGHT_REQUIRED`, copy del contrato §1 «Añade tu peso» / «Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.»); `lastErrorCode` en la fila de pendientes (P24) |
-| H11 | «PESO» en la revisión | Local | Reproducir de `weighInStart` a `weighInEnd` del vídeo local |
+| H11 | «PESO» en la revisión | Local | Hoja Comprobar peso con el vídeo local entero dentro del recorte (B55) |
 
 ## Preguntas y contradicciones del Figma
 
@@ -966,8 +966,8 @@ publicado, D24).
 19. **Graba tu Hit**: ¿la cámara ya está en vivo detrás de la guía o es una imagen? ¿Se puede cambiar de cámara
     **durante** la grabación? (en CameraX requiere grabación persistente, `asPersistentRecording()`).
 20. **Recorte y segmentos**: ¿puede el recorte dejar fuera el pesaje? ¿«Inicio» puede ir antes del tap de «Pasar al
-    levantamiento»? Propuesta en UPL-09.6.
-21. Revisar Hit: ¿qué hace «Peso»? ¿Compartir y denunciar están desactivados o sobran? (r0c4, iconos atenuados).
+    levantamiento»? **Resuelta por diseño (2026-11-17)**: B55 y B42.
+21. Revisar Hit: ¿qué hace «Peso»? ¿Compartir y denunciar están desactivados o sobran? (r0c4, iconos atenuados). «Peso»: B55; lo atenuado sigue abierto.
 22. «Cómo grabar tu Hit»: destino no dibujado. Propuesta: la guía del ejercicio de Ajustes · Flujo 07 (pantalla del
     ejercicio).
 23. **Una subida a la vez**: «Subir» en pendientes mientras otra sube, ¿cola o bloqueo con aviso?

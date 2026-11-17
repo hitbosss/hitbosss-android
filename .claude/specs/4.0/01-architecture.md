@@ -130,8 +130,8 @@ Cancelado por el usuario → DELETE ?onlyPending=true (el pendiente del servidor
 
 ## 6. Vídeo (A11)
 - Grabar: CameraX (`RecordHitScreen` actual como base), límites y guías del Figma (`design/upload.md`).
-- Editor: marcar `weighInStart`, `weighInEnd`, `liftStart` sobre la tira de miniaturas (se reaprovecha el slider y
-  las miniaturas de `EditVideoScreen`) y recortar si el Figma lo permite. Segundos sobre el vídeo **final**.
+- Editor: mover «Inicio» (`liftStart`; `weighInStart = 0`, `weighInEnd = liftStart`, B55) sobre la tira de miniaturas
+  (se reaprovecha el slider y las miniaturas de `EditVideoScreen`) y recortar (B42). Segundos sobre el vídeo **final**.
 - Remux para iOS: siempre tras recortar (quitar AMR, conservar rotación). Lo hace hoy `EditVideoViewModel`.
 - Compartir: export con Media3 (overlay + outro) de `HitActions`/`HitVideoBranding`/`HitVideoEffects`, rehecho con
   lo que diga `design/profile.md` (Compartir Hit).

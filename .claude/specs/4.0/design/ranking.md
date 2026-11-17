@@ -644,12 +644,12 @@ mide lo que su contenido (no a pantalla completa).
 - **Textos**: «Comprobar peso», «Cerrar», «{m:ss} – {m:ss}», «Peso discos», «Peso barra», «Peso total», «{n} KG»,
   «Primeros segundos del mismo vídeo: los discos en la barra antes del levantamiento. Así cualquiera puede comprobar
   el peso.»
-- **Interacción**: play reproduce el **vídeo entero, sin recortar** (Q19 sobre desde dónde empieza); «Cerrar», swipe
+- **Interacción**: play reproduce el **vídeo publicado entero, de 0:00 al final** (B55; no empieza en `liftStart` como Ver Hit); «Cerrar», swipe
   abajo o atrás cierran. El vídeo de la pantalla de detrás se pausa mientras la hoja está abierta (propuesta).
 - **Datos**: `HitDetail.load[]` → `type == "plates"` → «Peso discos», `type == "bar"` → «Peso barra» (las entradas de
-  peso 0 no vienen: mostrar «0»); `total` → «Peso total»; `segments.weighInStart`–`weighInEnd` → etiqueta del tramo;
-  `videoUrl`. Hits antiguos con `segments == null` (C17): **ocultar el vídeo** y mostrar solo el desglose (barra 20 kg
-  + discos con el resto, P12).
+  peso 0 no vienen: mostrar «0»); `total` → «Peso total»; `segments.weighInStart`–`weighInEnd` → etiqueta del tramo (dónde
+  están los discos; el vídeo se reproduce entero igual); `videoUrl`. Hits antiguos con `segments == null`: vídeo entero,
+  **sin etiqueta** del tramo, y el desglose (barra 20 kg + discos con el resto, P12) (B50).
 - **Notas del Figma**: Qué ocurre: «Se reproduce el vídeo entero, en bruto y sin recortar: se ve la comprobación del
   peso (discos y barra) y después la ejecución del ejercicio. No empieza en el inicio del ejercicio, como en Ver Hit.»
   Nota de Pantallas Especiales · 02 (`adaptive.md`): en pantallas anchas se abre en un panel junto al vídeo.
@@ -904,7 +904,8 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 18. **Denuncia de Hit**: no dibujada. ¿Se reutiliza la hoja «Denunciar perfil» de Perfil · Flujo 09 con título
     «Denunciar Hit»?
 19. **Comprobar peso**: la nota dice «vídeo entero, en bruto y sin recortar»; la etiqueta marca «0:02 – 0:08». ¿Empieza
-    en 0:00 o en `weighInStart`? ¿Se para en `weighInEnd`?
+    en 0:00 o en `weighInStart`? ¿Se para en `weighInEnd`? **Resuelta por diseño (2026-11-17)**: vídeo entero, de 0:00
+    al final (B55).
 20. **FAB** ausente en Error, Sin conexión y Sin resultados (Flujo 01 r0c3–r0c4, Flujo 04 r0c7) y presente en Vacío.
     Propuesta: siempre visible.
 21. **Tab bar**: 4 pestañas con Comunidad en todos los marcos; P2 dice que Comunidad sale y la barra queda en 3. Manda
