@@ -3,6 +3,7 @@ package com.hitbosss.core.di
 import com.hitbosss.BuildConfig
 import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.Environment
+import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.HitbosssApiV2
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -32,11 +33,16 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient = apiOkHttpClient(authInterceptor)
+    fun provideOkHttpClient(authInterceptor: AuthInterceptor, tokenAuthenticator: TokenAuthenticator): OkHttpClient =
+        apiOkHttpClient(authInterceptor, tokenAuthenticator)
 
-    /** El OkHttp del API (v1 y v2); [logger] se sustituye en los tests para leer lo que se loguea. */
+    /**
+     * El OkHttp del API (v1 y v2): token en cada petición ([AuthInterceptor]) y, ante un 401, token nuevo y una
+     * repetición ([TokenAuthenticator], A9). [logger] se sustituye en los tests para leer lo que se loguea.
+     */
     fun apiOkHttpClient(
         authInterceptor: AuthInterceptor,
+        tokenAuthenticator: TokenAuthenticator,
         logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor(logger).apply {
@@ -50,6 +56,7 @@ object NetworkModule {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)
+            .authenticator(tokenAuthenticator)
             // Timeouts pensados para subir vídeos por redes lentas: los 10s por defecto de
             // write/read abortaban la subida entera al primer parón (SocketTimeoutException)
             // aunque la conexión siguiera viva. Son límites por operación de I/O (no totales):
@@ -90,8 +97,9 @@ object NetworkModule {
 
     /**
      * Cliente del `PUT` a la URL firmada de S3 (lo usa la subida, F5). **Sin** [AuthInterceptor] (S3 rechaza un
-     * `Authorization` además de la firma) ni cabeceras propias, y **sin** logging (la URL lleva la firma: no se
-     * loguea). Escritura de hasta 5 min por operación de I/O para vídeos grandes en redes lentas.
+     * `Authorization` además de la firma) ni cabeceras propias, **sin** [TokenAuthenticator] (un 401/403 de S3 es
+     * de la firma, no de la sesión) y **sin** logging (la URL lleva la firma: no se loguea). Escritura de hasta
+     * 5 min por operación de I/O para vídeos grandes en redes lentas.
      */
     @Provides
     @Singleton

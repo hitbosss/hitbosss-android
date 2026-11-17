@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.3 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.4 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | done | Robolectric 4.14.1 + Roborazzi 1.40.1; `ScreenshotInfraTest` (se borra en F10); `qaRelease` firmado con debug; 2 vueltas de revisión |
 | F0.2 | Cliente del API v2 y tipos | F0.1 | done | `HitbosssApiV2` (solo availability), tipos comunes, `ApiErrorDetails`, cliente S3 `@Named("s3")`, `core/format`, 145 ejemplos OpenAPI (4542ecc); token oculto en el log; 2 vueltas |
-| F0.3 | Sesión: refresco de token y salida limpia | F0.2 | todo | |
+| F0.3 | Sesión: refresco de token y salida limpia | F0.2 | done | `TokenAuthenticator` (1 repetición por llamada) + `SessionEvents.expired`; fallo pasajero de Firebase = no repite ni avisa; `FirebaseAuthException` = sin sesión |
 | F0.4 | Dev login y raíz con testTags | F0.1 | todo | Necesita el API local (`02-api-client.md` §6) |
 | F0.5 | Fuera Comunidad | F0.1 | todo | |
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | todo | |
@@ -167,6 +167,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - `Locale` del formato: usar el idioma con el que se resolvieron los recursos, no `locales[0]` del sistema (con el
   sistema en fr saldría «1 412» con textos en español).
 - `Exercise` (3.x) y `ExerciseId` (v2) conviven (A4); `Exercise` se borra en F10.
+- F0.3 → F2.3: `SessionEvents.expired` no tiene replay (sin oyente, el aviso se pierde: el shell escucha mientras vive
+  la Activity); varios 401 a la vez dan varios avisos (tratarlos como uno); un 401 sin usuario también avisa (ignorarlo
+  si ya se está en Acceso). Si renovar falla por algo pasajero, el 401 llega como `AUTH_*` y hoy `ApiErrorMessages`
+  pinta «sesión caducada» sin cerrar sesión: F2.3/F3 deciden si va un texto genérico.
+- F0.3: N 401 simultáneos hacen N `getIdToken(true)`; si Firebase responde too-many-requests, esas llamadas quedan sin
+  repetir. Opcional: refresco con `synchronized` y reusar el token si ya cambió.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -176,3 +182,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | Rama `feature/4.0-android` desde `develop` (42a0d64). Primer commit: los cambios de robustez de errores que había sin commitear. Segundo: el plan, las 13 specs de diseño del Figma, herramientas verificadas, skills y agentes, con la revisión independiente del plan aplicada (bucket real, S3 falso que falla cerrado, `DEV_HOOKS`, idioma de las capturas, dependencias de test, tareas partidas). |
 | 2026-11-17 | F0.1 done: Robolectric/Roborazzi, dependencias de test, `DEV_HOOKS`, `qaRelease`. `:app:assemble` necesita flags de memoria (documentados). |
 | 2026-11-17 | F0.2 done: cliente v2 + tipos + formato de cifras + cliente S3; peso a 2 decimales (A19 → ranking.md); `redactHeader(Authorization)`. 54/54. |
+| 2026-11-17 | F0.3 done: refresco de token con `TokenAuthenticator` y `SessionEvents.expired`. 64/64. |

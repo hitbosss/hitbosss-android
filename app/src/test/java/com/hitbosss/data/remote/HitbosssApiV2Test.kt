@@ -3,7 +3,10 @@ package com.hitbosss.data.remote
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.BuildConfig
 import com.hitbosss.core.di.NetworkModule
+import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.network.AuthInterceptor
+import com.hitbosss.core.network.TokenAuthenticator
+import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.testing.OpenApiFixtures
 import kotlinx.coroutines.runBlocking
@@ -34,11 +37,15 @@ class HitbosssApiV2Test {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun api(token: String?): HitbosssApiV2 = NetworkModule.hitbosssApiV2(
-        apiBaseUrl = server.url("/api/").toString(),
-        json = NetworkModule.provideJson(),
-        client = NetworkModule.provideOkHttpClient(AuthInterceptor { token }),
-    )
+    private fun api(token: String?, refreshed: TokenRefresh = TokenRefresh.NoSession): HitbosssApiV2 =
+        NetworkModule.hitbosssApiV2(
+            apiBaseUrl = server.url("/api/").toString(),
+            json = NetworkModule.provideJson(),
+            client = NetworkModule.provideOkHttpClient(
+                AuthInterceptor { token },
+                TokenAuthenticator(refreshToken = { refreshed }, sessionEvents = SessionEvents()),
+            ),
+        )
 
     private fun enqueueFixture(name: String, code: Int = 200) {
         server.enqueue(
@@ -88,6 +95,31 @@ class HitbosssApiV2Test {
         assertEquals("USERNAME_INVALID", error.errorCode)
         assertEquals(400, error.httpStatus)
         assertEquals(7015, error.code)
+    }
+
+    @Test
+    fun `AUTH_INVALID renueva el token y la llamada v2 sale bien`() = runBlocking {
+        enqueueFixture("checkUsernameAvailability.401.AUTH_INVALID.json", code = 401)
+        enqueueFixture("checkUsernameAvailability.200.available.json")
+
+        val result = api(token = "token-viejo", refreshed = TokenRefresh.Token("token-nuevo"))
+            .checkUsernameAvailability("laser")
+
+        assertTrue(result.available)
+        assertEquals("Bearer token-viejo", server.takeRequest().getHeader("Authorization"))
+        assertEquals("Bearer token-nuevo", server.takeRequest().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `sin sesión que renovar el 401 llega como HttpException con AUTH_REQUIRED`() = runBlocking {
+        enqueueFixture("checkUsernameAvailability.401.AUTH_REQUIRED.json", code = 401)
+
+        val error = runCatching { api(token = null).checkUsernameAvailability("laser") }
+            .exceptionOrNull()!!.toApiError()!!
+
+        assertEquals("AUTH_REQUIRED", error.errorCode)
+        assertEquals(401, error.httpStatus)
+        assertEquals(1, server.requestCount)
     }
 
     @Test

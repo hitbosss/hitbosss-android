@@ -1,7 +1,10 @@
 package com.hitbosss.core.di
 
 import com.hitbosss.BuildConfig
+import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.network.AuthInterceptor
+import com.hitbosss.core.network.TokenAuthenticator
+import com.hitbosss.core.network.TokenRefresh
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -29,7 +32,11 @@ class ApiOkHttpClientTest {
         assumeTrue("solo en builds que loguean cabeceras", BuildConfig.DEBUG)
         server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
         val logs = mutableListOf<String>()
-        val client = NetworkModule.apiOkHttpClient(AuthInterceptor { "token-secreto" }, logger = { logs += it })
+        val client = NetworkModule.apiOkHttpClient(
+            AuthInterceptor { "token-secreto" },
+            TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
+            logger = { logs += it },
+        )
 
         client.newCall(Request.Builder().url(server.url("/api/config")).build()).execute().use {
             assertEquals(200, it.code)
