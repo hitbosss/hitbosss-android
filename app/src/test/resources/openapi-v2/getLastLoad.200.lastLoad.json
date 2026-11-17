@@ -1,0 +1,18 @@
+{
+  "load": [
+    {
+      "type": "bar",
+      "weight": {
+        "value": 20,
+        "unit": "kg"
+      }
+    },
+    {
+      "type": "plates",
+      "weight": {
+        "value": 132.5,
+        "unit": "kg"
+      }
+    }
+  ]
+}

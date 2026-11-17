@@ -24,7 +24,7 @@ las cabeceras que llegan. Timeouts de escritura largos.
 **Nunca se loguea la URL firmada** (lleva la firma): el `HttpLoggingInterceptor` no va en ese cliente.
 
 `User-Agent`: el de OkHttp por defecto (`okhttp/4.12.0`). El API decide la versión mínima por él (`API·C1`):
-**no se sobrescribe** (test en F0.3).
+**no se sobrescribe** (test en F0.2, `HitbosssApiV2Test`).
 
 ## 2. Endpoints v2 (todos con sesión)
 
@@ -75,7 +75,7 @@ segundos Unix. Paginación `offset` (≥ 0) + `limit` (1–100, 50 por defecto) 
 ```kotlin
 enum class MeasureSystem { Metric, Imperial }        // parámetro `unit` (no llamarlo `Unit`: choca con kotlin.Unit)
 data class Weight(val value: Double, val unit: WeightUnit)   // WeightUnit { Kg, Lbs }
-data class LoadPart(val type: LoadType, val weight: Weight)  // LoadType { Bar, Plates } (+ los que vengan)
+data class LoadPart(val type: LoadType, val weight: Weight)  // sealed LoadType: Bar, Plates, Other(apiName) (lo nuevo, en crudo)
 data class Segments(val weighInStart: Double, val weighInEnd: Double, val liftStart: Double)
 data class Page<T>(val items: List<T>, val total: Int, val offset: Int, val limit: Int)
 ```

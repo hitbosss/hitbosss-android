@@ -1,0 +1,49 @@
+{
+  "hitId": 813,
+  "status": "pending",
+  "user": {
+    "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+    "username": "laser",
+    "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+    "countryCode": "ES",
+    "hitsCount": 4
+  },
+  "sport": "powerlifting",
+  "exercise": "benchpress",
+  "position": null,
+  "previousPosition": null,
+  "improvement": null,
+  "total": {
+    "value": 107.5,
+    "unit": "kg"
+  },
+  "load": [
+    {
+      "type": "bar",
+      "weight": {
+        "value": 20,
+        "unit": "kg"
+      }
+    },
+    {
+      "type": "plates",
+      "weight": {
+        "value": 87.5,
+        "unit": "kg"
+      }
+    }
+  ],
+  "hitPoints": null,
+  "levelWeight": null,
+  "levelHitPoints": null,
+  "videoUrl": null,
+  "segments": {
+    "weighInStart": 1.5,
+    "weighInEnd": 6,
+    "liftStart": 9.5
+  },
+  "performedAt": 1700086400,
+  "publishedAt": null,
+  "isOwn": true,
+  "isHidden": false
+}

@@ -1,0 +1,6 @@
+{
+  "error": "Invalid hit ID",
+  "code": 3000,
+  "errorCode": "RANK_INVALID_HIT_ID",
+  "requestId": "3e7c2b90"
+}

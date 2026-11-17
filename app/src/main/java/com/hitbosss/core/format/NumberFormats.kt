@@ -1,0 +1,63 @@
+package com.hitbosss.core.format
+
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+
+// Formato de cifras de la 4.0 (A19, ranking.md «Formato de cifras»): separadores del idioma de la app (es: miles
+// «.», decimales «,»), redondeo a la mitad hacia arriba sobre el valor decimal que da el servidor (76.85 → 76,9 HP).
+// El `locale` es el de la app: `LocalConfiguration.current.locales[0]` en Compose o
+// `context.resources.configuration.locales[0]` fuera (no `Locale.getDefault()`). Las mayúsculas («KG») las
+// pone el estilo, no el texto.
+
+/**
+ * Peso con su unidad: «152,5 kg», «336.18 lbs», «60,45 kg», «220 kg». Hasta 2 decimales (los del API) sin ceros
+ * sobrantes (ranking.md «Formato de cifras», profile.md, metrics-strength.md).
+ */
+fun formatWeight(weight: Weight, locale: Locale): String =
+    "${formatWeightValue(weight.value, locale)} ${weight.unit.symbol}"
+
+/** Solo la cifra del peso («152,5», «60,45»), para los componentes que pintan la unidad aparte. */
+fun formatWeightValue(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 2)
+
+/** Símbolo de la unidad. Es el mismo en todos los idiomas (no es un texto traducible). */
+val WeightUnit.symbol: String
+    get() = when (this) {
+        WeightUnit.Kg -> "kg"
+        WeightUnit.Lbs -> "lbs"
+    }
+
+/** HitPoints con 1 decimal fijo: «90,2», «101,4», «90,0». */
+fun formatHitPoints(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 1, maxFractionDigits = 1)
+
+/** Cantidades enteras con separador de miles: «1.412» (es), «1,412» (en). */
+fun formatCount(value: Long, locale: Locale): String =
+    formatDecimal(BigDecimal.valueOf(value), locale, minFractionDigits = 0, maxFractionDigits = 0)
+
+fun formatCount(value: Int, locale: Locale): String = formatCount(value.toLong(), locale)
+
+private fun formatDecimal(value: Double, locale: Locale, minFractionDigits: Int, maxFractionDigits: Int): String {
+    if (!value.isFinite()) return value.toString()
+    // valueOf usa la representación decimal más corta (76.85 → «76.85», no 76.8499…): el redondeo es el esperado.
+    return formatDecimal(BigDecimal.valueOf(value), locale, minFractionDigits, maxFractionDigits)
+}
+
+/**
+ * Agrupa a mano (de 3 en 3) con los símbolos del idioma, para que el resultado no dependa de los datos de CLDR de
+ * cada plataforma: en español CLDR no agrupa números de 4 cifras («1412») y el Figma pide «1.412».
+ */
+private fun formatDecimal(value: BigDecimal, locale: Locale, minFractionDigits: Int, maxFractionDigits: Int): String {
+    val symbols = DecimalFormatSymbols.getInstance(locale)
+    val rounded = value.setScale(maxFractionDigits, RoundingMode.HALF_UP)
+    val digits = rounded.abs().toPlainString()
+    val integer = digits.substringBefore('.')
+        .reversed().chunked(3).joinToString(symbols.groupingSeparator.toString()).reversed()
+    val fraction = digits.substringAfter('.', "").trimEnd('0').padEnd(minFractionDigits, '0')
+    val sign = if (rounded.signum() < 0) symbols.minusSign.toString() else ""
+    return if (fraction.isEmpty()) "$sign$integer" else "$sign$integer${symbols.decimalSeparator}$fraction"
+}

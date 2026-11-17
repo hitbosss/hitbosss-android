@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.2 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.3 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -13,7 +13,7 @@
 | Id | Tarea | Depende de | Estado | Notas |
 |---|---|---|---|---|
 | F0.1 | Herramientas de prueba, `DEV_HOOKS` y `qaRelease` | — | done | Robolectric 4.14.1 + Roborazzi 1.40.1; `ScreenshotInfraTest` (se borra en F10); `qaRelease` firmado con debug; 2 vueltas de revisión |
-| F0.2 | Cliente del API v2 y tipos | F0.1 | todo | |
+| F0.2 | Cliente del API v2 y tipos | F0.1 | done | `HitbosssApiV2` (solo availability), tipos comunes, `ApiErrorDetails`, cliente S3 `@Named("s3")`, `core/format`, 145 ejemplos OpenAPI (4542ecc); token oculto en el log; 2 vueltas |
 | F0.3 | Sesión: refresco de token y salida limpia | F0.2 | todo | |
 | F0.4 | Dev login y raíz con testTags | F0.1 | todo | Necesita el API local (`02-api-client.md` §6) |
 | F0.5 | Fuera Comunidad | F0.1 | todo | |
@@ -110,14 +110,30 @@
 - Icono del launcher Android (B43).
 - Música del vídeo de compartir (B51, X8).
 - Apple en Android (B12) y código de 5 dígitos (B13): decisión de producto.
+- Formato de HitPoints: hoy 1 decimal fijo (`formatHitPoints`); `ranking.md` Q32 y `profile.md` Q16 (sin ceros, hasta 2; la calculadora pinta «101,65»). Cambiarlo es tocar solo `formatHitPoints`.
 
 ## Inglés por revisar (GA-COPY)
 
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
 
+F0.2 (inglés literal del contrato v2 §1):
+- `err_title_load_invalid` — Revisa el peso — Check the weight
+- `err_load_invalid` — El peso de la barra o de los discos no es válido para este ejercicio. — The bar or plate weight isn't valid for this exercise.
+- `err_title_near_no_location` — Guarda tu ubicación — Save your location
+- `err_near_no_location` — Para ver quién levanta cerca de ti, guarda tu ubicación. — To see who lifts near you, save your location.
+- `err_title_bodyweight_required` — Añade tu peso — Add your weight
+- `err_bodyweight_required` — Necesitamos tu peso corporal para calcular los HitPoints de tu HIT. — We need your body weight to work out your HIT's HitPoints.
+- `err_title_username_invalid` — Nombre no válido — Invalid username
+- `err_username_invalid` — Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos. — Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.
+- «kg»/«lbs» son constantes en `core/format` (como en la 3.x); `ds-forms.md:508` escribe «kg/lb» y el API «lbs».
+
 ## Contradicciones del Figma resueltas
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
+
+- F0.2 — Peso: hasta 2 decimales sin ceros sobrantes («60,45», «152,5», «220»), por A19 → `ranking.md:832`,
+  `profile.md:289`, `metrics-strength.md:181` y el Figma («60,45 KG», `settings.md:652`). La «caída» de A19 (máx. 1
+  decimal) no aplica porque el diseño sí lo dice; convendría alinear el texto de A19 (de José).
 
 ## Hallazgos
 
@@ -143,6 +159,14 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - `HitbosssTheme` (3.x) no tiene oscuro: en F1.1, comprobar que la captura `night` de `HbTheme` cambia de verdad.
 - Capturas: métodos de test en camelCase (el nombre del método es el del PNG).
 - `app/build.gradle.kts.example` no tiene los buildTypes `lan` ni `internal` (de antes; llevan hosts privados).
+- `hitbosss-api/scripts/gen-error-reference.js` escribe dentro del repo del API (`COPYS_ERRORES.md`,
+  `.claude/specs/error-codes-reference.md`): no ejecutarlo desde aquí; replicar su análisis en el scratchpad. Cuando
+  se regenere de verdad, se commitean esos dos ficheros en el API (hoy: 51 códigos con copy propio).
+- `PageDto` es tolerante solo al mapear: si una fila falla al decodificar cae la página entera. Los DTOs de fila (F4.1,
+  F6.1) deben tener campos nullable con valor por defecto.
+- `Locale` del formato: usar el idioma con el que se resolvieron los recursos, no `locales[0]` del sistema (con el
+  sistema en fr saldría «1 412» con textos en español).
+- `Exercise` (3.x) y `ExerciseId` (v2) conviven (A4); `Exercise` se borra en F10.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -151,3 +175,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 |---|---|
 | 2026-11-17 | Rama `feature/4.0-android` desde `develop` (42a0d64). Primer commit: los cambios de robustez de errores que había sin commitear. Segundo: el plan, las 13 specs de diseño del Figma, herramientas verificadas, skills y agentes, con la revisión independiente del plan aplicada (bucket real, S3 falso que falla cerrado, `DEV_HOOKS`, idioma de las capturas, dependencias de test, tareas partidas). |
 | 2026-11-17 | F0.1 done: Robolectric/Roborazzi, dependencias de test, `DEV_HOOKS`, `qaRelease`. `:app:assemble` necesita flags de memoria (documentados). |
+| 2026-11-17 | F0.2 done: cliente v2 + tipos + formato de cifras + cliente S3; peso a 2 decimales (A19 → ranking.md); `redactHeader(Authorization)`. 54/54. |

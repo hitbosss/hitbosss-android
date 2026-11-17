@@ -13,22 +13,28 @@ import javax.inject.Inject
  *
  * El token se pide a Firebase aquí mismo: devuelve null si no hay usuario o si Firebase aún no
  * está configurado, así los endpoints públicos (config, ranking, deeplink) siguen funcionando.
+ * El `User-Agent` no se toca: el API decide la versión mínima por el de OkHttp (A18).
+ *
+ * [idToken] se puede sustituir en los tests (token falso); en la app es el de Firebase.
  */
-class AuthInterceptor @Inject constructor() : Interceptor {
+class AuthInterceptor(private val idToken: () -> String?) : Interceptor {
+
+    @Inject constructor() : this(::firebaseToken)
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val builder = chain.request().newBuilder()
             .header("X-App-Version", Environment.API_VERSION)
             .header("X-Client-Version", com.hitbosss.BuildConfig.VERSION_NAME) // métricas: adopción de versiones
 
-        firebaseToken()?.let { token ->
+        idToken()?.let { token ->
             builder.header("Authorization", "Bearer $token")
         }
         return chain.proceed(builder.build())
     }
+}
 
-    private fun firebaseToken(): String? = try {
-        FirebaseAuth.getInstance().currentUser?.let { Tasks.await(it.getIdToken(false)).token }
-    } catch (_: Exception) {
-        null
-    }
+private fun firebaseToken(): String? = try {
+    FirebaseAuth.getInstance().currentUser?.let { Tasks.await(it.getIdToken(false)).token }
+} catch (_: Exception) {
+    null
 }

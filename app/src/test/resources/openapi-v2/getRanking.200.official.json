@@ -1,0 +1,127 @@
+{
+  "items": [
+    {
+      "position": 1,
+      "user": {
+        "id": "Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F",
+        "username": "barbender",
+        "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F/photos/profilePic.jpg?v=1695000000",
+        "countryCode": "ES"
+      },
+      "total": {
+        "value": 640,
+        "unit": "kg"
+      },
+      "hitPoints": 383.08,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hits": [
+        {
+          "exercise": "squat",
+          "hitId": 731
+        },
+        {
+          "exercise": "benchpress",
+          "hitId": 733
+        },
+        {
+          "exercise": "deadlift",
+          "hitId": 735
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "user": {
+        "id": "Qd4Mx9Lr2Tc7Vn1Kb8Sh3Wf6Yj5P",
+        "username": "platecrusher",
+        "profilePic": null,
+        "countryCode": null
+      },
+      "total": {
+        "value": 610,
+        "unit": "kg"
+      },
+      "hitPoints": 377.66,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hits": [
+        {
+          "exercise": "squat",
+          "hitId": 702
+        },
+        {
+          "exercise": "benchpress",
+          "hitId": 704
+        },
+        {
+          "exercise": "deadlift",
+          "hitId": 706
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "user": {
+        "id": "Zr5Yk1Nq8Ws3Fd7Gh2Lm9Xc4Bv6T",
+        "username": "chalkdust",
+        "profilePic": null,
+        "countryCode": "PT"
+      },
+      "total": {
+        "value": 607.5,
+        "unit": "kg"
+      },
+      "hitPoints": 389.15,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hits": [
+        {
+          "exercise": "squat",
+          "hitId": 768
+        },
+        {
+          "exercise": "benchpress",
+          "hitId": 770
+        },
+        {
+          "exercise": "sumoDeadlift",
+          "hitId": 772
+        }
+      ]
+    }
+  ],
+  "total": 12,
+  "offset": 0,
+  "limit": 50,
+  "me": {
+    "position": 7,
+    "user": {
+      "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+      "username": "laser",
+      "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+      "countryCode": "ES"
+    },
+    "total": {
+      "value": 447.5,
+      "unit": "kg"
+    },
+    "hitPoints": 298.14,
+    "levelWeight": "advanced",
+    "levelHitPoints": "advanced",
+    "hits": [
+      {
+        "exercise": "squat",
+        "hitId": 812
+      },
+      {
+        "exercise": "benchpress",
+        "hitId": 805
+      },
+      {
+        "exercise": "deadlift",
+        "hitId": 808
+      }
+    ]
+  }
+}

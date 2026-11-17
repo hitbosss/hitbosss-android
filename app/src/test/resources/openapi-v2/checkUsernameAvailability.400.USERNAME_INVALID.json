@@ -1,0 +1,6 @@
+{
+  "error": "Invalid username format",
+  "code": 7015,
+  "errorCode": "USERNAME_INVALID",
+  "requestId": "8e3b5d1a"
+}

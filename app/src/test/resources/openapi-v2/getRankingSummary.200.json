@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "exercise": "squat",
+      "total": 37
+    },
+    {
+      "exercise": "benchpress",
+      "total": 41
+    },
+    {
+      "exercise": "deadlift",
+      "total": 29
+    },
+    {
+      "exercise": "sumoDeadlift",
+      "total": 8
+    },
+    {
+      "exercise": "official",
+      "total": 12
+    }
+  ]
+}

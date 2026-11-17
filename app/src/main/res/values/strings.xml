@@ -490,6 +490,15 @@
     <string name="err_exercise_has_hits">Este ejercicio ya tiene HITs registrados y no se puede quitar.</string>
     <string name="err_official_sport_has_data">Este deporte oficial ya tiene datos y no se puede quitar.</string>
     <string name="err_official_sport_missing_exercises">Un deporte oficial necesita al menos un ejercicio.</string>
+    <!-- 4.0 · errores v2 con texto propio (contrato v2 §1) -->
+    <string name="err_title_load_invalid">Revisa el peso</string>
+    <string name="err_load_invalid">El peso de la barra o de los discos no es válido para este ejercicio.</string>
+    <string name="err_title_near_no_location">Guarda tu ubicación</string>
+    <string name="err_near_no_location">Para ver quién levanta cerca de ti, guarda tu ubicación.</string>
+    <string name="err_title_bodyweight_required">Añade tu peso</string>
+    <string name="err_bodyweight_required">Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.</string>
+    <string name="err_title_username_invalid">Nombre no válido</string>
+    <string name="err_username_invalid">Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.</string>
     <string name="profile_share">Compartir perfil</string>
     <string name="profile_share_text">Comparte este perfil para que tus amigos los vean competir en los rankings.\n%1$s</string>
     <string name="level_badge_beginner">PRN</string>

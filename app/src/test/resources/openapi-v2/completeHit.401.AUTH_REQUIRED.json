@@ -1,0 +1,6 @@
+{
+  "error": "Unauthorized: No token provided",
+  "code": 2000,
+  "errorCode": "AUTH_REQUIRED",
+  "requestId": "e4a1c9f2"
+}

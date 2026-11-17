@@ -1,0 +1,6 @@
+{
+  "error": "This pending hit expired",
+  "code": 3025,
+  "errorCode": "RANK_HIT_EXPIRED",
+  "requestId": "e9d27b46"
+}

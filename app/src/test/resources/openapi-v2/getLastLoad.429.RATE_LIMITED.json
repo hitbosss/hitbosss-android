@@ -1,0 +1,6 @@
+{
+  "error": "Too many requests, please try again later.",
+  "code": 1006,
+  "errorCode": "RATE_LIMITED",
+  "requestId": "1c8f6a2d"
+}

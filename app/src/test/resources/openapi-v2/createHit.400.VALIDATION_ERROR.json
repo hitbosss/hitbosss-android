@@ -1,0 +1,9 @@
+{
+  "error": "Invalid request",
+  "code": 1000,
+  "errorCode": "VALIDATION_ERROR",
+  "requestId": "2f6c8b03",
+  "details": {
+    "field": "performedAt"
+  }
+}

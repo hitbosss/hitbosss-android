@@ -1,0 +1,65 @@
+{
+  "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+  "username": "laser",
+  "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+  "countryCode": "ES",
+  "gender": "male",
+  "weight": {
+    "value": 82.3,
+    "unit": "kg"
+  },
+  "height": {
+    "value": 180,
+    "unit": "cm"
+  },
+  "age": 27,
+  "socialNetworks": [
+    {
+      "name": "instagram",
+      "username": "laser",
+      "url": "https://www.instagram.com/laser"
+    }
+  ],
+  "bests": [
+    {
+      "sport": "powerlifting",
+      "exercise": "squat",
+      "hitId": 812,
+      "total": {
+        "value": 152.5,
+        "unit": "kg"
+      },
+      "hitPoints": 101.37,
+      "position": 16,
+      "levelWeight": "advanced",
+      "levelHitPoints": "advanced"
+    },
+    {
+      "sport": "powerlifting",
+      "exercise": "benchpress",
+      "hitId": 805,
+      "total": {
+        "value": 105,
+        "unit": "kg"
+      },
+      "hitPoints": 70.04,
+      "position": 22,
+      "levelWeight": "intermediate",
+      "levelHitPoints": "intermediate"
+    },
+    {
+      "sport": "powerlifting",
+      "exercise": "deadlift",
+      "hitId": 808,
+      "total": {
+        "value": 190,
+        "unit": "kg"
+      },
+      "hitPoints": 126.73,
+      "position": 9,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite"
+    }
+  ],
+  "isOwn": false
+}

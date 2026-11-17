@@ -1,0 +1,6 @@
+{
+  "error": "Payload too large",
+  "code": 1005,
+  "errorCode": "PAYLOAD_TOO_LARGE",
+  "requestId": "c7b4e215"
+}

@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "exercise": "squat",
+      "sport": "powerlifting",
+      "first": {
+        "total": {
+          "value": 100,
+          "unit": "kg"
+        },
+        "date": 1690000000
+      },
+      "current": {
+        "total": {
+          "value": 152.5,
+          "unit": "kg"
+        },
+        "date": 1700000000
+      }
+    },
+    {
+      "exercise": "benchpress",
+      "sport": "powerlifting",
+      "first": {
+        "total": {
+          "value": 80,
+          "unit": "kg"
+        },
+        "date": 1690500000
+      },
+      "current": {
+        "total": {
+          "value": 105,
+          "unit": "kg"
+        },
+        "date": 1699100250
+      }
+    },
+    {
+      "exercise": "deadlift",
+      "sport": "powerlifting",
+      "first": {
+        "total": {
+          "value": 140,
+          "unit": "kg"
+        },
+        "date": 1690000000
+      },
+      "current": {
+        "total": {
+          "value": 190,
+          "unit": "kg"
+        },
+        "date": 1699500350
+      }
+    }
+  ]
+}

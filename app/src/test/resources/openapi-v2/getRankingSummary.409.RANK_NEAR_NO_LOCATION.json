@@ -1,0 +1,6 @@
+{
+  "error": "Save your location to see the ranking near you",
+  "code": 3024,
+  "errorCode": "RANK_NEAR_NO_LOCATION",
+  "requestId": "6c0a9f3d"
+}

@@ -4,6 +4,7 @@ import com.hitbosss.BuildConfig
 import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.Environment
 import com.hitbosss.data.remote.HitbosssApi
+import com.hitbosss.data.remote.HitbosssApiV2
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Module
 import dagger.Provides
@@ -14,6 +15,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -30,12 +32,20 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply {
+    fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient = apiOkHttpClient(authInterceptor)
+
+    /** El OkHttp del API (v1 y v2); [logger] se sustituye en los tests para leer lo que se loguea. */
+    fun apiOkHttpClient(
+        authInterceptor: AuthInterceptor,
+        logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
+    ): OkHttpClient {
+        val logging = HttpLoggingInterceptor(logger).apply {
             // HEADERS (no BODY): loguear el cuerpo lee el RequestBody entero, lo que en la subida del
             // vídeo provocaba que se "escribiera" dos veces (log + envío real) → el % saltaba 100→0→sube.
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS
             else HttpLoggingInterceptor.Level.NONE
+            // Nunca el token en logcat (staging es debuggable y apunta a PRE; 00-decisions §3.5).
+            redactHeader("Authorization")
         }
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
@@ -62,4 +72,34 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideHitbosssApi(retrofit: Retrofit): HitbosssApi = retrofit.create(HitbosssApi::class.java)
+
+    /** API v2 (A7): mismo OkHttp y `Json` que v1, base `<API_BASE_URL>v2/`. */
+    @Provides
+    @Singleton
+    fun provideHitbosssApiV2(json: Json, client: OkHttpClient): HitbosssApiV2 =
+        hitbosssApiV2(Environment.baseUrl, json, client)
+
+    /** Monta la v2 sobre [apiBaseUrl] (`…/api/`); separado del `@Provides` para probarlo contra MockWebServer. */
+    fun hitbosssApiV2(apiBaseUrl: String, json: Json, client: OkHttpClient): HitbosssApiV2 =
+        Retrofit.Builder()
+            .baseUrl(apiBaseUrl + "v2/")
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(HitbosssApiV2::class.java)
+
+    /**
+     * Cliente del `PUT` a la URL firmada de S3 (lo usa la subida, F5). **Sin** [AuthInterceptor] (S3 rechaza un
+     * `Authorization` además de la firma) ni cabeceras propias, y **sin** logging (la URL lleva la firma: no se
+     * loguea). Escritura de hasta 5 min por operación de I/O para vídeos grandes en redes lentas.
+     */
+    @Provides
+    @Singleton
+    @Named("s3")
+    fun provideS3OkHttpClient(): OkHttpClient =
+        OkHttpClient.Builder()
+            .connectTimeout(java.time.Duration.ofSeconds(15))
+            .writeTimeout(java.time.Duration.ofMinutes(5))
+            .readTimeout(java.time.Duration.ofSeconds(60))
+            .build()
 }

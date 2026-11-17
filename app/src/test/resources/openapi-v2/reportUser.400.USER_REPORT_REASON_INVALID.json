@@ -1,0 +1,6 @@
+{
+  "error": "Invalid report reason",
+  "code": 7013,
+  "errorCode": "USER_REPORT_REASON_INVALID",
+  "requestId": "4d8a2f6b"
+}

@@ -1,0 +1,9 @@
+{
+  "error": "Invalid load for this exercise",
+  "code": 3022,
+  "errorCode": "RANK_LOAD_INVALID",
+  "requestId": "a6e3d58b",
+  "details": {
+    "reason": "type_not_allowed"
+  }
+}

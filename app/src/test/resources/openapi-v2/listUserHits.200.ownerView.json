@@ -1,0 +1,87 @@
+{
+  "items": [
+    {
+      "hitId": 812,
+      "sport": "powerlifting",
+      "exercise": "squat",
+      "total": {
+        "value": 152.5,
+        "unit": "kg"
+      },
+      "hitPoints": 101.37,
+      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/3b6f0c2e-8d41-4a7b-9f15-2c9e7d4a6b10.mp4",
+      "performedAt": 1700000000,
+      "publishedAt": 1700000400,
+      "status": "ranked",
+      "position": 16,
+      "isHidden": false
+    },
+    {
+      "hitId": 808,
+      "sport": "powerlifting",
+      "exercise": "deadlift",
+      "total": {
+        "value": 190,
+        "unit": "kg"
+      },
+      "hitPoints": 126.73,
+      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/powerlifting/deadlift/deadlift-1699500000.mp4",
+      "performedAt": 1699500350,
+      "publishedAt": 1699500350,
+      "status": "ranked",
+      "position": 9,
+      "isHidden": false
+    },
+    {
+      "hitId": 805,
+      "sport": "powerlifting",
+      "exercise": "benchpress",
+      "total": {
+        "value": 105,
+        "unit": "kg"
+      },
+      "hitPoints": 70.04,
+      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/powerlifting/benchpress/benchpress-1699100000.mp4",
+      "performedAt": 1699100250,
+      "publishedAt": 1699100250,
+      "status": "ranked",
+      "position": 22,
+      "isHidden": false
+    },
+    {
+      "hitId": 799,
+      "sport": "powerlifting",
+      "exercise": "squat",
+      "total": {
+        "value": 145,
+        "unit": "kg"
+      },
+      "hitPoints": 96.72,
+      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/powerlifting/squat/squat-1698500000.mp4",
+      "performedAt": 1698500300,
+      "publishedAt": 1698500300,
+      "status": "beaten",
+      "position": null,
+      "isHidden": false
+    },
+    {
+      "hitId": 790,
+      "sport": "powerlifting",
+      "exercise": "deadlift",
+      "total": {
+        "value": 180,
+        "unit": "kg"
+      },
+      "hitPoints": 120.06,
+      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/powerlifting/deadlift/deadlift-1696000000.mp4",
+      "performedAt": 1696000500,
+      "publishedAt": 1696000500,
+      "status": "beaten",
+      "position": null,
+      "isHidden": true
+    }
+  ],
+  "total": 5,
+  "offset": 0,
+  "limit": 50
+}

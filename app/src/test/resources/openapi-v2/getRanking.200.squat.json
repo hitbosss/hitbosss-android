@@ -1,0 +1,75 @@
+{
+  "items": [
+    {
+      "position": 1,
+      "user": {
+        "id": "Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F",
+        "username": "barbender",
+        "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F/photos/profilePic.jpg?v=1695000000",
+        "countryCode": "ES"
+      },
+      "total": {
+        "value": 230,
+        "unit": "kg"
+      },
+      "hitPoints": 137.67,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hitId": 731
+    },
+    {
+      "position": 2,
+      "user": {
+        "id": "Zr5Yk1Nq8Ws3Fd7Gh2Lm9Xc4Bv6T",
+        "username": "chalkdust",
+        "profilePic": null,
+        "countryCode": "PT"
+      },
+      "total": {
+        "value": 222.5,
+        "unit": "kg"
+      },
+      "hitPoints": 142.53,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hitId": 768
+    },
+    {
+      "position": 3,
+      "user": {
+        "id": "Qd4Mx9Lr2Tc7Vn1Kb8Sh3Wf6Yj5P",
+        "username": "platecrusher",
+        "profilePic": null,
+        "countryCode": null
+      },
+      "total": {
+        "value": 215,
+        "unit": "kg"
+      },
+      "hitPoints": 133.11,
+      "levelWeight": "elite",
+      "levelHitPoints": "elite",
+      "hitId": 702
+    }
+  ],
+  "total": 37,
+  "offset": 0,
+  "limit": 50,
+  "me": {
+    "position": 16,
+    "user": {
+      "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+      "username": "laser",
+      "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+      "countryCode": "ES"
+    },
+    "total": {
+      "value": 152.5,
+      "unit": "kg"
+    },
+    "hitPoints": 101.37,
+    "levelWeight": "advanced",
+    "levelHitPoints": "advanced",
+    "hitId": 812
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "hitId": 812,
+  "status": "published",
+  "user": {
+    "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+    "username": "laser",
+    "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+    "countryCode": "ES",
+    "hitsCount": 4
+  },
+  "sport": "powerlifting",
+  "exercise": "squat",
+  "position": 16,
+  "previousPosition": 21,
+  "improvement": {
+    "value": 7.5,
+    "unit": "kg"
+  },
+  "total": {
+    "value": 152.5,
+    "unit": "kg"
+  },
+  "load": [
+    {
+      "type": "bar",
+      "weight": {
+        "value": 20,
+        "unit": "kg"
+      }
+    },
+    {
+      "type": "plates",
+      "weight": {
+        "value": 132.5,
+        "unit": "kg"
+      }
+    }
+  ],
+  "hitPoints": 101.37,
+  "levelWeight": "advanced",
+  "levelHitPoints": "advanced",
+  "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/3b6f0c2e-8d41-4a7b-9f15-2c9e7d4a6b10.mp4",
+  "segments": {
+    "weighInStart": 2,
+    "weighInEnd": 8,
+    "liftStart": 11
+  },
+  "performedAt": 1700000000,
+  "publishedAt": 1700000400,
+  "isOwn": true,
+  "isHidden": false
+}

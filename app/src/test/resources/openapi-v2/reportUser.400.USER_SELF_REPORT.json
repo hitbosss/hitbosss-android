@@ -1,0 +1,6 @@
+{
+  "error": "You cannot report yourself",
+  "code": 7004,
+  "errorCode": "USER_SELF_REPORT",
+  "requestId": "9c5e1b2f"
+}

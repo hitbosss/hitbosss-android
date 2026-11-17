@@ -1,0 +1,9 @@
+{
+  "error": "Invalid request",
+  "code": 1000,
+  "errorCode": "VALIDATION_ERROR",
+  "requestId": "7e2a9c41",
+  "details": {
+    "field": "onlyPending"
+  }
+}

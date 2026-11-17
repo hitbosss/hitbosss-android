@@ -1,0 +1,6 @@
+{
+  "error": "This hit is no longer pending",
+  "code": 3027,
+  "errorCode": "RANK_HIT_NOT_PENDING",
+  "requestId": "7f1c4a9e"
+}

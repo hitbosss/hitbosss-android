@@ -1,0 +1,6 @@
+{
+  "error": "Unauthorized: Invalid token",
+  "code": 2001,
+  "errorCode": "AUTH_INVALID",
+  "requestId": "7b3d0e58"
+}

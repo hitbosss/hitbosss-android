@@ -489,6 +489,15 @@
     <string name="err_exercise_has_hits">This exercise already has HITs and can\'t be removed.</string>
     <string name="err_official_sport_has_data">This official sport already has data and can\'t be removed.</string>
     <string name="err_official_sport_missing_exercises">An official sport needs at least one exercise.</string>
+    <!-- 4.0 · v2 errors with their own copy (contract v2 §1) -->
+    <string name="err_title_load_invalid">Check the weight</string>
+    <string name="err_load_invalid">The bar or plate weight isn\'t valid for this exercise.</string>
+    <string name="err_title_near_no_location">Save your location</string>
+    <string name="err_near_no_location">To see who lifts near you, save your location.</string>
+    <string name="err_title_bodyweight_required">Add your weight</string>
+    <string name="err_bodyweight_required">We need your body weight to work out your HIT\'s HitPoints.</string>
+    <string name="err_title_username_invalid">Invalid username</string>
+    <string name="err_username_invalid">Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.</string>
     <string name="profile_share">Share profile</string>
     <string name="profile_share_text">Share this profile so your friends can see them compete in the rankings.\n%1$s</string>
     <string name="level_badge_beginner">BEG</string>

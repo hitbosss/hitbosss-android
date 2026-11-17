@@ -41,6 +41,43 @@ class ApiErrorMessagesTest {
     }
 
     @Test
+    fun `v2 codes with their own copy (contract v2 §1)`() {
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_load_invalid, R.string.err_load_invalid),
+            apiErrorCopy("RANK_LOAD_INVALID"),
+        )
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_near_no_location, R.string.err_near_no_location),
+            apiErrorCopy("RANK_NEAR_NO_LOCATION"),
+        )
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_bodyweight_required, R.string.err_bodyweight_required),
+            apiErrorCopy("USER_BODYWEIGHT_REQUIRED"),
+        )
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_username_invalid, R.string.err_username_invalid),
+            apiErrorCopy("USERNAME_INVALID"),
+        )
+    }
+
+    @Test
+    fun `the other v2 codes use the generic or the existing copy`() {
+        val generic = apiErrorCopy(null)
+        listOf(
+            "RANK_FILTER_INVALID", "RANK_HIT_EXPIRED", "RANK_VIDEO_NOT_RECEIVED", "RANK_HIT_NOT_PENDING",
+            "RANK_SELF_REPORT", "RANK_REPORT_REASON_INVALID", "USER_REPORT_REASON_INVALID",
+        ).forEach { assertEquals(it, generic, apiErrorCopy(it)) }
+
+        assertEquals(R.string.err_session_expired, apiErrorCopy("AUTH_REQUIRED").message)
+        assertEquals(R.string.err_session_expired, apiErrorCopy("AUTH_INVALID").message)
+        assertEquals(R.string.err_too_many_requests, apiErrorCopy("RATE_LIMITED").message)
+        assertEquals(R.string.onboarding_username_taken, apiErrorCopy("USERNAME_TAKEN").message)
+        assertEquals(R.string.err_not_found, apiErrorCopy("HIT_NOT_FOUND").message)
+        assertEquals(R.string.err_not_found, apiErrorCopy("USER_NOT_FOUND").message)
+        assertEquals(R.string.err_payload_too_large, apiErrorCopy("PAYLOAD_TOO_LARGE").message)
+    }
+
+    @Test
     fun `community, upload and metrics codes have their own copy`() {
         assertEquals(R.string.err_last_admin, apiErrorCopy("GRP_LAST_ADMIN").message)
         assertEquals(apiErrorCopy("GRP_LAST_ADMIN"), apiErrorCopy("EVT_LAST_ADMIN"))

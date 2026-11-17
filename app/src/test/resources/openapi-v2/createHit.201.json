@@ -1,0 +1,13 @@
+{
+  "hitId": 812,
+  "status": "pending",
+  "upload": {
+    "url": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/3b6f0c2e-8d41-4a7b-9f15-2c9e7d4a6b10.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=EXAMPLEKEYID%2F20231114%2Feu-south-2%2Fs3%2Faws4_request&X-Amz-Date=20231114T221320Z&X-Amz-Expires=3600&X-Amz-Signature=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost",
+    "method": "PUT",
+    "headers": {
+      "Content-Type": "video/mp4",
+      "Content-Length": "48000000"
+    },
+    "expiresAt": 1700003600
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "error": "Missing required fields",
+  "code": 1004,
+  "errorCode": "MISSING_FIELDS",
+  "requestId": "0a9e7d12",
+  "details": {
+    "missing": [
+      "clientHitId"
+    ]
+  }
+}

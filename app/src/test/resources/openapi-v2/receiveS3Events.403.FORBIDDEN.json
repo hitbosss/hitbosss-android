@@ -1,0 +1,6 @@
+{
+  "error": "You do not have permission",
+  "code": 2002,
+  "errorCode": "FORBIDDEN",
+  "requestId": "9e2b7c41"
+}

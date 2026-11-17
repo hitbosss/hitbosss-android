@@ -64,6 +64,13 @@ fun apiErrorCopy(errorCode: String?): ApiErrorCopy = when (errorCode) {
     // fotos de progreso (métricas)
     "MET_METRICS_REQUIRED" -> ApiErrorCopy(R.string.metrics_photo_needs_update_title, R.string.metrics_photo_needs_update)
     "MET_PHOTO_LIMIT_REACHED" -> ApiErrorCopy(R.string.err_title_photo_limit, R.string.metrics_photo_limit)
+    // 4.0 (API v2): los 4 con texto propio (contrato v2 §1). El resto de códigos v2 usan el genérico a
+    // propósito: RANK_FILTER_INVALID, RANK_SELF_REPORT, RANK_REPORT_REASON_INVALID, USER_REPORT_REASON_INVALID
+    // y los de la subida (RANK_HIT_EXPIRED, RANK_VIDEO_NOT_RECEIVED, RANK_HIT_NOT_PENDING), que la app resuelve sola.
+    "RANK_LOAD_INVALID" -> ApiErrorCopy(R.string.err_title_load_invalid, R.string.err_load_invalid)
+    "RANK_NEAR_NO_LOCATION" -> ApiErrorCopy(R.string.err_title_near_no_location, R.string.err_near_no_location)
+    "USER_BODYWEIGHT_REQUIRED" -> ApiErrorCopy(R.string.err_title_bodyweight_required, R.string.err_bodyweight_required)
+    "USERNAME_INVALID" -> ApiErrorCopy(R.string.err_title_username_invalid, R.string.err_username_invalid)
     else -> GENERIC
 }
 
