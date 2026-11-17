@@ -91,7 +91,7 @@ class EditVideoViewModel @Inject constructor(
 
     val videoPath: String = savedStateHandle.get<String>("video").orEmpty()
 
-    // Contexto: "global" | "g{id}" (grupo) | "e{id}" (evento) | "edit{hitId}@{performedAt}" (editar subido).
+    // Contexto: "global" (HIT nuevo) | "edit{hitId}@{performedAt}" (editar uno subido).
     private val uploadContext: String = savedStateHandle.get<String>("context") ?: "global"
 
     /** Modo edición de un HIT ya subido (long-press en el perfil). */
@@ -101,16 +101,6 @@ class EditVideoViewModel @Inject constructor(
     /** Pin inicial (performedAt actual del HIT) para preposicionar el marcador al editar. */
     val initialPinSec: Double =
         if (editMode) uploadContext.substringAfter('@', "0").toDoubleOrNull() ?: 0.0 else 0.0
-
-    private val ctxType: String = when {
-        editMode -> "global"
-        uploadContext == "global" -> "global"
-        uploadContext.startsWith("g") -> "group"
-        uploadContext.startsWith("e") -> "event"
-        else -> "global"
-    }
-    private val ctxGroupId: Int? = if (ctxType == "group") uploadContext.drop(1).toIntOrNull() else null
-    private val ctxEventId: Int? = if (ctxType == "event") uploadContext.drop(1).toIntOrNull() else null
 
     private var personalInfo: PersonalInfo? = null
     private var uploadJob: Job? = null
@@ -168,9 +158,6 @@ class EditVideoViewModel @Inject constructor(
                 bodyWeightKg = info.bodyWeightKg,
                 gender = info.gender,
                 performedAt = lastPerformedAt,
-                contextType = ctxType,
-                groupId = ctxGroupId,
-                eventId = ctxEventId,
                 createdAt = System.currentTimeMillis() / 1000,
                 clientRequestId = requestId,
                 status = SavedHit.STATUS_UPLOADING,
@@ -217,7 +204,7 @@ class EditVideoViewModel @Inject constructor(
                     if (pct != lastPct) { lastPct = pct; _state.update { it.copy(progress = p) } }
                 },
             ).onSuccess {
-                // Editar un HIT afecta a ranking + perfil (y posibles grupos/eventos).
+                // Editar un HIT afecta a ranking + perfil.
                 refreshCoordinator.onHitUploaded()
                 _state.update { it.copy(isUploading = false, progress = 1f, editSuccess = true) }
             }.onFailure { e ->
@@ -256,15 +243,6 @@ class EditVideoViewModel @Inject constructor(
         _state.update { it.copy(isUploading = false, isPreparing = false, progress = 0f, savedLater = saved) }
     }
 
-    /** Recarga lo afectado según el contexto del HIT subido. */
-    private fun invalidateForContext() {
-        when (ctxType) {
-            "group" -> { ctxGroupId?.let { refreshCoordinator.invalidateGroup(it) }; refreshCoordinator.invalidateProfile() }
-            "event" -> { ctxEventId?.let { refreshCoordinator.invalidateEvent(it) }; refreshCoordinator.invalidateProfile() }
-            else -> refreshCoordinator.onHitUploaded()
-        }
-    }
-
     private fun saveLocally() {
         val info = personalInfo ?: return
         val uid = getCurrentUser()?.uid ?: return
@@ -281,9 +259,6 @@ class EditVideoViewModel @Inject constructor(
             bodyWeightKg = info.bodyWeightKg,
             gender = info.gender,
             performedAt = lastPerformedAt,
-            contextType = ctxType,
-            groupId = ctxGroupId,
-            eventId = ctxEventId,
             createdAt = System.currentTimeMillis() / 1000,
             clientRequestId = uploadRequestId,
         )

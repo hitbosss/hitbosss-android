@@ -519,7 +519,7 @@ internal fun RankingRow(entry: RankingEntry, usePoints: Boolean, modifier: Modif
 
 /**
  * Estado vacío del ranking (sin usuarios en la categoría): ilustración + mensaje, igual que iOS
- * RankingListView. Reutilizado por el ranking global y los de grupo/evento.
+ * RankingListView.
  */
 @Composable
 internal fun RankingEmptyState(modifier: Modifier = Modifier) {

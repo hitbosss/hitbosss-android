@@ -1,6 +1,5 @@
 package com.hitbosss.presentation.navigation
 
-import com.hitbosss.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,13 +18,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.hitbosss.presentation.feature.community.CommunityMembersScreen
-import com.hitbosss.presentation.feature.community.CreateEventScreen
-import com.hitbosss.presentation.feature.community.CreateGroupScreen
-import com.hitbosss.presentation.feature.community.EditEventScreen
-import com.hitbosss.presentation.feature.community.EditGroupScreen
-import com.hitbosss.presentation.feature.community.EventRankingScreen
-import com.hitbosss.presentation.feature.community.GroupRankingScreen
 import com.hitbosss.presentation.feature.auth.RecoverPasswordScreen
 import com.hitbosss.presentation.feature.auth.SignInScreen
 import com.hitbosss.presentation.feature.auth.SignUpScreen
@@ -154,13 +146,11 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Routes.MAIN) {
-            // Procesa el deeplink entrante (hitbosss://group|event/{id}) una vez autenticado.
+            // Procesa el deeplink entrante (hitbosss://profile/{userId} | hitbosss://savedhits) una vez autenticado.
             val deepLink by com.hitbosss.core.deeplink.DeepLinkBus.pending.collectAsStateWithLifecycle()
             LaunchedEffect(deepLink) {
                 deepLink?.let { uri ->
                     when (uri.host) {
-                        "group" -> uri.lastPathSegment?.toIntOrNull()?.let { navController.navigate(Routes.groupRanking(it)) }
-                        "event" -> uri.lastPathSegment?.toIntOrNull()?.let { navController.navigate(Routes.eventRanking(it)) }
                         "profile" -> uri.lastPathSegment?.let { navController.navigate(Routes.userProfile(it)) }
                         // Desde la notificación "Error al subir HIT" → Ir a 'HIT Guardados'.
                         "savedhits" -> navController.navigate(Routes.SAVED_HITS)
@@ -174,10 +164,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onRecordHit = { exercise, weight -> navController.navigate(Routes.recordHit(exercise, weight)) },
                 onSavedHits = { navController.navigate(Routes.SAVED_HITS) },
                 onTutorial = { apiKey -> navController.navigate(Routes.tutorialsExercise(apiKey)) },
-                onOpenGroup = { id -> navController.navigate(Routes.groupRanking(id)) },
-                onOpenEvent = { id -> navController.navigate(Routes.eventRanking(id)) },
-                onCreateGroup = { navController.navigate(Routes.CREATE_GROUP) },
-                onCreateEvent = { navController.navigate(Routes.CREATE_EVENT) },
                 onOpenUserProfile = { userId -> navController.navigate(Routes.userProfile(userId)) },
                 onEditHit = { e ->
                     navController.navigate(Routes.editUploadedHit(e.exercise, e.weight, e.hitId, e.performedAt, e.localPath))
@@ -206,92 +192,19 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             ProfileScreen(onBack = { navController.popBackStack() })
         }
 
-        composable(Routes.CREATE_GROUP) {
-            CreateGroupScreen(onBack = { navController.popBackStack() }, onCreated = { navController.popBackStack() })
-        }
-
-        composable(Routes.CREATE_EVENT) {
-            CreateEventScreen(onBack = { navController.popBackStack() }, onCreated = { navController.popBackStack() })
-        }
-
-        composable(
-            Routes.COMMUNITY_MEMBERS,
-            arguments = listOf(
-                navArgument("type") { type = NavType.StringType },
-                navArgument("id") { type = NavType.IntType },
-            ),
-        ) { entry ->
-            val type = entry.arguments?.getString("type") ?: "group"
-            CommunityMembersScreen(
-                titleRes = if (type == "event") R.string.event_members_screen_title else R.string.group_members_title,
-                onBack = { navController.popBackStack() },
-                onOpenUserProfile = { userId -> navController.navigate(Routes.userProfile(userId)) },
-            )
-        }
-
-        composable(
-            Routes.EDIT_GROUP,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
-        ) {
-            EditGroupScreen(onBack = { navController.popBackStack() }, onSaved = { navController.popBackStack() })
-        }
-
-        composable(
-            Routes.EDIT_EVENT,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
-        ) {
-            EditEventScreen(onBack = { navController.popBackStack() }, onSaved = { navController.popBackStack() })
-        }
-
-        composable(
-            Routes.EVENT_RANKING,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
-        ) { entry ->
-            val eventId = entry.arguments?.getInt("id") ?: 0
-            EventRankingScreen(
-                onBack = { navController.popBackStack() },
-                onOpenMembers = { id -> navController.navigate(Routes.communityMembers("event", id)) },
-                onEditEvent = { id -> navController.navigate(Routes.editEvent(id)) },
-                // Sube el HIT al contexto del evento.
-                onRecordHit = { exercise, weight -> navController.navigate(Routes.recordHit(exercise, weight, "e$eventId")) },
-                onSavedHits = { navController.navigate(Routes.SAVED_HITS) },
-                onTutorial = { apiKey -> navController.navigate(Routes.tutorialsExercise(apiKey)) },
-                onOpenUserProfile = { userId -> navController.navigate(Routes.userProfile(userId)) },
-            )
-        }
-
-        composable(
-            Routes.GROUP_RANKING,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
-        ) { entry ->
-            val groupId = entry.arguments?.getInt("id") ?: 0
-            GroupRankingScreen(
-                onBack = { navController.popBackStack() },
-                onOpenMembers = { id -> navController.navigate(Routes.communityMembers("group", id)) },
-                onEditGroup = { id -> navController.navigate(Routes.editGroup(id)) },
-                // Sube el HIT al contexto del grupo.
-                onRecordHit = { exercise, weight -> navController.navigate(Routes.recordHit(exercise, weight, "g$groupId")) },
-                onSavedHits = { navController.navigate(Routes.SAVED_HITS) },
-                onTutorial = { apiKey -> navController.navigate(Routes.tutorialsExercise(apiKey)) },
-                onOpenUserProfile = { userId -> navController.navigate(Routes.userProfile(userId)) },
-            )
-        }
-
         composable(
             Routes.RECORD_HIT,
             arguments = listOf(
                 navArgument("exercise") { type = NavType.StringType },
                 navArgument("weight") { type = NavType.StringType },
-                navArgument("context") { type = NavType.StringType },
             ),
         ) { entry ->
             val exercise = entry.arguments?.getString("exercise").orEmpty()
             val weight = entry.arguments?.getString("weight")?.toDoubleOrNull() ?: 0.0
-            val context = entry.arguments?.getString("context") ?: "global"
             RecordHitScreen(
                 onClose = { navController.popBackStack() },
                 // Tras grabar se va a "Divide el vídeo en dos partes" (no sube directo, igual que iOS).
-                onRecorded = { path -> navController.navigate(Routes.editVideo(exercise, weight, context, path)) },
+                onRecorded = { path -> navController.navigate(Routes.editVideo(exercise, weight, "global", path)) },
             )
         }
 

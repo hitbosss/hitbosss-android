@@ -46,7 +46,7 @@ import androidx.compose.ui.res.stringResource
 import com.hitbosss.presentation.designsystem.components.HitPopup
 import com.hitbosss.R
 
-/** Datos mínimos para mostrar el vídeo de un HIT con su tarjeta (perfil/grupo/evento). */
+/** Datos mínimos para mostrar el vídeo de un HIT con su tarjeta (perfil, HITs ocultos, métricas). */
 data class HitVideoData(
     val videoUrl: String,
     val seekSeconds: Double,

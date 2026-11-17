@@ -22,7 +22,7 @@ interface HitRepository {
     /** Elimina un hit propio. */
     suspend fun deleteHit(hitId: Int): Result<Unit>
 
-    /** Oculta/muestra un hit propio (reversible; desaparece de ranking/perfil, sigue en su grupo/evento). */
+    /** Oculta/muestra un hit propio (reversible; desaparece de ranking y perfil). */
     suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit>
 
     /** Lista los hits ocultos del usuario (misma forma que participations). */

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Cola del deeplink entrante (hitbosss://group/{id} | hitbosss://event/{id}).
+ * Cola del deeplink entrante (hitbosss://profile/{userId} | hitbosss://savedhits).
  * MainActivity publica el Uri del intent; el destino MAIN lo consume y navega cuando el usuario
  * ya está autenticado (equivale a procesar el universal link tras el launch en iOS).
  */

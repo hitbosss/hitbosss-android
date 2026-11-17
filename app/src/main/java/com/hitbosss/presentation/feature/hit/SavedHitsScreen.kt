@@ -91,41 +91,32 @@ fun SavedHitsScreen(
                 Text(stringResource(R.string.saved_hits_empty), style = HitbosssType.bodyDefaultRegular, color = Gray500)
             }
         } else {
-            // Segmentado por contexto (Ranking / Grupos / Eventos), igual que iOS.
-            SavedHitsFilterSegment(state.selectedFilter, viewModel::setFilter)
-            val filtered = state.filteredHits
-            if (filtered.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.saved_hits_empty), style = HitbosssType.bodyDefaultRegular, color = Gray500)
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(state.hits, key = { it.id }) { hit ->
+                    SavedHitRow(
+                        hit = hit,
+                        title = viewModel.exerciseTitle(hit.exercise),
+                        selected = hit.id == state.selectedId,
+                        onSelect = { viewModel.select(hit.id) },
+                        onView = {
+                            viewModel.select(hit.id)
+                            if (viewModel.videoUri(hit) != null) viewingHit = hit else viewModel.showError()
+                        },
+                        onDelete = { viewModel.askDelete(hit) },
+                    )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(filtered, key = { it.id }) { hit ->
-                        SavedHitRow(
-                            hit = hit,
-                            title = viewModel.exerciseTitle(hit.exercise),
-                            selected = hit.id == state.selectedId,
-                            onSelect = { viewModel.select(hit.id) },
-                            onView = {
-                                viewModel.select(hit.id)
-                                if (viewModel.videoUri(hit) != null) viewingHit = hit else viewModel.showError()
-                            },
-                            onDelete = { viewModel.askDelete(hit) },
-                        )
-                    }
-                }
-                HitButton(
-                    stringResource(R.string.hit_upload),
-                    onClick = viewModel::uploadSelected,
-                    type = HitButtonType.Primary,
-                    enabled = state.selectedId != null && !state.isUploading,
-                    modifier = Modifier.padding(16.dp),
-                )
             }
+            HitButton(
+                stringResource(R.string.hit_upload),
+                onClick = viewModel::uploadSelected,
+                type = HitButtonType.Primary,
+                enabled = state.selectedId != null && !state.isUploading,
+                modifier = Modifier.padding(16.dp),
+            )
         }
     }
 
@@ -241,31 +232,6 @@ private fun SavedHitRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.hit_delete), tint = Gray500, modifier = Modifier.size(18.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SavedHitsFilterSegment(selected: SavedHitsFilter, onSelect: (SavedHitsFilter) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(10.dp))
-            .background(Gray300).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        SavedHitsFilter.entries.forEach { tab ->
-            val isSel = selected == tab
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                    .background(if (isSel) Gray100 else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelect(tab) }.padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(tab.label),
-                    style = if (isSel) HitbosssType.bodyDefaultEmphasis else HitbosssType.bodyDefaultRegular,
-                    color = if (isSel) Gray800 else Gray500,
-                )
             }
         }
     }

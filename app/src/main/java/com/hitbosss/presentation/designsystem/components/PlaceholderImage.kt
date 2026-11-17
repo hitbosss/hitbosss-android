@@ -7,7 +7,7 @@ import com.hitbosss.R
 
 /**
  * Placeholder de iOS (icoEmptySquare): cuadrado gris con el isotipo "S".
- * Se usa cuando falta una foto (avatares, fotos de perfil, portadas de crear grupo/evento).
+ * Se usa cuando falta una foto (avatares, fotos de perfil y portada).
  */
 @Composable
 fun placeholderPainter(): Painter = painterResource(R.drawable.ic_placeholder_square)

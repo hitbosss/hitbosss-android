@@ -22,7 +22,7 @@ class HitbosssApp : Application(), ImageLoaderFactory {
 
     /**
      * ImageLoader global con decoder de frames de vídeo y caché en disco propia, para que las
-     * miniaturas de los hits (perfil/ranking/comunidad) se decodifiquen una vez y persistan →
+     * miniaturas de los hits (perfil/ranking) se decodifiquen una vez y persistan →
      * preview instantánea al reabrir.
      */
     override fun newImageLoader(): ImageLoader =

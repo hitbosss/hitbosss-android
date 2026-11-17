@@ -19,9 +19,6 @@ data class UploadHitParams(
     val videoFile: File,
     val performedAt: Double = 0.0,  // segundo DENTRO del vídeo para el frame de preview (no epoch)
     val onProgress: ((Float) -> Unit)? = null,  // 0..1 de bytes subidos (para el % de "Subiendo HIT")
-    val contextType: String = "global",  // "global" | "group" | "event"
-    val groupId: Int? = null,
-    val eventId: Int? = null,
     // Clave de idempotencia (UUID por intento lógico de subida; los reintentos reutilizan la misma).
     val clientRequestId: String? = null,
 )
@@ -45,10 +42,7 @@ class UploadHitUseCase @Inject constructor(
             // performedAt es el segundo del vídeo para el frame de preview (igual que iOS pinnedTime),
             // NO un timestamp epoch (provocaba que iOS hiciese seek fuera del vídeo y no se viera).
             put("performedAt", params.performedAt.toString())
-            put("contextType", params.contextType)
-            // Solo se envían en su contexto (el backend valida que estén presentes).
-            params.groupId?.takeIf { params.contextType == "group" }?.let { put("groupId", it.toString()) }
-            params.eventId?.takeIf { params.contextType == "event" }?.let { put("eventId", it.toString()) }
+            put("contextType", "global")
             params.clientRequestId?.let { put("clientRequestId", it) }
         }
         return hitRepository.uploadHit(params.videoFile, fields, params.onProgress)

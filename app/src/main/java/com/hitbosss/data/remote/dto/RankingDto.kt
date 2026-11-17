@@ -53,7 +53,6 @@ data class LatLngDto(val latitude: Double? = null, val longitude: Double? = null
 @Serializable
 data class SportRankingDto(
     val officialWilksRanking: Map<String, RankingEntryDto>? = null,
-    val officialPointsRanking: Map<String, RankingEntryDto>? = null,  // grupos/eventos
     val squat: Map<String, RankingEntryDto>? = null,
     val benchpress: Map<String, RankingEntryDto>? = null,
     val deadlift: Map<String, RankingEntryDto>? = null,
@@ -63,7 +62,7 @@ data class SportRankingDto(
     val cleanAndJerk: Map<String, RankingEntryDto>? = null,
 ) {
     fun mapFor(apiKey: String): Map<String, RankingEntryDto> = when (apiKey) {
-        "officialWilksRanking" -> officialWilksRanking ?: officialPointsRanking
+        "officialWilksRanking" -> officialWilksRanking
         "squat" -> squat
         "benchpress" -> benchpress
         "deadlift" -> deadlift

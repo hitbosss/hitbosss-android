@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -90,7 +89,6 @@ import com.hitbosss.presentation.feature.ranking.titleRes
 import com.hitbosss.presentation.designsystem.components.formatEpochDate
 
 private enum class MediaTab(@androidx.annotation.StringRes val label: Int) { Marcas(R.string.profile_tab_marks), Hits(R.string.profile_tab_hits) }
-private enum class RecordTab(@androidx.annotation.StringRes val label: Int) { Ranking(R.string.tab_ranking), Grupos(R.string.community_tab_groups), Eventos(R.string.community_tab_events) }
 
 @Composable
 fun ProfileScreen(
@@ -297,7 +295,6 @@ private fun ProfileContent(
     onEditProfile: () -> Unit = {},
 ) {
     var media by rememberSaveable { mutableStateOf(MediaTab.Marcas) }
-    var record by rememberSaveable { mutableStateOf(RecordTab.Ranking) }
     // Visor de hits: lista a paginar + índice inicial (paginador con puntos, como iOS).
     var viewer by remember { mutableStateOf<Pair<List<HitVideoData>, Int>?>(null) }
     val openViewer: (List<HitVideoData>, Int) -> Unit = { list, idx -> viewer = list to idx }
@@ -335,47 +332,9 @@ private fun ProfileContent(
             MediaTab.Marcas -> {
                 item {
                     Spacer(Modifier.height(16.dp))
-                    RecordSegment(record) { record = it }
-                    Spacer(Modifier.height(16.dp))
-                }
-                when (record) {
-                    RecordTab.Ranking -> {
-                        item {
-                            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                SportMarksCard(Sport.Powerlifting, p.participations, p.id, rankings["powerlifting"], openViewer)
-                                SportMarksCard(Sport.Crossfit, p.participations, p.id, rankings["crossfit"], openViewer)
-                            }
-                        }
-                    }
-                    RecordTab.Grupos -> if (p.groups.isEmpty()) {
-                        item {
-                            EmptyState(
-                                if (isOtherUser) stringResource(R.string.profile_empty_groups_other)
-                                else stringResource(R.string.profile_empty_groups_mine),
-                                R.drawable.im_empty_group,
-                            )
-                        }
-                    } else {
-                        item {
-                            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                p.groups.forEach { group -> ProfileGroupCard(group, openViewer) }
-                            }
-                        }
-                    }
-                    RecordTab.Eventos -> if (p.events.isEmpty()) {
-                        item {
-                            EmptyState(
-                                if (isOtherUser) stringResource(R.string.profile_empty_events_other)
-                                else stringResource(R.string.profile_empty_events_mine),
-                                R.drawable.im_empty_event,
-                            )
-                        }
-                    } else {
-                        item {
-                            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                p.events.forEach { event -> ProfileEventCard(event, openViewer) }
-                            }
-                        }
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SportMarksCard(Sport.Powerlifting, p.participations, p.id, rankings["powerlifting"], openViewer)
+                        SportMarksCard(Sport.Crossfit, p.participations, p.id, rankings["crossfit"], openViewer)
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
@@ -386,7 +345,7 @@ private fun ProfileContent(
     }
     }
 
-    // Visor del vídeo del HIT con paginador (al tocar una marca / hit de grupo / evento / miniatura).
+    // Visor del vídeo del HIT con paginador (al tocar una marca o una miniatura).
     viewer?.let { (list, idx) -> HitVideoDialog(hits = list, initialPage = idx) { viewer = null } }
 }
 
@@ -563,33 +522,6 @@ private fun MediaTabs(selected: MediaTab, onSelect: (MediaTab) -> Unit) {
     }
 }
 
-// MARK: - Segmento Ranking / Grupos / Eventos
-
-@Composable
-private fun RecordSegment(selected: RecordTab, onSelect: (RecordTab) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(10.dp))
-            .background(Gray300).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        RecordTab.entries.forEach { tab ->
-            val isSel = selected == tab
-            Box(
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                    .background(if (isSel) Gray100 else Color.Transparent)
-                    .clickable { onSelect(tab) }.padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(tab.label),
-                    style = if (isSel) HitbosssType.bodyDefaultEmphasis else HitbosssType.bodyDefaultRegular,
-                    color = if (isSel) Gray800 else Gray500,
-                )
-            }
-        }
-    }
-}
-
 // MARK: - Tarjeta de marcas por deporte
 
 @Composable
@@ -706,158 +638,6 @@ private fun topPercentage(position: Int?, total: Int?): String? {
     if (position == 1) return "TOP 100%"
     val v = ((total - position).toDouble() / total) * 100.0
     return "TOP ${v.toInt()}%"
-}
-
-// MARK: - Tarjeta de grupo (perfil)
-
-@Composable
-private fun ProfileGroupCard(group: com.hitbosss.domain.model.ProfileGroup, onHitClick: (List<HitVideoData>, Int) -> Unit) {
-    val exTitle = rememberExerciseTitleResolver()
-    val videoHits = group.userHits.filter { !it.videoUrl.isNullOrBlank() }.map { it.toHitVideo(exTitle(it.exercise)) }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Gray100)
-            .border(1.dp, Gray300, RoundedCornerShape(12.dp)),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Spacer(Modifier.height(0.dp))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(group.name, style = HitbosssType.titleBody, color = Gray800, modifier = Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                group.officialSports.forEach { s ->
-                    val isPl = s.equals("powerlifting", true)
-                    Icon(
-                        if (isPl) Icons.Filled.FitnessCenter else Icons.Filled.LocalFireDepartment,
-                        contentDescription = null, tint = if (isPl) Secondary500 else Error500, modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Gray400))
-        Column(Modifier.padding(bottom = 16.dp)) {
-            group.userHits.forEach { hit -> StatExerciseRow(hit, isTotal = false, videoHits = videoHits, onHitClick = onHitClick) }
-        }
-    }
-}
-
-// MARK: - Tarjeta de evento (perfil)
-
-@Composable
-private fun ProfileEventCard(event: com.hitbosss.domain.model.ProfileEvent, onHitClick: (List<HitVideoData>, Int) -> Unit) {
-    val exTitle = rememberExerciseTitleResolver()
-    val videoHits = event.userHits.filter { !it.videoUrl.isNullOrBlank() }.map { it.toHitVideo(exTitle(it.exercise), event.finalPosition) }
-    val isPl = event.sport.equals("powerlifting", true)
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Gray100)
-            .border(1.dp, Gray300, RoundedCornerShape(12.dp)).padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        // Cabecera: deporte + fecha
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                Icon(
-                    if (isPl) Icons.Filled.FitnessCenter else Icons.Filled.LocalFireDepartment,
-                    contentDescription = null, tint = if (isPl) Secondary500 else Error500, modifier = Modifier.size(24.dp),
-                )
-                Text(
-                    if (isPl) "POWERLIFTING" else "CROSSHIT",
-                    style = HitbosssType.bodyDefaultRegular, color = if (isPl) Secondary500 else Error500,
-                )
-            }
-            Row(
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Gray400, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(formatEpochDate(event.finalizedAt, "dd/MM/yy"), style = HitbosssType.bodyDefaultRegular, color = Gray800)
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Gray500, modifier = Modifier.size(16.dp))
-            }
-        }
-        Text(event.name.replaceFirstChar { it.uppercase() }, style = HitbosssType.titleBody, color = Gray800, modifier = Modifier.padding(horizontal = 16.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Gray400))
-
-        if (event.userHits.size == 1) {
-            StatExerciseRow(event.userHits[0], isTotal = true, fallbackPosition = event.finalPosition, videoHits = videoHits, onHitClick = onHitClick)
-        } else {
-            event.userHits.forEach { hit ->
-                StatExerciseRow(hit, isTotal = false, videoHits = videoHits, onHitClick = onHitClick)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Gray200))
-            }
-            if (event.userHits.isNotEmpty()) {
-                val total = event.userHits.sumOf { it.maxLift?.value ?: 0.0 }
-                val unit = event.userHits.firstOrNull()?.maxLift?.unit?.uppercase() ?: "KG"
-                StatTotalRow("${formatWeight(total)} $unit", event.totalLevel, event.finalPosition)
-            }
-        }
-    }
-}
-
-/** Fila de ejercicio en tarjetas de grupo/evento: nombre + peso + badge + #posición. */
-@Composable
-private fun StatExerciseRow(
-    hit: com.hitbosss.domain.model.ProfileHit,
-    isTotal: Boolean,
-    videoHits: List<HitVideoData>,
-    fallbackPosition: Int? = null,
-    onHitClick: (List<HitVideoData>, Int) -> Unit,
-) {
-    val pos = hit.position ?: fallbackPosition
-    val weightText = hit.maxLift?.let { "${formatWeight(it.value)} ${it.unit.uppercase()}" } ?: ""
-    val exTitle = rememberExerciseTitleResolver()
-    val idx = if (hit.videoUrl.isNullOrBlank()) -1 else videoHits.indexOfFirst { it.hitId == hit.hitId && it.exerciseTitle == exTitle(hit.exercise) }
-    val onClick: (() -> Unit)? = if (idx >= 0) ({ onHitClick(videoHits, idx) }) else null
-    StatRowLayout(
-        name = exTitle(hit.exercise),
-        weight = weightText,
-        levelWeight = hit.levelWeight,
-        rankingText = pos?.let { "#$it" } ?: "",
-        isTotal = isTotal,
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun StatTotalRow(weight: String, totalLevel: String?, finalPosition: Int?) {
-    StatRowLayout(
-        name = "TOTAL", weight = weight, levelWeight = totalLevel,
-        rankingText = finalPosition?.let { "#$it" } ?: "", isTotal = true, onClick = null,
-    )
-}
-
-@Composable
-private fun StatRowLayout(name: String, weight: String, levelWeight: String?, rankingText: String, isTotal: Boolean, onClick: (() -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable { onClick() } else it }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            name,
-            style = if (isTotal) HitbosssType.bodyDefaultEmphasis else HitbosssType.bodyDefaultRegular,
-            color = Gray800,
-        )
-        Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(weight, style = HitbosssType.bodyDefaultRegular, color = Gray500, modifier = Modifier.width(85.dp), textAlign = TextAlign.End, maxLines = 1)
-            levelStyle(levelWeight)?.let { lvl ->
-                Text(
-                    levelBadgeShort(levelWeight), style = HitbosssType.bodySmallRegular, color = lvl.text,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(40.dp).clip(RoundedCornerShape(6.dp)).background(lvl.bg).padding(vertical = 2.dp),
-                )
-            } ?: Spacer(Modifier.width(40.dp))
-            Text(
-                rankingText,
-                style = if (isTotal) HitbosssType.titleBody else HitbosssType.bodyDefaultEmphasis,
-                color = Gray800, modifier = Modifier.width(48.dp), textAlign = TextAlign.End,
-            )
-        }
-    }
 }
 
 // MARK: - HITS (grid 3 columnas)
@@ -1076,19 +856,6 @@ fun Participation.toHitVideo(title: String) = HitVideoData(
     weightText = maxLift?.let { "${formatWeight(it.value)} ${it.unit.uppercase()}" } ?: "",
     levelWeight = levelWeight,
     rankText = position?.let { "#$it" } ?: "",
-    pointsText = com.hitbosss.presentation.feature.hit.formatPointsText(wilksScore),
-    hitId = hitId,
-)
-
-/** ProfileHit -> HitVideoData (requiere videoUrl no vacío). */
-private fun com.hitbosss.domain.model.ProfileHit.toHitVideo(title: String, fallbackPosition: Int? = null) = HitVideoData(
-    videoUrl = videoUrl.orEmpty(),
-    seekSeconds = performedAt,
-    exerciseTitle = title,
-    dateText = formatEpochDate(createdAt, "dd/MM/yy"),
-    weightText = maxLift?.let { "${formatWeight(it.value)} ${it.unit.uppercase()}" } ?: "",
-    levelWeight = levelWeight,
-    rankText = (position ?: fallbackPosition)?.let { "#$it" } ?: "",
     pointsText = com.hitbosss.presentation.feature.hit.formatPointsText(wilksScore),
     hitId = hitId,
 )

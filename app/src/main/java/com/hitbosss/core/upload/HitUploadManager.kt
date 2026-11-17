@@ -96,9 +96,6 @@ class HitUploadManager @Inject constructor(
                     gender = hit.gender,
                     videoFile = store.videoFile(hit),
                     performedAt = hit.performedAt,
-                    contextType = hit.contextType,
-                    groupId = hit.groupId,
-                    eventId = hit.eventId,
                     clientRequestId = hit.clientRequestId ?: hit.id,
                     onProgress = { p ->
                         val pct = (p * 100).toInt()
@@ -110,11 +107,7 @@ class HitUploadManager @Inject constructor(
                 ),
             ).onSuccess {
                 store.delete(hit.id)
-                when (hit.contextType) {
-                    "group" -> { hit.groupId?.let(refreshCoordinator::invalidateGroup); refreshCoordinator.invalidateProfile() }
-                    "event" -> { hit.eventId?.let(refreshCoordinator::invalidateEvent); refreshCoordinator.invalidateProfile() }
-                    else -> refreshCoordinator.onHitUploaded()
-                }
+                refreshCoordinator.onHitUploaded()
                 notifySuccess(hit)
                 finish()
             }.onFailure { e ->

@@ -1,7 +1,6 @@
 package com.hitbosss.core.di
 
 import com.hitbosss.data.repository.AuthRepositoryImpl
-import com.hitbosss.data.repository.CommunityRepositoryImpl
 import com.hitbosss.data.repository.ConfigRepositoryImpl
 import com.hitbosss.data.repository.HitRepositoryImpl
 import com.hitbosss.data.repository.LoginRepositoryImpl
@@ -9,7 +8,6 @@ import com.hitbosss.data.repository.MetricsRepositoryImpl
 import com.hitbosss.data.repository.RankingRepositoryImpl
 import com.hitbosss.data.repository.UserRepositoryImpl
 import com.hitbosss.domain.repository.AuthRepository
-import com.hitbosss.domain.repository.CommunityRepository
 import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.LoginRepository
@@ -45,10 +43,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindUserRepository(impl: UserRepositoryImpl): UserRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindCommunityRepository(impl: CommunityRepositoryImpl): CommunityRepository
 
     @Binds
     @Singleton

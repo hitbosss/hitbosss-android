@@ -11,39 +11,6 @@ data class UserProfile(
     val measurementSystem: String?,
     val socialNetworks: List<SocialNetwork>,
     val participations: List<Participation>,
-    val groups: List<ProfileGroup>,
-    val events: List<ProfileEvent>,
-)
-
-data class ProfileGroup(
-    val groupId: Int,
-    val name: String,
-    val coverImageUrl: String?,
-    val officialSports: List<String>,
-    val userHits: List<ProfileHit>,
-)
-
-data class ProfileEvent(
-    val eventId: Int,
-    val name: String,
-    val sport: String,
-    val finalizedAt: Long,
-    val finalPosition: Int?,
-    val totalLevel: String?,
-    val userHits: List<ProfileHit>,
-)
-
-data class ProfileHit(
-    val hitId: Int?,
-    val exercise: String,
-    val sport: String,
-    val maxLift: Measurement?,
-    val videoUrl: String?,
-    val levelWeight: String?,
-    val performedAt: Double,
-    val createdAt: Long,
-    val position: Int?,
-    val wilksScore: Double? = null,
 )
 
 data class SocialNetwork(

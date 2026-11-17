@@ -54,8 +54,6 @@ private data class OnboardingItem(
 private val onboardingData = listOf(
     OnboardingItem(R.string.welcome_verify_title, R.string.welcome_verify_desc, R.drawable.im_onboarding_verify),
     OnboardingItem(R.string.welcome_strength_title, R.string.welcome_strength_desc, R.drawable.im_onboarding_ranking),
-    OnboardingItem(R.string.welcome_groups_title, R.string.welcome_groups_desc, R.drawable.im_onboarding_group),
-    OnboardingItem(R.string.welcome_events_title, R.string.welcome_events_desc, R.drawable.im_onboarding_event),
 )
 
 /**

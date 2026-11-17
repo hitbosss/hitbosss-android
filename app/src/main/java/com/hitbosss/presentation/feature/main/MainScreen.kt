@@ -28,21 +28,19 @@ import com.hitbosss.presentation.designsystem.theme.Gray500
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import com.hitbosss.presentation.designsystem.theme.Primary500
 import androidx.compose.animation.togetherWith
-import com.hitbosss.presentation.feature.community.CommunityScreen
 import com.hitbosss.presentation.feature.profile.ProfileScreen
 import com.hitbosss.presentation.feature.ranking.RankingScreen
 import androidx.compose.ui.res.stringResource
 
 private enum class MainTab(@androidx.annotation.StringRes val label: Int, @DrawableRes val icon: Int) {
     Ranking(R.string.tab_ranking, R.drawable.im_tab_ranking),
-    Community(R.string.tab_community, R.drawable.im_tab_community),
     Metrics(R.string.tab_metrics, R.drawable.im_tab_metrics),
     Profile(R.string.tab_profile, R.drawable.im_tab_profile),
 }
 
 /**
  * Contenedor principal tras el login. Barra de pestañas equivalente al MainTabView de iOS
- * (Ranking, Community, Profile · tint primary500 · fondo gray100).
+ * (Ranking, Métricas, Perfil · tint primary500 · fondo gray100).
  */
 @Composable
 fun MainScreen(
@@ -51,10 +49,6 @@ fun MainScreen(
     onRecordHit: (String, Double) -> Unit = { _, _ -> },
     onSavedHits: () -> Unit = {},
     onTutorial: (String) -> Unit = {},
-    onOpenGroup: (Int) -> Unit = {},
-    onOpenEvent: (Int) -> Unit = {},
-    onCreateGroup: () -> Unit = {},
-    onCreateEvent: () -> Unit = {},
     onOpenUserProfile: (String) -> Unit = {},
     onEditHit: (com.hitbosss.presentation.feature.profile.EditHitNav) -> Unit = {},
     onOpenMetricDetail: (String) -> Unit = {},
@@ -68,7 +62,6 @@ fun MainScreen(
     // Viven en el scope de MAIN, por lo que persisten entre pestañas y NO recargan al cambiar de tab
     // (solo por acción/RefreshCoordinator, pull-to-refresh o antigüedad).
     val rankingVM: com.hitbosss.presentation.feature.ranking.RankingViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-    val communityVM: com.hitbosss.presentation.feature.community.CommunityViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val metricsVM: com.hitbosss.presentation.feature.metrics.MetricsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val profileVM: com.hitbosss.presentation.feature.profile.ProfileViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 
@@ -77,7 +70,6 @@ fun MainScreen(
     androidx.compose.runtime.LaunchedEffect(selectedIndex) {
         when (MainTab.entries[selectedIndex]) {
             MainTab.Ranking -> rankingVM.refreshIfStale()
-            MainTab.Community -> communityVM.refreshIfStale()
             MainTab.Metrics -> metricsVM.refreshIfStale()
             MainTab.Profile -> profileVM.refreshIfStale()
         }
@@ -91,7 +83,7 @@ fun MainScreen(
                         selected = selected == tab,
                         onClick = { selectedIndex = tab.ordinal },
                         icon = {
-                            // Iconos de iOS (tabRanking/tabCommunity/tabProfile), tintados según selección.
+                            // Iconos de iOS (tabRanking/tabMetrics/tabProfile), tintados según selección.
                             Image(
                                 painterResource(tab.icon),
                                 contentDescription = stringResource(tab.label),
@@ -147,13 +139,6 @@ fun MainScreen(
             ) { index ->
                 when (MainTab.entries[index]) {
                     MainTab.Ranking -> RankingScreen(onRecordHit = onRecordHit, onSavedHits = onSavedHits, onTutorial = onTutorial, onOpenUserProfile = onOpenUserProfile, viewModel = rankingVM)
-                    MainTab.Community -> CommunityScreen(
-                        onOpenGroup = onOpenGroup,
-                        onOpenEvent = onOpenEvent,
-                        onCreateGroup = onCreateGroup,
-                        onCreateEvent = onCreateEvent,
-                        viewModel = communityVM,
-                    )
                     MainTab.Metrics -> com.hitbosss.presentation.feature.metrics.MetricsScreen(
                         onOpenDetail = onOpenMetricDetail,
                         onOpenUserProfile = onOpenUserProfile,

@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Deeplink con el que se abrió la app (hitbosss://group|event/{id}).
+        // Deeplink con el que se abrió la app (hitbosss://profile/{userId} | hitbosss://savedhits).
         DeepLinkBus.post(intent?.data)
         // Dev login (A25): solo en un arranque nuevo, no al recrear la actividad.
         if (BuildConfig.DEV_HOOKS && savedInstanceState == null) DevLogin.handle(this, intent)

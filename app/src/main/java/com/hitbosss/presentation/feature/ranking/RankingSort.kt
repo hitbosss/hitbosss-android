@@ -3,8 +3,7 @@ package com.hitbosss.presentation.feature.ranking
 import com.hitbosss.domain.model.RankingEntry
 
 /**
- * Orden del ranking por criterio (peso levantado o Points/Wilks) con desempate. Fuente única para el
- * ranking global y los de grupo/evento — antes estaba duplicado en tres sitios y la semántica podía divergir.
+ * Orden del ranking por criterio (peso levantado o Points/Wilks) con desempate.
  */
 val RankingOrder.comparator: Comparator<RankingEntry>
     get() = when (this) {

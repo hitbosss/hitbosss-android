@@ -74,7 +74,7 @@ fun ReportHitDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) = Report
     onDismiss = onDismiss,
 )
 
-/** Diálogo de denuncia genérico (hit/grupo/evento): icono + título + mensaje + campo 0/1000. */
+/** Diálogo de denuncia genérico (hit/perfil): icono + título + mensaje + campo 0/1000. */
 @Composable
 fun ReportDialog(title: String, message: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }

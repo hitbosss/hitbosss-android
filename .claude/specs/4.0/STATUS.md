@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: F0.5 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F0 · **Último tag**: — · **Siguiente**: cierre de F0 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -16,7 +16,7 @@
 | F0.2 | Cliente del API v2 y tipos | F0.1 | done | `HitbosssApiV2` (solo availability), tipos comunes, `ApiErrorDetails`, cliente S3 `@Named("s3")`, `core/format`, 145 ejemplos OpenAPI (4542ecc); token oculto en el log; 2 vueltas |
 | F0.3 | Sesión: refresco de token y salida limpia | F0.2 | done | `TokenAuthenticator` (1 repetición por llamada) + `SessionEvents.expired`; fallo pasajero de Firebase = no repite ni avisa; `FirebaseAuthException` = sin sesión |
 | F0.4 | Dev login y raíz con testTags | F0.1 | done | `core/dev/DevLogin` (solo `onCreate`, reinicia en tarea limpia); R8 lo quita de release/internal; `dev-login.sh`: token por stdin + `--activity-clear-task`; 2 vueltas |
-| F0.5 | Fuera Comunidad | F0.1 | todo | |
+| F0.5 | Fuera Comunidad | F0.1 | done | 3 pestañas; HITs guardados de grupo/evento pasan a global (`ignoreUnknownKeys`); perfil sin segmento; 130 strings por idioma fuera |
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | todo | |
 | F1.2 | Iconos y marca | F1.1 | todo | Deja la lista GA-ASSETS completa |
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | todo | |
@@ -185,6 +185,20 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   ningún `testTag`: la primera prueba real en el dispositivo será con F1/F2.
 - `dev-login.sh` siempre dice «Abierta la app…» (manda `am start` a `/dev/null`), aunque no esté instalada.
 - Docstring de `emu.py` dice «(la 4.0 lo hace en debug)»: cambiar a «con DEV_HOOKS» cuando se toque.
+- F0.5: los `err_*` de Comunidad del mapeo del API se quedan en `ApiErrorMessages` (`EVT_*`, `GRP_*`, `RANK_*EVENT*`,
+  `RANK_*GROUP*`: `err_not_member`, `err_event_not_active`, `err_event_finalized`, `err_title_event`, `err_last_admin`,
+  `err_event_time_range`, `err_exercise_has_hits`, `err_official_sport_*`) porque `gen-error-reference.js` genera con
+  ellos también los `Localizable` de iOS, que aún tiene Comunidad. Decidir en F10 (o cuando iOS la quite).
+- F0.5, falsos positivos de `grep -rniE 'community|group|event' app/src/main/java` (88 líneas): códigos y comentarios de
+  error (`EVT_*`, `GRP_*`, `RANK_EVENT_NOT_ACTIVE`, `RANK_FINALIZED_EVENT_IMMUTABLE`), `SessionEvents`, `AuthNavEvent`,
+  `SignIn/SignUpViewModel.events`, `ProfileViewModel.editEvents`, `VideoRecordEvent`, `RecordHitScreen` (`event ->`),
+  `groupingSeparator`/`groupBy`/`groupValues`, `AgeGroup`, `titleGroup`, `Icons.Filled.Groups`, métricas
+  (`communityAvg`, `communityAdvantage`, `LegendKind.Community`), `CommunityRulesScreen` (normas, sigue en la 4.0),
+  `TutorialDataEn`, «consistencia eventual» (`AuthUseCases`).
+- Lint de partida (antes de la 4.0): 74 errores (45 UnsafeOptInUsageError, 26 MissingTranslation, 2 WrongConstant,
+  1 NewApi) y 4 UnusedResources (`ic_launcher_background`, `ic_launcher_foreground`, `app_name`,
+  `err_create_profile`). «Sin errores nuevos» se mide contra esto.
+- Perfil 3.x: «132,5 kg» se corta en la tarjeta de marcas (de antes; lo rehace F6).
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -196,3 +210,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F0.2 done: cliente v2 + tipos + formato de cifras + cliente S3; peso a 2 decimales (A19 → ranking.md); `redactHeader(Authorization)`. 54/54. |
 | 2026-11-17 | F0.3 done: refresco de token con `TokenAuthenticator` y `SessionEvents.expired`. 64/64. |
 | 2026-11-17 | F0.4 done: dev login con `DEV_HOOKS` y testTags como resource-id; probado en el emulador contra el API local (sin cron). 71/71. |
+| 2026-11-17 | F0.5 done: fuera Comunidad (UI, datos, rutas, deeplinks, strings); HITs guardados de grupo/evento se suben como global. 75/75. |

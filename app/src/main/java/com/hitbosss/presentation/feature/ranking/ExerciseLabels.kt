@@ -32,8 +32,3 @@ fun RankingCategory.titleRes(): Int = when (this) {
     RankingCategory.Clean -> R.string.exercise_clean
     RankingCategory.CleanAndJerk -> R.string.exercise_clean_jerk
 }
-
-/** Recurso del nombre por apiValue de Exercise (chips de detalle de grupo/evento). null si no existe. */
-@StringRes
-fun exerciseTitleResByApi(api: String): Int? =
-    Exercise.entries.firstOrNull { it.apiValue.equals(api, true) }?.titleRes()

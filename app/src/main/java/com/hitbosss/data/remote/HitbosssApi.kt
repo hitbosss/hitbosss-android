@@ -18,10 +18,6 @@ import com.hitbosss.data.remote.dto.UpdateBodyCompositionDto
 import com.hitbosss.data.remote.dto.UpdateBodyPointDto
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
 import com.hitbosss.data.remote.dto.CreateUserResponseDto
-import com.hitbosss.data.remote.dto.EventDetailDto
-import com.hitbosss.data.remote.dto.EventsResponseDto
-import com.hitbosss.data.remote.dto.GroupDetailDto
-import com.hitbosss.data.remote.dto.GroupsResponseDto
 import com.hitbosss.data.remote.dto.LoginResponseDto
 import com.hitbosss.data.remote.dto.MessageResponseDto
 import com.hitbosss.data.remote.dto.PersonalInfoDto
@@ -60,100 +56,6 @@ interface HitbosssApi {
     /** GET /users/profile/{id}. Público. */
     @GET("users/profile/{id}")
     suspend fun getUserProfile(@Path("id") userId: String): UserProfileDto
-
-    /** GET /group/user/{id}. Grupos del usuario + de la comunidad. Requiere auth. */
-    @GET("group/user/{id}")
-    suspend fun getUserGroups(@Path("id") userId: String): GroupsResponseDto
-
-    /** GET /event/user/{id}. Eventos del usuario + de la comunidad. Requiere auth. */
-    @GET("event/user/{id}")
-    suspend fun getUserEvents(@Path("id") userId: String): EventsResponseDto
-
-    /** GET /group/{id}. Detalle de grupo. Requiere auth. */
-    @GET("group/{id}")
-    suspend fun getGroup(@Path("id") groupId: Int): GroupDetailDto
-
-    /** GET /event/{id}. Detalle de evento. Requiere auth. */
-    @GET("event/{id}")
-    suspend fun getEvent(@Path("id") eventId: Int): EventDetailDto
-
-    /** DELETE /group/{id}/leave — salir del grupo. */
-    @DELETE("group/{id}/leave")
-    suspend fun leaveGroup(@Path("id") groupId: Int): MessageResponseDto
-
-    /** DELETE /group/{id} — eliminar el grupo (solo admin). */
-    @DELETE("group/{id}")
-    suspend fun deleteGroup(@Path("id") groupId: Int): MessageResponseDto
-
-    /** DELETE /event/{id}/leave — salir del evento. */
-    @DELETE("event/{id}/leave")
-    suspend fun leaveEvent(@Path("id") eventId: Int): MessageResponseDto
-
-    /** DELETE /event/{id} — eliminar el evento (solo admin). */
-    @DELETE("event/{id}")
-    suspend fun deleteEvent(@Path("id") eventId: Int): MessageResponseDto
-
-    /** POST /group/{id}/report — denunciar un grupo (body opcional {comment}). */
-    @POST("group/{id}/report")
-    suspend fun reportGroup(@Path("id") groupId: Int, @Body body: ReportRequestDto): MessageResponseDto
-
-    /** POST /event/{id}/report — denunciar un evento (body opcional {comment}). */
-    @POST("event/{id}/report")
-    suspend fun reportEvent(@Path("id") eventId: Int, @Body body: ReportRequestDto): MessageResponseDto
-
-    /** DELETE /event/{id}/reset/{hitId} — resetear (anular) el hit de un participante (solo admin). */
-    @DELETE("event/{id}/reset/{hitId}")
-    suspend fun resetEventHit(@Path("id") eventId: Int, @Path("hitId") hitId: Int): MessageResponseDto
-
-    /** PATCH /group/{id}/make-admin/{userId} — dar admin a un miembro (solo admin). */
-    @PATCH("group/{id}/make-admin/{userId}")
-    suspend fun makeGroupAdmin(@Path("id") groupId: Int, @Path("userId") userId: String): MessageResponseDto
-
-    /** DELETE /group/{id}/delete-user/{userId} — expulsar a un miembro (solo admin). */
-    @DELETE("group/{id}/delete-user/{userId}")
-    suspend fun removeGroupMember(@Path("id") groupId: Int, @Path("userId") userId: String): MessageResponseDto
-
-    /** PATCH /event/{id}/make-admin/{userId} — dar admin a un miembro (solo admin). */
-    @PATCH("event/{id}/make-admin/{userId}")
-    suspend fun makeEventAdmin(@Path("id") eventId: Int, @Path("userId") userId: String): MessageResponseDto
-
-    /** DELETE /event/{id}/delete-user/{userId} — expulsar a un miembro (solo admin). */
-    @DELETE("event/{id}/delete-user/{userId}")
-    suspend fun removeEventMember(@Path("id") eventId: Int, @Path("userId") userId: String): MessageResponseDto
-
-    /** PATCH /group/{groupId} (multipart, coverPic). Editar grupo (solo admin). */
-    @Multipart
-    @PATCH("group/{groupId}")
-    suspend fun updateGroup(
-        @Path("groupId") groupId: Int,
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-        @Part coverPic: MultipartBody.Part?,
-    ): MessageResponseDto
-
-    /** PATCH /event/{eventId} (multipart, coverPic). Editar evento (solo admin). */
-    @Multipart
-    @PATCH("event/{eventId}")
-    suspend fun updateEvent(
-        @Path("eventId") eventId: Int,
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-        @Part coverPic: MultipartBody.Part?,
-    ): MessageResponseDto
-
-    /** POST /group/ (multipart). exercises/officialSports como CSV. */
-    @Multipart
-    @POST("group/")
-    suspend fun createGroup(
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-        @Part cover: MultipartBody.Part?,
-    ): MessageResponseDto
-
-    /** POST /event/ (multipart). exercises como CSV. */
-    @Multipart
-    @POST("event/")
-    suspend fun createEvent(
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-        @Part cover: MultipartBody.Part?,
-    ): MessageResponseDto
 
     /** POST /users/{id}/report — denunciar el perfil de un usuario (body opcional {comment}). */
     @POST("users/{id}/report")
