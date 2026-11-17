@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.2 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -17,7 +17,7 @@
 | F0.3 | Sesión: refresco de token y salida limpia | F0.2 | done | `TokenAuthenticator` (1 repetición por llamada) + `SessionEvents.expired`; fallo pasajero de Firebase = no repite ni avisa; `FirebaseAuthException` = sin sesión |
 | F0.4 | Dev login y raíz con testTags | F0.1 | done | `core/dev/DevLogin` (solo `onCreate`, reinicia en tarea limpia); R8 lo quita de release/internal; `dev-login.sh`: token por stdin + `--activity-clear-task`; 2 vueltas |
 | F0.5 | Fuera Comunidad | F0.1 | done | 3 pestañas; HITs guardados de grupo/evento pasan a global (`ignoreUnknownKeys`); perfil sin segmento; 130 strings por idioma fuera |
-| F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | todo | |
+| F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | done | 55 tokens claro/oscuro (B7), 33 estilos, Saira/Barlow OFL; `HbText` con caja de línea propia (nodo de layout, también con letra del sistema escalada); 3 vueltas |
 | F1.2 | Iconos y marca | F1.1 | todo | Deja la lista GA-ASSETS completa |
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | todo | |
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | todo | |
@@ -131,6 +131,9 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.1 — Title/S: la ficha dice 16/20, pero su fila en `03 · Typography` mide como 16/16. Se queda 16/20 por A20(3);
+  que lo confirme diseño.
+
 - F0.2 — Peso: hasta 2 decimales sin ceros sobrantes («60,45», «152,5», «220»), por A19 → `ranking.md:832`,
   `profile.md:289`, `metrics-strength.md:181` y el Figma («60,45 KG», `settings.md:652`). La «caída» de A19 (máx. 1
   decimal) no aplica porque el diseño sí lo dice; convendría alinear el texto de A19 (de José).
@@ -209,6 +212,25 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   en F2.3. Su comentario (`AuthInterceptor.kt:15`) habla de «endpoints públicos (config, ranking, deeplink)»: con
   API·P3 solo `config` es público.
 - `CLAUDE.md:46` todavía dice «crear grupos» en el ejemplo de escritura (de José).
+- **F1.1 → todos los componentes**: usar `HbText`, nunca `Text` de M3 con los estilos Saira. Compose 1.7 no baja una
+  línea de la altura natural de la fuente (Saira = 1,574 em: Display/XL salía 75 dp en vez de 48); `HbText` lleva un
+  `LayoutModifierNode` (`HbLineBoxNode`) que fija la caja en n × línea, conserva la línea base con alto acotado,
+  sobrescribe los intrínsecos y copia la fórmula de línea de ui-text 1.7.6 con letra escalada (verificado al píxel en
+  33 estilos × 9 escalas × 5 densidades). El alto del padre no recorta ni elide (para cortar, `maxLines`). Los M3 que
+  pinten texto con la tipografía Saira mapeada salen más altos. Al subir el BOM de Compose: repasar `linePx()`
+  (los tests de escala de `HbTextTest` lo detectan). `linesFromHeight` supone fuente < 2 líneas (línea ≥ 0,79 em).
+- F1.1: el `testTag` para medir un `HbText` va en su `modifier` (los límites de semántica son del texto interior, más
+  alto que la caja). `HbText` expone a la semántica el texto ya en mayúsculas («SUBIR HIT»): TalkBack y los tests lo
+  ven así.
+- F1.1: el idioma de mayúsculas y formatos es `hbResourceLocale()` (`R.string.ds_language_tag`: es/en), no
+  `LocaleList.current`: `foundations.md` §2.3 queda superado en esto y en el interlineado (`Trim.None` no basta).
+- F1.1: sombras aproximadas con `shadow()` (Raised 4 dp, Floating 16 dp); Floating sale asimétrica según la posición
+  (luz de Android) y en API 26–27 se ignoran `ambientColor`/`spotColor`. `dropShadow` al subir el BOM (A3). El PDF del
+  Figma recorta las sombras al ancho de la card (puede pasar en FAB y hojas). `hbElevation` usa `composed {}`.
+- F1.1: `values-night/themes.xml` (ventana #111111, padre `android:Theme.Material.NoActionBar`); mientras la 3.x siga,
+  `Gray100` tapa la ventana oscura (solo se ve antes del primer frame).
+- Láminas de tokens: solo en test (`HbFoundationsScreenshotTest`), capturadas por `testTag` con qualifiers anchos
+  (w720/w1440/w1020dp) para compararlas 1:1 con las páginas del Figma. Medir texto en Robolectric: `@GraphicsMode(NATIVE)`.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -222,3 +244,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F0.4 done: dev login con `DEV_HOOKS` y testTags como resource-id; probado en el emulador contra el API local (sin cron). 71/71. |
 | 2026-11-17 | F0.5 done: fuera Comunidad (UI, datos, rutas, deeplinks, strings); HITs guardados de grupo/evento se suben como global. 75/75. |
 | 2026-11-17 | **Cierre F0**: 75/75, verifyRoborazzi OK, lint = línea base (74 errores), `:app:assemble` con flags OK, R8 sin dev login en release/internal, e2e `e2e/F0.md` OK (y repetido por la revisión de fase), revisión de fase APROBADA. Tag `a4-f0-done`. |
+| 2026-11-17 | F1.1 done: tokens, fuentes y `HbTheme`; `HbText` con caja de línea propia (3 revisiones: intrínsecos/alto acotado y letra escalada). 117/117. |

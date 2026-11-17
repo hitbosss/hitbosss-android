@@ -1,0 +1,7 @@
+<resources>
+    <!-- Sistema en oscuro (A5): fondo de ventana = bg/canvas oscuro (#111111), sin destello blanco al abrir. -->
+    <style name="Theme.Hitbosss" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#111111</item>
+    </style>
+</resources>

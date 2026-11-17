@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Idioma con el que se resuelven los recursos (no es texto de usuario): da el Locale de las mayúsculas de
+         HbText y de los formatos. Cada carpeta values-<idioma> lleva el suyo. -->
+    <string name="ds_language_tag">es</string>
+</resources>

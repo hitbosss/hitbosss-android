@@ -1,6 +1,7 @@
 <resources>
-    <!-- Tema base de la app. El theming real (colores, tipografía) lo gestiona Compose
-         (HitbosssTheme). Este XML solo da el contenedor de la Activity. -->
+    <!-- Tema base de la app. El theming real (colores, tipografía) lo gestiona Compose (HbTheme en la 4.0;
+         HitbosssTheme en las áreas de la 3.x). Este XML solo da el contenedor de la Activity, con el fondo de ventana
+         = bg/canvas claro (#FFFFFF); el oscuro está en values-night. -->
     <style name="Theme.Hitbosss" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@android:color/white</item>
