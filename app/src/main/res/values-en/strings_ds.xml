@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ds_language_tag">en</string>
+
+    <string name="ds_loading">Loading</string>
+    <string name="ds_fab_upload_hit">Upload Hit</string>
+    <string name="ds_record_start">Start recording</string>
+    <string name="ds_record_to_lift">Start the lift</string>
+    <string name="ds_record_stop">Stop recording</string>
+    <string name="ds_social_continue_google">Continue with Google</string>
 </resources>

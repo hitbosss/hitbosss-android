@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo «G» de Google, 20 × 20, cuatro colores (no se tiñe). Extraído con .claude/tools/pdf2vec.py de
+     Design System/Buttons/Ficha · Botón social.pdf (crop 263 1379 20 20; sin los trazos del marco): es el «G»
+     oficial de Google (el de 48 × 48 de su guía de marca, a escala 20/48). No editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:fillColor="#EA4335" android:fillType="nonZero"
+        android:pathData="M10.000,3.960C11.475,3.960 12.796,4.470 13.837,5.460L16.691,2.600C14.958,0.990 12.696,0.000 10.000,0.000C6.091,0.000 2.712,2.240 1.066,5.510L4.391,8.090C5.179,5.720 7.391,3.960 10.000,3.960" />
+    <path android:fillColor="#4285F4" android:fillType="nonZero"
+        android:pathData="M19.575,10.230C19.575,9.570 19.513,8.940 19.417,8.330L10.000,8.330L10.000,12.090L15.392,12.090C15.150,13.320 14.450,14.370 13.400,15.080L16.621,17.580C18.500,15.840 19.575,13.270 19.575,10.230" />
+    <path android:fillColor="#FBBC05" android:fillType="nonZero"
+        android:pathData="M4.388,11.910C4.188,11.310 4.071,10.670 4.071,10.000C4.071,9.330 4.183,8.690 4.388,8.090L1.063,5.510C0.383,6.860 0.000,8.380 0.000,10.000C0.000,11.620 0.383,13.140 1.067,14.490L4.388,11.910" />
+    <path android:fillColor="#34A853" android:fillType="nonZero"
+        android:pathData="M10.000,20.000C12.700,20.000 14.971,19.110 16.621,17.580L13.400,15.080C12.504,15.680 11.350,16.040 10.000,16.040C7.392,16.040 5.179,14.280 4.388,11.910L1.063,14.490C2.713,17.760 6.092,20.000 10.000,20.000" />
+</vector>

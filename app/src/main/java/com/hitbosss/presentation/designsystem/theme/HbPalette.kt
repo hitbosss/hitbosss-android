@@ -126,6 +126,14 @@ internal object HbPalette {
     /** content/tertiary claro: la muestra del Figma es #6B6B6B aunque el rótulo diga grey/500 (P1, B7). */
     val TertiarySample = Color(0xFF6B6B6B)
 
+    // Botón social · Google (ds-actions.md 2.05): colores de la guía de marca de Google, no tokens del DS. Solo los
+    // usa HbSocialButton; el fondo del estilo claro es White.
+    val GoogleLightStroke = Color(0xFF747775)
+    val GoogleLightText = Color(0xFF1F1F1F)
+    val GoogleDarkFill = Color(0xFF131314)
+    val GoogleDarkStroke = Color(0xFF8E918F)
+    val GoogleDarkText = Color(0xFFE3E3E3)
+
     /** alpha-black/100…800: 0.04, 0.08, 0.16, 0.24, 0.40, 0.56, 0.72, 0.88 (§1.1). */
     fun alphaBlack(alpha: Float): Color = Black.copy(alpha = alpha)
 

@@ -139,6 +139,12 @@ val DefaultHbTypography = HbTypography(
 )
 
 /**
+ * Texto del botón social de Google (ds-actions.md 2.05): el de la guía de marca de Google, Roboto Medium 14/20 (la
+ * fuente sans-serif del sistema), sin mayúsculas. No es un estilo del DS: solo lo usa HbSocialButton.
+ */
+internal val GoogleButtonTextStyle = hb(FontFamily.SansSerif, FontWeight.Medium, 14, 20)
+
+/**
  * Tipografía de Material 3 derivada (foundations.md §7), solo como red de seguridad para los componentes Material
  * que se usen tal cual: no pone mayúsculas (eso lo hacen los `Hb*` con [HbText]).
  */

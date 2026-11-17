@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.3 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.4 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -19,7 +19,7 @@
 | F0.5 | Fuera Comunidad | F0.1 | done | 3 pestañas; HITs guardados de grupo/evento pasan a global (`ignoreUnknownKeys`); perfil sin segmento; 130 strings por idioma fuera |
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | done | 55 tokens claro/oscuro (B7), 33 estilos, Saira/Barlow OFL; `HbText` con caja de línea propia (nodo de layout, también con letra del sistema escalada); 3 vueltas |
 | F1.2 | Iconos y marca | F1.1 | done | 83 `ic_ms_*` (31 con opsz 48) + aplauso; `HbIcons` (`@DrawableRes Int`), `HbBrand`, `HbLogo`; launcher adaptive con monocromo (B43, provisional); lista GA-ASSETS |
-| F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | todo | |
+| F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | done | Base propia (Box + clickable + ripple M3) en vez de `Surface`; `hbFocusRing`; cargando sin «desactivado»; solo Google (B12); «G» oficial del PDF; 2 vueltas |
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | todo | |
 | F1.5 | Controles de formulario | F1.2 | todo | Sin Stepper |
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | todo | |
@@ -113,8 +113,8 @@ Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhd
 4. **Textura oscura con tajo rojo** (cabecera de perfil, ficha, editar perfil): 1024×1536, por debajo (≥ 1170).
 5. **Ilustración del Tutorial 01** (monumento con la «S»): 941×1672 para 358 dp, por debajo (≥ 1074).
 6. **Iconos de terceros**: YouTube y Strava (Editar perfil), WhatsApp y correo (Invitar; el Figma pone «WA», «@»),
-   Instagram y TikTok en blanco (perfil; hoy solo los PNG de color de la 3.x), logos oficiales de Google («G», lo
-   necesita F1.3) y Apple (botón social, guías de marca).
+   Instagram y TikTok en blanco (perfil; hoy solo los PNG de color de la 3.x) y el logo oficial de Apple (botón social,
+   si entra B12). La «G» de Google sí sale vectorial del PDF con los trazos y colores oficiales (F1.3): solo confirmar.
 7. **Insignias oficiales** de App Store y Google Play (cierre del vídeo de Compartir Hit).
 8. **Música** del vídeo de compartir (licencia).
 9. **Por confirmar en F5**: foto de cabecera de «Hit publicado» (la nota pide cuadrada ≥ 1024; en el PDF, 941×1835)
@@ -130,6 +130,9 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 - Estados no dibujados construidos con el DS (B6): se irán añadiendo aquí por pantalla.
 - Icono del launcher Android (B43): hecho provisional en F1.2 (adaptive, fondo #E00038, isotipo blanco al 55 %, capa
   monocroma = el foreground). Falta el de 512 px de Play Store (§5.3).
+- F1.3 (provisional, sin dibujo o por confirmar): P3 estado de carga del botón (contenido oculto + spinner 20/20/16,
+  clic bloqueado); P4 `videocam` de «Grabar Hit →» a 20 dp (en el Figma ≈ 24); P6 FAB pulsado; P11 botón de grabar
+  sin Pressed/Disabled/Focus; botón social deshabilitado al 38 %; ripple de M3 (10 %) encima del color Pressed.
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -139,6 +142,14 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 ## Inglés por revisar (GA-COPY)
 
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
+
+F1.3:
+- `ds_loading` — Cargando — Loading
+- `ds_fab_upload_hit` — Subir Hit — Upload Hit
+- `ds_record_start` — Empezar grabación — Start recording
+- `ds_record_to_lift` — Pasar al levantamiento — Start the lift
+- `ds_record_stop` — Terminar grabación — Stop recording
+- `ds_social_continue_google` — Continuar con Google — Continue with Google
 
 F0.2 (inglés literal del contrato v2 §1):
 - `err_title_load_invalid` — Revisa el peso — Check the weight
@@ -155,6 +166,10 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.3 — Botones sobre una base propia (`Box` + clip + fondo + borde + `clickable(role = Button)` + ripple de M3 con
+  `createRippleModifierNode`), no sobre `Surface` como dicen `ds-actions.md` §1.01 y la tarea: `Surface(onClick)` mete
+  siempre `minimumInteractiveComponentSize` (L pasaría a 48 en el layout) y el velo de foco del ripple de M3, que el
+  Figma no pinta. Tertiary: borde por dentro y +1 de padding (el Figma pinta por fuera y su Focused cambia de ancho).
 - F1.2 — Iconos (medido contra 8 variantes de Material Symbols por glifo): 31 de contorno son opsz 48 (sufijo
   `_o48`, `symbols.py :o48`) aunque foundations §4.1 diga 24; `account_circle` y `calendar_today` van rellenos
   (FILL 1) aunque la tabla §4.3 diga FILL 0; las filas «person/groups/trophy (FILL 1)» de Equivalencias son opsz 48,
@@ -268,6 +283,22 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.2: `ic_stat_hitbosss` (silueta blanca) aún no se usa: lo cablea F5.2c. `HbLogo` no pasa solo al isotipo por
   debajo de 120 dp: la variante la elige quien lo usa. Lint: VectorRaster ×4 (logos 233/255 dp) y VectorPath ×6, solo
   warnings. UnusedResources baja a 2 (`app_name`, `err_create_profile`).
+- **F1.3 → componentes**: `Modifier.hbFocusRing(focused, shape)` y `hbRipple(color)` en `components/HbInteraction.kt`
+  (reutilizar). Los `ModifierNodeElement` van como `private class` con `equals`/`hashCode` a mano, **nunca `data class`**:
+  el `copy()` generado tumba lint (NPE en `ModifierDeclarationDetector`). `HbLineBoxElement` (F1.1) aún es `data class`
+  y hoy pasa; si vuelve el NPE, el mismo arreglo. `HbSpinnerIndicator` (interno) lo reutiliza F1.8b; aún no respeta
+  «Quitar animaciones». Utilidades de capturas de estados en `test/.../designsystem/HbStateSheet.kt`.
+- F1.3: zona táctil de 48 solo reservada en el layout en M, S y solo icono M/S; L (44) y el botón social (44) se tocan
+  en 48 por la ampliación automática de Compose (test). El anillo de foco de L sale 2 dp fuera de su caja: un padre con
+  `clip` lo corta. Botón social con `FontFamily.SansSerif` (Roboto solo en Android de stock; alternativa: empaquetar
+  Roboto Medium, Apache 2.0). Colores de Google en `HbPalette` (no son tokens).
+- F1.3: el ripple no se pinta en Robolectric y el foco de las capturas es una interacción emitida a mano: ripple y foco
+  con teclado se comprueban en el catálogo (F1.10) en el emulador.
+- **Roborazzi y caché de Gradle**: `app/src/test/screenshots/` cuenta como salida de `testDebugUnitTest`; si la tarea
+  sale de la caché, se restauran las capturas de esa ejecución. Un `verify` OK no prueba que no haya cambios visuales
+  entre vueltas si se han vuelto a grabar: comparar contra las capturas guardadas aparte o con `--rerun`.
+- **Lint**: mirar el resultado de `lintAnalyzeDebug` de esa ejecución (`--rerun-tasks`), no un `lint-results-debug.txt`
+  viejo: un fallo interno del análisis no cambia el recuento.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
 
 ## Registro
@@ -283,3 +314,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | **Cierre F0**: 75/75, verifyRoborazzi OK, lint = línea base (74 errores), `:app:assemble` con flags OK, R8 sin dev login en release/internal, e2e `e2e/F0.md` OK (y repetido por la revisión de fase), revisión de fase APROBADA. Tag `a4-f0-done`. |
 | 2026-11-17 | F1.1 done: tokens, fuentes y `HbTheme`; `HbText` con caja de línea propia (3 revisiones: intrínsecos/alto acotado y letra escalada). 117/117. |
 | 2026-11-17 | F1.2 done: iconos Material Symbols (opsz 24/48 según el Figma), marca, launcher provisional; lista GA-ASSETS completa. 141/141. |
+| 2026-11-18 | F1.3 done: `HbButton`/`HbIconButton`, `HbFab`, `HbRecordButton`, `HbSocialButton` (Google); arreglado un fallo de lint por `data class` de `ModifierNodeElement`. 176/176. |

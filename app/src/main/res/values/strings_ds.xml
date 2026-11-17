@@ -3,4 +3,12 @@
     <!-- Idioma con el que se resuelven los recursos (no es texto de usuario): da el Locale de las mayúsculas de
          HbText y de los formatos. Cada carpeta values-<idioma> lleva el suyo. -->
     <string name="ds_language_tag">es</string>
+
+    <!-- Textos fijos de los componentes del DS (las mayúsculas las pone el estilo). -->
+    <string name="ds_loading">Cargando</string>
+    <string name="ds_fab_upload_hit">Subir Hit</string>
+    <string name="ds_record_start">Empezar grabación</string>
+    <string name="ds_record_to_lift">Pasar al levantamiento</string>
+    <string name="ds_record_stop">Terminar grabación</string>
+    <string name="ds_social_continue_google">Continuar con Google</string>
 </resources>
