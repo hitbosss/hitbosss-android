@@ -53,7 +53,8 @@
     ],
     "additionalDirectories": [
       "/Users/joselopez/Documents/Fitboss/repos/hitbosss-api",
-      "/Users/joselopez/Documents/Fitboss/repos/Hitbosss_iOS/Hitbosss"
+      "/Users/joselopez/Documents/Fitboss/repos/Hitbosss_iOS/Hitbosss",
+      "/Users/joselopez/Documents/Fitboss/Remodelacion/Figma"
     ]
   },
   "hooks": {
