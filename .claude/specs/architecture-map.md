@@ -47,7 +47,14 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `presentation/feature/<x>/` | `XScreen` + `XViewModel` (+ `XUi`/`XState`) por feature |
 
 Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `main`, `metrics`,
-`profile`, `ranking`, `settings`.
+`profile`, `ranking`, `settings`, `whatsnew`.
+
+4.0 (F3) en `feature/auth/`: `Access*` (Acceso y «Sin conexión» de la primera apertura), `SignIn*`, `SignUp*` +
+`TermsSheet` (casillas por uid en `TermsRepository`), `RecoverPassword*` y `NewPassword*` (enlace de Firebase),
+`ProfileSetup*` (la ficha: bienvenida, nombre con `UsernameRepository` v2, foto con `ProfilePhotoRepository`, país,
+género, fecha, altura y peso con `ProfileSetupWheel`, `CompetitorCard`; guardado `POST /users` + `PATCH personal-info`,
+«¡Ficha completa!»), piezas comunes `AuthFormParts`/`AuthValidation`/`PasswordRulesField`. `feature/whatsnew/`:
+«Novedades» sobre el Ranking (una vez por versión, solo a quien actualiza; `WhatsNewRepository`).
 
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
@@ -63,7 +70,9 @@ Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `mai
   splash de Compose (`feature/launch/`) sobre `core-splashscreen`; `LaunchViewModel` decide (config → sesión → `/login`,
   topes 4 + 6 s; si `/login` falla → a la app). Flujo 3.x de antes (rutas en texto, hoy tipadas):
   LAUNCH → (force-update | auth: welcome/signin/signup/recover/complete-profile) → MAIN (tab bar:
-  Ranking / Metrics / Profile). Saved-hits, settings,
+  Ranking / Metrics / Profile). En la 4.0 (F3) auth es: Acceso → Iniciar sesión | Crear cuenta (→ hoja de términos
+  con Google) | Recuperar contraseña → ficha (`Routes.CompleteProfile` = `ProfileSetupRoute`) → Ranking; el enlace de
+  cambiar la contraseña (`?mode=resetPassword&oobCode=`) abre `Routes.NewPassword` también sin sesión. Saved-hits, settings,
   edit-profile, etc. cuelgan de ahí. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
 - **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. tras subir un
   hit se recargan ranking/perfil) + pull-to-refresh. Guarda de concurrencia, sin polling.

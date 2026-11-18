@@ -1,7 +1,7 @@
 # Estado de la migración iOS → Android
 
 > Estado vivo. Actualizar cuando una feature se complete o cambie el estado de deploy.
-> Última actualización: 2026-11-17.
+> Última actualización: 2026-11-18.
 
 ## Resumen
 
@@ -42,6 +42,14 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   FAB «Subir Hit», `HbWindow` (480 centrado en ≥ 600 dp), splash con animación y arranque con topes, actualización
   obligatoria con el DS, sesión caducada → Acceso, conectividad y errores comunes, enlaces `hitbosss.app` (`singleTop`).
   Las pantallas de cada área siguen en la 3.x (en `LegacyScreen`) hasta F3–F8.
+- **F3 Acceso y ficha** (`a4-f3-done`): Acceso (siempre oscura) y «Sin conexión» de la primera apertura, Iniciar sesión
+  con correo y Google (errores de Firebase con su texto; `/login` fallido nunca manda a la ficha), Crear cuenta con las
+  reglas de la contraseña y la hoja de términos (aceptación recordada por cuenta), Recuperar contraseña y el enlace de
+  cambiarla, «Mostrar contraseña» en todos los campos, la ficha 4.0 entera (bienvenida, nombre con comprobación en vivo
+  v2, foto, país, género, fecha, altura y peso con un solo sistema, B14) con `POST /users` + `PATCH personal-info` y
+  «¡Ficha completa!», y «Novedades» de la actualización. Fuera de la 3.x: Welcome, CompleteProfile, WheelPicker,
+  LegalFooter. Arreglados fallos de la 3.x publicada (hoja legal vacía, errores de Firebase que no llegaban, `/login`
+  sin `isUserInApi` → ficha). Pendiente de backend: el alta no guarda `measurement_system` (STATUS, GA-G2).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
