@@ -65,8 +65,8 @@ internal fun CatalogLists() {
         }
         CatalogVariant("Foto que falla (quedan las iniciales) · nombres raros") {
             CatalogRow {
-                HbAvatar("energym fit", CATALOG_BROKEN_PHOTO, HbAvatarSize.L, ringGapColor = gap)
-                HbAvatar("andrew-jhonson1903", null, HbAvatarSize.L, ringGapColor = gap)
+                HbAvatar("forja fit", CATALOG_BROKEN_PHOTO, HbAvatarSize.L, ringGapColor = gap)
+                HbAvatar("nico-ferrer1990", null, HbAvatarSize.L, ringGapColor = gap)
                 HbAvatar("_", null, HbAvatarSize.L, ringGapColor = gap)
             }
         }

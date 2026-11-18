@@ -170,8 +170,8 @@ private fun PhotoStates() {
         Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             HbAvatar("laser", HbTestImages.PHOTO, HbAvatarSize.XL, ring = HbAvatarRing.Gold)
             HbAvatar("laser", null, HbAvatarSize.L, ring = HbAvatarRing.Silver)
-            HbAvatar("andrew-jhonson1903", null, HbAvatarSize.M, ring = HbAvatarRing.Bronze)
-            HbAvatar("energym fit", null, HbAvatarSize.S, ring = HbAvatarRing.Brand)
+            HbAvatar("nico-ferrer1990", null, HbAvatarSize.M, ring = HbAvatarRing.Bronze)
+            HbAvatar("forja fit", null, HbAvatarSize.S, ring = HbAvatarRing.Brand)
         }
     }
 }

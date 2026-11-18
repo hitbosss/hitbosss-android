@@ -115,7 +115,7 @@ private fun Ranking() = HbProfilePhotoViewer(
     photoUrl = HbTestImages.PHOTO,
     origin = HbPhotoViewerOrigin.Ranking,
     onClose = {},
-    username = "RAFABRUTO",
+    username = "TOMAS_REY",
     detail = "ES · Principiante · #1 en Sentadilla",
     ring = HbAvatarRing.Gold,
     onViewProfile = {},
@@ -126,5 +126,5 @@ private fun Profile() = HbProfilePhotoViewer(
     photoUrl = HbTestImages.PHOTO,
     origin = HbPhotoViewerOrigin.Profile,
     onClose = {},
-    username = "RAFABRUTO",
+    username = "TOMAS_REY",
 )

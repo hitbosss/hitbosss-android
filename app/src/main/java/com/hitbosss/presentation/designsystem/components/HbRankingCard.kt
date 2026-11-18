@@ -383,7 +383,7 @@ private const val LINE_EXTRA = 4
 private fun HbRankingCardPreview() {
     HbTheme {
         Column(Modifier.background(HbTheme.colors.bgCanvas).padding(vertical = HbSpacing.md)) {
-            val rows = listOf(1 to "rafabruto", 2 to "luka_berg", 3 to "kuba_nowak", 4 to "owen_lifts", 16 to "marcos")
+            val rows = listOf(1 to "tomas_rey", 2 to "luka_berg", 3 to "kuba_nowak", 4 to "owen_lifts", 16 to "marcos")
             rows.forEach { (pos, name) ->
                 HbRankingCard(
                     position = pos,

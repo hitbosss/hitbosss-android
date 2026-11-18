@@ -206,7 +206,7 @@ private fun CardTheme(label: String) {
 private data class RankRow(val position: Int, val name: String, val country: String?, val kg: String, val hp: String)
 
 private val FLOW_ROWS = listOf(
-    RankRow(1, "RAFABRUTO", "ES", "220", "142,3"),
+    RankRow(1, "TOMAS_REY", "ES", "220", "142,3"),
     RankRow(2, "LUKA_BERG", "SE", "205", "135,8"),
     RankRow(3, "KUBA_NOWAK", "PL", "197,5", "129,6"),
     RankRow(4, "OWEN_LIFTS", "GB", "190", "124,1"),
@@ -270,7 +270,7 @@ private fun CardCases() {
 private fun LargeFont() {
     Column(Modifier.padding(top = 16.dp).width(390.dp)) {
         HbYourPosition(16, "MARCOS_VIDAL", null, "ES", "152,5", HbStatsUnit.KG, "90,2", HbStatsUnit.HP, pinned = true, {})
-        HbRankingCard(1, "RAFABRUTO", null, "ES", "220", HbStatsUnit.KG, "142,3", HbStatsUnit.HP, {},
+        HbRankingCard(1, "TOMAS_REY", null, "ES", "220", HbStatsUnit.KG, "142,3", HbStatsUnit.HP, {},
             level = HbLevel.Beginner)
         HbRankingCard(4, "OWEN_LIFTS", null, "GB", "190", HbStatsUnit.KG, "124,1", HbStatsUnit.HP, {},
             level = HbLevel.Intermediate)

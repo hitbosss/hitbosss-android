@@ -85,8 +85,15 @@ fun hbResourceLocale(): Locale = Locale.forLanguageTag(stringResource(R.string.d
 private fun Modifier.hbLineBox(lineHeight: TextUnit, fontSize: TextUnit, minLines: Int): Modifier =
     if (lineHeight.isSp && fontSize.isSp) this then HbLineBoxElement(lineHeight, fontSize, minLines) else this
 
-private data class HbLineBoxElement(val lineHeight: TextUnit, val fontSize: TextUnit, val minLines: Int) :
+// Clase normal y no `data class`: el `copy()` generado de un ModifierNodeElement tumba lint (NPE en
+// ModifierDeclarationDetector).
+private class HbLineBoxElement(val lineHeight: TextUnit, val fontSize: TextUnit, val minLines: Int) :
     ModifierNodeElement<HbLineBoxNode>() {
+    override fun equals(other: Any?) = other is HbLineBoxElement && other.lineHeight == lineHeight &&
+        other.fontSize == fontSize && other.minLines == minLines
+
+    override fun hashCode() = (lineHeight.hashCode() * 31 + fontSize.hashCode()) * 31 + minLines
+
     override fun create() = HbLineBoxNode(lineHeight, fontSize, minLines)
 
     override fun update(node: HbLineBoxNode) {

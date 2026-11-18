@@ -208,7 +208,7 @@ class HbCardsTest {
                     photoUrl = HbTestImages.PHOTO,
                     origin = origin,
                     onClose = { closed++ },
-                    username = "RAFABRUTO",
+                    username = "TOMAS_REY",
                     detail = "ES · Élite · #1 en Sentadilla",
                     ring = HbAvatarRing.Gold,
                     onViewProfile = { viewProfile++ },
@@ -217,7 +217,7 @@ class HbCardsTest {
         }
     }
 
-    private val photo get() = compose.onNodeWithContentDescription("Foto de RAFABRUTO")
+    private val photo get() = compose.onNodeWithContentDescription("Foto de TOMAS_REY")
 
     /** Arrastra la foto en vertical [fraction] del alto de la pantalla en [millis] ms. */
     private fun drag(fraction: Float, millis: Long) {
@@ -233,7 +233,7 @@ class HbCardsTest {
         showViewer()
 
         photo.assert(hasRole(Role.Image))
-        compose.onNodeWithText("RAFABRUTO").assertExists()
+        compose.onNodeWithText("TOMAS_REY").assertExists()
         compose.onNodeWithText("VER PERFIL").performClick()
         assertEquals(1, viewProfile)
         compose.onNodeWithContentDescription("Cerrar").assert(hasRole(Role.Button)).performClick()
@@ -245,7 +245,7 @@ class HbCardsTest {
         showViewer(HbPhotoViewerOrigin.Profile)
 
         photo.assertExists()
-        compose.onNodeWithText("RAFABRUTO").assertDoesNotExist()
+        compose.onNodeWithText("TOMAS_REY").assertDoesNotExist()
         compose.onNodeWithText("VER PERFIL").assertDoesNotExist()
         compose.onNodeWithContentDescription("Cerrar").assertExists()
     }

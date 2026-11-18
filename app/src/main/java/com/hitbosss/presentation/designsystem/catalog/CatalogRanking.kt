@@ -32,7 +32,7 @@ internal fun CatalogRanking() {
     CatalogComponent("Ranking Card") {
         CatalogVariant("Podio, resto y la tuya (toca la fila o la foto)", padded = false) {
             Column {
-                HbRankingCard(1, "RAFABRUTO", photo, "ES", "220", HbStatsUnit.KG, "142,3", HbStatsUnit.HP, onClick = {},
+                HbRankingCard(1, "TOMAS_REY", photo, "ES", "220", HbStatsUnit.KG, "142,3", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Elite, onAvatarClick = {})
                 HbRankingCard(2, "MARCOS_VIDAL", null, "ES", "205", HbStatsUnit.KG, "135,8", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Advanced)

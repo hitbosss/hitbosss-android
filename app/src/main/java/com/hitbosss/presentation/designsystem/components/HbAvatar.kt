@@ -267,8 +267,8 @@ private fun Initials(username: String, size: HbAvatarSize) {
 
 /**
  * Iniciales del Avatar (regla de Perfil/Flujo 03): la primera letra de las dos primeras partes del nombre; si solo
- * hay una parte, sus dos primeras letras. Se parte por `_`, `-`, `.` y espacios (el ejemplo «andrew-jhonson1903» →
- * «AJ» parte por «-»: ds-content.md P2). Por puntos de código (no rompe letras fuera del BMP). Nombre vacío → "".
+ * hay una parte, sus dos primeras letras. Se parte por `_`, `-`, `.` y espacios (el ejemplo «nico-ferrer1990» →
+ * «NF» parte por «-»: ds-content.md P2). Por puntos de código (no rompe letras fuera del BMP). Nombre vacío → "".
  *
  * @param locale el de las mayúsculas (`hbResourceLocale()` en la UI).
  */

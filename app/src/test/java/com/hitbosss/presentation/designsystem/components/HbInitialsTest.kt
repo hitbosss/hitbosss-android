@@ -16,9 +16,9 @@ class HbInitialsTest {
 
     @Test
     fun `parte tambien por guion, punto y espacio`() {
-        assertEquals("AJ", hbInitials("andrew-jhonson1903"))
+        assertEquals("NF", hbInitials("nico-ferrer1990"))
         assertEquals("MV", hbInitials("marcos.vidal"))
-        assertEquals("EF", hbInitials("Energym Fit"))
+        assertEquals("FF", hbInitials("Forja Fit"))
     }
 
     @Test

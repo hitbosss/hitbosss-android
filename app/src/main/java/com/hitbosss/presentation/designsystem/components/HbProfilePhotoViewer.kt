@@ -400,7 +400,7 @@ private const val EXIT_MS = 150
 private fun HbProfilePhotoViewerRankingPreview() {
     HbTheme(darkTheme = true) {
         val detail = "ES · #1 · ${stringResource(R.string.exercise_squat)}"
-        ViewerContent("", HbPhotoViewerOrigin.Ranking, {}, Modifier, "rafabruto", detail, HbAvatarRing.Gold) {}
+        ViewerContent("", HbPhotoViewerOrigin.Ranking, {}, Modifier, "tomas_rey", detail, HbAvatarRing.Gold) {}
     }
 }
 
@@ -409,6 +409,6 @@ private fun HbProfilePhotoViewerRankingPreview() {
 @Composable
 private fun HbProfilePhotoViewerProfilePreview() {
     HbTheme(darkTheme = true) {
-        ViewerContent("", HbPhotoViewerOrigin.Profile, {}, Modifier, "rafabruto", null, HbAvatarRing.None, null)
+        ViewerContent("", HbPhotoViewerOrigin.Profile, {}, Modifier, "tomas_rey", null, HbAvatarRing.None, null)
     }
 }

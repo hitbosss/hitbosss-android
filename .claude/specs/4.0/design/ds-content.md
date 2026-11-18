@@ -140,7 +140,7 @@ el anillo»), 3 Anillo («Opcional (Ring)»).
 
 **Iniciales** (regla de `Perfil/Flujo 03`, nota Desarrollo, literal): «Iniciales = primera letra de cada parte del
 username (separadas por «_»); si solo hay una, sus dos primeras letras.» Ejemplos del Figma: `IKER_SOLA` → «IK»,
-`andrew-jhonson1903` → «AJ»? (ojo: ahí el separador es «-», no «_»; ver P2), «MV», «EF» (grupo «Energym Fit»,
+`nico-ferrer1990` → «NF»? (ojo: ahí el separador es «-», no «_»; ver P2), «MV», «FF» (grupo «Forja Fit»,
 separado por espacio). Propuesta: partir por `_`, `-`, `.` y espacio; tomar la primera letra de las dos primeras
 partes; si hay una sola, sus dos primeras letras; siempre en mayúsculas. Nombre vacío: círculo sin texto (a confirmar).
 
@@ -539,7 +539,7 @@ Hits.»
 detalle»), 4 Ver perfil («Solo Origen = Ranking»).
 **Variantes**: Origen (Ranking, Perfil).
 
-**Textos**: usuario «RAFABRUTO»; detalle «ES · Principiante · #1 en Sentadilla» →
+**Textos**: usuario «TOMAS_REY» (el Figma pone otro nombre; inventado por §3.7); detalle «ES · Principiante · #1 en Sentadilla» →
 `{país} · {nivel} · #{puesto} en {ejercicio}` (en Ranking/Flujo 08: «ES · Élite · #1 en Sentadilla»); botón «Ver
 perfil». Etiqueta del botón cerrar: no está en el Figma; propuesta «Cerrar».
 
@@ -601,7 +601,7 @@ cambia en el icono).» Uso: «Miembros de un grupo y participantes de un evento.
 Ranking Card.» Solo tiene sentido con Comunidad, que sale de la app.
 
 **Anatomía**: 1 Avatar («Instancia de Avatar»), 2 Nombre («Texto (Nombre)»), 3 Rol («Opcional (Tag, Mostrar rol)»),
-4 Acción («⋮ o chevron; se cambia en el icono»). Propiedades: Nombre, Mostrar rol. Ejemplo: «andrew-jhonson1903»,
+4 Acción («⋮ o chevron; se cambia en el icono»). Propiedades: Nombre, Mostrar rol. Ejemplo: «nico-ferrer1990»,
 «Creador».
 
 **Medidas** (326×56, sin padding horizontal: va dentro de un contenedor con 16):
@@ -650,7 +650,7 @@ ejercicios son instancias anidadas (Avatar y Tag).» Uso: «Listados de grupos d
 Event Card.» No aparece en ninguna otra pantalla del Figma.
 
 **Anatomía**: 1 Cabecera («Avatar, nombre y lema»), 2 Meta («Etiquetas de miembros y ejercicios»). Propiedades: Nombre,
-Lema. Ejemplo: «Energym Fit», «Fuerza, pasión y cero límites.», «85 miembros», «5 ejercicios».
+Lema. Ejemplo: «Forja Fit», «Fuerza, pasión y cero límites.», «85 miembros», «5 ejercicios».
 
 **Medidas** (358×106): `bg/surface`, borde 1 `border/default`, radio **16**, contenido a 17 (borde + 16). Fila: Avatar M
 (Ø40, iniciales «EF») + 12 + columna (nombre Title/S `content/primary`; lema Body/S Regular `content/secondary`). 12
@@ -712,7 +712,7 @@ fun HbEventCard(name: String, description: String, status: String, exercise: Str
   Lo cierra `foundations.md`.
 - **P2 · Iniciales del Avatar**: (a) S usa 14 pt, fuera de la escala tipográfica; (b) el peso es ExtraBold a la vista
   pero los estilos de 20 y 16 son Bold; (c) Comment Row pinta su círculo con Barlow Bold 11, no con la instancia de
-  Avatar; (d) la regla de iniciales habla de «_» pero el ejemplo «andrew-jhonson1903» → «AJ» parte por «-»; (e) no hay
+  Avatar; (d) la regla de iniciales habla de «_» pero el ejemplo «nico-ferrer1990» → «NF» parte por «-»; (e) no hay
   estados de carga/error de la foto. (Lists/Avatar r0c0; Lists/Comment Row r0c0; Lists/Person Row r0c0; Perfil/Flujo 03
   r6c1 [1167,5526].)
 - **P3 · Visor en modo oscuro**: la ficha dice «Fondo siempre oscuro» pero en «Light y Dark» la columna Dark pinta el
