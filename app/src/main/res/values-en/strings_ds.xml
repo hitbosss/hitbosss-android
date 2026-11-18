@@ -37,4 +37,20 @@
     <string name="ds_empty_offline_message">Check your internet connection. We\'ll show your data as soon as you\'re back online.</string>
     <string name="ds_empty_error_title">Something went wrong</string>
     <string name="ds_empty_retry">Try again</string>
+    <string name="ds_level_elite">Elite</string>
+    <string name="ds_level_advanced">Advanced</string>
+    <string name="ds_level_intermediate">Intermediate</string>
+    <string name="ds_level_noob">Noob</string>
+    <string name="ds_level_beginner">Beginner</string>
+    <string name="ds_level_elite_short">ELT</string>
+    <string name="ds_level_advanced_short">ADV</string>
+    <string name="ds_level_intermediate_short">INT</string>
+    <string name="ds_level_noob_short">NOV</string>
+    <string name="ds_level_beginner_short">BEG</string>
+    <string name="ds_your_position_title">Your position · #%1$d</string>
+    <string name="ds_your_position_see">View</string>
+    <string name="ds_ranking_position_spoken">Rank %1$d</string>
+    <string name="ds_ranking_mine_spoken">you</string>
+    <string name="ds_your_position_spoken">Your position: rank %1$d</string>
+    <string name="ds_your_position_see_spoken">Show your rank in the list</string>
 </resources>

@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.9 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.10 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -27,7 +27,7 @@
 | F1.7 | Navegación | F1.2 | done | `HbHeader` (Large/Nav/Compact), `HbSheetHeader` + `HbModalSheet`, `HbNavigationBar` (3 pestañas, `Row` propio), `HbSystemBars` (pila por ventana); bloque de la Compact pulsable a 48; 2 vueltas |
 | F1.8a | Dialog, Toast, Alert | F1.2 | done | Dialog con velo propio y ventana a sangre compartida (`HbEdgeToEdgeDialogWindow`), botones que se apilan si no caben; Toast + host con insets y B31; Alert; 2 vueltas |
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | done | `HbEmptyState` (+ `HbEmptyStateDefaults.Offline/Error`) y `HbEmptyGhost`; `HbSkeleton`/`HbSkeletonBlock`/`Modifier.hbShimmer` (brillo solo sobre lo pintado); `HbSpinner` público sobre `HbSpinnerIndicator`; `HbProgressBar` (200 ms, % para TalkBack); capturas con reloj congelado (`captureFrozenSheet`) |
-| F1.9 | Componentes de ranking | F1.6a | todo | |
+| F1.9 | Componentes de ranking | F1.6a | done | `HbRankingCard` (Gold/Silver/Bronze/Default/Mine, 64 + separador = 65, medalla con sombra hacia abajo, una sola lectura de TalkBack con «ver foto» como acción y «tú» en la tuya), `HbCountryLabel`, `HbLevelLabel` + `HbLevel` (DS, sin dominio), `HbFlag` + `HbFlags` (201 vectores del Figma con `.claude/tools/flags.py`; BH/BS corregidas), `HbYourPosition` (Inicial/Fija); medidas del vector de las fichas (corregidas en `ranking.md`); 2 vueltas |
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | todo | |
 | F2.1 | Rutas tipadas, barra y FAB | F1.* | todo | |
 | F2.2 | Splash, arranque y LOG-01.1 | F2.1 | todo | |
@@ -152,6 +152,13 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F1.9: **fallo del Figma**: en `ranking/Ranking Card/País` y en `ranking/FLAGS` la bandera rotulada «BH» es la de
+  Bahamas y la rotulada «BS» la de Bahréin (cambiadas en la app; que diseño lo corrija en la librería).
+- F1.9 (provisional, sin dibujo o por confirmar): Q2 tu fila (Mine negra de la ficha frente a rosa de los flujos) y tu
+  fila en el podio (número suelto + anillo de marca); P5 anillo gris del resto de puestos (ficha) frente al rojo de las
+  pantallas; ripple de M3 en la fila y en «Ver» (no dibujados); tocar la tarjeta «Tu posición» (Q31: solo si la
+  pantalla lo pide); la ficha de la Ranking Card dice «Mostrar foco» pero no lo dibuja (anillo por fuera, como List
+  Item); medalla con borde opaco (vector) frente al 70 % de foundations; países sin bandera en FLAGS (≈50 del ISO).
 - F1.8b (provisional, sin dibujo o por confirmar): brillo del Skeleton de 1,2 s (la ficha no da duración; propuesta de
   la spec), banda que entra y sale entera (de −120 al ancho) y recorre todo el alto del componente, iluminando solo lo
   pintado (bloques y fondo, no los huecos); relleno de la Progress Bar que sigue al valor en 200 ms lineales (propuesta
@@ -195,6 +202,18 @@ F1.7:
 - `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F1.9:
+- `ds_level_elite` — Élite — Elite · `ds_level_advanced` — Avanzado — Advanced · `ds_level_intermediate` — Intermedio —
+  Intermediate · `ds_level_noob` — Novato — Noob · `ds_level_beginner` — Principiante — Beginner (los de la 3.x)
+- `ds_level_*_short` — ELT/AVZ/INT/NOV/PRI (Figma) — ELT/ADV/INT/NOV/BEG (los badges de la 3.x)
+- `ds_your_position_title` — Tu posición · #%1$d — Your position · #%1$d
+- `ds_your_position_see` — Ver — View
+- `ds_ranking_position_spoken` — Puesto %1$d — Rank %1$d (TalkBack, inicio de la lectura de la fila)
+- `ds_ranking_mine_spoken` — tú — you (TalkBack, tras el puesto en tu fila)
+- `ds_your_position_spoken` — Tu posición: puesto %1$d — Your position: rank %1$d (TalkBack)
+- `ds_your_position_see_spoken` — Ver tu puesto en la lista — Show your rank in the list (TalkBack de «Ver»)
+- Sin traducir: `ds_separator_dot` «·», `ds_ranking_values` «%1$s · %2$s».
 
 F1.8b:
 - `ds_empty_offline_title` — Sin conexión — No connection
@@ -244,6 +263,38 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.9 — Ranking Card (medido en el vector de `ranking/Ranking Card` y su ficha; manda la ficha en el aspecto, A20(2);
+  corregido en `ranking.md` §6.01): puesto en Figure/S 16 (14 con 5 cifras, 12 con 6 o más; la spec decía 20/17/14);
+  país, nivel, unidad y cifra secundaria en Label/M 13 (decía Body/M 15); fila de 64 + separador de 1 (paso de 65) con
+  `[16] puesto 32 [8] avatar 48 [10] textos … cifras [9] chevron 20 [9]`; chevron o48 de 20 (el glifo de la ficha mide
+  5,65 × 9,65; decía 16); bandera + 4 + código y « · » con 6 a cada lado. Borde de la medalla opaco en `metal/*-edge`
+  (el vector lo pinta al 100 %; foundations §1.2 dice «al 70 %»: `HbMetal.medalBorder` queda sin uso). Sombra de la
+  medalla (imagen raster en el PDF): halo radial propio hacia abajo (la `shadow` de Android rodea el círculo y se ladea
+  con la luz).
+- F1.9 — Anillo del resto de puestos (ds-content.md P5): `border/strong` (gris) como la ficha, no el rojo de marca de
+  las pantallas de Ranking (Flujo 01/08): A20(2), el color es aspecto. El visor de foto (F1.6b) sigue con `forRank`
+  (oro/plata/bronce/marca), que es su nota de Desarrollo.
+- F1.9 — Fila «Mi» (Q2): fondo `bg/inverse` y textos invertidos como la ficha (los flujos la pintan rosa
+  `bg/brand-subtle` dentro de la lista). Sin separador (la ficha no lo pinta). La ficha la dibuja a 390 con el contenido
+  12 más adentro a cada lado; aquí lleva las mismas columnas que las demás filas para alinear con la lista (RNK-06.2 la
+  pone dentro del contenedor). Con tu fila en el podio manda Mine: número suelto y anillo de marca (sin dibujo).
+  TalkBack: «Puesto 16, tú, …».
+- F1.9 — Iniciales: «PABLO_GIL» → «PG» (B8, F1.6a), no «PA» (anotado en `ranking.md` §6.01).
+- F1.9 — Tu posición (vector de `ranking/Tu posición` y su ficha; corregido en `ranking.md` §6.05): título Label/M/Bold
+  13 (decía Label/L/Bold), cifras Label/S 11 con la bandera (decía Label/M/Medium), «Ver» Label/M subrayado, chevron de
+  16 con el glifo a 10,7 del borde (decía «a 16 del borde»); tarjeta de 66 (borde por dentro), zona con fondo
+  `bg/canvas`, 16 a los lados y 12 arriba; abajo 4 en Inicial y 12 + divisor en Fija (82 y 91, como la hoja y
+  Ranking/Flujo 05). Oscuro: tarjeta `bg/surface` #1C1C1C con borde `border/default` (no el `bg/subtle` de
+  `hbElevation(Raised)`), «Ver» `content/brand` #FF7D7F.
+- F1.9 — Banderas: rectangulares de 11 × 8 con esquinas de ≈1 y el filo negro al 10 % del Figma; Vaticano (9 × 8) y
+  Nepal (7 × 8) con su forma, como el Figma. Croacia, Kiribati, Samoa y Nepal llevan máscaras anidadas (se respetan;
+  Croacia sin filo, como el Figma). **BH/BS**: el Figma rotula «BH» la bandera de Bahamas y «BS» la de Bahréin (en
+  `Ranking Card/País.pdf` y en `FLAGS.pdf`); `flags.py` las cambia (test de píxeles que lo fija).
+- F1.9 — API respecto a la spec (anotada en `ranking.md`): unidades tipadas con `HbStatsUnit` (F1.6b) en vez de textos
+  (`primaryUnit: String`, `secondaryText`, `valuesText`) para que TalkBack lea «190 kilos, 124,1 HitPoints»;
+  `HbYourPosition(username)` para las iniciales sin foto (B8); `HbRankingCard(interactionSource)`;
+  `HbFlag(countryCode: String?)` y `HbCountryLabel(color)`/`HbLevelLabel(color)` (fila Mine);
+  `HbLevelLabel(level, modifier, full, color)`.
 - F1.8b — Empty State (medido en la hoja y en la ficha, manda la ficha en el aspecto, A20(2)): la caja del título va a
   23 del emblema o del fantasma (línea base a 45,3; la spec dice 24); el mensaje parte las líneas a 310 (358 − 2 × 24;
   la spec dice «~300»: con 300 «…Inténtalo de» no cabría); bloque con 24 de margen a los lados y 40 arriba y abajo; la
@@ -453,6 +504,42 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
   Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
   (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- F1.9 → F4: `HbLevel` es del DS (no depende de `domain.model.Level`): la pantalla traduce `Level → HbLevel` (mismos
+  cinco valores) y `WeightUnit → HbStatsUnit` (KG/LBS); las cifras llegan formateadas (`formatWeightValue`,
+  `formatHitPoints` con `hbResourceLocale()`). Mine lo elige la pantalla (`row.user.id == me.user.id`); los demás tipos
+  salen de `HbRankingCardType.fromPosition`. Con orden HitPoints la pantalla intercambia cifra principal y secundaria.
+- F1.9 → F4: la fila mide 65 (64 + separador) y la última de la lista también lleva separador: con el contenedor de
+  borde 1 (RNK-01.1) se juntan dos líneas abajo (decidir en F4: recortar 1 o quitarle el separador). El anillo de foco
+  va por fuera con `zIndex`: el contenedor redondeado lo recorta a los lados (igual que Ajustes, F1.6a), y con
+  `stickyHeader` (franjas de nivel) hay que dar `zIndex(2f)` a la cabecera.
+- F1.9 → F4: toda la fila es un nodo de TalkBack («Puesto 4, OWEN_LIFTS, Reino Unido, Principiante, 190 kilos, 124,1
+  HitPoints»; la tuya, «Puesto 16, tú, …»); la foto se abre con el toque o con la acción personalizada «Ver foto de…»
+  (sin foto no hay acción, B8). Las filas no aceptan `onClick = null` (siempre abren el Hit, B48).
+- F1.9 → F4: `HbYourPosition` incluye su zona (fondo `bg/canvas`, 16 a los lados, 12 arriba; Fija con divisor): la
+  pantalla no le pone márgenes. «Ver» lee «Ver tu puesto en la lista» y su nodo (y zona táctil) mide 49,5 × 48 sin
+  mover el dibujo (relleno que sale del hueco de la tarjeta). La tarjeta solo es botón si se pasa `onClick` (Q31).
+- F1.9: banderas = 201 vector drawables `ic_flag_<iso>` (≈490 KB de XML; ≈230 KB comprimidos en el APK, medido con
+  aapt2 + zip) y `icons/HbFlags.kt` (mapa código → recurso). Se regeneran con `python3 -I .claude/tools/flags.py`
+  (códigos y posiciones del texto de `Ranking Card/País.pdf`, cada bandera con `pdf2vec.py --precision 2`, corrección
+  BH/BS); regenerar da los mismos XML byte a byte. El selector de país de la 3.x ofrece todos los ISO (≈249): ≈50
+  códigos no tienen bandera en el Figma (p. ej. XK) y se pintan solo con el código. `HbFlags.normalize` acepta
+  minúsculas y espacios (el API recorta `country_code`).
+- F1.9: `pdf2vec.py` ampliado (necesario para las banderas): opacidad de relleno (`/ca` → `fillAlpha`), máscaras
+  suaves de Figma (`/SMask` → `clip-path`, anidadas como los grupos de PDF), curvas `v`/`y` (con `h` volviendo al
+  inicio del subtrayecto) y `--precision`. Una máscara que sobresale del recorte por todos los lados (el marco de la
+  hoja) se ignora: regenerar la marca da los mismos XML byte a byte (8 recortes de F1.2/F1.3). `foundations.md`
+  Anexo A actualizado (copia y opciones). Las cabeceras XML no llevan «--» literal (un comentario XML no puede
+  contenerlo): dicen «pdf2vec.py, precisión 2» y el comando de `flags.py`.
+- F1.9: lint VectorPath ×2 nuevos (avisos) en `ic_flag_sa` (caligrafía, path de 15,5 k caracteres) e `ic_flag_lk`
+  (león, 9,4 k): con `--precision 1` siguen muy por encima del límite (12,4 k y 7,5 k frente a 800), así que se
+  quedan a 2. A 11 × 8 el vector se rasteriza una vez y se cachea.
+- F1.9: `HbFlag` con solo ancho no escala (el pintor del vector mantiene su alto): para agrandarla, `size(w, h)`.
+- F1.9 → F9.2: el puesto (medalla y número) no crece con la letra del sistema (como las iniciales). Al 200 % el nivel
+  de la fila se corta con «…» y el nombre largo también; «Tu posición» pasa título y cifras a dos líneas.
+- F1.9: el catálogo de depuración (paso 9 de `/hb-component`) aún no existe: los cinco componentes entran en F1.10.
+- F1.9 (orquestador, tras la revisión): `flags.py` muestra el stderr de `pdf2vec.py` (un degradado sustituido por gris
+  no pasa en silencio) y usa `sys.executable`. No borra `ic_flag_*` que sobren si un Figma futuro trae menos códigos:
+  limpiarlos a mano. La abreviatura inglesa de Noob es «NOV»: confirmar con el Figma en inglés (GA-COPY).
 - **F1.8b → F1.3 (corrige el hallazgo «HbSpinnerIndicator aún no respeta Quitar animaciones»)**: sí lo respetaba. La
   transición infinita de Compose 1.7.6 (`InfiniteTransition.run`) con `MotionDurationScale` = 0 salta al final
   (`skipToEnd`) y espera sin pedir frames a que la escala vuelva: el giro acaba en 360° = la postura de reposo. Ahora lo
@@ -590,3 +677,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.7 done: Header, Sheet Header + Modal Sheet, barra de 3 pestañas y `HbSystemBars`; título de la Compact pulsable a 48 con etiqueta de TalkBack. 462/462. |
 | 2026-11-18 | F1.8a done: Dialog, Toast + host y Alert; la letra al 200 % ya llega a las ventanas aparte (`@Config(fontScale)`). 525/525. |
 | 2026-11-18 | F1.8b done: Empty State (+ atajos Sin conexión/Error) y fantasma, Skeleton con brillo sobre lo pintado, Spinner público (ya respetaba «Quitar animaciones»: ahora con tests, también en el botón) y Progress Bar; capturas con reloj congelado. 581/581. |
+| 2026-11-18 | F1.9 done: Ranking Card, País, Nivel, banderas (201 vectores regenerables con `flags.py`; `pdf2vec.py` con opacidad y máscaras) y Tu posición; medidas del vector de las fichas llevadas a `ranking.md`; BH/BS cambiadas en el Figma. 623/623. |

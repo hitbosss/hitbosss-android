@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bandera NP (Design System/ranking/Ranking Card/País.pdf, recorte 185 416.5 7 8). Generada con python3 -I .claude/tools/flags.py (pdf2vec.py, precisión 2; ranking.md 6.04): no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="7dp" android:height="8dp"
+    android:viewportWidth="7" android:viewportHeight="8">
+    <group>
+        <clip-path android:pathData="M0.00,0.00L7.00,0.00L7.00,8.00L0.00,8.00L0.00,0.00" />
+        <group>
+            <clip-path android:pathData="M10.23,0.00L1.08,0.00C0.48,0.00 0.00,0.48 0.00,1.07L0.00,6.93C0.00,7.52 0.48,8.00 1.08,8.00L10.23,8.00C10.83,8.00 11.31,7.52 11.31,6.93L11.31,1.07C11.31,0.48 10.83,0.00 10.23,0.00" />
+            <path android:fillColor="#003495" android:fillType="evenOdd"
+                android:pathData="M0.00,0.00L7.00,4.27L3.23,4.27L7.00,8.00L0.00,8.00L0.00,0.00" />
+            <path android:fillColor="#DF0A37" android:fillType="evenOdd"
+                android:pathData="M0.54,1.07L4.85,3.73L1.62,3.73L5.38,7.47L1.08,7.47C0.78,7.47 0.54,7.22 0.54,6.93L0.54,1.07" />
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+                android:pathData="M2.65,2.67C2.68,2.71 2.69,2.75 2.69,2.80C2.69,3.02 2.33,3.20 1.88,3.20C1.44,3.20 1.08,3.02 1.08,2.80C1.08,2.75 1.09,2.71 1.12,2.67C1.23,2.75 1.53,2.80 1.88,2.80C2.24,2.80 2.54,2.75 2.65,2.67" />
+            <path android:fillColor="#FFFFFF" android:fillType="nonZero"
+                android:pathData="M1.88,6.93C2.33,6.93 2.69,6.57 2.69,6.13C2.69,5.69 2.33,5.33 1.88,5.33C1.44,5.33 1.08,5.69 1.08,6.13C1.08,6.57 1.44,6.93 1.88,6.93" />
+            <path android:fillColor="#000000" android:fillType="nonZero" android:fillAlpha="0.1"
+                android:pathData="M0.95,0.69L1.22,0.27L1.22,0.27L0.95,0.69ZM6.46,7.73L6.46,8.23L7.68,8.23L6.81,7.38L6.46,7.73ZM2.69,4.00L2.69,3.50L1.48,3.50L2.34,4.36L2.69,4.00ZM6.19,4.00L6.19,4.50L7.92,4.50L6.46,3.58L6.19,4.00ZM0.95,0.69L1.22,0.27C0.94,0.10 0.57,0.00 0.23,0.19C-0.12,0.38 -0.23,0.75 -0.23,1.07L0.27,1.07L0.77,1.07C0.77,1.01 0.78,0.99 0.78,1.00C0.77,1.01 0.75,1.04 0.71,1.07C0.66,1.09 0.63,1.09 0.62,1.09C0.61,1.09 0.63,1.09 0.68,1.12L0.95,0.69ZM0.27,1.07L-0.23,1.07L-0.23,6.93L0.77,6.93L0.77,1.07L0.27,1.07ZM0.27,6.93L-0.23,6.93C-0.23,7.66 0.36,8.23 1.08,8.23L1.08,7.73L1.08,7.23C0.90,7.23 0.77,7.09 0.77,6.93L0.27,6.93ZM1.08,7.73L1.08,8.23L6.46,8.23L6.46,7.23L1.08,7.23L1.08,7.73ZM6.46,7.73L6.81,7.38L3.04,3.64L2.69,4.00L2.34,4.36L6.11,8.09L6.46,7.73ZM2.69,4.00L2.69,4.50L6.19,4.50L6.19,3.50L2.69,3.50L2.69,4.00ZM6.19,4.00L6.46,3.58L1.22,0.27L0.95,0.69L0.68,1.12L5.93,4.42L6.19,4.00" />
+        </group>
+    </group>
+</vector>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bandera ER (Design System/ranking/Ranking Card/País.pdf, recorte 515 164.5 11 8). Generada con python3 -I .claude/tools/flags.py (pdf2vec.py, precisión 2; ranking.md 6.04): no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="11dp" android:height="8dp"
+    android:viewportWidth="11" android:viewportHeight="8">
+    <group>
+        <clip-path android:pathData="M9.95,0.00L1.05,0.00C0.47,0.00 0.00,0.48 0.00,1.07L0.00,6.93C0.00,7.52 0.47,8.00 1.05,8.00L9.95,8.00C10.53,8.00 11.00,7.52 11.00,6.93L11.00,1.07C11.00,0.48 10.53,0.00 9.95,0.00" />
+        <path android:fillColor="#3C87E0" android:fillType="nonZero"
+            android:pathData="M9.95,0.00L1.05,0.00C0.47,0.00 0.00,0.48 0.00,1.07L0.00,6.93C0.00,7.52 0.47,8.00 1.05,8.00L9.95,8.00C10.53,8.00 11.00,7.52 11.00,6.93L11.00,1.07C11.00,0.48 10.53,0.00 9.95,0.00" />
+        <path android:fillColor="#00AF1E" android:fillType="evenOdd"
+            android:pathData="M0.00,0.00L11.00,0.00L11.00,4.27L0.00,4.27L0.00,0.00" />
+        <path android:fillColor="#ED0030" android:fillType="evenOdd"
+            android:pathData="M0.00,0.00L11.00,4.00L0.00,8.00L0.00,0.00Z" />
+        <path android:fillColor="#FFC800" android:fillType="evenOdd"
+            android:pathData="M4.71,4.00C4.71,3.26 4.13,2.67 3.41,2.40C2.68,2.67 2.10,3.26 2.10,4.00C2.10,4.64 2.55,5.18 3.14,5.31L3.14,3.47C3.14,3.32 3.26,3.20 3.41,3.20C3.55,3.20 3.67,3.31 3.67,3.47L3.67,5.31C4.26,5.18 4.71,4.64 4.71,4.00L4.71,4.00ZM5.24,4.00C5.24,2.97 4.42,2.13 3.41,2.40C2.39,2.13 1.57,2.97 1.57,4.00C1.57,5.03 2.39,5.87 3.41,5.87C4.42,5.87 5.24,5.03 5.24,4.00" />
+        <path android:fillColor="#000000" android:fillType="nonZero" android:fillAlpha="0.1"
+            android:pathData="M1.05,0.27L1.05,0.77L9.95,0.77L9.95,-0.23L1.05,-0.23L1.05,0.27ZM9.95,0.27L9.95,0.77C10.10,0.77 10.24,0.89 10.24,1.07L10.74,1.07L11.24,1.07C11.24,0.36 10.67,-0.23 9.95,-0.23L9.95,0.27ZM10.74,1.07L10.24,1.07L10.24,6.93L11.24,6.93L11.24,1.07L10.74,1.07ZM10.74,6.93L10.24,6.93C10.24,7.11 10.10,7.23 9.95,7.23L9.95,7.73L9.95,8.23C10.67,8.23 11.24,7.64 11.24,6.93L10.74,6.93ZM9.95,7.73L9.95,7.23L1.05,7.23L1.05,8.23L9.95,8.23L9.95,7.73ZM1.05,7.73L1.05,7.23C0.90,7.23 0.76,7.11 0.76,6.93L0.26,6.93L-0.24,6.93C-0.24,7.64 0.33,8.23 1.05,8.23L1.05,7.73ZM0.26,6.93L0.76,6.93L0.76,1.07L-0.24,1.07L-0.24,6.93L0.26,6.93ZM0.26,1.07L0.76,1.07C0.76,0.89 0.90,0.77 1.05,0.77L1.05,0.27L1.05,-0.23C0.33,-0.23 -0.24,0.36 -0.24,1.07L0.26,1.07" />
+    </group>
+</vector>

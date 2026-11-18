@@ -693,9 +693,9 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 |---|---|---|
 | Texto principal | `#111111` | `#FFFFFF` |
 | Texto secundario | `#4D4D4D` | `#CCCCCC` |
-| Chevron | `#6B6B6B` | `#CCCCCC` |
-| Separador / borde | `#E6E6E6` | — (no medido) |
-| Marca | `#E00038` | `#E00038` (enlace «Ver» más claro, ≈`#FF6B7A`) |
+| Chevron | `#6B6B6B` | `#949494` (medido en F1.9; Mi: `content/inverse-secondary`) |
+| Separador / borde | `#E6E6E6` | `#2B2B2B` (medido en F1.9) |
+| Marca | `#E00038` | `#E00038`; el enlace «Ver» va en `content/brand` oscuro `#FF7D7F` (medido en F1.9) |
 | Fondo fila Gold / Silver / Bronze | `#F7EDD4` / `#EEF2F7` / `#F7E4D4` | `#4E4731` / `#484B4E` / `#4B4137` |
 | Fondo fila Default | `#FFFFFF` | `#1C1C1C` |
 | Fondo fila Mi (DS) | `#111111` (textos blancos) | `#F4F4F4` (textos oscuros) |
@@ -715,18 +715,26 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 - **Variantes**: Tipo (5): **Gold, Silver, Bronze, Default, Mi** · Cifras (3): **1–4, 5, 6** (dígitos del puesto;
   el número del puesto se hace más pequeño con 5 y 6 cifras; Gold/Silver/Bronze solo en 1–4). Propiedades: Nombre,
   Peso (KG), Puntos (HP), Posición, Sin foto, Iniciales (2 letras), Mostrar foco.
-- **Medidas** (Default, dp): 362 × 64 + separador inferior 1 dp `#E6E6E6` (en la lista mide lo que el contenedor,
-  358). Columna de puesto centrada a ≈33 dp del borde izquierdo: medalla de 32 dp (círculo con borde 1 dp y número
-  Figure/S–M Saira Condensed Bold) o número suelto (Figure/M 20; ≈17 con 5 cifras, ≈14 con 6). Avatar 48 dp con
-  anillo de 2 dp + 2 dp de separación blanca, empieza a ≈57 dp. Nombre a ≈115 dp: Title/S (Saira Condensed Bold 16,
-  mayúsculas, una línea con elipsis). Línea de país: bandera 11 × 8 dp + 6 dp + código (Body/M 15, mayúsculas,
-  `#4D4D4D`) y, opcional, « · {NIVEL}». Cifras alineadas a la derecha terminando a ≈40 dp del borde derecho: cifra
-  principal Figure/M (20, `#111111`) + unidad Body/M (`#4D4D4D`) a 4 dp; debajo cifra secundaria Body/M `#4D4D4D`.
-  Chevron 16 dp a ≈12 dp del borde derecho.
+- **Medidas** (Default, dp; **medidas en el vector de la hoja y la ficha en F1.9**, que mandan por A20(2)): 64 de
+  alto + separador inferior 1 dp `border/default` a todo el ancho (paso de 65 en la lista; mide lo que
+  el contenedor). `[16] puesto 32 [8] avatar 48 [10] textos … cifras [9] chevron 20 [9]`:
+  - Puesto centrado a 32 del borde: medalla de 32 (degradado `metal/*-start → *-end`, borde de 1 por dentro en
+    `metal/*-edge` **opaco** —el vector lo pinta al 100 %— y una sombra suave hacia abajo) con el número en **Figure/S
+    16** y la tinta del metal; o el número suelto en **Figure/S 16**, **14** con 5 cifras y **12** con 6 o más.
+  - Avatar M (48: foto 40 + separación 2 `bg/surface` + anillo 2) de 56 a 104.
+  - Nombre a 114: Title/S (16) en una línea con elipsis, línea base a 29,5. Debajo, línea base a 48,5: bandera 11 × 8
+    apoyada en la línea base + 4 + código y, si hay nivel, 6 + «·» + 6 + nivel, todo en **Label/M 13** `content/
+    secondary` (no Body/M 15).
+  - Cifras alineadas a la derecha, terminando a ≈39 del borde: cifra principal Figure/M (20) en la línea base del
+    nombre + 4 + unidad **Label/M 13**; debajo la secundaria en **Label/M 13**, en la línea base del país.
+  - Chevron `chevron_forward` o48 de **20** (el glifo mide 5,65 × 9,65) a 9 del borde derecho, `content/tertiary`.
+  - Lo que decía esta sección antes de medir (puesto Figure/M 20/17/14, código y cifras en Body/M 15, chevron 16 a 12,
+    bandera + 6) queda sustituido.
 - **Tipo Mi** en el DS: fondo `#111111`, textos blancos, anillo rojo, y ancho completo (390). En los flujos tu fila es
-  rosa `#FEF0EF` dentro de la lista (Q2).
+  rosa `#FEF0EF` dentro de la lista (Q2). En el código (F1.9) va sin separador (hueco de 1, mantiene los 65 de alto).
 - **Iniciales**: sin foto, círculo `#111111` con dos letras blancas (Saira Condensed Bold) = las dos primeras letras
   del `username` en mayúsculas («PA» para PABLO_GIL, «US» para USERNAME). Sustituye al placeholder «S» de la 3.x.
+  **Manda B8** (regla de Perfil, F1.6a): primera letra de cada parte, «PG» para PABLO_GIL.
 - **Orden kg / HP**: con `order=hitpoints` se intercambian: principal «142,30 HP», secundaria «220 KG».
 - **Comportamiento**: tocar el avatar → visor (si hay foto, Q23); tocar el resto → Hit. Estado pulsado: ripple
   Material sobre el fondo de la fila (no dibujado). «Mostrar foco»: capa de foco (border/thick 2 dp) para teclado.
@@ -753,6 +761,10 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
       onAvatarClick: (() -> Unit)? = null,
   )
   ```
+  **API hecha en F1.9** (manda el código): unidades tipadas para que TalkBack las lea —`primaryUnit: HbStatsUnit`,
+  `secondaryValue: String` + `secondaryUnit: HbStatsUnit` en vez de `primaryUnit: String`/`secondaryText`— e
+  `interactionSource` opcional. Lectura: «Puesto 4, OWEN_LIFTS, Reino Unido, Principiante, 190 kilos, 124,1 HitPoints»
+  (Mine: «Puesto 16, tú, …»); ver la foto también es una acción personalizada de esa lectura.
 
 ### Ranking Card / País (6.02) — `HbCountryLabel`
 
@@ -782,10 +794,15 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
   País.» No: «Editarlas o recolorearlas.» Anatomía: «Vectores de cada país, identificados por su código.»
 - Rectangulares, 11 × 8 dp en filas y tarjeta (esquinas ≈1 dp). Accesibilidad: «Decorativas: el país se comunica con
   texto.» (`contentDescription = null`). «Componente protegido: no se edita.»
-- Sustituye a los emoji de bandera de hoy (`countryFlag`). Assets: exportar del Figma (201) o reutilizar los SVG del
-  paquete DesignSystem de iOS (`country/<cc>.imageset/<cc>.svg`, 242, hoy recortados en círculo en iOS) convertidos a
-  vector drawable. Código sin bandera → no pintar bandera.
+- Sustituye a los emoji de bandera de hoy (`countryFlag`). **Hecho en F1.9**: los 201 vectores de
+  `Design System/ranking/Ranking Card/País.pdf` (los SVG de iOS son circulares), como `ic_flag_<iso>.xml` + el mapa
+  `HbFlags.kt`, generados con `python3 -I .claude/tools/flags.py` (cada bandera, `pdf2vec.py --crop X Y W 8
+  --precision 2`). Esquinas de ≈1 y filo negro al 10 % del Figma; Vaticano 9 × 8 y Nepal 7 × 8. **Fallo del Figma**:
+  rotula «BH» la bandera de Bahamas y «BS» la de Bahréin (en País y en FLAGS); `flags.py` las cambia. Código sin
+  bandera → no pintar bandera (≈50 códigos ISO del selector no están en FLAGS).
 - `@Composable fun HbFlag(countryCode: String, modifier: Modifier = Modifier.size(11.dp, 8.dp))`.
+  **API hecha en F1.9** (manda el código): `HbFlag(countryCode: String?, modifier: Modifier = Modifier)`; nulo o sin
+  bandera → no pinta nada (el código lo muestra `HbCountryLabel`).
 
 ### Tu posición (6.05) — `HbYourPosition`
 
@@ -793,11 +810,15 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
   inferior.» Uso: «Mostrar tu puesto mientras recorres el ranking.» No: «Para otros usuarios: usa Ranking Card.»
 - Anatomía: Card («Tarjeta con tus datos y tu posición (Datos, Posición).»). Variante Estado (2): **Inicial**,
   **Fija** (igual + divisor 1 dp `#E6E6E6` a ancho completo debajo de la zona).
-- **Medidas**: 358 × ≈65 dp, radio `radius/sm`, fondo blanco, borde 1 dp `#E6E6E6`, sombra suave hacia abajo.
-  Avatar 48 dp con anillo rojo `#E00038` (2 dp) a ≈9 dp del borde; textos a ≈64 dp: título «Tu posición · #{n}»
-  (Label/L/Bold `#111111`) y debajo bandera 11 × 8 + «{kg} kg · {hp} HP» (Label/M/Medium `#4D4D4D`, mayúsculas);
-  a la derecha «Ver» (Label/L subrayado, `#E00038`) + chevron 16 dp `#111111`, a 16 dp del borde. Oscuro: fondo
-  ≈`#1E1E1E`, borde gris oscuro, textos blancos, «Ver» rosa claro.
+- **Medidas** (**medidas en el vector de la hoja y la ficha en F1.9**, mandan por A20(2)): la zona ocupa todo el ancho
+  con fondo `bg/canvas`; tarjeta con 16 a los lados y 12 arriba; debajo, 4 en Inicial (zona de 82) y 12 + divisor 1 dp
+  a todo el ancho en Fija (zona de 91; igual en Ranking/Flujo 05). Tarjeta de 66 (borde 1 `border/default` por dentro),
+  radio `radius/sm`, `bg/surface` (claro y oscuro, #1C1C1C) y sombra Raised. Avatar 48 con anillo de marca a 9 de los
+  bordes; textos a 65 (8 del avatar): título «Tu posición · #{n}» en **Label/M/Bold 13** `content/primary` (línea base
+  28) y debajo bandera 11 × 8 + 4 + «{kg} kg · {hp} HP» en **Label/S 11** `content/secondary` (línea base 47). A la
+  derecha «Ver» en **Label/M subrayado** `content/brand` (oscuro #FF7D7F) + 4 + chevron o48 de 16 `content/primary`,
+  con el glifo a 10,7 del borde. Lo que decía antes (Label/L/Bold, Label/M/Medium, chevron «a 16 del borde», 358 ×
+  ≈65) queda sustituido.
 - **Textos**: «Tu posición · #16», «152,5 kg · 90,2 HP», «Ver».
 - **Notas**: Desarrollo: «Igual en Android e iOS.» «Sustituye a la barra «Tu puesto» sobre el tab bar.»
   Accesibilidad: «Anunciar la posición y los datos juntos.»
@@ -816,6 +837,9 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
       onClick: (() -> Unit)? = null,
   )
   ```
+  **API hecha en F1.9** (manda el código): `username` (iniciales sin foto, B8) y las cifras tipadas como en la Ranking
+  Card (`primaryValue`/`primaryUnit`/`secondaryValue`/`secondaryUnit`) en vez de `valuesText`. Lectura: «Tu posición:
+  puesto 16, España, 152,5 kilos, 90,2 HitPoints»; «Ver» aparte («Ver tu puesto en la lista»).
 
 ### Componentes propios de la pantalla (no están en el DS)
 

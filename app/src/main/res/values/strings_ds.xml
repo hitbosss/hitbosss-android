@@ -60,4 +60,27 @@
     <string name="ds_empty_offline_message">Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.</string>
     <string name="ds_empty_error_title">Algo ha fallado</string>
     <string name="ds_empty_retry">Reintentar</string>
+    <!-- Ranking (ranking.md, grupo 07): niveles de la Ranking Card con su abreviatura de la ficha (ELT, AVZ, INT, NOV,
+         PRI), «Tu posición» y lecturas de TalkBack. -->
+    <string name="ds_level_elite">Élite</string>
+    <string name="ds_level_advanced">Avanzado</string>
+    <string name="ds_level_intermediate">Intermedio</string>
+    <string name="ds_level_noob">Novato</string>
+    <string name="ds_level_beginner">Principiante</string>
+    <string name="ds_level_elite_short">ELT</string>
+    <string name="ds_level_advanced_short">AVZ</string>
+    <string name="ds_level_intermediate_short">INT</string>
+    <string name="ds_level_noob_short">NOV</string>
+    <string name="ds_level_beginner_short">PRI</string>
+    <!-- Separador entre país y nivel (fila del ranking) y entre las dos cifras («152,5 kg · 90,2 HP»). -->
+    <string name="ds_separator_dot" translatable="false">·</string>
+    <string name="ds_ranking_values" translatable="false">%1$s · %2$s</string>
+    <string name="ds_your_position_title">Tu posición · #%1$d</string>
+    <string name="ds_your_position_see">Ver</string>
+    <!-- TalkBack: puesto al principio de la lectura de una fila (y «tú» si es la tuya) y de «Tu posición»; «Ver» con
+         su destino. -->
+    <string name="ds_ranking_position_spoken">Puesto %1$d</string>
+    <string name="ds_ranking_mine_spoken">tú</string>
+    <string name="ds_your_position_spoken">Tu posición: puesto %1$d</string>
+    <string name="ds_your_position_see_spoken">Ver tu puesto en la lista</string>
 </resources>

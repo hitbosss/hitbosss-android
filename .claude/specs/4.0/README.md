@@ -33,7 +33,8 @@
 | `emu.py` | Manejar la app en el emulador: `ui`, `tap`, `wait`, `shot`, `swipe`, `launch`, `crash` |
 | `dev-login.sh` | Abrir la build debug con sesión del usuario de pruebas (sin contraseña; necesita F0.4) |
 | `symbols.py` | Material Symbols Sharp → vector drawables `ic_ms_*` |
-| `pdf2vec.py` | PDF vectorial del Figma (marca, iconos propios) → VectorDrawable o SVG, solo con Ghostscript |
+| `pdf2vec.py` | PDF vectorial del Figma (marca, iconos propios, banderas) → VectorDrawable o SVG, solo con Ghostscript (opacidad y máscaras: `foundations.md` Anexo A) |
+| `flags.py` | Las 201 banderas del Figma → `ic_flag_<iso>.xml` + `HbFlags.kt` (`python3 -I .claude/tools/flags.py`; ranking.md 6.04) |
 | `openapi_fixtures.py` | Ejemplos del OpenAPI v2 → `app/src/test/resources/openapi-v2/*.json` para los tests de contrato |
 
 ## Fuentes
