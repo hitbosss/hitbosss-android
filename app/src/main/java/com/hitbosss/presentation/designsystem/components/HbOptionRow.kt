@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -66,6 +67,8 @@ fun HbOptionRow(
     val labelColor = if (selected) c.contentInverse else c.contentPrimary
     Row(
         modifier = modifier
+            // Con foco se pinta encima de las opciones vecinas: pegadas, la siguiente taparía el borde del anillo.
+            .zIndex(if (focused) 1f else 0f)
             .fillMaxWidth()
             .hbFocusRing(focused, shape)
             .clip(shape)

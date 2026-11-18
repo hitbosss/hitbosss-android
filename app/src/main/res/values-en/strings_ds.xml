@@ -11,4 +11,5 @@
     <string name="ds_badge_overflow">%1$d+</string>
     <string name="ds_search_clear">Clear</string>
     <string name="ds_exercise_selector_action">choose the exercise</string>
+    <string name="ds_avatar_view_photo">View photo of %1$s</string>
 </resources>

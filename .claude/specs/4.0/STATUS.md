@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.6a ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.6b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -22,7 +22,7 @@
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | done | Base propia (Box + clickable + ripple M3) en vez de `Surface`; `hbFocusRing`; cargando sin «desactivado»; solo Google (B12); «G» oficial del PDF; 2 vueltas |
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | done | Segmented propio (Segment/Underline, selección deslizante 200 ms); tags con semánticos; badge (punto/cifra/píldora/«99+») y `badge` de `HbIconButton`; 2 vueltas |
 | F1.5 | Controles de formulario | F1.2 | done | Sin Stepper. `HbTextField`/`HbSearchField` sobre `BasicTextField` (modifier y semántica en el nodo editable), Checkbox/Radio dibujados, `HbSwitch` sobre M3, Option Row, Exercise Selector (B44) |
-| F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | todo | |
+| F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | done | + `HbImagePlaceholder`; avatar con Coil (sin parpadeo desde caché, fundido 150 ms), sin foto no es tocable (B8); filas con `zIndex` al enfocar (también Option Row); 2 vueltas |
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | todo | Sin Group/Event Card, Person/Comment Row |
 | F1.7 | Navegación | F1.2 | todo | |
 | F1.8a | Dialog, Toast, Alert | F1.2 | todo | |
@@ -144,6 +144,10 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   `border/default`, marca `content/disabled`) y Switch (colores M3 del tema) sin dibujo. Error con foco: manda Error.
   Cursor en `content/brand`. El contenido no se mueve al enfocar (Text Field, Search). Selector en Subir Hit (B44): el
   fondo de pulsado y el anillo quedan pegados al texto (revisar en F5). Option Row a 56 (la tarjeta dibuja 64, P9).
+- F1.6a: P7 icono del List Item Destructive en `content/primary` (como la ficha; Ajustes pinta en rojo el de
+  «Eliminar cuenta»). Iconos de Ajustes: `edit`, `language`, `history` dibujados a ~20 dp y el resto a 24; se usa 24.
+  Avatar clicable con ripple aunque el Figma no dibuja pulsado; estados de la foto (cargando, error, sin foto) sin
+  dibujo (P2).
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -155,6 +159,8 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F1.6a: `ds_avatar_view_photo` — Ver foto de %1$s — View photo of %1$s
 
 F1.5:
 - `ds_search_clear` — Borrar — Clear
@@ -183,6 +189,10 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.6a — Iniciales: «IKER_SOLA» → «IS» por B8 y la nota de Perfil/Flujo 03 (primera letra de cada parte, también por
+  `-`, `.` y espacio), no «IK» de Comment Row (sin uso); `ranking.md` §Ranking Card dice «PA» para PABLO_GIL: manda B8,
+  «PG» (F1.9). P10b: la línea de Band mide 1 dp por dentro de la franja (la spec decía 2 centrada). `settings.md` dice
+  «≈70 con nota»: el Figma y `ds-content.md` dan 56.
 - F1.5 — P5: anillo de foco rectangular por fuera de la fila, sin desplazar el contenido (la sección 03 de la ficha lo
   desplaza). P6: la casilla mide 20 (conserva el paso de 32 de Crear cuenta) y Compose amplía el toque a 48 (test).
 - F1.4 — Chip deshabilitado: borde por dentro y +1 de padding (115×36, como la ficha). Tab Item: sin
@@ -331,6 +341,16 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `AnnotatedString` o un slot. Robolectric: Tab sin nada enfocado falla en Compose 1.7 («Invalid rect») → poner antes un
   `focusable()` de partida; modo teclado con `LocalInputModeManager.requestInputMode(Keyboard)`. En el Switch de M3 el
   nodo del `testTag` mide la pista (32); la zona de 48 va aparte.
+- **F1.6a**: las filas con anillo de foco exterior (`HbListItem`, `HbOptionRow`) llevan `zIndex(1f)` con foco para que
+  la fila siguiente no lo tape. Latente: en un `LazyColumn` la fila enfocada se pinta encima de un `stickyHeader`; si se
+  junta con una cabecera fija, darle `Modifier.zIndex(2f)` a la cabecera (hoy ninguna pantalla lo hace). Imágenes en
+  tests: `HbTestImages` (`ImageLoader` sin red; `Coil.setImageLoader` en `@Before`, `Coil.reset()` en `@After`). Tests
+  frame a frame: pintar `android.R.id.content` en un `Bitmap` con `createAndroidComposeRule` (`captureToImage` se agota
+  con el reloj parado). Coil es 2.7.0.
+- F1.6a → F8: una tarjeta de Ajustes que recorte en redondo corta el anillo de foco exterior de sus filas (lados, arriba
+  de la primera, abajo de la última): no recortar las filas (redondear solo fondo y borde) o pintar el anillo por
+  dentro. F9.2: el avatar con alto restringido por el padre sale ovalado (`size()`; mirar `requiredSize`); las
+  iniciales no escalan con la letra (el círculo tampoco).
 - F1.4 → F6: `filter_list` no está en `HbIcons` (PRF-01.7; la captura usa `List`); PRF-01.3 dice «≈40» pero el Figma
   usa el botón S (32). F1.7: el badge del Header (`ds-navigation-feedback.md`, +14/−10 del centro del icono) difiere ~2
   dp de la regla de PRF-01.7; `HbIconButton(badgeRingColor = …)` ya existe para fondos que no sean `bg/canvas`.
@@ -357,3 +377,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.3 done: `HbButton`/`HbIconButton`, `HbFab`, `HbRecordButton`, `HbSocialButton` (Google); arreglado un fallo de lint por `data class` de `ModifierNodeElement`. 176/176. |
 | 2026-11-18 | F1.4 done: `HbChip`, `HbSegmentedControl`, `HbTag`, `HbBadge` y `badge` de `HbIconButton` (el `modifier` va al nodo clicable). 220/220. |
 | 2026-11-18 | F1.5 done: Text Field, Search Field, Checkbox, Radio, Switch, Option Row y Exercise Selector; foco de `HbButton` estable con `loading`. 299/299. |
+| 2026-11-18 | F1.6a done: Avatar, List Item, Section Header, Divider y placeholder de imagen; arreglados el parpadeo del avatar desde caché y el anillo de foco tapado entre filas. 363/363. |
