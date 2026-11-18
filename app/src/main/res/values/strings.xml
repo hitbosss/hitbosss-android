@@ -46,10 +46,6 @@
     <!-- Comunes (idioma) -->
     <string name="common_or">o</string>
 
-    <!-- Pestañas -->
-    <string name="tab_ranking">Ranking</string>
-    <string name="tab_profile">Perfil</string>
-
     <!-- Bienvenida -->
     <string name="welcome_verify_title">Verifica tu hit en vídeo</string>
     <string name="welcome_verify_desc">Cada levantamiento queda registrado en vídeo, validado y visible para toda la comunidad</string>
@@ -373,7 +369,6 @@
     <string name="level_badge_advanced">AVZ</string>
     <string name="level_badge_elite">ÉLT</string>
     <!-- Métricas -->
-    <string name="tab_metrics">Métricas</string>
     <string name="metrics_physical">Físico</string>
     <string name="metrics_strength">Fuerza</string>
     <string name="metrics_section_state">Estado físico</string>

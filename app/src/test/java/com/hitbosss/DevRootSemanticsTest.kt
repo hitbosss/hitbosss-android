@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.dev.devTestTagsAsResourceId
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test

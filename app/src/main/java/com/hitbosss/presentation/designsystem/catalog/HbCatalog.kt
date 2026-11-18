@@ -34,7 +34,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.hitbosss.devTestTagsAsResourceId
+import com.hitbosss.core.dev.devTestTagsAsResourceId
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbListItem

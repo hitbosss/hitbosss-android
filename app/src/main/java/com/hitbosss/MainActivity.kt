@@ -10,23 +10,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.Modifier
 import com.hitbosss.core.deeplink.DeepLinkBus
 import com.hitbosss.core.dev.DevLogin
+import com.hitbosss.core.dev.devTestTagsAsResourceId
 import com.hitbosss.presentation.designsystem.catalog.HbCatalog
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import com.hitbosss.presentation.designsystem.theme.Gray100
-import com.hitbosss.presentation.designsystem.theme.HitbosssTheme
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HbWindow
 import com.hitbosss.presentation.navigation.AppNavHost
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Entry point. Arranca el grafo de navegación: Launch -> (ForceUpdate | Welcome | CompleteProfile | Main).
+ * Entry point. Arranca el grafo de navegación: Launch -> (ForceUpdate | Welcome | CompleteProfile | pestañas).
+ * A sangre (`enableEdgeToEdge`), con el tema de la 4.0 (claro u oscuro según el sistema, A5) en la raíz.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -47,14 +43,10 @@ class MainActivity : ComponentActivity() {
         requestNotificationsPermission()
         enableEdgeToEdge()
         setContent {
-            HitbosssTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Gray100) {
-                    // Barra de estado visible; el contenido queda debajo gracias al padding superior
-                    // de AppNavHost. El color de sus iconos (claro/oscuro) lo ajusta AppNavHost según
-                    // la pantalla (oscuros sobre el fondo blanco, claros en Launch/Welcome).
-                    Box(Modifier.fillMaxSize().devTestTagsAsResourceId()) {
-                        AppNavHost()
-                    }
+            HbTheme {
+                // Cada pantalla aplica sus insets y fija los iconos de las barras del sistema (HbSystemBars).
+                HbWindow(Modifier.devTestTagsAsResourceId()) {
+                    AppNavHost()
                 }
             }
         }
@@ -75,8 +67,3 @@ class MainActivity : ComponentActivity() {
         DeepLinkBus.post(intent.data)
     }
 }
-
-/** Con DEV_HOOKS (A25), los `testTag` salen como resource-id para uiautomator (`emu.py ui`, `tap --id`). */
-@OptIn(ExperimentalComposeUiApi::class)
-internal fun Modifier.devTestTagsAsResourceId(): Modifier =
-    if (BuildConfig.DEV_HOOKS) semantics { testTagsAsResourceId = true } else this

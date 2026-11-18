@@ -1,0 +1,99 @@
+package com.hitbosss.presentation.navigation
+
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.hitbosss.presentation.designsystem.components.HbMainTab
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.theme.Gray100
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import kotlin.math.sign
+
+/**
+ * El `NavHost` de la app dentro de [MainScaffold]: la barra y su pestaña salen del destino actual ([mainTab]), el FAB
+ * solo en Ranking (B1) y la cola de Toast global en [LocalHbToastHostState]. Tocar la pestaña activa no hace nada.
+ * Mientras haya pantallas de la 3.x compuestas ([LegacyScreen]), el fondo es el blanco de la 3.x.
+ *
+ * Transiciones (las de la 3.x; el Figma no las define, Q6 de ds-navigation-feedback): entre pestañas, barrido
+ * horizontal de 280 ms hacia el lado de la pestaña elegida; el resto, la de «push» de 300 ms (entra por la derecha y la
+ * de debajo se aparta un cuarto).
+ */
+@Composable
+internal fun AppShell(
+    navController: NavHostController,
+    startDestination: Any,
+    onUploadHit: () -> Unit,
+    modifier: Modifier = Modifier,
+    uploadHitModifier: Modifier = Modifier,
+    toastHostState: SnackbarHostState = remember { SnackbarHostState() },
+    builder: NavGraphBuilder.() -> Unit,
+) {
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentTab = currentEntry?.destination?.mainTab()
+    val legacyScreens = remember { LegacyScreensState() }
+    CompositionLocalProvider(LocalHbToastHostState provides toastHostState, LocalLegacyScreens provides legacyScreens) {
+        MainScaffold(
+            selectedTab = currentTab,
+            onSelectTab = { tab -> if (tab != currentTab) navController.navigateToTab(tab) },
+            showUploadHit = currentTab == HbMainTab.Ranking,
+            onUploadHit = onUploadHit,
+            toastHostState = toastHostState,
+            modifier = modifier,
+            uploadHitModifier = uploadHitModifier,
+            containerColor = if (legacyScreens.count > 0) Gray100 else HbTheme.colors.bgCanvas,
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                enterTransition = { tabDirection()?.let(::tabEnter) ?: pushEnter },
+                exitTransition = { tabDirection()?.let(::tabExit) ?: pushExit },
+                popEnterTransition = { tabDirection()?.let(::tabEnter) ?: popEnter },
+                popExitTransition = { tabDirection()?.let(::tabExit) ?: popExit },
+                builder = builder,
+            )
+        }
+    }
+}
+
+/** +1 si se va a una pestaña a la derecha, −1 a la izquierda; `null` si no es un cambio de pestaña. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): Int? {
+    val from = initialState.destination.mainTab() ?: return null
+    val to = targetState.destination.mainTab() ?: return null
+    return (to.ordinal - from.ordinal).sign.takeIf { it != 0 }
+}
+
+private const val TAB_MS = 280
+/** Duración de la transición «push» (y de la barra al irse o volver con ella, [MainScaffold]). */
+internal const val PUSH_TRANSITION_MS = 300
+
+private fun tabEnter(direction: Int): EnterTransition =
+    slideInHorizontally(tween<IntOffset>(TAB_MS)) { width -> direction * width } + fadeIn(tween(TAB_MS))
+
+private fun tabExit(direction: Int): ExitTransition =
+    slideOutHorizontally(tween<IntOffset>(TAB_MS)) { width -> -direction * width } + fadeOut(tween(TAB_MS))
+
+private val pushEnter: EnterTransition =
+    slideInHorizontally(tween(PUSH_TRANSITION_MS)) { width -> width } + fadeIn(tween(PUSH_TRANSITION_MS))
+private val pushExit: ExitTransition =
+    slideOutHorizontally(tween(PUSH_TRANSITION_MS)) { width -> -width / 4 } + fadeOut(tween(PUSH_TRANSITION_MS))
+private val popEnter: EnterTransition =
+    slideInHorizontally(tween(PUSH_TRANSITION_MS)) { width -> -width / 4 } + fadeIn(tween(PUSH_TRANSITION_MS))
+private val popExit: ExitTransition =
+    slideOutHorizontally(tween(PUSH_TRANSITION_MS)) { width -> width } + fadeOut(tween(PUSH_TRANSITION_MS))

@@ -43,8 +43,7 @@
     <!-- Visor de la foto de perfil: botón de la variante Ranking y etiqueta de la foto. -->
     <string name="ds_photo_viewer_view_profile">Ver perfil</string>
     <string name="ds_photo_viewer_photo_of">Foto de %1$s</string>
-    <!-- Pestañas de la barra inferior (B1; «Progreso» es la antigua «Métricas»). Prefijo ds_: tab_ranking y
-         tab_profile son de la 3.x. -->
+    <!-- Pestañas de la barra inferior (B1; «Progreso» es la antigua «Métricas»). -->
     <string name="ds_tab_ranking">Ranking</string>
     <string name="ds_tab_progress">Progreso</string>
     <string name="ds_tab_profile">Perfil</string>

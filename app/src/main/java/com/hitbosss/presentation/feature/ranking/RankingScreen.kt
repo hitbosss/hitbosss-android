@@ -88,7 +88,9 @@ import com.hitbosss.presentation.designsystem.theme.Warning100
 import com.hitbosss.presentation.designsystem.theme.Warning500
 import com.hitbosss.presentation.designsystem.components.placeholderPainter
 import com.hitbosss.presentation.feature.hit.HitVideoDialog
-import com.hitbosss.presentation.feature.hit.UploadHitFab
+import com.hitbosss.presentation.feature.hit.UploadHitFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
@@ -101,6 +103,8 @@ fun RankingScreen(
     onSavedHits: () -> Unit = {},
     onTutorial: (String) -> Unit = {},
     onOpenUserProfile: (String) -> Unit = {},
+    uploadHitRequests: Flow<Unit> = emptyFlow(),
+    uploadHitFabBounds: () -> androidx.compose.ui.geometry.Rect = { androidx.compose.ui.geometry.Rect.Zero },
     viewModel: RankingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,7 +144,6 @@ fun RankingScreen(
     var exercisesFrame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     var filterFrame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     var orderFrame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    var fabFrame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
 
     Box(Modifier.fillMaxSize().background(Gray100)) {
         Column(Modifier.fillMaxSize()) {
@@ -196,15 +199,17 @@ fun RankingScreen(
             state.currentUserId?.let { CurrentUserRow(state.currentUserEntry, state.currentUserCountry, state.orderByPoints, state.currentUserPicUrl) }
         }
 
-        UploadHitFab(
+        // El FAB «Subir Hit» es el del shell (F2.1): pide por uploadHitRequests. AppNavHost lo sube 72 dp para que no
+        // tape la fila «Tú» de abajo (como el FAB de antes); se quita en F4.2a. Durante el tutorial el FAB queda
+        // por encima del velo: se ignoran sus toques, como en la 3.x (el velo se los quedaba).
+        UploadHitFlow(
+            requests = if (showOnboarding) emptyFlow() else uploadHitRequests,
             sport = state.selectedCategory.sport,
             isOfficial = state.isOfficial,
             exerciseKey = state.selectedCategory.uploadExerciseKey,
             onRecordHit = onRecordHit,
             onSavedHits = onSavedHits,
             onTutorial = onTutorial,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 88.dp)
-                .onGloballyPositioned { fabFrame = it.boundsInRoot() },
         )
 
         if (showOnboarding) {
@@ -212,7 +217,7 @@ fun RankingScreen(
                 RankingOnboardingStep.Exercises -> exercisesFrame
                 RankingOnboardingStep.Filters -> filterFrame
                 RankingOnboardingStep.OrderBy -> orderFrame
-                RankingOnboardingStep.UploadHit -> fabFrame
+                RankingOnboardingStep.UploadHit -> uploadHitFabBounds()
             }
             RankingOnboardingOverlay(
                 step = onboardingStep,

@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.2 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -29,7 +29,7 @@
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | done | `HbEmptyState` (+ `HbEmptyStateDefaults.Offline/Error`) y `HbEmptyGhost`; `HbSkeleton`/`HbSkeletonBlock`/`Modifier.hbShimmer` (brillo solo sobre lo pintado); `HbSpinner` público sobre `HbSpinnerIndicator`; `HbProgressBar` (200 ms, % para TalkBack); capturas con reloj congelado (`captureFrozenSheet`) |
 | F1.9 | Componentes de ranking | F1.6a | done | `HbRankingCard` (Gold/Silver/Bronze/Default/Mine, 64 + separador = 65, medalla con sombra hacia abajo, una sola lectura de TalkBack con «ver foto» como acción y «tú» en la tuya), `HbCountryLabel`, `HbLevelLabel` + `HbLevel` (DS, sin dominio), `HbFlag` + `HbFlags` (201 vectores del Figma con `.claude/tools/flags.py`; BH/BS corregidas), `HbYourPosition` (Inicial/Fija); medidas del vector de las fichas (corregidas en `ranking.md`); 2 vueltas |
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | done | `designsystem/catalog/` (los 10 grupos del Figma, todos los `Hb*` con sus variantes, selector Sistema/Claro/Oscuro, botones que abren Dialog, hoja, visor y Toast); se abre con `am start --activity-clear-task … --ez dev_ds_catalog true` (solo `DEV_HOOKS`); R8 lo quita de `release`/`internal` (mapping + dexdump; en `qaRelease` sí está); recorrido en el emulador (API 35) en claro y oscuro, también con navegación de 3 botones |
-| F2.1 | Rutas tipadas, barra y FAB | F1.* | todo | |
+| F2.1 | Rutas tipadas, barra y FAB | F1.* | done | `Routes` tipadas (anidadas en `object Routes`), un grafo por área, `AppShell` (NavHost + `MainScaffold`: barra, FAB solo en Ranking, Toast global), `HbWindow`/`HbWindowLayout` (≥ 600 dp: 480 centrado), `LegacyScreen` para la 3.x; pestañas = grafos anidados con pila guardada; ViewModels de las 3 pestañas 3.x en la entrada de Ranking.; 2 vueltas |
 | F2.2 | Splash, arranque y LOG-01.1 | F2.1 | todo | |
 | F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | todo | |
 | F2.4 | Enlaces `hitbosss.app` | F2.1 | todo | Verificación del dominio: GA-LINKS |
@@ -161,6 +161,7 @@ punto 10).
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F2.1 (sin dibujo): transición entre pestañas (barrido de 280 ms de la 3.x, Q6) y la barra que baja/sube con las pantallas a pantalla completa (300 ms). FAB sin animación al cambiar de pestaña.
 - F1.9: **fallo del Figma**: en `ranking/Ranking Card/País` y en `ranking/FLAGS` la bandera rotulada «BH» es la de
   Bahamas y la rotulada «BS» la de Bahréin (cambiadas en la app; que diseño lo corrija en la librería).
 - F1.9 (provisional, sin dibujo o por confirmar): Q2 tu fila (Mine negra de la ficha frente a rosa de los flujos) y tu
@@ -211,6 +212,8 @@ F1.7:
 - `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F2.1: ninguna clave nueva. Se borraron `tab_ranking`, `tab_profile`, `tab_metrics` (es/en) y los PNG `im_tab_*` (solo los usaba el `MainScreen` de la 3.x).
 
 F1.9:
 - `ds_level_elite` — Élite — Elite · `ds_level_advanced` — Avanzado — Advanced · `ds_level_intermediate` — Intermedio —
@@ -272,6 +275,7 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F2.1 — FAB sobre la barra: la ficha FAB dice 16 dp; RNK-01.1 lo dibuja ≈22 sobre una barra de 90 (80 + 10 de gestos). Manda la ficha (A20: aspecto): 16 sobre la barra del `Scaffold`. Con la zona de gestos de 16 del DS, el FAB queda a 112 del borde inferior, igual que en el marco (con la Ranking de la 3.x, 72 dp más arriba hasta F4.2a).
 - F1.9 — Ranking Card (medido en el vector de `ranking/Ranking Card` y su ficha; manda la ficha en el aspecto, A20(2);
   corregido en `ranking.md` §6.01): puesto en Figure/S 16 (14 con 5 cifras, 12 con 6 o más; la spec decía 20/17/14);
   país, nivel, unidad y cifra secundaria en Label/M 13 (decía Body/M 15); fila de 64 + separador de 1 (paso de 65) con
@@ -541,6 +545,20 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `Robolectric.buildActivity` que no se destruye) deja su `Recomposer` con trabajo pendiente, y los tests de Compose que
   corren después en el mismo JVM fallan con `AppNotIdleException` tras 60 s (pasó con `HbThemeTest` y
   `SavedHitsScreenTest`). Destruir la actividad en `@After` (`controller.pause().stop().destroy()` + `idle()`).
+- F2.1 → todas: rutas en `presentation/navigation/Routes.kt`, anidadas en `object Routes` (`Routes.Settings`, `Routes.UserProfile(id)`): sueltas chocaban con `domain.model.UserProfile`. Cada área declara sus destinos en `feature/<área>/<Área>Graph.kt` (`launchGraph`, `authGraph`, `rankingGraph`, `metricsGraph`, `profileGraph`, `hitGraph`, `settingsGraph`); `AppNavHost` solo los compone (`appGraph`, que también usa el test).
+- F2.1 → todas: cada pestaña es un grafo anidado (`RankingTab`/`RankingHome`, `ProgressTab`/`ProgressHome`, `ProfileTab`/`ProfileHome`). `navigateToTab` = popUpTo(RankingHome, saveState) + launchSingleTop + restoreState: Ranking siempre en el fondo (atrás desde otra pestaña vuelve a Ranking; desde Ranking sale de la app). La barra solo sale en los destinos que devuelve `NavDestination.mainTab()` (hoy, las 3 raíces): una fase que apile pantallas con barra dentro de una pestaña las añade ahí. Entrar en la app = `navigate(Routes.RankingTab)`; salir (cerrar sesión, F2.3 sesión caducada, borrar cuenta) = `navController.leaveMainTo(ruta)`, que además olvida el estado guardado de las 3 pestañas (si no, la sesión siguiente restauraría pantallas y ViewModels de la anterior).
+- F2.1 → F4/F6/F7: los ViewModels de las 3 pestañas de la 3.x viven en la entrada de `RankingHome` (`LegacyMainTab` da ese `LocalViewModelStoreOwner`), como antes en la de `MAIN`: se precargan los 3 y se borran al salir. Al rehacer cada pestaña, quitar su `LegacyMainTab` (y `feature/main/LegacyMainTabs.kt` cuando no quede ninguna; el banner de subida de la 3.x vive ahí hasta F5).
+- F2.1 → F5.3: el FAB del shell abre la hoja «Subir hit» de la pantalla de Ranking de la 3.x por `LegacyUploadHitRequests` (pide el FAB, escucha la pantalla; el tutorial 3.x resalta el FAB con sus coordenadas). F5.3 cambia `onUploadHit` por la navegación a «Subir Hit» y borra el puente.
+- F2.1 → todas las pantallas 3.x: van envueltas en `LegacyScreen` (siempre en claro con `HitbosssTheme`, fondo Gray100, reserva de la barra de estado que antes ponía la raíz e iconos oscuros; `edgeToEdge` para Launch y Welcome, con iconos claros arriba). Mientras haya una compuesta, el fondo del shell es Gray100 (si no, con el sistema en oscuro el `bg/canvas` se veía a través del fundido de las transiciones; comprobado grabando la pantalla del emulador). Al pasar una pantalla a la 4.0, quitarle `LegacyScreen` y llamar a `HbSystemBars`.
+- F2.1: la barra de pestañas baja/sube (desliza + cambia de alto, 300 ms) al entrar/salir de una pantalla a pantalla completa, a la vez que la transición (sin esto aparecía de golpe sobre la pantalla que sale). Transiciones de la 3.x: entre pestañas barrido de 280 ms hacia la elegida; el resto, «push» de 300 ms (Q6 de ds-navigation-feedback sigue abierta).
+- F2.1 → F4+: `LocalHbToastHostState` (en `HbToast.kt`) es la cola del `HbToastHost` global del shell: la `Route` de una pantalla hace `LocalHbToastHostState.current.showHbToast(…)`. Sin shell (capturas de una `XScreen`), error: los Toast se piden desde la `Route`, no desde la pantalla pasiva.
+- F2.1 → F11: `HbWindow` (raíz, en `MainActivity`) calcula `HbWindowLayout` con `LocalConfiguration.screenWidthDp`/`screenHeightDp` (cortes 600/840/1200; alto compact < 480) y lo da en `LocalHbWindowLayout` (sin `HbWindow`, error). En ≥ 600 dp todo el shell (barra y FAB incluidos) va en una columna de 480 centrada. También aparta el contenido de lo lateral (`safeDrawing` horizontal: barra de 3 botones o recorte en apaisado) descontando lo que ya cae en el margen del centrado: resuelve lo de `HbHeader` (solo aplica `statusBars`). Comprobado en el emulador en apaisado con 3 botones (columna centrada, la barra lateral fuera).
+- F2.1 (R8): las rutas `@Serializable` (y `hasRoute(KClass)`) funcionan en `qaRelease` con las keep-rules que ya había (las clases se ofuscan; el nombre serializado va fijo en el serializer generado): recorrido de las 3 pestañas, FAB y su hoja, Ajustes y atrás, y una ruta con argumento (`MetricDetail`), con `crash` limpio. Sin cambios en `proguard-rules.pro`.
+- F2.1: `devTestTagsAsResourceId()` se movió a `core/dev/DevTestTags.kt` (el DS ya no importa de `MainActivity.kt`).
+- F2.1 (tests): el `NavHost` de navigation-compose 2.8.5 activa su «atrás» un frame después de cambiar la pila (`PredictiveBackHandler` con `LaunchedEffect`): en un test, `waitForIdle()` antes de `onBackPressedDispatcher.onBackPressed()` o la actividad se cierra. Para tests de navegación sin Hilt: `TestNavHostController` + `ComposeNavigator` + `createGraph { appGraph(…) }` (el grafo real sin pintar pantallas) y `AppShell` con contenido de prueba.
+- F2.1 → F2.4 (de la 3.x, sin cambiar): `MainActivity` tiene launchMode estándar: un VIEW `hitbosss://…` con la app abierta crea otra instancia encima y el deeplink lo consume la de debajo (aún STARTED cuando se publica en `DeepLinkBus`): la nueva se queda en Ranking y la de debajo navega. En frío funciona. F2.4 debería decidir launchMode/consumo.
+- F2.1 → F4.2a (quitar): mientras Ranking sea la de la 3.x, `AppNavHost` sube el FAB 72 dp (`uploadHitModifier = Modifier.padding(bottom = 72.dp).onGloballyPositioned { … }`, comentario «3.x: deja libre la fila «Tú»; se quita en F4.2a») para que no tape la fila «Tú» (`CurrentUserRow`, ≈77 dp, pegada abajo): queda donde iba el FAB de la 3.x (88 sobre la barra). El padding va antes de `onGloballyPositioned`: el tutorial de la 3.x resalta el FAB, no el hueco (comprobado en el emulador). `MainScaffold` y su captura siguen el Figma (16 sobre la barra). En el tutorial de Ranking de la 3.x el FAB queda por encima del velo; sus toques se ignoran mientras dure (como en la 3.x). Los Toast globales salen ~72 dp más arriba en el Ranking 3.x (el padding cuenta en el alto del FAB del `Scaffold`).
+- F2.1 (emulador API 35, claro y oscuro, gestos y 3 botones, vertical y apaisado): las 3 pestañas abren y conservan su estado; FAB solo en Ranking (en Powerlifting saca el aviso «no es un ejercicio», en Sentadilla la hoja «Registra tu HIT»); atrás desde Perfil vuelve a Ranking y desde Ranking sale; con el sistema en oscuro las pantallas 3.x se ven en claro con iconos oscuros arriba y la barra de pestañas en oscuro con los iconos de gestos claros; `emu.py crash` limpio; `uimode` en `no`, navegación por gestos y rotación devueltas.
 - **API 28/29 (pendiente con dueño: F10.3)**: solo hay un AVD (API 35). Las ventanas a sangre (`HbDialog`, visor,
   `HbModalSheet`) y `HbSystemBars` no se han probado por debajo de R. En F10.3, crear un AVD API 28 o 29 (lo decide
   José si hace falta instalar la imagen) y recorrer el catálogo (`e2e/F1.md`).
@@ -744,3 +762,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.9 done: Ranking Card, País, Nivel, banderas (201 vectores regenerables con `flags.py`; `pdf2vec.py` con opacidad y máscaras) y Tu posición; medidas del vector de las fichas llevadas a `ranking.md`; BH/BS cambiadas en el Figma. 623/623. |
 | 2026-11-18 | F1.10 done: catálogo de depuración del DS con `DEV_HOOKS` (intent `dev_ds_catalog`), recorrido en el emulador en claro y oscuro (ripple, foco con teclado, atrás y velo, a sangre, 3 botones); fuera de release/internal (R8). 655/655. |
 | 2026-11-18 | **Cierre F1**: 655/655, verifyRoborazzi OK, lint = línea base (74), `:app:assemble` con flags OK, R8 sin catálogo ni dev login en release/internal, e2e `e2e/F1.md` OK (catálogo en claro y oscuro, Dialog/hoja/visor, recreación), revisión de fase con arreglos (guion e2e, GA-ASSETS completa, `HbLineBoxElement` sin `data class`, nombres de ejemplo §3.7). Tag `a4-f1-done`. |
+| 2026-11-18 | F2.1 done: rutas tipadas, un grafo por área, shell con barra de 3, FAB solo en Ranking y Toast global, `HbWindow` (480 centrado en ≥ 600), pantallas 3.x en `LegacyScreen`. 681/681. |

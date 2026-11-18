@@ -19,13 +19,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -36,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,19 +79,20 @@ import androidx.compose.ui.res.stringResource
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HitPopup
 import com.hitbosss.presentation.feature.ranking.TutorialTracker
+import kotlinx.coroutines.flow.Flow
 import com.hitbosss.presentation.feature.ranking.titleRes
 
 /**
- * FAB de subir HIT del ranking. En pestañas oficiales muestra el aviso "no es un ejercicio"; en un
- * ejercicio concreto abre el modal "Registra tu HIT" (bottom sheet, igual que iOS).
+ * Subir HIT desde el ranking: cada [requests] (el FAB «Subir Hit» del shell, F2.1) en pestañas oficiales muestra el
+ * aviso "no es un ejercicio"; en un ejercicio concreto abre el modal "Registra tu HIT" (bottom sheet, igual que iOS).
  */
 @Composable
-fun UploadHitFab(
+fun UploadHitFlow(
+    requests: Flow<Unit>,
     sport: Sport,
     isOfficial: Boolean,
     exerciseKey: String,
     onRecordHit: (exercise: String, weight: Double) -> Unit,
-    modifier: Modifier = Modifier,
     onTutorial: (apiKey: String) -> Unit = {},
     onSavedHits: () -> Unit = {},
 ) {
@@ -105,12 +105,10 @@ fun UploadHitFab(
         if (reopenSheetOnReturn) { reopenSheetOnReturn = false; showSheet = true }
     }
 
-    FloatingActionButton(
-        onClick = { if (isOfficial) showAlert = true else showSheet = true },
-        containerColor = Primary500,
-        contentColor = Gray100,
-        modifier = modifier,
-    ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.hit_upload)) }
+    val official by rememberUpdatedState(isOfficial)
+    LaunchedEffect(requests) {
+        requests.collect { if (official) showAlert = true else showSheet = true }
+    }
 
     if (showAlert) OfficialNotExerciseAlert(sport) { showAlert = false }
 

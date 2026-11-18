@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +105,14 @@ suspend fun SnackbarHostState.showHbToast(
     actionLabel: String? = null,
     @DrawableRes icon: Int? = null,
 ): SnackbarResult = showSnackbar(HbToastVisuals(type, message, actionLabel, icon))
+
+/**
+ * La cola del [HbToastHost] global de la app (lo pone el shell, F2.1): `LocalHbToastHostState.current.showHbToast(…)`
+ * desde la `Route` de una pantalla. Sin shell no hay sitio donde pintar el Toast: error.
+ */
+val LocalHbToastHostState = staticCompositionLocalOf<SnackbarHostState> {
+    error("Sin HbToastHost: el SnackbarHostState global lo da el shell de la app")
+}
 
 /** Valores por defecto de [HbToastHost]. */
 object HbToastHostDefaults {
