@@ -92,8 +92,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): In
     return (to.ordinal - from.ordinal).sign.takeIf { it != 0 }
 }
 
-/** ¿Sale del splash? */
-private fun NavBackStackEntry.isLaunch(): Boolean = destination.hasRoute(Routes.Launch::class)
+/** ¿Es el splash? (también lo usan los enlaces, [AppLinksEffect]: no se abren mientras se vea). */
+internal fun NavBackStackEntry.isLaunch(): Boolean = destination.hasRoute(Routes.Launch::class)
 
 private val launchEnter: EnterTransition = fadeIn(tween(HbMotion.durationFastMs))
 

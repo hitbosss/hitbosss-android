@@ -9,9 +9,12 @@ import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,7 +24,8 @@ import kotlin.reflect.KClass
 
 /**
  * El grafo real de la app (los grafos de cada área, [appGraph]) con `TestNavHostController`, sin pintar pantallas:
- * pestañas, atrás, salir de la sesión y argumentos de las rutas tipadas que leen los ViewModels de la 3.x.
+ * pestañas, atrás, salir de la sesión, adónde llevan los enlaces y argumentos de las rutas tipadas que leen los ViewModels
+ * de la 3.x.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavGraphTest {
@@ -177,6 +181,85 @@ class AppNavGraphTest {
         assertEquals("benchPress", nav.currentBackStackEntry!!.arguments!!.getString("type"))
         nav.navigate(Routes.ExerciseTutorial("officialPowerlifting"))
         assertEquals("officialPowerlifting", nav.currentBackStackEntry!!.toRoute<Routes.ExerciseTutorial>().apiKey)
+    }
+
+    @Test
+    fun `un enlace de perfil, de Hit o desconocido lleva de momento a Ranking y la otra pestaña conserva su pila`() {
+        listOf(AppLink.Profile("Marcos_82"), AppLink.Hit(7), AppLink.Ranking).forEach { link ->
+            setUp()
+            enterApp()
+            nav.navigateToTab(HbMainTab.Profile)
+            nav.navigate(Routes.Settings)
+
+            nav.openAppLink(link)
+
+            assertEquals("$link", listOf("RankingHome"), screens())
+            nav.navigateToTab(HbMainTab.Profile)
+            assertEquals("$link", listOf("RankingHome", "ProfileHome", "Settings"), screens())
+        }
+    }
+
+    @Test
+    fun `un enlace a Ranking estando en Ranking no apila nada`() {
+        enterApp()
+
+        nav.openAppLink(AppLink.Profile("tester"))
+        nav.openAppLink(AppLink.Ranking)
+
+        assertEquals(listOf("RankingHome"), screens())
+    }
+
+    @Test
+    fun `un enlace a Ranking con una pantalla apilada sobre Ranking deja la pila igual`() {
+        // Ranking restaura su propia pila: no se pierde lo que haya a medias encima (grabar un Hit, revisar el vídeo).
+        enterApp()
+        nav.navigate(Routes.RecordHit("squat", 100.0))
+        nav.navigate(Routes.EditVideo.newHit("squat", "100.0", "/v.mp4"))
+
+        val editVideo = nav.currentBackStackEntry
+        listOf(AppLink.Profile("tester"), AppLink.Hit(7), AppLink.Ranking).forEach { link ->
+            nav.openAppLink(link)
+            assertEquals("$link", listOf("RankingHome", "RecordHit", "EditVideo"), screens())
+            assertEquals("/v.mp4", nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>().video)
+            // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
+            assertSame("$link", editVideo, nav.currentBackStackEntry)
+        }
+
+        setUp()
+        enterApp()
+        nav.navigate(Routes.UserProfile("u1"))
+        nav.openAppLink(AppLink.Profile("tester"))
+        assertEquals(listOf("RankingHome", "UserProfile"), screens())
+        assertEquals("u1", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
+    }
+
+    @Test
+    fun `los enlaces de la 3x abren el perfil por id y los Hits guardados sin repetirlos`() {
+        enterApp()
+
+        nav.openAppLink(AppLink.LegacyProfile("aB3dE9"))
+        assertEquals("aB3dE9", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
+
+        nav.openAppLink(AppLink.SavedHits)
+        nav.openAppLink(AppLink.SavedHits)
+        assertEquals(listOf("RankingHome", "UserProfile", "SavedHits"), screens())
+    }
+
+    @Test
+    fun `los enlaces solo se abren en la app, no en el splash, Acceso, la ficha ni la actualizacion`() {
+        assertFalse(nav.currentDestination.opensAppLinks()) // Launch
+        listOf(Routes.Welcome, Routes.SignIn, Routes.SignUp, Routes.RecoverPassword, Routes.CompleteProfile, Routes.ForceUpdate)
+            .forEach { route ->
+                nav.navigate(route)
+                assertFalse("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
+            }
+        enterApp()
+        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.SavedHits, Routes.MetricDetail("fat")).forEach { route ->
+            nav.navigate(route)
+            assertTrue("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
+        }
+        nav.navigateToTab(HbMainTab.Progress)
+        assertTrue(nav.currentDestination.opensAppLinks())
     }
 
     @Test

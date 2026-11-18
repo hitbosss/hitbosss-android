@@ -1,0 +1,89 @@
+package com.hitbosss.core.deeplink
+
+import android.content.Intent
+import android.net.Uri
+
+/**
+ * Un enlace que abre la app (A17), ya leído: adónde lleva. Los de la 4.0 son App Links de `https://hitbosss.app`
+ * (verificados con `assetlinks.json`, puerta GA-LINKS); los `hitbosss://` son de la 3.x y se van con su pantalla.
+ * Lo abre el shell ([com.hitbosss.presentation.navigation.AppLinksEffect]) cuando el usuario está en la app (API·P3).
+ */
+sealed interface AppLink {
+
+    /**
+     * `https://hitbosss.app/<usuario>`: el nombre tal cual, con sus mayúsculas (el API lo busca exacto, B11). Sin
+     * comprobar el formato D14: hay nombres antiguos fuera de él y el API los encuentra; uno que no existe es
+     * `USER_NOT_FOUND` (F6.3).
+     */
+    data class Profile(val username: String) : AppLink
+
+    /**
+     * `https://hitbosss.app/hit/<hitId>`. **Provisional**: ni el Figma ni el API definen un enlace de Hit (el Figma lo
+     * comparte como vídeo, ANI-SH); si no lo va a haber, se borra.
+     */
+    data class Hit(val hitId: Int) : AppLink
+
+    /** Cualquier otro enlace de la app (ruta desconocida): abre Ranking. */
+    data object Ranking : AppLink
+
+    /** 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Hasta F6. */
+    data class LegacyProfile(val userId: String) : AppLink
+
+    /** 3.x `hitbosss://savedhits` (notificación «Error al subir HIT»). Hasta F5. */
+    data object SavedHits : AppLink
+
+    companion object {
+        const val WEB_HOST = "hitbosss.app"
+        private const val LEGACY_SCHEME = "hitbosss"
+        private const val HIT_PATH = "hit"
+
+        /** Tope de un nombre en el enlace (los de la app tienen 16 como mucho); más largo no es un perfil. */
+        private const val MAX_USERNAME_LENGTH = 64
+        private val HIT_ID = Regex("^[0-9]{1,10}$")
+
+        /**
+         * El enlace con el que se abre la actividad. `null` si se abre desde Recientes después de cerrarla: Android
+         * repite el intent con el que se abrió y el enlace ya se abrió entonces.
+         */
+        fun from(intent: Intent?): AppLink? {
+            intent ?: return null
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+            return from(intent.data)
+        }
+
+        /** El destino de [uri]; `null` si no es un enlace de la app (p. ej. el intent del icono, sin datos). */
+        fun from(uri: Uri?): AppLink? {
+            uri ?: return null
+            val scheme = uri.scheme ?: return null
+            return when {
+                scheme.equals("https", ignoreCase = true) && uri.host.equals(WEB_HOST, ignoreCase = true) ->
+                    web(uri.pathSegments)
+                scheme.equals(LEGACY_SCHEME, ignoreCase = true) -> legacy(uri.host, uri.pathSegments)
+                else -> null
+            }
+        }
+
+        /** Segmentos ya descodificados, sin vacíos (barra final) ni query. */
+        private fun web(path: List<String>): AppLink = when {
+            path.size == 1 && isUsername(path[0]) -> Profile(path[0])
+            path.size == 2 && path[0] == HIT_PATH && HIT_ID.matches(path[1]) ->
+                path[1].toIntOrNull()?.takeIf { it > 0 }?.let(::Hit) ?: Ranking
+            else -> Ranking
+        }
+
+        /**
+         * ¿Puede ser un nombre de usuario? Cualquier segmento que el API pueda buscar tal cual: no en blanco, ni `.` ni
+         * `..`, sin `/` (de un `%2F`) ni caracteres de control, y como mucho [MAX_USERNAME_LENGTH]. El formato D14 es
+         * solo para crear o editar el nombre (F3).
+         */
+        private fun isUsername(segment: String): Boolean =
+            segment.isNotBlank() && segment != "." && segment != ".." && '/' !in segment &&
+                segment.none(Char::isISOControl) && segment.length <= MAX_USERNAME_LENGTH
+
+        private fun legacy(host: String?, path: List<String>): AppLink = when (host) {
+            "savedhits" -> SavedHits
+            "profile" -> path.lastOrNull()?.takeIf { it.isNotBlank() }?.let(::LegacyProfile) ?: Ranking
+            else -> Ranking
+        }
+    }
+}

@@ -1,0 +1,67 @@
+package com.hitbosss.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.hitbosss.core.deeplink.AppLink
+import com.hitbosss.presentation.designsystem.components.HbMainTab
+
+/**
+ * La parte del shell de los enlaces (F2.4): le dice a [links] dónde está el usuario y abre el enlace cuando toca. El
+ * splash cuenta mientras se vea (en frío, el enlace espera a que acabe su fundido, en vez de navegar encima de él). Con
+ * la actividad parada no se abre: espera a que vuelva a verse (si hay otra ventana de la app delante, la abre ella).
+ */
+@Composable
+internal fun AppLinksEffect(navController: NavController, links: AppLinksViewModel) {
+    val entry by navController.currentBackStackEntryAsState()
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val destination = entry?.destination
+    val area = destination.sessionArea()
+    val inApp = destination.opensAppLinks() && visibleEntries.none { it.isLaunch() }
+    // En cada composición, para que el paso por la app no se pierda aunque dure un frame (salir de la sesión).
+    SideEffect { links.onLocationChanged(area, inApp) }
+
+    val link by links.toOpen.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(link) {
+        val open = link ?: return@LaunchedEffect
+        if (links.take(open)) navController.openAppLink(open)
+    }
+}
+
+/**
+ * ¿Se puede abrir un enlace en este destino? En la app, sí; en el splash, Acceso, la ficha de competición y la
+ * actualización obligatoria, no (espera). Las rutas nuevas de la app no hace falta añadirlas.
+ */
+internal fun NavDestination?.opensAppLinks(): Boolean =
+    sessionArea() == SessionArea.Session && this?.hasRoute(Routes.CompleteProfile::class) != true
+
+/**
+ * Lleva a [link]. **Provisional (F2.4)**: el perfil por nombre y el Hit van a la pestaña Ranking hasta que existan sus
+ * pantallas (perfil ajeno por `GET /v2/users/by-username/{username}`, F6.3; Ver Hit, F4.4; el enlace de Hit está por
+ * confirmar, [AppLink.Hit]).
+ */
+internal fun NavController.openAppLink(link: AppLink) {
+    when (link) {
+        is AppLink.Profile, is AppLink.Hit, AppLink.Ranking -> openRanking()
+        is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
+        AppLink.SavedHits -> navigate(Routes.SavedHits) { launchSingleTop = true }
+    }
+}
+
+/**
+ * La pestaña Ranking como se cambia de pestaña ([navigateToTab]): las otras guardan su pila y Ranking restaura la suya.
+ * Si el usuario ya está en la pestaña Ranking (en su raíz o con una pantalla apilada encima: grabar un Hit, revisar el
+ * vídeo, un perfil…), no se toca nada: ni se pierde lo que haya a medias ni se recrean sus pantallas (cámara,
+ * reproductor). La pestaña es la de la última raíz de pestaña de la pila, no el destino actual.
+ */
+private fun NavController.openRanking() {
+    val currentTab = currentBackStack.value.lastOrNull { it.destination.mainTab() != null }?.destination?.mainTab()
+    if (currentTab != HbMainTab.Ranking) navigateToTab(HbMainTab.Ranking)
+}
