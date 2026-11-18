@@ -2,12 +2,16 @@ package com.hitbosss.presentation.designsystem
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import coil.ImageLoader
 import coil.decode.DataSource
 import coil.intercept.Interceptor
@@ -71,4 +75,14 @@ private fun syntheticPhoto(): Bitmap {
     canvas.drawRect(0f, 0f, 50f, height.toFloat(), paint)
     canvas.drawRect(width - 50f, 0f, width.toFloat(), height.toFloat(), paint)
     return bitmap
+}
+
+/**
+ * Foto del Hero de la ficha del Figma (`Cards/Hero`: Sentadilla, 1672 × 941, la imagen tal cual del PDF), de los
+ * recursos de test: es una de las fotos del Hero que salen bien del PDF (GA-ASSETS). Las de cada ejercicio son de F4.
+ */
+internal fun hbHeroTestPhoto(): Painter {
+    val stream = checkNotNull(HbTestImages::class.java.classLoader?.getResourceAsStream("designsystem/hero_squat.jpg"))
+    val bitmap = stream.use { BitmapFactory.decodeStream(it) }
+    return BitmapPainter(bitmap.asImageBitmap())
 }

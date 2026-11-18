@@ -19,4 +19,28 @@
     <string name="ds_exercise_selector_action">elegir el ejercicio</string>
     <!-- Etiqueta para TalkBack del avatar que abre el visor de la foto (propuesta de ds-content.md, Avatar). -->
     <string name="ds_avatar_view_photo">Ver foto de %1$s</string>
+    <!-- Ficha de estadísticas: etiqueta del total según la unidad, tag del número de ejercicios y lectura. -->
+    <string name="ds_stats_total_weight">Peso total acumulado</string>
+    <string name="ds_stats_total_hitpoints">HitPoints totales acumulados</string>
+    <plurals name="ds_stats_exercises">
+        <item quantity="one">En %1$d ejercicio</item>
+        <item quantity="many">En %1$d ejercicios</item>
+        <item quantity="other">En %1$d ejercicios</item>
+    </plurals>
+    <string name="ds_stats_star_exercise">Ejercicio estrella</string>
+    <!-- Porcentaje del reparto por disciplina, con espacio (de no separación) antes de %: «49 %». -->
+    <string name="ds_percent">%1$d\u00A0%%</string>
+    <!-- Nombres de las disciplinas (B3): marcas, iguales en todos los idiomas. -->
+    <string name="ds_discipline_powerhit" translatable="false">PowerHIT</string>
+    <string name="ds_discipline_crosshit" translatable="false">CrossHIT</string>
+    <!-- Unidades escritas para TalkBack (ds-content.md, accesibilidad de Stat y Ficha de estadísticas). -->
+    <string name="ds_unit_kg_spoken">kilos</string>
+    <string name="ds_unit_lbs_spoken">libras</string>
+    <string name="ds_unit_hp_spoken">HitPoints</string>
+    <!-- Hero: botón que abre todos los ejercicios y posición del indicador de página para TalkBack. -->
+    <string name="ds_hero_see_all">Ver todos</string>
+    <string name="ds_page_position">%1$d de %2$d</string>
+    <!-- Visor de la foto de perfil: botón de la variante Ranking y etiqueta de la foto. -->
+    <string name="ds_photo_viewer_view_profile">Ver perfil</string>
+    <string name="ds_photo_viewer_photo_of">Foto de %1$s</string>
 </resources>

@@ -12,4 +12,19 @@
     <string name="ds_search_clear">Clear</string>
     <string name="ds_exercise_selector_action">choose the exercise</string>
     <string name="ds_avatar_view_photo">View photo of %1$s</string>
+    <string name="ds_stats_total_weight">Total weight lifted</string>
+    <string name="ds_stats_total_hitpoints">Total HitPoints</string>
+    <plurals name="ds_stats_exercises">
+        <item quantity="one">Across %1$d exercise</item>
+        <item quantity="other">Across %1$d exercises</item>
+    </plurals>
+    <string name="ds_stats_star_exercise">Top exercise</string>
+    <string name="ds_percent">%1$d%%</string>
+    <string name="ds_unit_kg_spoken">kilograms</string>
+    <string name="ds_unit_lbs_spoken">pounds</string>
+    <string name="ds_unit_hp_spoken">HitPoints</string>
+    <string name="ds_hero_see_all">See all</string>
+    <string name="ds_page_position">%1$d of %2$d</string>
+    <string name="ds_photo_viewer_view_profile">View profile</string>
+    <string name="ds_photo_viewer_photo_of">Photo of %1$s</string>
 </resources>

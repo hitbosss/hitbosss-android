@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.6b ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.7 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -23,7 +23,7 @@
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | done | Segmented propio (Segment/Underline, selección deslizante 200 ms); tags con semánticos; badge (punto/cifra/píldora/«99+») y `badge` de `HbIconButton`; 2 vueltas |
 | F1.5 | Controles de formulario | F1.2 | done | Sin Stepper. `HbTextField`/`HbSearchField` sobre `BasicTextField` (modifier y semántica en el nodo editable), Checkbox/Radio dibujados, `HbSwitch` sobre M3, Option Row, Exercise Selector (B44) |
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | done | + `HbImagePlaceholder`; avatar con Coil (sin parpadeo desde caché, fundido 150 ms), sin foto no es tocable (B8); filas con `zIndex` al enfocar (también Option Row); 2 vueltas |
-| F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | todo | Sin Group/Event Card, Person/Comment Row |
+| F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | done | Sin Group/Event Card, Person/Comment Row. + `HbPageIndicator` (de F1.7). Ficha sin StreetHIT ni ranking global (B3/B4), con LBS; visor a sangre con cierre deslizando |
 | F1.7 | Navegación | F1.2 | todo | |
 | F1.8a | Dialog, Toast, Alert | F1.2 | todo | |
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | todo | |
@@ -148,6 +148,10 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   «Eliminar cuenta»). Iconos de Ajustes: `edit`, `language`, `history` dibujados a ~20 dp y el resto a 24; se usa 24.
   Avatar clicable con ripple aunque el Figma no dibuja pulsado; estados de la foto (cargando, error, sin foto) sin
   dibujo (P2).
+- F1.6b (sin dibujo, provisional): barra de la Ficha con todo a 0 % (sin pista, queda un hueco) y perfil sin Hits
+  (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
+  del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
+  o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -159,6 +163,19 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F1.6b:
+- `ds_stats_total_weight` — Peso total acumulado — Total weight lifted
+- `ds_stats_total_hitpoints` — HitPoints totales acumulados — Total HitPoints
+- plural `ds_stats_exercises` — En %d ejercicio(s) — Across %d exercise(s)
+- `ds_stats_star_exercise` — Ejercicio estrella — Top exercise
+- `ds_percent` — %d % (espacio de no separación) — %d%
+- `ds_unit_kg_spoken` — kilos — kilograms · `ds_unit_lbs_spoken` — libras — pounds · `ds_unit_hp_spoken` — HitPoints — HitPoints
+- `ds_hero_see_all` — Ver todos — See all
+- `ds_page_position` — %1$d de %2$d — %1$d of %2$d
+- `ds_photo_viewer_view_profile` — Ver perfil — View profile
+- `ds_photo_viewer_photo_of` — Foto de %1$s — Photo of %1$s
+- Sin traducir: `ds_discipline_powerhit` «PowerHIT», `ds_discipline_crosshit` «CrossHIT».
 
 F1.6a: `ds_avatar_view_photo` — Ver foto de %1$s — View photo of %1$s
 
@@ -189,6 +206,13 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.6b — P8b indicador del Hero: se sigue la ficha (la barra de 20 es el paso activo y se mueve), no las pantallas de
+  Ranking 01/02 (píldora siempre primero y activo como punto blanco; `ds-navigation-feedback.md` Q19 dice que «salen
+  mal»). Si F4 quiere el de las pantallas, tocar `HbPageIndicator`. P3: anillo del visor = oro del tema oscuro #D6B558
+  (la hoja pinta #C9A227; oscuro forzado, B9). Pesos medidos (A20): total de la Ficha en ExtraBold (tinta 322 px frente
+  a 321 del Figma; Bold daría 314; la spec decía Figure/XL), etiquetas y overline en Label/S/SemiBold, Stat con
+  etiqueta SemiBold y unidad Medium. Barra proporcional aunque los % no sumen 100. Foto del Hero con `Crop` (el Figma la
+  estira). «Ver todos» sin desenfoque (B10) de 126 de ancho (la ficha 128, la pantalla ≈126).
 - F1.6a — Iniciales: «IKER_SOLA» → «IS» por B8 y la nota de Perfil/Flujo 03 (primera letra de cada parte, también por
   `-`, `.` y espacio), no «IK» de Comment Row (sin uso); `ranking.md` §Ranking Card dice «PA» para PABLO_GIL: manda B8,
   «PG» (F1.9). P10b: la línea de Band mide 1 dp por dentro de la franja (la spec decía 2 centrada). `settings.md` dice
@@ -351,6 +375,20 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   de la primera, abajo de la última): no recortar las filas (redondear solo fondo y borde) o pintar el anillo por
   dentro. F9.2: el avatar con alto restringido por el padre sale ovalado (`size()`; mirar `requiredSize`); las
   iniciales no escalan con la letra (el círculo tampoco).
+- **F1.6b**: `HbPageIndicator` ya está hecho (API de la spec, capturas y Figma); F1.7 solo lo revisa. Visor a sangre:
+  desde API 31 el `Dialog` quedaba flotante y bajo la barra de estado → `fitInsetsTypes`/`fitInsetsSides` a 0 y cutout;
+  solo probado en API 35: en el e2e de F1 (catálogo) probarlo en API 28/29 y con navegación de 3 botones (si queda bajo
+  la barra, `FLAG_LAYOUT_NO_LIMITS` por debajo de R). `HbHero` usa `Color.Black` (degradados #000000; `HbPalette.Black`
+  es #111111): moverlo a una primitiva si se toca.
+- F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
+  Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
+  (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- F1.6b → F9.2: el Hero mide siempre 200 y con letra al 200 % y título en 2 líneas choca con el pie; la Ficha parte
+  palabras al 200 % y la leyenda corta nombres sin elipsis («POWER»; al 130 % caben); `HbStat` corta la cifra con poco
+  ancho; «Ver todos» se toca en 48 pero su nodo de accesibilidad mide 36.
+- **Build**: no lanzar nunca dos `gw` a la vez sobre el proyecto (compartir `build/` deja clases a medias: una vez faltó
+  `HitbosssApp_GeneratedInjector` y 341 tests dieron `NoClassDefFoundError`). Preferir `--rerun` en la tarea concreta a
+  `--rerun-tasks`; si vuelve a pasar, `:app:clean` antes de los tests.
 - F1.4 → F6: `filter_list` no está en `HbIcons` (PRF-01.7; la captura usa `List`); PRF-01.3 dice «≈40» pero el Figma
   usa el botón S (32). F1.7: el badge del Header (`ds-navigation-feedback.md`, +14/−10 del centro del icono) difiere ~2
   dp de la regla de PRF-01.7; `HbIconButton(badgeRingColor = …)` ya existe para fondos que no sean `bg/canvas`.
@@ -378,3 +416,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.4 done: `HbChip`, `HbSegmentedControl`, `HbTag`, `HbBadge` y `badge` de `HbIconButton` (el `modifier` va al nodo clicable). 220/220. |
 | 2026-11-18 | F1.5 done: Text Field, Search Field, Checkbox, Radio, Switch, Option Row y Exercise Selector; foco de `HbButton` estable con `loading`. 299/299. |
 | 2026-11-18 | F1.6a done: Avatar, List Item, Section Header, Divider y placeholder de imagen; arreglados el parpadeo del avatar desde caché y el anillo de foco tapado entre filas. 363/363. |
+| 2026-11-18 | F1.6b done: Stat, Ficha de estadísticas, Hero, Page Indicator y Visor de foto (a sangre, cierre deslizando; arreglado el cierre con golpe hacia arriba). 414/414. |

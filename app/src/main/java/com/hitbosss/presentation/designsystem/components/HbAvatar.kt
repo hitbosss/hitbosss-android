@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -121,14 +122,7 @@ fun HbAvatar(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = HbTheme.colors
-    val ringColor = when (ring) {
-        HbAvatarRing.None -> null
-        HbAvatarRing.Gold -> colors.borderGold
-        HbAvatarRing.Silver -> colors.borderSilver
-        HbAvatarRing.Bronze -> colors.borderBronze
-        HbAvatarRing.Brand -> colors.borderBrand
-        HbAvatarRing.Neutral -> colors.borderStrong
-    }
+    val ringColor = ring.color()
     val outer = if (ringColor == null) size.diameter else size.diameter + (RING_WIDTH + RING_GAP) * 2
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -170,6 +164,21 @@ fun HbAvatar(
         ) {
             AvatarCircle(username = username, photoUrl = photoUrl, size = size)
         }
+    }
+}
+
+/** Color del anillo en el tema actual (`null` = sin anillo). Lo comparte el visor de la foto (origen Ranking). */
+@Composable
+@ReadOnlyComposable
+internal fun HbAvatarRing.color(): Color? {
+    val colors = HbTheme.colors
+    return when (this) {
+        HbAvatarRing.None -> null
+        HbAvatarRing.Gold -> colors.borderGold
+        HbAvatarRing.Silver -> colors.borderSilver
+        HbAvatarRing.Bronze -> colors.borderBronze
+        HbAvatarRing.Brand -> colors.borderBrand
+        HbAvatarRing.Neutral -> colors.borderStrong
     }
 }
 
