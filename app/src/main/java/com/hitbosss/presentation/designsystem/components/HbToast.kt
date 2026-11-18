@@ -28,8 +28,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -43,9 +46,11 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -53,6 +58,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -65,6 +71,7 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.LocalHbColors
 import com.hitbosss.presentation.designsystem.theme.hbShadow
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -270,6 +277,96 @@ private val HOST_BOTTOM_GAP = 10.dp
 
 /** Ancho máximo en pantallas anchas: el layout compact de 480 (B32) menos los 16 de cada lado. */
 private val TOAST_MAX_WIDTH = 448.dp
+
+/**
+ * Zonas de las pantallas sobre las que se apoyan los Toast de la ventana ([hbToastAnchor]): una pantalla puede pedir
+ * que el Toast salga encima de su acción principal en vez de en el borde de abajo (LOG-02.B: el snackbar va «justo
+ * encima del botón principal»; sigue siendo inferior, B31). La da el shell con [LocalHbToastAnchors] y su [HbToastHost]
+ * suma [insets] a los suyos: trata la zona como una barra más de abajo y deja el Toast a 10 de su borde superior; y lo
+ * pinta con el tema de la pantalla de la zona ([darkTheme]): el Toast va invertido respecto a lo que tiene detrás,
+ * también en una pantalla siempre oscura con el sistema en claro (Acceso). Si hay varias zonas a la vez (la pantalla
+ * que entra y la que sale), manda la última que entró.
+ */
+@Stable
+class HbToastAnchors {
+    private val anchors = mutableStateListOf<HbToastAnchorNode>()
+
+    /** Inset de abajo: del borde inferior de la ventana al superior de la zona que manda; 0 sin zona. */
+    val insets: WindowInsets = object : WindowInsets {
+        override fun getLeft(density: Density, layoutDirection: LayoutDirection) = 0
+        override fun getTop(density: Density) = 0
+        override fun getRight(density: Density, layoutDirection: LayoutDirection) = 0
+        override fun getBottom(density: Density) = anchors.lastOrNull()?.spaceAbove ?: 0
+    }
+
+    /** Tema (oscuro o no) de la pantalla de la zona que manda; `null` sin zona (el de la ventana). */
+    val darkTheme: Boolean?
+        get() = anchors.lastOrNull()?.darkTheme
+
+    internal fun add(node: HbToastAnchorNode) {
+        anchors += node
+    }
+
+    internal fun remove(node: HbToastAnchorNode) {
+        anchors -= node
+    }
+}
+
+/** Las zonas de apoyo de los Toast de la ventana; `null` fuera del shell ([hbToastAnchor] no hace nada). */
+val LocalHbToastAnchors = staticCompositionLocalOf<HbToastAnchors?> { null }
+
+/**
+ * Los Toast de la ventana salen encima de este elemento (su borde superior) mientras esté en pantalla, en vez de en el
+ * borde de abajo: la zona de la acción principal de la pantalla (LOG-02.B). Ver [HbToastAnchors].
+ */
+fun Modifier.hbToastAnchor(): Modifier = this then HbToastAnchorElement()
+
+// Clase normal y no `data class`/`data object`: ver HbLineBoxElement (lint).
+private class HbToastAnchorElement : ModifierNodeElement<HbToastAnchorNode>() {
+    override fun create() = HbToastAnchorNode()
+
+    override fun update(node: HbToastAnchorNode) = Unit
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "hbToastAnchor"
+    }
+
+    override fun equals(other: Any?): Boolean = other is HbToastAnchorElement
+
+    override fun hashCode(): Int = HbToastAnchorElement::class.hashCode()
+}
+
+internal class HbToastAnchorNode :
+    Modifier.Node(), CompositionLocalConsumerModifierNode, GlobalPositionAwareModifierNode {
+
+    /** Px del borde inferior de la ventana al superior de este elemento. */
+    var spaceAbove by mutableIntStateOf(0)
+        private set
+
+    /** El tema de la pantalla donde está el elemento. */
+    var darkTheme by mutableStateOf(false)
+        private set
+
+    private var anchors: HbToastAnchors? = null
+
+    // Las CompositionLocal se leen al colocarse (cuando se usan), no en onAttach: ahí no llegarían sus cambios.
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        darkTheme = currentValueOf(LocalHbColors).isDark
+        val current = currentValueOf(LocalHbToastAnchors)
+        if (current !== anchors) {
+            anchors?.remove(this)
+            anchors = current?.also { it.add(this) }
+        }
+        val root = coordinates.findRootCoordinates()
+        val bounds = root.localBoundingBoxOf(coordinates, clipBounds = false)
+        spaceAbove = (root.size.height - bounds.top).roundToInt().coerceAtLeast(0)
+    }
+
+    override fun onDetach() {
+        anchors?.remove(this)
+        anchors = null
+    }
+}
 
 /**
  * Padding con [insets] abajo, a la izquierda y a la derecha, pero de cada lado solo la parte del inset que llega más

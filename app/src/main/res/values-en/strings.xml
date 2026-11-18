@@ -45,13 +45,6 @@
     <!-- Common (language) -->
     <string name="common_or">or</string>
 
-    <!-- Welcome -->
-    <string name="welcome_verify_title">Verify your hit on video</string>
-    <string name="welcome_verify_desc">Each lift is recorded on video, validated and visible for the entire community</string>
-    <string name="welcome_strength_title">Show the world your strength</string>
-    <string name="welcome_strength_desc">Compete in your favourite exercises and test your strength against athletes from around the world</string>
-    <string name="welcome_create_account">Create an account</string>
-
     <!-- Authentication -->
     <string name="auth_sign_in">Sign in</string>
     <string name="auth_create_account">Create an account</string>

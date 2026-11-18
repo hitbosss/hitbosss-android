@@ -46,13 +46,6 @@
     <!-- Comunes (idioma) -->
     <string name="common_or">o</string>
 
-    <!-- Bienvenida -->
-    <string name="welcome_verify_title">Verifica tu hit en vídeo</string>
-    <string name="welcome_verify_desc">Cada levantamiento queda registrado en vídeo, validado y visible para toda la comunidad</string>
-    <string name="welcome_strength_title">Demuestra tu fuerza al mundo</string>
-    <string name="welcome_strength_desc">Compite en tus ejercicios favoritos y mide tu fuerza frente a atletas de todo el mundo</string>
-    <string name="welcome_create_account">Crear una cuenta</string>
-
     <!-- Autenticación -->
     <string name="auth_sign_in">Iniciar sesión</string>
     <string name="auth_create_account">Crear cuenta</string>

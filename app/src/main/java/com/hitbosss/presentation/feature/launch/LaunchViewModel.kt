@@ -3,9 +3,10 @@ package com.hitbosss.presentation.feature.launch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
-import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
+import com.hitbosss.domain.usecase.VersionCheck
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,20 +18,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
-/** Destino al que arranca la app, decidido en el splash (equivale a AppStartManager de iOS). */
-enum class LaunchTarget { LOADING, FORCE_UPDATE, WELCOME, COMPLETE_PROFILE, MAIN }
-
-/** ¿La versión instalada es menor que la mínima que exige la API? Compara por segmentos (1.2.0). */
-internal fun needsForcedUpdate(currentVersion: String, minimumVersion: String): Boolean {
-    fun parts(v: String) = v.split(".").map { it.toIntOrNull() ?: 0 }
-    val (cur, min) = parts(currentVersion) to parts(minimumVersion)
-    for (i in 0 until maxOf(cur.size, min.size)) {
-        val x = cur.getOrElse(i) { 0 }
-        val y = min.getOrElse(i) { 0 }
-        if (x != y) return x < y
-    }
-    return false
-}
+/**
+ * Destino al que arranca la app, decidido en el splash (equivale a AppStartManager de iOS). [ACCESS_OFFLINE]: sin
+ * sesión y sin respuesta del API, Acceso en su estado «Sin conexión» (LOG-01.A).
+ */
+enum class LaunchTarget { LOADING, FORCE_UPDATE, ACCESS, ACCESS_OFFLINE, COMPLETE_PROFILE, MAIN }
 
 /**
  * La animación de entrada del splash se ve una vez por proceso (login.md ANI-SPL: solo en arranque en frío; no al
@@ -45,18 +37,20 @@ class SplashIntroGate @Inject constructor() {
 }
 
 /**
- * Decide el destino del arranque mientras se ve el splash: versión mínima (`GET /config`) → sesión de Firebase →
- * registro en la API (`GET /login`). Flujo crítico (ADR 002): si `/config` falla no bloquea, y si `/login` falla **no**
- * se asume que el usuario no está registrado (se le deja entrar; no se le manda a la ficha).
+ * Decide el destino del arranque mientras se ve el splash: versión mínima (`GET /config`, [CheckMinimumVersionUseCase])
+ * → sesión de Firebase → registro en la API (`GET /login`). Flujo crítico (ADR 002): si `/config` falla no bloquea, y
+ * si `/login` falla **no** se asume que el usuario no está registrado (se le deja entrar; no se le manda a la ficha).
+ * Sin sesión y sin respuesta de `/config`, Acceso sin conexión (LOG-01.A: «aún no hay datos guardados»); con sesión,
+ * la falta de red no cambia nada (la pinta la app).
  *
- * Cada llamada tiene un tope ([CONFIG_TIMEOUT], [LOGIN_TIMEOUT]; 10 s en el peor caso, frente a los 15 s de conexión
- * + 60 s de lectura de OkHttp por llamada): el splash no tiene aviso ni spinner (login.md: «se queda en el último
- * fotograma, sin bucle ni spinner»), así que no puede quedarse quieto minutos. Pasado el tope cuenta como fallo de esa
- * llamada (y se cancela).
+ * Cada llamada tiene un tope ([CheckMinimumVersionUseCase.TIMEOUT], [LOGIN_TIMEOUT]; 10 s en el peor caso, frente a los
+ * 15 s de conexión + 60 s de lectura de OkHttp por llamada): el splash no tiene aviso ni spinner (login.md: «se queda
+ * en el último fotograma, sin bucle ni spinner»), así que no puede quedarse quieto minutos. Pasado el tope cuenta como
+ * fallo de esa llamada (y se cancela).
  */
 @HiltViewModel
 class LaunchViewModel @Inject constructor(
-    private val configRepository: ConfigRepository,
+    private val checkMinimumVersion: CheckMinimumVersionUseCase,
     private val loginRepository: LoginRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
     introGate: SplashIntroGate,
@@ -80,16 +74,15 @@ class LaunchViewModel @Inject constructor(
     private fun decide() {
         viewModelScope.launch {
             // 1) Versión mínima (si la API falla o no contesta a tiempo, no bloquea; mismo criterio que iOS).
-            withTimeoutOrNull(CONFIG_TIMEOUT) { configRepository.getConfig() }?.getOrNull()?.let { config ->
-                if (needsForcedUpdate(BuildConfig.VERSION_NAME, config.minimumVersion)) {
-                    _target.value = LaunchTarget.FORCE_UPDATE
-                    return@launch
-                }
+            val version = checkMinimumVersion(BuildConfig.VERSION_NAME)
+            if (version == VersionCheck.FORCE_UPDATE) {
+                _target.value = LaunchTarget.FORCE_UPDATE
+                return@launch
             }
 
-            // 2) ¿Sesión Firebase?
+            // 2) ¿Sesión Firebase? Sin ella y sin respuesta del API, Acceso sin conexión (LOG-01.A).
             if (getCurrentUser() == null) {
-                _target.value = LaunchTarget.WELCOME
+                _target.value = if (version == VersionCheck.OFFLINE) LaunchTarget.ACCESS_OFFLINE else LaunchTarget.ACCESS
                 return@launch
             }
 
@@ -108,12 +101,6 @@ class LaunchViewModel @Inject constructor(
     private class LoginTimeout : Exception("GET /login sin respuesta en $LOGIN_TIMEOUT")
 
     companion object {
-        /**
-         * `/config` solo sirve para la versión mínima y no bloquea: si tarda, se sigue (en el arranque siguiente se
-         * vuelve a mirar).
-         */
-        val CONFIG_TIMEOUT = 4.seconds
-
         /** `/login` decide el destino: margen amplio para una red móvil lenta; si no llega, a la app (ADR 002). */
         val LOGIN_TIMEOUT = 6.seconds
     }

@@ -24,7 +24,7 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
                 onTutorials = { navController.navigate(Routes.Tutorials) },
                 onHiddenHits = { navController.navigate(Routes.HiddenHits) },
                 onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
-                onLoggedOut = { navController.leaveMainTo(Routes.Welcome) },
+                onLoggedOut = { navController.leaveMainTo(Routes.Access()) },
             )
         }
     }

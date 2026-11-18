@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Access (login.md LOG-01.2). The <a href> keep their values (terms, privacy): they open the legal texts. -->
+    <string name="auth_access_legal"><![CDATA[By continuing you agree to the <a href="terms">terms of use</a> and the <a href="privacy">privacy policy</a>.]]></string>
+
+    <!-- Access offline, first launch (LOG-01.A). -->
+    <string name="auth_access_offline_message">We need an internet connection to load the ranking the first time. Check your connection.</string>
+</resources>

@@ -26,15 +26,12 @@ import com.hitbosss.presentation.designsystem.theme.HitbosssTheme
  * esto): siempre en claro (`HitbosssTheme`, también con el sistema en oscuro), sobre su fondo blanco y con la barra de
  * estado reservada arriba (lo que antes hacía la raíz) con iconos oscuros.
  *
- * @param edgeToEdge pantallas oscuras a sangre (Launch, Welcome): sin reserva arriba e iconos claros en la barra de
- *   estado.
  * @param navigationBarStyle iconos de la barra de navegación del sistema según lo que haya debajo (con la pantalla en
  *   claro: `Default` = oscuros, `Light` = claros).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LegacyScreen(
-    edgeToEdge: Boolean = false,
     navigationBarStyle: HbStatusBarStyle = HbStatusBarStyle.Default,
     content: @Composable () -> Unit,
 ) {
@@ -45,13 +42,12 @@ fun LegacyScreen(
     }
     HbTheme(darkTheme = false) {
         HbSystemBars(
-            style = if (edgeToEdge) HbStatusBarStyle.Light else HbStatusBarStyle.Default,
+            style = HbStatusBarStyle.Default,
             navigationBarStyle = navigationBarStyle,
         )
         HitbosssTheme {
             Surface(Modifier.fillMaxSize(), color = Gray100) {
-                val insets = if (edgeToEdge) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                Box(insets) { content() }
+                Box(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)) { content() }
             }
         }
     }

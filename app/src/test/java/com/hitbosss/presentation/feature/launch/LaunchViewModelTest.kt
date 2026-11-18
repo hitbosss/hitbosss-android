@@ -6,6 +6,7 @@ import com.hitbosss.domain.model.LoginResult
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -17,17 +18,21 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 
 /**
  * Decisión del arranque (login.md ANI-SPL «Datos»): versión mínima → sesión → `GET /login`, con el flujo crítico de la
- * doble capa de auth (si `/login` falla no se manda a la ficha) y la animación de entrada una vez por proceso.
+ * doble capa de auth (si `/login` falla no se manda a la ficha), Acceso sin conexión sin sesión ni respuesta del API
+ * (LOG-01.A) y la animación de entrada una vez por proceso. La versión mínima en sí, en `CheckMinimumVersionUseCaseTest`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LaunchViewModelTest {
@@ -82,7 +87,7 @@ class LaunchViewModelTest {
     private val auth = FakeAuth(user)
 
     private fun viewModel(gate: SplashIntroGate = SplashIntroGate()) =
-        LaunchViewModel(config, login, GetCurrentUserUseCase(auth), gate)
+        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), gate)
 
     @Test
     fun `mientras decide el destino es LOADING`() = runTest(dispatcher) {
@@ -104,7 +109,7 @@ class LaunchViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals(LaunchTarget.WELCOME, vm.target.value)
+        assertEquals(LaunchTarget.ACCESS, vm.target.value)
         assertEquals(0, login.calls)
     }
 
@@ -163,14 +168,37 @@ class LaunchViewModelTest {
     }
 
     @Test
-    fun `si GET config falla y no hay sesion va al acceso`() = runTest(dispatcher) {
+    fun `sin sesion y sin respuesta de GET config va al acceso sin conexion (LOG-01A)`() = runTest(dispatcher) {
         config.result = Result.failure(IOException("sin red"))
         auth.user = null
         val vm = viewModel()
 
         advanceUntilIdle()
 
-        assertEquals(LaunchTarget.WELCOME, vm.target.value)
+        assertEquals(LaunchTarget.ACCESS_OFFLINE, vm.target.value)
+    }
+
+    @Test
+    fun `sin sesion y con un error con respuesta de GET config va al acceso (no bloquea)`() = runTest(dispatcher) {
+        val body = """{"error":"Internal","errorCode":"INTERNAL"}""".toResponseBody()
+        config.result = Result.failure(HttpException(Response.error<Any>(500, body)))
+        auth.user = null
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.ACCESS, vm.target.value)
+    }
+
+    @Test
+    fun `sin sesion y con GET config sin contestar en 4 s va al acceso sin conexion`() = runTest(dispatcher) {
+        config.gate = CompletableDeferred()
+        auth.user = null
+        val vm = viewModel()
+
+        advanceTimeBy(CheckMinimumVersionUseCase.TIMEOUT.inWholeMilliseconds + 100)
+
+        assertEquals(LaunchTarget.ACCESS_OFFLINE, vm.target.value)
     }
 
     @Test
@@ -178,7 +206,7 @@ class LaunchViewModelTest {
         config.gate = CompletableDeferred()
         val vm = viewModel()
 
-        advanceTimeBy(LaunchViewModel.CONFIG_TIMEOUT.inWholeMilliseconds - 100)
+        advanceTimeBy(CheckMinimumVersionUseCase.TIMEOUT.inWholeMilliseconds - 100)
         assertEquals(LaunchTarget.LOADING, vm.target.value)
         advanceTimeBy(200)
         advanceUntilIdle()
@@ -215,21 +243,6 @@ class LaunchViewModelTest {
         advanceTimeBy(200)
 
         assertEquals(LaunchTarget.MAIN, vm.target.value)
-    }
-
-    @Test
-    fun `needsForcedUpdate compara por segmentos numericos`() {
-        assertTrue(needsForcedUpdate("3.0.2", "4.0.0"))
-        assertTrue(needsForcedUpdate("4.0", "4.0.1"))
-        assertTrue(needsForcedUpdate("4.0.0", "4.0.0.1"))
-        assertTrue(needsForcedUpdate("9.9.9", "10.0.0"))
-        assertFalse(needsForcedUpdate("4.0.0", "4.0.0"))
-        assertFalse(needsForcedUpdate("4.0.0", "4.0"))
-        assertFalse(needsForcedUpdate("4.0.1", "4.0.0"))
-        assertFalse(needsForcedUpdate("10.0.0", "9.9.9"))
-        // Lo que no es número cuenta como 0; una mínima vacía no obliga a nada.
-        assertFalse(needsForcedUpdate("4.0.0", "4.0.0-beta"))
-        assertFalse(needsForcedUpdate("4.0.0", ""))
     }
 
     @Test

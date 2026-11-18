@@ -17,7 +17,8 @@ fun NavGraphBuilder.launchGraph(navController: NavController) {
                 val route: Any = when (target) {
                     LaunchTarget.LOADING -> return@SplashRoute
                     LaunchTarget.FORCE_UPDATE -> Routes.ForceUpdate
-                    LaunchTarget.WELCOME -> Routes.Welcome
+                    LaunchTarget.ACCESS -> Routes.Access()
+                    LaunchTarget.ACCESS_OFFLINE -> Routes.Access(offline = true)
                     LaunchTarget.COMPLETE_PROFILE -> Routes.CompleteProfile
                     LaunchTarget.MAIN -> Routes.RankingTab
                 }

@@ -91,12 +91,12 @@ class SplashContentTest {
 
     @Test
     fun `con Quitar animaciones no hay animacion ni haptico y navega en cuanto hay destino`() {
-        show(SplashMotion.Reduced, LaunchTarget.WELCOME)
+        show(SplashMotion.Reduced, LaunchTarget.ACCESS)
 
         advanceTo(50)
-        assertEquals(listOf(LaunchTarget.WELCOME), finished)
+        assertEquals(listOf(LaunchTarget.ACCESS), finished)
         advanceTo(2000)
-        assertEquals(listOf(LaunchTarget.WELCOME), finished)
+        assertEquals(listOf(LaunchTarget.ACCESS), finished)
         assertEquals(0, impacts)
     }
 

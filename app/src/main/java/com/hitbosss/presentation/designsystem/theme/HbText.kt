@@ -17,7 +17,10 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -62,6 +65,38 @@ fun HbText(
         maxLines = maxLines,
         minLines = minLines,
         onTextLayout = onTextLayout,
+        style = style.style,
+    )
+}
+
+/**
+ * [HbText] con estilos o enlaces dentro del texto (`LinkAnnotation`: la nota legal de Acceso, LOG-01.2). Misma caja de
+ * línea y mayúsculas que la versión de `String`; los enlaces se tocan y TalkBack los ofrece como enlaces.
+ */
+@Composable
+fun HbText(
+    text: AnnotatedString,
+    style: HbTextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = HbTheme.colors.contentPrimary,
+    textAlign: TextAlign? = null,
+    overflow: TextOverflow = TextOverflow.Clip,
+    softWrap: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
+    minLines: Int = 1,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+) {
+    val locale = hbResourceLocale()
+    Text(
+        text = if (style.allCaps) text.toUpperCase(LocaleList(locale.toLanguageTag())) else text,
+        modifier = modifier.hbLineBox(style.style.lineHeight, style.style.fontSize, minLines),
+        color = color,
+        textAlign = textAlign,
+        overflow = overflow,
+        softWrap = softWrap,
+        maxLines = maxLines,
+        minLines = minLines,
+        onTextLayout = onTextLayout ?: {},
         style = style.style,
     )
 }

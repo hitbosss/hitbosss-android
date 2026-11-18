@@ -22,7 +22,7 @@ enum class SessionArea {
     /** El splash decide el destino (o la navegación aún no ha empezado). */
     Launch,
 
-    /** Acceso: bienvenida, iniciar sesión, crear cuenta, recuperar contraseña. Sin sesión que cerrar. */
+    /** Acceso (crear cuenta o iniciar sesión), iniciar sesión, crear cuenta, recuperar contraseña. Sin sesión que cerrar. */
     Access,
 
     /** Actualización obligatoria: bloquea la app; no se sale de ella. */
@@ -36,7 +36,7 @@ enum class SessionArea {
 internal fun NavDestination?.sessionArea(): SessionArea = when {
     this == null || hasRoute(Routes.Launch::class) -> SessionArea.Launch
     hasRoute(Routes.ForceUpdate::class) -> SessionArea.Blocking
-    hasRoute(Routes.Welcome::class) || hasRoute(Routes.SignIn::class) || hasRoute(Routes.SignUp::class) ||
+    hasRoute(Routes.Access::class) || hasRoute(Routes.SignIn::class) || hasRoute(Routes.SignUp::class) ||
         hasRoute(Routes.RecoverPassword::class) -> SessionArea.Access
     else -> SessionArea.Session
 }
@@ -63,7 +63,7 @@ internal fun SessionExpiryEffect(
     LaunchedEffect(session, navController, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             session.leaveToAccess.collect {
-                navController.leaveMainTo(Routes.Welcome)
+                navController.leaveMainTo(Routes.Access())
                 launch { toastHostState.showHbToast(HbToastType.Info, message) }
             }
         }

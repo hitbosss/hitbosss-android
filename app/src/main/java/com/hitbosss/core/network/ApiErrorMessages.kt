@@ -96,7 +96,7 @@ fun apiErrorMessageRes(errorCode: String?): Int = apiErrorCopy(errorCode).messag
  */
 fun Throwable.toUiError(context: Context, @StringRes fallbackMessage: Int? = null): UiError {
     val apiError = toApiError()
-    val offline = apiError == null && this is IOException
+    val offline = apiError == null && isOffline()
     val copy = when {
         offline -> OFFLINE
         // Sesión: genérico a propósito (F2.3). Un 401 solo llega a una pantalla si no se pudo renovar el token: si la
@@ -110,6 +110,12 @@ fun Throwable.toUiError(context: Context, @StringRes fallbackMessage: Int? = nul
     }
     return UiError(context.getString(copy.title), context.getString(copy.message), offline)
 }
+
+/**
+ * ¿Es un fallo sin respuesta del API (sin red, sin llegar al servidor o tiempo agotado)? El criterio de
+ * [UiError.offline], para quien decide sin pintar un error (el arranque, LOG-01.A).
+ */
+fun Throwable.isOffline(): Boolean = this is IOException
 
 /** Atajo cuando solo cabe una línea (banners). */
 fun Throwable.toUserMessage(context: Context, @StringRes fallbackMessage: Int? = null): String =

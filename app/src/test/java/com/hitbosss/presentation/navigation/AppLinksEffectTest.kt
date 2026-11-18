@@ -61,7 +61,7 @@ class AppLinksEffectTest {
                         Text("splash")
                         LaunchedEffect(Unit) { nav.navigate(launchTarget) { popUpTo<Routes.Launch> { inclusive = true } } }
                     }
-                    composable<Routes.Welcome> { Text("acceso") }
+                    composable<Routes.Access> { Text("acceso") }
                     composable<Routes.SignIn> { Text("entrar") }
                     composable<Routes.CompleteProfile> { Text("ficha") }
                     composable<Routes.ForceUpdate> { Text("actualizar") }
@@ -84,7 +84,7 @@ class AppLinksEffectTest {
 
     /** Las pantallas de la pila, sin los grafos anidados. */
     private fun screens(): List<String?> = nav.currentBackStack.value.map { it.destination }.filterNot { it is NavGraph }
-        .map { it.route?.substringAfterLast('.')?.substringBefore('/') }
+        .map { it.route?.substringAfterLast('.')?.substringBefore('/')?.substringBefore('?') }
 
     private fun onUi(block: () -> Unit) {
         compose.runOnUiThread(block)
@@ -92,7 +92,7 @@ class AppLinksEffectTest {
     }
 
     /** Lo que hace iniciar sesión: entra en las pestañas y el acceso sale de la pila. */
-    private fun signIn() = onUi { nav.navigate(Routes.RankingTab) { popUpTo<Routes.Welcome> { inclusive = true } } }
+    private fun signIn() = onUi { nav.navigate(Routes.RankingTab) { popUpTo<Routes.Access> { inclusive = true } } }
 
     @Test
     fun `en frio el enlace se abre cuando acaba el fundido del splash, no durante`() {
@@ -116,11 +116,11 @@ class AppLinksEffectTest {
     @Test
     fun `sin sesion el enlace espera en Acceso y se abre al entrar`() {
         bus.post(AppLink.LegacyProfile("u1"))
-        showShell(launchTarget = Routes.Welcome)
+        showShell(launchTarget = Routes.Access())
         compose.waitForIdle()
         onUi { nav.navigate(Routes.SignIn) }
 
-        assertEquals(listOf("Welcome", "SignIn"), screens())
+        assertEquals(listOf("Access", "SignIn"), screens())
         assertEquals(AppLink.LegacyProfile("u1"), bus.pending.value)
 
         signIn()
@@ -150,7 +150,7 @@ class AppLinksEffectTest {
         onUi { bus.post(AppLink.SavedHits) }
 
         // Cancelar la ficha (o cerrar sesión, o sesión caducada): vuelta a Acceso.
-        onUi { nav.leaveMainTo(Routes.Welcome) }
+        onUi { nav.leaveMainTo(Routes.Access()) }
         assertNull(bus.pending.value)
 
         signIn()

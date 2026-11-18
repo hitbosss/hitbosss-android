@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.Gray800
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HitbosssTheme
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,14 +36,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 
-/** Hoja legal a mostrar desde el footer de Iniciar sesión / Crear cuenta. */
+/** Hoja legal a mostrar desde la nota de Acceso o el footer de Iniciar sesión / Crear cuenta. */
 enum class LegalSheet { Privacy, Terms }
 
 /**
  * Footer compartido por SignIn y SignUp (1:1 con iOS): "Al iniciar sesión aceptas la" +
  * enlaces a Política de privacidad / Términos y condiciones que abren su hoja inferior.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LegalFooter(modifier: Modifier = Modifier) {
     var sheet by remember { mutableStateOf<LegalSheet?>(null) }
@@ -68,15 +69,28 @@ fun LegalFooter(modifier: Modifier = Modifier) {
             )
         }
     }
-    sheet?.let { s ->
-        ModalBottomSheet(
-            onDismissRequest = { sheet = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Gray100,
-        ) {
-            when (s) {
-                LegalSheet.Privacy -> PrivacyPolicyScreen()
-                LegalSheet.Terms -> TermsConditionsScreen()
+    LegalSheetHost(sheet, onDismiss = { sheet = null })
+}
+
+/**
+ * Hoja inferior con el texto legal [sheet] (`null` = cerrada), como en la 3.x hasta que F8.3a rehaga los textos legales
+ * con el DS: siempre en claro, también desde una pantalla de la 4.0 en oscuro (Acceso).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LegalSheetHost(sheet: LegalSheet?, onDismiss: () -> Unit) {
+    sheet ?: return
+    HbTheme(darkTheme = false) {
+        HitbosssTheme {
+            ModalBottomSheet(
+                onDismissRequest = onDismiss,
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = Gray100,
+            ) {
+                when (sheet) {
+                    LegalSheet.Privacy -> PrivacyPolicyScreen()
+                    LegalSheet.Terms -> TermsConditionsScreen()
+                }
             }
         }
     }

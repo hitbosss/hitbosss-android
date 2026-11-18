@@ -166,7 +166,7 @@ fun StatTile(
     }
 }
 
-/** Dots de pager (patrón WelcomeScreen). */
+/** Dots de pager. */
 @Composable
 fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

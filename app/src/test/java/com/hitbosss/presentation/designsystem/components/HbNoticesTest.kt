@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -18,7 +21,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.MotionDurationScale
@@ -73,7 +79,8 @@ import kotlin.math.abs
 
 /**
  * Comportamiento de los avisos del DS (F1.8a): Alert (lectura, aspa, medidas), Toast y su host (acción, cola, plazos de B31
- * y de accesibilidad, anuncio, medidas, posición sobre la barra de pestañas, la barra del sistema y el teclado) y
+ * y de accesibilidad, anuncio, medidas, posición sobre la barra de pestañas, la barra del sistema, el teclado y la zona
+ * de apoyo de una pantalla, F3.1) y
  * Dialog (botones, atrás, velo, medidas, ventana, testTags y «Quitar animaciones»).
  */
 @OptIn(ExperimentalTestApi::class)
@@ -417,6 +424,73 @@ class HbNoticesTest {
         showToastOverTabBar(hostInsets = WindowInsets(bottom = 300.dp))
 
         assertEquals((844 - 300 - 10) * DENSITY, toastBounds().bottom, 1f)
+    }
+
+    /**
+     * `Scaffold` sin barra (como el shell en Acceso) con una zona de apoyo de 136 a 32 del borde inferior
+     * ([hbToastAnchor], la de los botones de LOG-01.2) mientras [anchorShown], y el host con la barra del sistema de 16.
+     */
+    private fun showToastAboveAnchor(anchorShown: () -> Boolean) {
+        compose.setContent {
+            HbTheme {
+                val anchors = remember { HbToastAnchors() }
+                val state = remember { SnackbarHostState() }
+                LaunchedEffect(Unit) {
+                    state.showSnackbar(
+                        HbToastVisuals(HbToastType.Info, "Tu sesión ha expirado", duration = SnackbarDuration.Indefinite),
+                    )
+                }
+                CompositionLocalProvider(LocalHbToastAnchors provides anchors) {
+                    Scaffold(
+                        snackbarHost = {
+                            HbToastHost(state, windowInsets = WindowInsets(bottom = 16.dp).union(anchors.insets))
+                        },
+                        contentWindowInsets = WindowInsets(0),
+                    ) { padding ->
+                        Box(Modifier.fillMaxSize().padding(padding)) {
+                            if (anchorShown()) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 32.dp)
+                                        .fillMaxWidth()
+                                        .height(136.dp)
+                                        .testTag("anchor")
+                                        .hbToastAnchor(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `con una zona de apoyo el toast queda 10 por encima de ella y sin ella vuelve sobre la barra del sistema`() {
+        var anchorShown by mutableStateOf(true)
+        showToastAboveAnchor { anchorShown }
+
+        assertEquals(bounds("anchor").top - 10 * DENSITY, toastBounds().bottom, 1f)
+        assertEquals((844 - 32 - 136 - 10) * DENSITY, toastBounds().bottom, 1f)
+
+        anchorShown = false
+        compose.waitForIdle()
+        assertEquals((844 - 16 - 10) * DENSITY, toastBounds().bottom, 1f)
+    }
+
+    /** Fuera del shell (capturas de una pantalla suelta) no hay [LocalHbToastAnchors]: no falla. */
+    @Test
+    fun `sin el shell la zona de apoyo no hace nada`() {
+        compose.setContent {
+            HbTheme {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp).hbToastAnchor())
+                }
+            }
+        }
+        compose.waitForIdle()
     }
 
     @Test

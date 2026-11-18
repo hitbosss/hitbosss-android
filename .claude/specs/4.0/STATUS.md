@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.fix-1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -33,7 +33,8 @@
 | F2.2 | Splash, arranque y LOG-01.1 | F2.1 | done | `core-splashscreen` 1.0.1 (tema `Theme.Hitbosss.Starting`: fondo #040509, sin icono) + splash de Compose (`SplashScreen`/`SplashTimeline`: un reloj de 1,7 s, 12 fotogramas del storyboard medidos contra el Figma, háptico a 0,62 s), una vez por proceso (`SplashIntroGate`); «Quitar animaciones» = sin animación (B15); salida con fundido de 220 ms sobre el splash, barra y FAB después; topes de 4 s (`/config`) y 6 s (`/login`); `/login` sin `isUserInApi` = fallo (a la app, nunca a la ficha); Actualización obligatoria con Empty State + botón (B6); `HbWindowBackdrop` (lados oscuros en ≥ 600 dp). Foto del podio pendiente (GA-ASSETS 2): fondo liso. 2 vueltas. |
 | F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | done | `SessionViewModel` (ViewModel del shell, escucha `SessionEvents.expired` mientras vive la actividad) + `SessionExpiryEffect`: en la app cierra sesión (Firebase) y `leaveMainTo(Welcome)` una vez con Toast Info «Tu sesión ha expirado…»; en Acceso y en Actualización obligatoria, nada; en el splash espera a su destino. `leaveMainTo` limpia toda la pila (también desde la ficha). `ConnectivityObserver` (`StateFlow<Boolean>`, red por defecto con `VALIDATED`). `UiError.offline` + `HbErrorState` / `HbErrorToasts` / `HbErrorAlert`. AUTH_* → genérico en pantalla (`toUiError`; la referencia compartida `apiErrorCopy` conserva el texto de sesión). Tope de 30 s también en `AuthInterceptor`. 2 vueltas. |
 | F2.4 | Enlaces hitbosss.app | F2.1 | done | App Links https://hitbosss.app (autoVerify; sin assetlinks.json: GA-LINKS) → AppLink (perfil por nombre exacto, sin exigir D14; Hit /hit/<id> provisional; resto → Ranking; y los hitbosss:// de la 3.x) → DeepLinkBus (@Singleton, enlace tipado) → AppLinksViewModel + AppLinksEffect en el shell: se abre con el usuario en la app y el splash ya fuera de pantalla; sin sesión espera y se abre al entrar (P3); al salir de la sesión se descarta. MainActivity singleTop. Destino provisional de perfil y Hit: la pestaña Ranking (F6.3 / F4.4). 2 vueltas. |
-| F3.1 | Acceso y primera apertura | F2.2 | todo | |
+| F3.1 | Acceso y primera apertura | F2.2 | done | AccessScreen/AccessViewModel (LOG-01.2 + LOG-01.A) sustituye a WelcomeScreen; ruta Routes.Access(offline) (antes Welcome); sin Google ni Apple (el Figma no los pone en Acceso; B12); nota legal con enlaces a la hoja legal de la 3.x; Acceso sin conexión solo desde el splash (sin sesión y sin respuesta de /config), «Reintentar» = versión mínima otra vez (CheckMinimumVersionUseCase); Toast del shell encima de «Crear cuenta» y con el tema de Acceso (hbToastAnchor); foto de marca: placeholder. |
+| F3.fix-1 | Hoja legal con el cuerpo vacío (fallo de la 3.x) | F3.1 | todo | Confirmado en `a4-f2-done`; afecta a la nota de Acceso y al pie de SignIn/SignUp |
 | F3.2 | Iniciar sesión y errores | F3.1 | todo | |
 | F3.3 | Crear cuenta y términos | F3.2 | todo | |
 | F3.4a | Ficha: bienvenida y nombre | F3.3, F0.2 | todo | B11 (mayúsculas): GA-G2 provisional |
@@ -109,6 +110,7 @@ cuando José los consiga (una tarea `F<n>.fix` o la que toque). Cada tarea que p
 pantalla, fichero/recurso y medida que necesita el definitivo.
 
 Placeholders puestos:
+- F3.1: foto de marca de Acceso (LOG-01.2; GA-ASSETS 3) -> fondo liso bg/canvas oscuro #111111 (feature/auth/AccessScreen.kt, AccessContent). Definitivo: la composición aplanada (foto + máscara + brillo + «S»), >= 1170 px de ancho (390 dp a xxhdpi), alto para cubrir de y 120 al fondo de un marco de 844 (>= 2172 px; mejor 1170 x 2532 para pantallas altas), sin personas reales de prueba. Al llegar: una Image (ContentScale.Crop, Alignment.TopCenter) entre el logo (franja de 44 bajo la barra de estado) y el fondo, con un degradado a bg/canvas oscuro en su parte baja para que se lean los botones; el resto de la pantalla no cambia.
 - F2.2: foto del podio del splash → fondo liso #040509, el negro de los bordes de la foto (`feature/launch/SplashScreen.kt`;
   definitivo ≥ 1170×2532).
     Al llegar: una `Image` (Crop) al fondo de `SplashScreen` y, si se quiere, la foto también como `windowBackground`
@@ -145,6 +147,10 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F3.1 (sin dibujo): nota legal de Acceso con «condiciones de uso» y «política de privacidad» subrayados como enlaces (Body/S con subrayado, content/tertiary) que abren la hoja de la 3.x (LegalSheetHost) hasta F8.3a; el Figma la dibuja sin enlaces (Pregunta 26). Tarea: «Textos legales enlazados como hoy».
+- F3.1 (sin dibujo): sesión caducada sobre Acceso = el Toast Info sale 10 dp por encima de «Crear cuenta» (LOG-02.B: «encima del botón principal») y con el tema de Acceso (oscuro): fondo #F4F4F4 y texto oscuro, aunque el sistema esté en claro (si no, #111111 sobre #111111). Flujo 10 no exportado.
+- F3.1 (sin dibujo): LOG-01.A no tiene estado «reintentando»: el botón no cambia mientras se pregunta (como mucho 4 s; sin red falla al momento); un segundo toque mientras tanto no repite la llamada. No recarga sola al volver la red (la nota dice «se pide conexión con un único botón»).
+- F3.1: LOG-01.A sigue el tema del sistema (el Figma solo la dibuja en claro; oscuro = tokens). Acceso es siempre oscuro.
 - **Pregunta abierta (F2.4)**: ¿habrá enlace de un Hit? Hoy `https://hitbosss.app/hit/<id>` provisional (no lo define
   nadie; el Figma comparte un Hit como vídeo, ANI-SH). Si no lo habrá, se borran `AppLink.Hit` y sus tests.
 
@@ -250,6 +256,10 @@ F1.7:
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
 
+F3.1:
+- auth_access_legal: «By continuing you agree to the terms of use and the privacy policy.» (enlaces en «terms of use» y «privacy policy»)
+- auth_access_offline_message: «We need an internet connection to load the ranking the first time. Check your connection.»
+
 F2.4: ninguna clave nueva.
 
 F2.3:
@@ -326,6 +336,9 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F3.1 — tasks/F3.md dice «Acceso (iniciar sesión, crear cuenta, Google; Apple según B12)», pero LOG-01.2 (Flujo 01 x1030) solo tiene «Crear cuenta» e «Iniciar sesión» y login.md lo describe igual; Google está en LOG-02/LOG-05 (F3.2/F3.3). Manda la pantalla en el contenido (A20.2): sin botón de Google en Acceso. Apple fuera por B12 en cualquier caso.
+- F3.1 — LOG-01.2 llama a «Iniciar sesión» «Button Secondary sobre oscuro» (negro, borde gris, texto blanco). En el DS, Secondary en oscuro es #F4F4F4 con texto oscuro; lo dibujado (fondo negro, borde #4D4D4D medido, texto blanco) es el Tertiary en oscuro. Manda la ficha en el aspecto (A20.2): HbButton Tertiary dentro de HbTheme oscuro (medido igual al píxel).
+- F3.1 — Pregunta 23 (cuándo sale LOG-01.A): al arrancar sin sesión y sin respuesta del API (/config: IOException o 4 s sin contestar, el criterio de UiError.offline), en lugar de los botones. Con sesión, la falta de red la pinta la app (F2.2 ya entra en la app si /login falla; Ranking tiene RNK-01.5). Si el API no responde pero hay red (servidor caído), también sale «Sin conexión» (mismo criterio que el resto de la app).
 - F2.3 — Toast «Sin conexión» (LOG-02.B): el marco parte el texto «…Revisa tu red / e inténtalo de nuevo»; el Toast del
   DS (F1.8a) parte «…tu red e / inténtalo de nuevo» porque usa todo el ancho hasta 16 dp de la acción (ficha: separación
   ≥ 16). Manda la ficha (A20.2, aspecto). Resto idéntico (48 de alto, franja, icono, colores, sombra).
@@ -740,6 +753,22 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - (Resuelto en F2.4: `singleTop`) F2.1 → F2.4 (de la 3.x): `MainActivity` tenía launchMode estándar: un VIEW `hitbosss://…` con la app abierta crea otra instancia encima y el deeplink lo consume la de debajo (aún STARTED cuando se publica en `DeepLinkBus`): la nueva se queda en Ranking y la de debajo navega. En frío funciona. F2.4 debería decidir launchMode/consumo.
 - F2.1 → F4.2a (quitar): mientras Ranking sea la de la 3.x, `AppNavHost` sube el FAB 72 dp (`uploadHitModifier = Modifier.padding(bottom = 72.dp).onGloballyPositioned { … }`, comentario «3.x: deja libre la fila «Tú»; se quita en F4.2a») para que no tape la fila «Tú» (`CurrentUserRow`, ≈77 dp, pegada abajo): queda donde iba el FAB de la 3.x (88 sobre la barra). El padding va antes de `onGloballyPositioned`: el tutorial de la 3.x resalta el FAB, no el hueco (comprobado en el emulador). `MainScaffold` y su captura siguen el Figma (16 sobre la barra). En el tutorial de Ranking de la 3.x el FAB queda por encima del velo; sus toques se ignoran mientras dure (como en la 3.x). Los Toast globales salen ~72 dp más arriba en el Ranking 3.x (el padding cuenta en el alto del FAB del `Scaffold`).
 - F2.1 (emulador API 35, claro y oscuro, gestos y 3 botones, vertical y apaisado): las 3 pestañas abren y conservan su estado; FAB solo en Ranking (en Powerlifting saca el aviso «no es un ejercicio», en Sentadilla la hoja «Registra tu HIT»); atrás desde Perfil vuelve a Ranking y desde Ranking sale; con el sistema en oscuro las pantallas 3.x se ven en claro con iconos oscuros arriba y la barra de pestañas en oscuro con los iconos de gestos claros; `emu.py crash` limpio; `uimode` en `no`, navegación por gestos y rotación devueltas.
+- F3.1 → todas: Routes.Welcome pasa a Routes.Access(offline: Boolean = false) (data class: salir de la sesión = leaveMainTo(Routes.Access()), popUpTo<Routes.Access>, hasRoute(Routes.Access::class)). sessionArea() ya la cuenta como Access (también Access(offline = true)); opensAppLinks() = false por ser Access. LaunchTarget: WELCOME -> ACCESS y nuevo ACCESS_OFFLINE. Los helpers screens() de los tests de navegación cortan también en '?' (la ruta de una data class lleva «?offline={offline}»).
+- F3.1 → F3.2/F3.3: AccessViewModel.OFFLINE_ARG = "offline" (nombre de la propiedad de la ruta; test en AppNavGraphTest). «Reintentar» guarda offline=false en el SavedStateHandle (si el proceso muere, no vuelve a «Sin conexión»).
+- F3.1: CheckMinimumVersionUseCase (domain/usecase) + VersionCheck {OK, FORCE_UPDATE, OFFLINE}: la versión mínima con tope de 4 s, compartida por el splash (LaunchViewModel) y el «Reintentar» de LOG-01.A. needsForcedUpdate se movió ahí (y su test a CheckMinimumVersionUseCaseTest); LaunchViewModel.CONFIG_TIMEOUT pasa a CheckMinimumVersionUseCase.TIMEOUT. Un error con respuesta (5xx) sigue sin bloquear. Nuevo Throwable.isOffline() en core/network/ApiErrorMessages.kt (el criterio de UiError.offline; toUiError lo usa; apiErrorCopy sin tocar).
+- F3.1 → F3.2 (LOG-02.B) y cualquier pantalla con acción principal abajo: Modifier.hbToastAnchor() (designsystem/components/HbToast.kt) = los Toast del shell salen 10 dp encima de ese elemento y con el tema de su pantalla mientras esté compuesto (HbToastAnchors + LocalHbToastAnchors, que da MainScaffold; el host lo suma como un inset más de abajo, así el teclado o la barra mandan si llegan más arriba). LOG-02.B en el Figma deja ~30 dp entre el Toast y «Iniciar sesión» (Toast 654–702, botón 732): F3.2 decide si el ancla va en el botón (10) o 20 dp más arriba. Fuera del shell (capturas sueltas) no hace nada. Tests en HbNoticesTest y AccessScreenTest.
+- F3.1: HbText tiene una versión con AnnotatedString (enlaces LinkAnnotation, misma caja de línea y mayúsculas). La nota legal usa AnnotatedString.fromHtml con <a href="terms|privacy"> en el recurso (CDATA): el traductor mueve los enlaces sin tocar código. F3.3 (casillas de términos) puede reutilizarlo.
+- F3.1: LegalSheetHost(sheet, onDismiss) (feature/auth/LegalScreens.kt) = la hoja legal de la 3.x sacada de LegalFooter, siempre en claro; la usan Acceso (desde su ViewModel: AccessUiState.legalSheet) y LegalFooter (SignIn/SignUp 3.x). F8.3a la rehace.
+- F3.1 (A4): borrados WelcomeScreen.kt, im_onboarding_verify.png, im_onboarding_ranking.png, im_logo_white_horizontal.png (solo los usaba Welcome), welcome_* (5 por idioma) y el parámetro edgeToEdge de LegacyScreen (solo lo usaban Launch y Welcome). auth_create_account y auth_sign_in siguen en strings.xml (los usan también SignIn/SignUp 3.x y la vista previa de HbEmptyState).
+- F3.1: medidas de LOG-01.2 contra el Figma (captura con insets 40/16): logo 30 de alto centrado en 44 bajo la barra de estado, botones 676–720 y 728–772, nota 784–812: todo a ±1 dp; la palabra «HitBosss» del vector de marca sale ~2 dp más ancha que en la pantalla (vector de Brand, ficha). LOG-01.A a ±1 dp.
+
+- F3.1 → **F3.fix-1** (fallo de la 3.x, confirmado en `a4-f2-done` por la revisión): la hoja legal se abre con el título y el cuerpo VACÍO, tanto desde la nota de Acceso como desde el pie de Iniciar sesión de la 3.x (emulador API 35; LegalTexts.termsConditions sí tiene texto). Probablemente un único Text enorme dentro de la hoja; logcat no dice nada. Se arregla en F3.fix-1 (la app 3.x publicada tendría el mismo fallo: avisado a José).
+- F3.1 (emulador API 35, API local): launch --clear (+ permiso de notificaciones) → splash → Acceso (iconos claros arriba y abajo); «Iniciar sesión» abre la 3.x y atrás vuelve; el enlace «condiciones de uso» abre la hoja; sin red (svc wifi/data disable) en frío → LOG-01.A; «Reintentar» sin red se queda; cmd uimode night yes → LOG-01.A en oscuro (el estado sobrevive a la recreación); red devuelta → «Reintentar» → Acceso en oscuro; emu.py crash limpio; uimode no, red devuelta y sesión de tester (dev-login.sh → Ranking). «Crear cuenta» no se tocó en el emulador (§3.3; la cubre AccessScreenTest). La sesión caducada sobre Acceso no se puede provocar sin tocar el API: AccessScreenTest y la captura sessionExpiredToast.
+- F3.1 (lint, --rerun-tasks con lintAnalyzeDebug): 74 errores (= línea base), 104 avisos; ninguno en los ficheros de la tarea. (Una primera versión leía CompositionLocal en onAttach del ancla del Toast: SuspiciousCompositionLocalModifierRead, 76; corregido leyendo al colocarse.)
+- F3.1 (revisión): P23 — la propuesta de login.md también hablaba de «sesión sin caché»; con sesión y sin red se entra
+  en la app y el Ranking pinta RNK-01.5 (decisión, para José). Durante el fundido Acceso↔SignIn manda la última ancla
+  de Toast que entró. Los botones de Acceso reutilizan `auth_create_account`/`auth_sign_in` de `strings.xml` (3.x):
+  F3.2/F3.3 los mueven a `strings_auth.xml`.
 - **Cierre de F2 (revisión de fase)**: carrera «enlace en frío + 401 a la vez»: si la sesión caduca durante el splash y
   `/login` falla, el splash entra en Ranking (Session) y enseguida `leaveMainTo(Welcome)` (Access): `AppLinksViewModel`
   ve el paso Session → Access y descarta el enlace aunque el usuario no llegó a ver la app (P3 diría «tras entrar»).
@@ -960,3 +989,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F2.4 done: App Links `hitbosss.app` (perfil por nombre exacto, también antiguos fuera de D14; Hit provisional), `DeepLinkBus` tipado, enlace con sesión o tras entrar, `singleTop` (sin segunda instancia), sin repetir al girar. 817/817. |
 | 2026-11-18 | F2.fix-1 (cierre de F2): `openRanking` usaba `NavController.currentBackStack` (RestrictedApi: lint 75); ahora mira con `getBackStackEntry` si la raíz de Progreso o Perfil está apilada. Lint vuelve a 74. |
 | 2026-11-18 | **Cierre F2**: 817/817, verifyRoborazzi OK, lint = línea base (74, tras F2.fix-1), `:app:assemble` con flags OK, R8 sin catálogo ni dev login, e2e `e2e/F2.md` OK (arranque en frío claro/oscuro, dev login, pestañas, FAB, enlaces a la instancia abierta); release: arranque en frío 0,4–0,7 s sin fotograma blanco; revisión de fase APROBADA (docs, lo provisional pasado a las tareas). Tag `a4-f2-done`. |
+| 2026-11-18 | F3.1 done: Acceso (LOG-01.2, siempre oscura, placeholder de foto) y primera apertura sin conexión (LOG-01.A), `Routes.Access(offline)`, `CheckMinimumVersionUseCase`, Toast anclado sobre el botón principal. Hoja legal vacía (de la 3.x) → F3.fix-1. 851/851. |

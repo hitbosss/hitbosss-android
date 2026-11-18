@@ -51,7 +51,7 @@ class SessionExpiryTest {
     private val auth = FakeAuth()
     private val store = ViewModelStore()
     private lateinit var nav: TestNavHostController
-    private var arrivalsAtWelcome = 0
+    private var arrivalsAtAccess = 0
 
     private class FakeAuth : AuthRepository {
         var signOuts = 0
@@ -83,7 +83,7 @@ class SessionExpiryTest {
                     navigatorProvider.addNavigator(ComposeNavigator())
                     navigatorProvider.addNavigator(DialogNavigator())
                     addOnDestinationChangedListener { _, destination, _ ->
-                        if (destination.hasRoute(Routes.Welcome::class)) arrivalsAtWelcome++
+                        if (destination.hasRoute(Routes.Access::class)) arrivalsAtAccess++
                     }
                 }
             }
@@ -98,7 +98,7 @@ class SessionExpiryTest {
                             nav.navigate(launchTarget) { popUpTo<Routes.Launch> { inclusive = true } }
                         }
                     }
-                    composable<Routes.Welcome> { Text("acceso") }
+                    composable<Routes.Access> { Text("acceso") }
                     composable<Routes.SignIn> { Text("entrar") }
                     composable<Routes.CompleteProfile> { Text("ficha") }
                     composable<Routes.ForceUpdate> { Text("actualizar") }
@@ -120,7 +120,7 @@ class SessionExpiryTest {
 
     /** Las pantallas de la pila, sin los grafos anidados. */
     private fun screens(): List<String?> = nav.currentBackStack.value.map { it.destination }.filterNot { it is NavGraph }
-        .map { it.route?.substringAfterLast('.')?.substringBefore('/') }
+        .map { it.route?.substringAfterLast('.')?.substringBefore('/')?.substringBefore('?') }
 
     private fun expire(times: Int = 1) {
         compose.runOnUiThread { repeat(times) { events.sessionExpired() } }
@@ -142,8 +142,8 @@ class SessionExpiryTest {
         expire(times = 3)
         expire() // otro que llega tarde, ya en Acceso
 
-        assertEquals(listOf("Welcome"), screens())
-        assertEquals(1, arrivalsAtWelcome)
+        assertEquals(listOf("Access"), screens())
+        assertEquals(1, arrivalsAtAccess)
         assertEquals(1, auth.signOuts)
         compose.onNodeWithText("acceso").assertExists()
         assertToastShown(1)
@@ -151,13 +151,13 @@ class SessionExpiryTest {
 
     @Test
     fun `en Acceso un 401 sin usuario no hace nada`() {
-        showShell(launchTarget = Routes.Welcome)
+        showShell(launchTarget = Routes.Access())
         compose.runOnUiThread { nav.navigate(Routes.SignIn) }
         compose.waitForIdle()
 
         expire()
 
-        assertEquals(listOf("Welcome", "SignIn"), screens())
+        assertEquals(listOf("Access", "SignIn"), screens())
         assertEquals(0, auth.signOuts)
         assertToastShown(0)
     }
@@ -168,7 +168,7 @@ class SessionExpiryTest {
 
         expire()
 
-        assertEquals(listOf("Welcome"), screens())
+        assertEquals(listOf("Access"), screens())
         assertEquals(1, auth.signOuts)
         assertToastShown(1)
     }
@@ -190,13 +190,13 @@ class SessionExpiryTest {
 
         expire()
         compose.onNodeWithText("splash").assertExists()
-        assertEquals(0, arrivalsAtWelcome)
+        assertEquals(0, arrivalsAtAccess)
 
         gate.complete(Unit)
         compose.waitForIdle()
 
-        assertEquals(listOf("Welcome"), screens())
-        assertEquals(1, arrivalsAtWelcome)
+        assertEquals(listOf("Access"), screens())
+        assertEquals(1, arrivalsAtAccess)
         assertEquals(1, auth.signOuts)
         assertToastShown(1)
     }

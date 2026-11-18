@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
+import com.hitbosss.presentation.feature.auth.AccessViewModel
 import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -52,7 +53,8 @@ class AppNavGraphTest {
 
     /** Las pantallas de la pila, sin los grafos anidados. */
     private fun screens(): List<String?> =
-        nav.currentBackStack.value.map { it.destination }.filterNot { it is NavGraph }.map { it.route?.substringAfterLast('.')?.substringBefore('/') }
+        nav.currentBackStack.value.map { it.destination }.filterNot { it is NavGraph }
+            .map { it.route?.substringAfterLast('.')?.substringBefore('/')?.substringBefore('?') }
 
     @Test
     fun `al entrar la app empieza en Ranking, con su barra, y Launch sale de la pila`() {
@@ -126,32 +128,46 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `cerrar sesion deja solo la bienvenida y la siguiente sesion empieza las pestañas de cero`() {
+    fun `cerrar sesion deja solo Acceso y la siguiente sesion empieza las pestañas de cero`() {
         enterApp()
         nav.navigateToTab(HbMainTab.Progress)
         nav.navigate(Routes.MetricDetail("weight"))
         nav.navigateToTab(HbMainTab.Profile)
         nav.navigate(Routes.Settings)
 
-        nav.leaveMainTo(Routes.Welcome)
-        assertEquals(listOf("Welcome"), screens())
+        nav.leaveMainTo(Routes.Access())
+        assertEquals(listOf("Access"), screens())
 
         // Entrar otra vez (como SignIn): Progreso abre su pantalla raíz, no lo que quedó de la sesión anterior.
-        nav.navigate(Routes.RankingTab) { popUpTo<Routes.Welcome> { inclusive = true } }
+        nav.navigate(Routes.RankingTab) { popUpTo<Routes.Access> { inclusive = true } }
         nav.navigateToTab(HbMainTab.Progress)
         assertEquals(listOf("RankingHome", "ProgressHome"), screens())
     }
 
     @Test
-    fun `salir de la sesion desde la ficha o el acceso deja solo la bienvenida`() {
+    fun `salir de la sesion desde la ficha o el acceso deja solo Acceso`() {
         // Launch → ficha (sesión de Firebase sin usuario en la API): no hay pestañas en la pila.
         nav.navigate(Routes.CompleteProfile) { popUpTo<Routes.Launch> { inclusive = true } }
-        nav.leaveMainTo(Routes.Welcome)
-        assertEquals(listOf("Welcome"), screens())
+        nav.leaveMainTo(Routes.Access())
+        assertEquals(listOf("Access"), screens())
 
         nav.navigate(Routes.SignIn)
-        nav.leaveMainTo(Routes.Welcome)
-        assertEquals(listOf("Welcome"), screens())
+        nav.leaveMainTo(Routes.Access())
+        assertEquals(listOf("Access"), screens())
+    }
+
+    @Test
+    fun `Acceso sin conexion lleva la marca con el nombre que lee su ViewModel y es zona de Acceso`() {
+        nav.navigate(Routes.Access(offline = true)) { popUpTo<Routes.Launch> { inclusive = true } }
+
+        val entry = nav.currentBackStackEntry!!
+        assertTrue(entry.arguments!!.getBoolean(AccessViewModel.OFFLINE_ARG))
+        assertTrue(entry.toRoute<Routes.Access>().offline)
+        assertEquals(SessionArea.Access, entry.destination.sessionArea())
+        assertEquals(listOf("Access"), screens())
+
+        nav.leaveMainTo(Routes.Access())
+        assertFalse(nav.currentBackStackEntry!!.arguments!!.getBoolean(AccessViewModel.OFFLINE_ARG))
     }
 
     @Test
@@ -248,7 +264,7 @@ class AppNavGraphTest {
     @Test
     fun `los enlaces solo se abren en la app, no en el splash, Acceso, la ficha ni la actualizacion`() {
         assertFalse(nav.currentDestination.opensAppLinks()) // Launch
-        listOf(Routes.Welcome, Routes.SignIn, Routes.SignUp, Routes.RecoverPassword, Routes.CompleteProfile, Routes.ForceUpdate)
+        listOf(Routes.Access(), Routes.SignIn, Routes.SignUp, Routes.RecoverPassword, Routes.CompleteProfile, Routes.ForceUpdate)
             .forEach { route ->
                 nav.navigate(route)
                 assertFalse("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())

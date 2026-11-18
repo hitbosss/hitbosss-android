@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Acceso (login.md LOG-01.2). Los botones usan auth_create_account y auth_sign_in (strings.xml). Nota legal: los
+         <a href> son los enlaces a los textos legales (terms = condiciones de uso, privacy = política de privacidad);
+         se leen con AnnotatedString.fromHtml. -->
+    <string name="auth_access_legal"><![CDATA[Al continuar aceptas las <a href="terms">condiciones de uso</a> y la <a href="privacy">política de privacidad</a>.]]></string>
+
+    <!-- Acceso sin conexión, primera vez (LOG-01.A). Título y botón: los del Empty State del DS. -->
+    <string name="auth_access_offline_message">Necesitamos internet para cargar el ranking la primera vez. Revisa tu conexión.</string>
+</resources>

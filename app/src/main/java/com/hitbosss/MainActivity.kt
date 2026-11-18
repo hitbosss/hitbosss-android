@@ -24,7 +24,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * Entry point. Arranca el grafo de navegación: Launch (splash) -> (ForceUpdate | Welcome | CompleteProfile | pestañas).
+ * Entry point. Arranca el grafo de navegación: Launch (splash) -> (ForceUpdate | Access | CompleteProfile | pestañas).
  * A sangre (`enableEdgeToEdge`), con el tema de la 4.0 (claro u oscuro según el sistema, A5) en la raíz. El splash del
  * sistema (Splash Screen API, tema `Theme.Hitbosss.Starting`) solo pinta el fondo: se suelta con el primer frame y la
  * animación la hace el splash de Compose (login.md ANI-SPL, B15).

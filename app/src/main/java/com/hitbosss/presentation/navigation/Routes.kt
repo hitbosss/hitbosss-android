@@ -14,7 +14,13 @@ object Routes {
     @Serializable data object ForceUpdate
 
     // Acceso y ficha (feature/auth)
-    @Serializable data object Welcome
+
+    /**
+     * Acceso (LOG-01.2): crear cuenta o iniciar sesión. [offline]: abierta por el splash sin sesión y sin respuesta del
+     * API, en su estado «Sin conexión» (LOG-01.A) hasta que «Reintentar» consiga respuesta. Salir de la sesión vuelve aquí
+     * sin la marca.
+     */
+    @Serializable data class Access(val offline: Boolean = false)
     @Serializable data object SignIn
     @Serializable data object SignUp
     @Serializable data object RecoverPassword
