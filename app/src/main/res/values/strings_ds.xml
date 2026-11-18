@@ -13,4 +13,8 @@
     <string name="ds_social_continue_google">Continuar con Google</string>
     <!-- Badge con más de 99 avisos: «99+». -->
     <string name="ds_badge_overflow">%1$d+</string>
+    <!-- Botón de borrar del campo de búsqueda (nombre de la parte en la ficha: «Borrar»). -->
+    <string name="ds_search_clear">Borrar</string>
+    <!-- Acción del selector de ejercicio para TalkBack («Toca dos veces para…»): abre la hoja «Elige el ejercicio». -->
+    <string name="ds_exercise_selector_action">elegir el ejercicio</string>
 </resources>

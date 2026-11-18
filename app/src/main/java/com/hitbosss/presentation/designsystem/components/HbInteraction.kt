@@ -127,7 +127,8 @@ private data class HbRippleFactory(val color: Color) : IndicationNodeFactory {
     )
 }
 
-private val HbRippleAlpha = RippleAlpha(
+/** Opacidades del ripple del DS (las de M3 sin velo de foco); también para los M3 que se usan tal cual (Switch). */
+internal val HbRippleAlpha = RippleAlpha(
     draggedAlpha = 0.16f,
     focusedAlpha = 0f,
     hoveredAlpha = 0.08f,

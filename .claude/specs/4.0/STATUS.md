@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.5 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.6a ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -21,7 +21,7 @@
 | F1.2 | Iconos y marca | F1.1 | done | 83 `ic_ms_*` (31 con opsz 48) + aplauso; `HbIcons` (`@DrawableRes Int`), `HbBrand`, `HbLogo`; launcher adaptive con monocromo (B43, provisional); lista GA-ASSETS |
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | done | Base propia (Box + clickable + ripple M3) en vez de `Surface`; `hbFocusRing`; cargando sin «desactivado»; solo Google (B12); «G» oficial del PDF; 2 vueltas |
 | F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | done | Segmented propio (Segment/Underline, selección deslizante 200 ms); tags con semánticos; badge (punto/cifra/píldora/«99+») y `badge` de `HbIconButton`; 2 vueltas |
-| F1.5 | Controles de formulario | F1.2 | todo | Sin Stepper |
+| F1.5 | Controles de formulario | F1.2 | done | Sin Stepper. `HbTextField`/`HbSearchField` sobre `BasicTextField` (modifier y semántica en el nodo editable), Checkbox/Radio dibujados, `HbSwitch` sobre M3, Option Row, Exercise Selector (B44) |
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | todo | |
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | todo | Sin Group/Event Card, Person/Comment Row |
 | F1.7 | Navegación | F1.2 | todo | |
@@ -138,6 +138,12 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   Selected+Disabled (pinta Disabled); P14 icono del tag a 12 dp, 2 del texto; P16 píldora de alto 16, padding 4,
   «99+», `Count ≤ 0` no se pinta; deslizamiento de 200 ms del Segmented; padding de la etiqueta del Tab Item 12 → 4
   antes de cortar con «…»; ripple sobre Pressed en los chips.
+- F1.5: **P3** el icono final del Text Field en Disabled va en `content/primary` (como la ficha; la spec proponía
+  `content/disabled`): un icono de acción deshabilitado parece activo, ¿intencionado? **P4** foco azul en Search y negro
+  en Text Field. **P16** sin ojo de mostrar contraseña (sin dibujo, no hecho). **P7** Disabled de Checkbox (borde
+  `border/default`, marca `content/disabled`) y Switch (colores M3 del tema) sin dibujo. Error con foco: manda Error.
+  Cursor en `content/brand`. El contenido no se mueve al enfocar (Text Field, Search). Selector en Subir Hit (B44): el
+  fondo de pulsado y el anillo quedan pegados al texto (revisar en F5). Option Row a 56 (la tarjeta dibuja 64, P9).
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -149,6 +155,10 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F1.5:
+- `ds_search_clear` — Borrar — Clear
+- `ds_exercise_selector_action` — elegir el ejercicio — choose the exercise (acción de TalkBack)
 
 F1.3:
 - `ds_loading` — Cargando — Loading
@@ -173,6 +183,8 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.5 — P5: anillo de foco rectangular por fuera de la fila, sin desplazar el contenido (la sección 03 de la ficha lo
+  desplaza). P6: la casilla mide 20 (conserva el paso de 32 de Crear cuenta) y Compose amplía el toque a 48 (test).
 - F1.4 — Chip deshabilitado: borde por dentro y +1 de padding (115×36, como la ficha). Tab Item: sin
   `minimumInteractiveComponentSize` (rompería los altos de 40/44, P10c), la zona de 48 la da Compose (test).
   P10a y P15 los resuelven los tokens de muestra (B7); P10b (indicador del Underline encima del divisor) según la ficha.
@@ -311,6 +323,14 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `wrapContentSize(TopStart, unbounded = true)` en el badge, o `layout {}` 0×0) y `wrapContentSize()` tras la
   semántica. (2) `HbBadge` tiene `height(16.dp)` fijo con texto en sp: con letra > 1 la cifra se recorta; mirar
   `heightIn(min = 16.dp)` sin deformar el círculo de una cifra, con captura a `fontScale = 1.5f`.
+- F1.5 → F9.2: TalkBack en dispositivo (etiqueta y ayuda fundidas en el campo por `CoreTextField`
+  `mergeDescendants`; posible doble lectura del error: `setError` + texto hijo; sin etiqueta visible la
+  `contentDescription` puede tapar la ayuda); icono de error de 16 junto a un error de dos líneas al 200 %; casilla y
+  Switch no escalan con la letra. Utilidad de capturas con letra grande: `HbFontScale(scale)` en `HbStateSheet.kt`.
+- F1.5 → F3.3: `HbCheckbox` recibe la etiqueta como `String`; si «Política de privacidad» es un enlace, hará falta
+  `AnnotatedString` o un slot. Robolectric: Tab sin nada enfocado falla en Compose 1.7 («Invalid rect») → poner antes un
+  `focusable()` de partida; modo teclado con `LocalInputModeManager.requestInputMode(Keyboard)`. En el Switch de M3 el
+  nodo del `testTag` mide la pista (32); la zona de 48 va aparte.
 - F1.4 → F6: `filter_list` no está en `HbIcons` (PRF-01.7; la captura usa `List`); PRF-01.3 dice «≈40» pero el Figma
   usa el botón S (32). F1.7: el badge del Header (`ds-navigation-feedback.md`, +14/−10 del centro del icono) difiere ~2
   dp de la regla de PRF-01.7; `HbIconButton(badgeRingColor = …)` ya existe para fondos que no sean `bg/canvas`.
@@ -336,3 +356,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F1.2 done: iconos Material Symbols (opsz 24/48 según el Figma), marca, launcher provisional; lista GA-ASSETS completa. 141/141. |
 | 2026-11-18 | F1.3 done: `HbButton`/`HbIconButton`, `HbFab`, `HbRecordButton`, `HbSocialButton` (Google); arreglado un fallo de lint por `data class` de `ModifierNodeElement`. 176/176. |
 | 2026-11-18 | F1.4 done: `HbChip`, `HbSegmentedControl`, `HbTag`, `HbBadge` y `badge` de `HbIconButton` (el `modifier` va al nodo clicable). 220/220. |
+| 2026-11-18 | F1.5 done: Text Field, Search Field, Checkbox, Radio, Switch, Option Row y Exercise Selector; foco de `HbButton` estable con `loading`. 299/299. |

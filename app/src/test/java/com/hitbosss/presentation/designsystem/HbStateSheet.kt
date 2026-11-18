@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.designsystem
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.FocusInteraction
@@ -18,7 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -87,3 +91,14 @@ internal fun BoxScope.ThemeCard(width: Dp, height: Dp, label: String) {
 
 private const val LABEL_X = 26
 private const val LABEL_Y = 25.5f
+
+/** Tamaño de letra del sistema [scale] con escalado no lineal (Android 14+), como en Ajustes › Tamaño de fuente. */
+@Composable
+internal fun HbFontScale(scale: Float, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val density = remember(scale) {
+        val config = Configuration(context.resources.configuration).apply { fontScale = scale }
+        Density(context.createConfigurationContext(config))
+    }
+    CompositionLocalProvider(LocalDensity provides density, content = content)
+}

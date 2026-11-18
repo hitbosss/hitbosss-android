@@ -9,4 +9,6 @@
     <string name="ds_record_stop">Stop recording</string>
     <string name="ds_social_continue_google">Continue with Google</string>
     <string name="ds_badge_overflow">%1$d+</string>
+    <string name="ds_search_clear">Clear</string>
+    <string name="ds_exercise_selector_action">choose the exercise</string>
 </resources>
