@@ -27,4 +27,10 @@
     <string name="ds_page_position">%1$d of %2$d</string>
     <string name="ds_photo_viewer_view_profile">View profile</string>
     <string name="ds_photo_viewer_photo_of">Photo of %1$s</string>
+    <string name="ds_tab_ranking">Ranking</string>
+    <string name="ds_tab_progress">Progress</string>
+    <string name="ds_tab_profile">Profile</string>
+    <string name="ds_header_back">Back</string>
+    <string name="ds_sheet_handle">Drag handle</string>
+    <string name="ds_header_title_action">see all exercises</string>
 </resources>

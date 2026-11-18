@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.7 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.8a ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -24,7 +24,7 @@
 | F1.5 | Controles de formulario | F1.2 | done | Sin Stepper. `HbTextField`/`HbSearchField` sobre `BasicTextField` (modifier y semántica en el nodo editable), Checkbox/Radio dibujados, `HbSwitch` sobre M3, Option Row, Exercise Selector (B44) |
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | done | + `HbImagePlaceholder`; avatar con Coil (sin parpadeo desde caché, fundido 150 ms), sin foto no es tocable (B8); filas con `zIndex` al enfocar (también Option Row); 2 vueltas |
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | done | Sin Group/Event Card, Person/Comment Row. + `HbPageIndicator` (de F1.7). Ficha sin StreetHIT ni ranking global (B3/B4), con LBS; visor a sangre con cierre deslizando |
-| F1.7 | Navegación | F1.2 | todo | |
+| F1.7 | Navegación | F1.2 | done | `HbHeader` (Large/Nav/Compact), `HbSheetHeader` + `HbModalSheet`, `HbNavigationBar` (3 pestañas, `Row` propio), `HbSystemBars` (pila por ventana); bloque de la Compact pulsable a 48; 2 vueltas |
 | F1.8a | Dialog, Toast, Alert | F1.2 | todo | |
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | todo | |
 | F1.9 | Componentes de ranking | F1.6a | todo | |
@@ -152,6 +152,14 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F1.7 (provisional, sin dibujo o por confirmar): barra sin sombra en la barra ni en la píldora (el PDF pinta una
+  sombra suave en la píldora y un halo en las inactivas, Q4); etiqueta inactiva Label/S/SemiBold (medida por tinta,
+  Q5); animación de M3 (100 ms) al cambiar de pestaña. Header: acciones a 44 entre centros, las zonas de 48 se solapan
+  4 dp (Q9); colapso Large → Compact sin umbral ni animación (Q7, lo decide cada pantalla); chevron de la Compact a 4
+  del título (medido ≈ 4,7; la spec dice «~6»); bloque sección + ejercicio de la Compact pulsable entero (≥ 48 de
+  alto, líneas base 19/44 sin mover) con ripple y anillo de foco de radio 4, TalkBack «ver todos los ejercicios»;
+  un badge «99+» en la acción de la derecha sobresale ~4 dp de la pantalla (la píldora crece hacia fuera, P16 de F1.4;
+  ninguna pantalla de la 4.0 lleva campana). Hoja: oscuro `bg/surface` #1C1C1C (Q27); el asa se anuncia «Asa».
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -161,6 +169,12 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 ## Inglés por revisar (GA-COPY)
 
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
+
+F1.7:
+- `ds_tab_ranking` — Ranking — Ranking · `ds_tab_progress` — Progreso — Progress · `ds_tab_profile` — Perfil — Profile
+- `ds_header_back` — Volver — Back (TalkBack de la flecha del Header Nav)
+- `ds_sheet_handle` — Asa — Drag handle (TalkBack del asa de las hojas)
+- `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
 
@@ -205,6 +219,16 @@ F0.2 (inglés literal del contrato v2 §1):
 ## Contradicciones del Figma resueltas
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
+
+- F1.7 — Badge del Header (+14, −10 del centro del icono): con `HbIconButton` M (círculo de 40) la regla de PRF-01.7
+  (centro a 6 del final y a 10 del borde superior del círculo) da exactamente (+14, −10): no hay diferencia (0 px contra
+  la hoja `Header`); el anillo toma `bg/canvas`, que en la Compact es #111111 por el tema oscuro forzado. Tab Bar:
+  `Row` propio con `NavigationBarItem` de M3 y no `NavigationBar` (deja 8 dp entre pestañas; la ficha las pone de
+  97,5/130 sin hueco: A20). Tab Bar Item: icono activo `content/brand` (la hoja lo pinta gris #808080, Q3). Overline de la
+  Compact en Label/S/SemiBold (medido; `ranking.md` RNK-05 dice Label/M, el dibujo es Label/S: A20). API respecto a la
+  spec: `HbHeaderAction.badge: HbBadgeValue?` (no `badgeCount`), `HbNavigationBar(windowInsets)`,
+  `HbNavigationBarItem(interactionSource)`, `HbSystemBars(navigationBarStyle)`; el Header rechaza (`require`) Nav sin
+  `onBack`, más de 2 acciones, y overline o título pulsable fuera de Compact.
 
 - F1.6b — P8b indicador del Hero: se sigue la ficha (la barra de 20 es el paso activo y se mueve), no las pantallas de
   Ranking 01/02 (píldora siempre primero y activo como punto blanco; `ds-navigation-feedback.md` Q19 dice que «salen
@@ -383,6 +407,30 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
   Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
   (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- **F1.7**: `HbModalSheet` expone el `SheetState` de M3 (experimental en el BOM actual): quien la llama necesita
+  `@OptIn(ExperimentalMaterial3Api::class)` (como la spec). La ventana de la hoja de M3 1.3.1 ya va a sangre (tema no
+  flotante, recorte `always`, `decorFitsSystemWindows = false`, iconos según `isSystemInDarkTheme`): no hace falta lo
+  del visor; comprobarlo en el e2e de F1 (API 28/35). Su contenido aplica `devTestTagsAsResourceId()`; el visor de
+  F1.6b (`Dialog`) no lo aplica. Robolectric sí pinta el velo de la hoja.
+- F1.7 → F2.1: `HbSystemBars` guarda una pila por ventana (manda la última que entra; al salir vuelve la anterior y,
+  vacía, lo que había antes): cada pantalla 4.0 lo llama; las de la 3.x siguen con el `LaunchedEffect(fullBleed)` de
+  `AppNavHost`. `HbNavigationBar` usa `NavigationBarDefaults.windowInsets` y no consume insets.
+- F1.7 → F2.1: mientras convivan, el `LaunchedEffect(fullBleed)` de `AppNavHost` corre después del `DisposableEffect`
+  de `HbSystemBars` y puede pisar su estilo y la «foto inicial» que restaura: al pasar una pantalla a la 4.0, quitarle
+  los iconos forzados. Launch y Welcome (oscuras, a sangre) tendrán que llamar a `HbSystemBars(Light)`. `HbHeader` solo
+  aplica `statusBars`: en horizontal con la barra de 3 botones al lado, las acciones quedarían debajo
+  (`systemBars.only(Top + Horizontal)` o relleno de la pantalla; F2.1/F11). `devTestTagsAsResourceId()` vive en
+  `MainActivity.kt` y lo importa el DS: valorar moverlo a `core/`. `HbModalSheet`: quien la usa la quita de la
+  composición en el primer `onDismissRequest` (un segundo toque con la hoja oculta pero compuesta lo repetiría); atrás
+  del sistema y tocar el velo (de M3) se prueban en el e2e de F1.
+- F1.7 → F4: el bloque de la Compact es a la vez encabezado y botón («…, encabezado, botón» en TalkBack).
+  `HbHeader(onTitleClickLabel)` trae por defecto «ver todos los ejercicios» (de Ranking): otra pantalla que use la
+  Compact pulsable pasa su propia etiqueta.
+- F1.7 → F4: RNK-05.5 dibuja bajo la Compact un campo enfocado rectangular (radio 12, borde blanco); `HbSearchField`
+  (F1.5) es la píldora del DS. Decidir en F4.
+- F1.7 → F9.2: la etiqueta de la pestaña crece con la letra y M3 centra el contenido en los 80: la píldora sube y el
+  anillo de foco (caja fija de 64 arriba) deja de rodearla; títulos del Header en una línea con «…»; la Compact crece
+  (alto mínimo 56); el título de la hoja admite 2 líneas.
 - F1.6b → F9.2: el Hero mide siempre 200 y con letra al 200 % y título en 2 líneas choca con el pie; la Ficha parte
   palabras al 200 % y la leyenda corta nombres sin elipsis («POWER»; al 130 % caben); `HbStat` corta la cifra con poco
   ancho; «Ver todos» se toca en 48 pero su nodo de accesibilidad mide 36.
@@ -417,3 +465,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.5 done: Text Field, Search Field, Checkbox, Radio, Switch, Option Row y Exercise Selector; foco de `HbButton` estable con `loading`. 299/299. |
 | 2026-11-18 | F1.6a done: Avatar, List Item, Section Header, Divider y placeholder de imagen; arreglados el parpadeo del avatar desde caché y el anillo de foco tapado entre filas. 363/363. |
 | 2026-11-18 | F1.6b done: Stat, Ficha de estadísticas, Hero, Page Indicator y Visor de foto (a sangre, cierre deslizando; arreglado el cierre con golpe hacia arriba). 414/414. |
+| 2026-11-18 | F1.7 done: Header, Sheet Header + Modal Sheet, barra de 3 pestañas y `HbSystemBars`; título de la Compact pulsable a 48 con etiqueta de TalkBack. 462/462. |
