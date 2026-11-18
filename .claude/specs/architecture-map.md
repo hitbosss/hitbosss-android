@@ -40,8 +40,10 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `domain/repository/` | interfaces de repositorio (la frontera real entre capas) |
 | `domain/usecase/` | los ~9 use cases **con lógica** (ej. `UploadHitUseCase`) |
 | `presentation/navigation/` | `AppNavHost.kt` + `Routes` (`Destinations.kt`) — TODA la navegación |
-| `presentation/designsystem/theme/` | `HitbosssType`, `Color.kt` — **única** fuente de tipografía/color |
-| `presentation/designsystem/components/` | componentes reutilizables (incl. `HitPopup`) |
+| `presentation/designsystem/theme/` | 3.x: `HitbosssType`, `Color.kt`. **4.0**: `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion) — única fuente de tipografía/color |
+| `presentation/designsystem/icons/` | 4.0: `HbIcons` (Material Symbols como `@DrawableRes`, `symbols.py`), `HbBrand`, `HbFlags` (201 banderas, `flags.py`) |
+| `presentation/designsystem/components/` | 3.x: `Hit*` (incl. `HitPopup`). **4.0**: los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`) |
+| `presentation/designsystem/catalog/` | 4.0, solo `DEV_HOOKS`: catálogo de todos los `Hb*` (`adb shell am start --activity-clear-task -n com.hitbosss/.MainActivity --ez dev_ds_catalog true`); R8 lo quita de release |
 | `presentation/feature/<x>/` | `XScreen` + `XViewModel` (+ `XUi`/`XState`) por feature |
 
 Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `main`, `metrics`,
@@ -92,7 +94,9 @@ todos: `.claude/tools/gw :app:assemble --max-workers=2 -Pkotlin.daemon.jvmargs=-
 ## Tests (`app/src/test/`)
 JUnit + Robolectric 4.14 (sdk 35) + Roborazzi (capturas en `src/test/screenshots/`, ignoradas) + MockWebServer +
 Turbine. Ejemplos del OpenAPI v2 en `src/test/resources/openapi-v2/` (`testing/OpenApiFixtures`). Los tests de Compose
-solo corren en debug: `testDebugUnitTest`, `recordRoborazziDebug`/`verifyRoborazziDebug`.
+solo corren en debug: `testDebugUnitTest`, `recordRoborazziDebug`/`verifyRoborazziDebug`. Utilidades del DS en
+`test/.../designsystem/HbStateSheet.kt` (estados simulados, `HbFontScale`, `captureFrozenSheet`) y `HbTestImages`
+(Coil sin red). Letra grande en ventanas aparte (`Dialog`, hojas): `@Config(fontScale = 2f)`.
 
 ## Estado
 Ver `.claude/specs/migration-status.md` (features + estado de ramas/deploy).

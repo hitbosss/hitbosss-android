@@ -18,7 +18,7 @@ a la tienda. La versión vive en `app/build.gradle.kts` (local, ignorado; hoy 3.
 | Métricas (Físico + Fuerza) | ✅ (ya en develop) |
 | Auth (Firebase + Google Sign-In + check-user-exists) | ✅ |
 | ForceUpdate · Navigation root + MainTab · CompleteProfile · Profile · Settings | ✅ |
-| Design system (theme + components) | ✅ |
+| Design system (theme + components) | ✅ 3.x; 4.0 (`Hb*`) hecho en F1, sin usar aún en pantallas |
 | i18n (es base + values-en) | ✅ base; migración por fases en curso (ADR-005) |
 | Deeplinks | ✅ |
 
@@ -35,6 +35,9 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
 - **F0 Base** (`a4-f0-done`): Robolectric/Roborazzi y dependencias de test, `DEV_HOOKS` y buildType `qaRelease`,
   cliente v2 (tipos comunes, errores con `details`, cliente S3, formato de cifras), refresco de token ante 401 y
   `SessionEvents`, dev login para el emulador, y fuera Comunidad.
+- **F1 Design System** (`a4-f1-done`): tokens claro/oscuro, Saira/Barlow, `HbTheme`/`HbText`, iconos y marca (launcher
+  provisional), y todos los componentes `Hb*` del Figma con capturas Roborazzi comparadas con el Figma en claro y
+  oscuro; 201 banderas; catálogo de depuración (`DEV_HOOKS`). Las pantallas siguen en la 3.x hasta F2–F8.
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

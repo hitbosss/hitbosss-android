@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: cierre de F1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -93,7 +93,7 @@
 
 | Puerta | Qué falta | Estado |
 |---|---|---|
-| GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1.2) | abierta |
+| GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1) | abierta |
 | GA-G2 | Decisiones de `05-api-gaps.md` (G1–G20) con backend y las «revisables» del API | abierta |
 | GA-DESIGN | Lista «Para diseño» de abajo | abierta |
 | GA-COPY | Inglés nuevo y textos que el Figma no trae | se abre en F9.3 |
@@ -102,7 +102,7 @@
 | GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
 | GA-PRE | API 4.0 en PRE + subida real con permiso + release interna | cuando el API pase sus puertas |
 
-## Para José: GA-ASSETS (lista de F1.2)
+## Para José: GA-ASSETS (lista de F1)
 
 Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhdpi hace falta ≥ 1170 px de ancho.
 1. **Hero**: el PDF trae 4 fotos válidas (Powerhit, Sentadilla, Press de banca, Peso muerto, 1685×864) y la de la
@@ -119,9 +119,18 @@ Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhd
 8. **Música** del vídeo de compartir (licencia).
 9. **Por confirmar en F5**: foto de cabecera de «Hit publicado» (la nota pide cuadrada ≥ 1024; en el PDF, 941×1835)
    y fondo de «Graba tu Hit» (depende de P19: ¿cámara o imagen?).
+10. **Banderas que faltan** (F1.9): FLAGS trae 201; ≈50 códigos ISO del selector de país no tienen bandera (p. ej. XK,
+    KN San Cristóbal y Nieves, PR, GI, MO, FO, GL, KY): hoy se pintan solo con el código. Y el Figma tiene BH y BS
+    cambiadas (corregido en la app).
+11. **Marcas de terceros en las fotos del Hero**: las del PDF llevan logos comerciales a la vista (discos, rodilleras).
+    ¿Se pueden usar en la app? La foto de test `test/resources/designsystem/hero_squat.jpg` (de la ficha) es una de
+    ellas: **José confirma si se versiona** o se cambia por una sintética.
+12. Relacionado: icono de 512 px de Play Store (GA-DESIGN, B43) y Roboto Medium empaquetada para el botón de Google
+    (Hallazgos F1.3; hoy usa la fuente del sistema).
 
 Salen bien del PDF (no van a la puerta): la tarjeta de la calculadora (1536×864), las fotos de Subir Hit (1024–1376
-px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9).
+px), toda la marca (vectorial) y las 201 banderas que hay (vectores de `Ranking Card/País.pdf`, F1.9; las que faltan,
+punto 10).
 
 ## Para diseño (GA-DESIGN)
 
@@ -498,7 +507,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   iniciales no escalan con la letra (el círculo tampoco).
 - **F1.6b**: `HbPageIndicator` ya está hecho (API de la spec, capturas y Figma); F1.7 solo lo revisa. Visor a sangre:
   desde API 31 el `Dialog` quedaba flotante y bajo la barra de estado → `fitInsetsTypes`/`fitInsetsSides` a 0 y cutout;
-  solo probado en API 35: en el e2e de F1 (catálogo) probarlo en API 28/29 y con navegación de 3 botones (si queda bajo
+  probado en API 35 (también con navegación de 3 botones, F1.10); API 28/29 sin probar: ver «API 28/29» (si queda bajo
   la barra, `FLAG_LAYOUT_NO_LIMITS` por debajo de R). `HbHero` usa `Color.Black` (degradados #000000; `HbPalette.Black`
   es #111111): moverlo a una primitiva si se toca.
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
@@ -532,6 +541,26 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `Robolectric.buildActivity` que no se destruye) deja su `Recomposer` con trabajo pendiente, y los tests de Compose que
   corren después en el mismo JVM fallan con `AppNotIdleException` tras 60 s (pasó con `HbThemeTest` y
   `SavedHitsScreenTest`). Destruir la actividad en `@After` (`controller.pause().stop().destroy()` + `idle()`).
+- **API 28/29 (pendiente con dueño: F10.3)**: solo hay un AVD (API 35). Las ventanas a sangre (`HbDialog`, visor,
+  `HbModalSheet`) y `HbSystemBars` no se han probado por debajo de R. En F10.3, crear un AVD API 28 o 29 (lo decide
+  José si hace falta instalar la imagen) y recorrer el catálogo (`e2e/F1.md`).
+- **Nombres de ejemplo (§3.7, cierre de F1)**: «RAFABRUTO» (del Figma, con la foto de una persona que parece real),
+  «andrew-jhonson1903» (alias con año) y «Energym Fit» (posible negocio) se cambiaron por los inventados «TOMAS_REY»,
+  «nico-ferrer1990» y «Forja Fit» en código, tests y specs. **RAFABRUTO sigue en el historial local** (21738d0, 8bb03e3,
+  31a97a1, 1419439): si José cree que es una persona real, decide antes de cualquier push si se reescribe (movería
+  también `a4-f0-done`; el orquestador no reescribe commits). Quedan, de forma genérica y del Figma (mismo origen):
+  OWEN_LIFTS (forma de alias, riesgo menor), IKER_SOLA, LUKA_BERG, KUBA_NOWAK, THEO_MARCHAND, NICO_FERRARI, LUCIA_MORA,
+  WADE_CARTER; solo en specs PABLO_GIL, JORGE_RUIZ, MARCOS_82. **JOHNLIKKEN65** (Métricas/Fuerza, flujos 15–19): que
+  F7.6/F7.7 no lo copie. Propuesta para §3.7 (de José): «todos los usuarios de ejemplo del Figma son inventados salvo
+  los que tengan forma de alias real», o listarlos.
+- Revisión de fase F1: `HbLineBoxElement` ya es `private class` (todos los `ModifierNodeElement` del DS cumplen la
+  regla). `Color.Black` (#000) fuera de `theme/` en la sombra de la medalla (`HbRankingCard`) y en `HbHero`: una
+  primitiva en `HbPalette` para los dos. `HbToast`: `hbToastMillis`, `TOAST_SHORT_MS`, `TOAST_LONG_MS` pueden ser
+  `private`. **`require` con datos** antes de F4: `HbPageIndicator` (`pageCount in 1..13`) y `HbSegmentedControl`
+  (`selectedIndex`) tumban la app en release (el de `HbEmptyState` ya es solo debug); decidir política (solo debug o
+  recortar). Previews del DS con strings de la 3.x (`settings_logout*`, `auth_*`, `ranking_search`, `filter_sort_by`,
+  `order_lift`, `calculator_lifted_weight`): cambiarlas cuando F3/F4/F8 borren esas claves. `ds-navigation-feedback.md`
+  (`HbMainTab`) dice `R.string.tab_*`; el código usa `ds_tab_*`. `HbYourPosition` sin `@param modifier`.
 - F1.10 (revisión): `HbEmptyState` toma el ancho de su contenido: la pantalla le pasa `fillMaxWidth()` (o lo centra)
   para que no quede pegado a la izquierda (corregido en el catálogo). `catalogIcons` (`CatalogBrand.kt`) es una copia a
   mano de `HbIcons`: al añadir un icono, añadirlo también (o hacer que `HbCatalogTest` lo compare por reflexión).
@@ -571,7 +600,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.9: `HbFlag` con solo ancho no escala (el pintor del vector mantiene su alto): para agrandarla, `size(w, h)`.
 - F1.9 → F9.2: el puesto (medalla y número) no crece con la letra del sistema (como las iniciales). Al 200 % el nivel
   de la fila se corta con «…» y el nombre largo también; «Tu posición» pasa título y cifras a dos líneas.
-- F1.9: el catálogo de depuración (paso 9 de `/hb-component`) aún no existe: los cinco componentes entran en F1.10.
+- F1.9: los cinco componentes están en el catálogo (F1.10).
 - F1.9 (orquestador, tras la revisión): `flags.py` muestra el stderr de `pdf2vec.py` (un degradado sustituido por gris
   no pasa en silencio) y usa `sys.executable`. No borra `ic_flag_*` que sobren si un Figma futuro trae menos códigos:
   limpiarlos a mano. La abreviatura inglesa de Noob es «NOV»: confirmar con el Figma en inglés (GA-COPY).
@@ -612,7 +641,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   el título y el mensaje se reparten en más líneas (captura `largeFontLight`) y una etiqueta de botón larga se cortaría
   (limitación de `HbButton`, F1.8a). El Spinner apretado por su padre encoge como círculo centrado (antes se volvía un
   óvalo; test).
-- F1.8b: el catálogo de depuración (paso 9 de `/hb-component`) aún no existe; los cuatro componentes entran en F1.10.
+- F1.8b: los cuatro componentes están en el catálogo (F1.10).
 - F1.8b (orquestador, tras la revisión): `HbProgressBar` trata un progreso NaN como 0 (`ProgressBarRangeInfo` y
   `roundToInt` lanzan con NaN; p. ej. bytes/total con total = 0 en F5; test). El `require` de acción de `HbEmptyState`
   (Error/Sin conexión) solo corre en debug: en release una pantalla de error sin acción se pinta sin botón.
@@ -635,9 +664,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.8a: `DialogButtons` coloca con `placeRelative` (RTL).
 - F1.8a: `HbEdgeToEdgeDialogWindow()` (internal, HbSystemBars.kt) pone a sangre y sin velo del sistema la ventana de un
   `Dialog`; la usan `HbDialog` y el visor de F1.6b (que sigue poniendo sus iconos claros; capturas sin cambios). Lo que
-  salga del e2e de F1 en API 28/29 (`FLAG_LAYOUT_NO_LIMITS`) va solo ahí. Los iconos de barra del diálogo siguen el
+  salga de probar API 28/29 (`FLAG_LAYOUT_NO_LIMITS`) va solo ahí. Los iconos de barra del diálogo siguen el
   tema (`HbSystemBars` en su ventana) y sus testTags salen como resource-id (`devTestTagsAsResourceId`, test). Atrás y
-  tocar el velo, en el e2e de F1 (catálogo).
+  tocar el velo: comprobados en el emulador (F1.10).
 - F1.8a → todas las capturas de letra grande: `HbFontScale` (HbStateSheet.kt) no llega a otra ventana (`Dialog`,
   `ModalBottomSheet`, `Popup`): su `AndroidComposeView` vuelve a fijar `LocalDensity` y sale a escala 1. Para ellas,
   `@Config(qualifiers = …, fontScale = 2f)` (ya lo usaba el visor de F1.6b, que sí sale al 200 % y se adapta). La
@@ -654,7 +683,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - **F1.7**: `HbModalSheet` expone el `SheetState` de M3 (experimental en el BOM actual): quien la llama necesita
   `@OptIn(ExperimentalMaterial3Api::class)` (como la spec). La ventana de la hoja de M3 1.3.1 ya va a sangre (tema no
   flotante, recorte `always`, `decorFitsSystemWindows = false`, iconos según `isSystemInDarkTheme`): no hace falta lo
-  del visor; comprobarlo en el e2e de F1 (API 28/35). Su contenido aplica `devTestTagsAsResourceId()`; el visor de
+  del visor; comprobado en API 35 (F1.10); API 28/29, ver «API 28/29». Su contenido aplica `devTestTagsAsResourceId()`; el visor de
   F1.6b (`Dialog`) no lo aplica. Robolectric sí pinta el velo de la hoja.
 - F1.7 → F2.1: `HbSystemBars` guarda una pila por ventana (manda la última que entra; al salir vuelve la anterior y,
   vacía, lo que había antes): cada pantalla 4.0 lo llama; las de la 3.x siguen con el `LaunchedEffect(fullBleed)` de
@@ -666,7 +695,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   (`systemBars.only(Top + Horizontal)` o relleno de la pantalla; F2.1/F11). `devTestTagsAsResourceId()` vive en
   `MainActivity.kt` y lo importa el DS: valorar moverlo a `core/`. `HbModalSheet`: quien la usa la quita de la
   composición en el primer `onDismissRequest` (un segundo toque con la hoja oculta pero compuesta lo repetiría); atrás
-  del sistema y tocar el velo (de M3) se prueban en el e2e de F1.
+  del sistema y tocar el velo (de M3): comprobados en el emulador (F1.10).
 - F1.7 → F4: el bloque de la Compact es a la vez encabezado y botón («…, encabezado, botón» en TalkBack).
   `HbHeader(onTitleClickLabel)` trae por defecto «ver todos los ejercicios» (de Ranking): otra pantalla que use la
   Compact pulsable pasa su propia etiqueta.
@@ -714,3 +743,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.8b done: Empty State (+ atajos Sin conexión/Error) y fantasma, Skeleton con brillo sobre lo pintado, Spinner público (ya respetaba «Quitar animaciones»: ahora con tests, también en el botón) y Progress Bar; capturas con reloj congelado. 581/581. |
 | 2026-11-18 | F1.9 done: Ranking Card, País, Nivel, banderas (201 vectores regenerables con `flags.py`; `pdf2vec.py` con opacidad y máscaras) y Tu posición; medidas del vector de las fichas llevadas a `ranking.md`; BH/BS cambiadas en el Figma. 623/623. |
 | 2026-11-18 | F1.10 done: catálogo de depuración del DS con `DEV_HOOKS` (intent `dev_ds_catalog`), recorrido en el emulador en claro y oscuro (ripple, foco con teclado, atrás y velo, a sangre, 3 botones); fuera de release/internal (R8). 655/655. |
+| 2026-11-18 | **Cierre F1**: 655/655, verifyRoborazzi OK, lint = línea base (74), `:app:assemble` con flags OK, R8 sin catálogo ni dev login en release/internal, e2e `e2e/F1.md` OK (catálogo en claro y oscuro, Dialog/hoja/visor, recreación), revisión de fase con arreglos (guion e2e, GA-ASSETS completa, `HbLineBoxElement` sin `data class`, nombres de ejemplo §3.7). Tag `a4-f1-done`. |
