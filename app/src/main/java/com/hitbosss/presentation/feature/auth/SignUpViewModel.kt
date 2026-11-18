@@ -78,9 +78,9 @@ class SignUpViewModel @Inject constructor(
 
     private suspend fun resolveDestination() {
         when (resolvePostLogin()) {
-            PostLoginDestination.MAIN -> { _state.update { it.copy(isLoading = false) }; _events.tryEmit(AuthNavEvent.ToMain) }
-            PostLoginDestination.COMPLETE_PROFILE -> { _state.update { it.copy(isLoading = false) }; _events.tryEmit(AuthNavEvent.ToCompleteProfile) }
-            PostLoginDestination.STAY -> _state.update { it.copy(isLoading = false, error = appContext.getString(R.string.err_complete_signup)) }
+            PostLoginDestination.Main -> { _state.update { it.copy(isLoading = false) }; _events.tryEmit(AuthNavEvent.ToMain) }
+            PostLoginDestination.CompleteProfile -> { _state.update { it.copy(isLoading = false) }; _events.tryEmit(AuthNavEvent.ToCompleteProfile) }
+            is PostLoginDestination.Stay -> _state.update { it.copy(isLoading = false, error = appContext.getString(R.string.err_complete_signup)) }
         }
     }
 }

@@ -47,14 +47,12 @@
     <string name="common_or">o</string>
 
     <!-- Autenticación -->
-    <string name="auth_sign_in">Iniciar sesión</string>
     <string name="auth_create_account">Crear cuenta</string>
     <string name="auth_email">Correo electrónico</string>
     <string name="auth_password">Contraseña</string>
     <string name="auth_confirm_password">Confirma tu contraseña</string>
     <string name="auth_password_min">La contraseña debe tener al menos 6 caracteres</string>
     <string name="auth_passwords_no_match">Las contraseñas no coinciden</string>
-    <string name="auth_forgot_password">¿Has olvidado tu contraseña?</string>
     <string name="auth_continue_google">Continuar con Google</string>
     <string name="legal_accept_prefix">Al iniciar sesión aceptas la</string>
     <string name="legal_privacy_policy">Política de privacidad</string>

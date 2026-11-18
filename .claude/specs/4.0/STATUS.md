@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.2 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.3 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -35,7 +35,7 @@
 | F2.4 | Enlaces hitbosss.app | F2.1 | done | App Links https://hitbosss.app (autoVerify; sin assetlinks.json: GA-LINKS) → AppLink (perfil por nombre exacto, sin exigir D14; Hit /hit/<id> provisional; resto → Ranking; y los hitbosss:// de la 3.x) → DeepLinkBus (@Singleton, enlace tipado) → AppLinksViewModel + AppLinksEffect en el shell: se abre con el usuario en la app y el splash ya fuera de pantalla; sin sesión espera y se abre al entrar (P3); al salir de la sesión se descarta. MainActivity singleTop. Destino provisional de perfil y Hit: la pestaña Ranking (F6.3 / F4.4). 2 vueltas. |
 | F3.1 | Acceso y primera apertura | F2.2 | done | AccessScreen/AccessViewModel (LOG-01.2 + LOG-01.A) sustituye a WelcomeScreen; ruta Routes.Access(offline) (antes Welcome); sin Google ni Apple (el Figma no los pone en Acceso; B12); nota legal con enlaces a la hoja legal de la 3.x; Acceso sin conexión solo desde el splash (sin sesión y sin respuesta de /config), «Reintentar» = versión mínima otra vez (CheckMinimumVersionUseCase); Toast del shell encima de «Crear cuenta» y con el tema de Acceso (hbToastAnchor); foto de marca: placeholder. |
 | F3.fix-1 | Hoja legal con el cuerpo vacío (fallo de la 3.x) | F3.1 | done | Causa: en `parseMarkdownBold` el `length` suelto dentro de `buildAnnotatedString` era el del Builder (0): el bucle no entraba. Arreglado + parser de negritas como CommonMark de iOS (un `**` suelto queda literal). Está igual en `main`/`develop`: **la 3.x publicada enseña las hojas legales vacías** (avisado a José) |
-| F3.2 | Iniciar sesión y errores | F3.1 | todo | |
+| F3.2 | Iniciar sesión y errores | F3.1 | done | SignInRoute/SignInScreen/SignInViewModel 4.0 (LOG-02.2–02.5, 02.A, 02.B, LOG-03.A, LOG-04) sustituyen a la 3.x (sin LegacyScreen; HbSystemBars). Botón activo solo con correo y contraseña escritos (B45; sin validar formato, hueco 8). Errores de Firebase con la tabla de LOG-03.A (toSignInFailure en AuthCommon.kt). Google con Credential Manager desde la Route; cancelado = nada. /login falla -> Toast con «Reintentar» que repite solo /login (nunca a la ficha). Toast 30 dp sobre el botón (ancla 20 por encima). Arreglado fallo de la 3.x: Tasks.await envolvía los errores de Firebase en ExecutionException (todo salía con el genérico). Sin ojo de contraseña (sin dibujo). Apple fuera (B12). |
 | F3.3 | Crear cuenta y términos | F3.2 | todo | |
 | F3.4a | Ficha: bienvenida y nombre | F3.3, F0.2 | todo | B11 (mayúsculas): GA-G2 provisional |
 | F3.4b | Ficha: foto, país, género, nacimiento, medidas | F3.4a | todo | |
@@ -147,6 +147,13 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F3.2 (sin dibujo): «Entrando…» (LOG-02.A) solo cambia el botón, como en el dibujo; los campos, enlaces y Google conservan su aspecto pero no responden hasta que acaba (la propuesta de login.md era deshabilitarlos, lo que los pintaría en gris). Google usa el mismo estado mientras el selector de cuentas está abierto (LOG-04, propuesta).
+- F3.2 (sin dibujo): /login falla tras entrar en Firebase = Toast Error con «No se pudo verificar tu cuenta. Inténtalo de nuevo.» (o «Sin conexión…» si no hay respuesta) y «Reintentar», que repite solo /login. Demasiados intentos y el resto: Toast sin acción. Google cancelado: nada.
+- F3.2 (sin dibujo, Pregunta 7): sin botón de mostrar la contraseña (ni LOG-02 ni la ficha del Text Field lo dibujan). OJO: la 3.x sí lo tenía en Iniciar sesión («Mostrar contraseña»): es una pérdida respecto a la versión publicada. Si José lo quiere, va en HbTextField (P16 de F1.5).
+- F3.2: sin nota legal en Iniciar sesión (la 3.x llevaba «Al iniciar sesión aceptas la Política… y Términos…»; LOG-02 no la dibuja; la nota está en Acceso).
+- **«Mostrar contraseña» (P7, ds-forms P16): decisión de José antes de F3.3** (Crear cuenta tiene reglas de 8+ y LOG-05.4
+  dibuja la contraseña en claro). La 3.x lo tenía; la 4.0 no (ni LOG-02 ni la ficha lo dibujan). Si se aprueba: unas 10
+  líneas con `HbTextField(trailingIcon, onTrailingIconClick)` y el icono `visibility_off` (`symbols.py`).
 - F3.1 (sin dibujo): nota legal de Acceso con «condiciones de uso» y «política de privacidad» subrayados como enlaces (Body/S con subrayado, content/tertiary) que abren la hoja de la 3.x (LegalSheetHost) hasta F8.3a; el Figma la dibuja sin enlaces (Pregunta 26). Tarea: «Textos legales enlazados como hoy».
 - F3.1 (sin dibujo): sesión caducada sobre Acceso = el Toast Info sale 10 dp por encima de «Crear cuenta» (LOG-02.B: «encima del botón principal») y con el tema de Acceso (oscuro): fondo #F4F4F4 y texto oscuro, aunque el sistema esté en claro (si no, #111111 sobre #111111). Flujo 10 no exportado.
 - F3.1 (sin dibujo): LOG-01.A no tiene estado «reintentando»: el botón no cambia mientras se pregunta (como mucho 4 s; sin red falla al momento); un segundo toque mientras tanto no repite la llamada. No recarga sola al volver la red (la nota dice «se pide conexión con un único botón»).
@@ -256,6 +263,14 @@ F1.7:
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
 
+F3.2:
+- auth_email_placeholder — tucorreo@email.com — youremail@email.com
+- auth_sign_in_password_placeholder — Tu contraseña — Your password
+- auth_sign_in_loading — Entrando… — Signing in…
+- auth_sign_in_no_account — ¿No tienes cuenta? — Don't have an account?
+- auth_sign_in_error_credentials — El correo o la contraseña no son correctos. — The email or password is incorrect.
+- (movido sin cambiar) auth_forgot_password — ¿Has olvidado tu contraseña? — Have you forgotten your password? (inglés de la 3.x; propuesta: «Forgot your password?»)
+
 F3.1:
 - auth_access_legal: «By continuing you agree to the terms of use and the privacy policy.» (enlaces en «terms of use» y «privacy policy»)
 - auth_access_offline_message: «We need an internet connection to load the ranking the first time. Check your connection.»
@@ -336,6 +351,12 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F3.2 — LOG-02.2/02.3 dibujan «Iniciar sesión» activo con el formulario vacío o a medias: B45 (deshabilitado hasta que es válido).
+- F3.2 — LOG-02/03/04 dibujan «Continuar con Apple»: fuera en Android (B12).
+- F3.2 — LOG-03.A: con el error, el resto baja 24 (no 28 = 12 + 16 del bloque de ayuda del Text Field): el hueco entre pantallas es de la pantalla (A20.2), así que el enlace va a 12 del mensaje de error (a 16 del campo sin error). Medido igual al píxel.
+- F3.2 — LOG-02 pie: el centro del texto queda a 22 del botón, 2 por encima del centro de la zona táctil de 48 del enlace «Crear cuenta»: el pie sube 2 (offset) sin perder la zona táctil.
+- F3.2 — login.md decía «probable Title/L 24» para la cabecera; medido (altura de mayúscula 14,3) es Title/M, el de HbHeader Nav: sin contradicción.
+- F3.2 — Toast de LOG-02.B: el Figma lo deja 30 por encima de «Iniciar sesión» (Toast 654–702, botón 732); el ancla (hbToastAnchor) va 20 por encima del botón (padding top 20 tras el ancla). Decidido así para igualar el Figma; el corte de línea «red e / inténtalo» frente a «red / e inténtalo» es el ya anotado en F2.3.
 - F3.1 — tasks/F3.md dice «Acceso (iniciar sesión, crear cuenta, Google; Apple según B12)», pero LOG-01.2 (Flujo 01 x1030) solo tiene «Crear cuenta» e «Iniciar sesión» y login.md lo describe igual; Google está en LOG-02/LOG-05 (F3.2/F3.3). Manda la pantalla en el contenido (A20.2): sin botón de Google en Acceso. Apple fuera por B12 en cualquier caso.
 - F3.1 — LOG-01.2 llama a «Iniciar sesión» «Button Secondary sobre oscuro» (negro, borde gris, texto blanco). En el DS, Secondary en oscuro es #F4F4F4 con texto oscuro; lo dibujado (fondo negro, borde #4D4D4D medido, texto blanco) es el Tertiary en oscuro. Manda la ficha en el aspecto (A20.2): HbButton Tertiary dentro de HbTheme oscuro (medido igual al píxel).
 - F3.1 — Pregunta 23 (cuándo sale LOG-01.A): al arrancar sin sesión y sin respuesta del API (/config: IOException o 4 s sin contestar, el criterio de UiError.offline), en lugar de los botones. Con sesión, la falta de red la pinta la app (F2.2 ya entra en la app si /login falla; Ranking tiene RNK-01.5). Si el API no responde pero hay red (servidor caído), también sale «Sin conexión» (mismo criterio que el resto de la app).
@@ -769,6 +790,24 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   en la app y el Ranking pinta RNK-01.5 (decisión, para José). Durante el fundido Acceso↔SignIn manda la última ancla
   de Toast que entró. Los botones de Acceso reutilizan `auth_create_account`/`auth_sign_in` de `strings.xml` (3.x):
   F3.2/F3.3 los mueven a `strings_auth.xml`.
+- F3.2 (fallo de la 3.x publicada): AuthRepositoryImpl usaba Tasks.await, que lanza ExecutionException con la excepción de Firebase dentro: ningún errorCode llegaba a toAuthMessage/toRecoverMessage y TODOS los errores de Firebase (credenciales, correo ya usado, sin red, demasiados intentos, recuperar contraseña) se pintaban con el genérico «Ha ocurrido un problema…». Arreglado con awaitOrThrowCause() (data/repository/AuthRepositoryImpl.kt, test AuthRepositoryImplTest). Efecto en las pantallas 3.x que siguen (Crear cuenta, Recuperar): ahora sí salen sus textos propios (p. ej. «Este correo ya está registrado.», «No existe ninguna cuenta con este correo»); F3.3/F3.5 deciden los de la 4.0 (hueco 7). Mismo fallo en main/develop: si José quiere hotfix de la 3.x, es ese cambio.
+- F3.2: PostLoginDestination pasa de enum a sealed (Main, CompleteProfile, Stay(error)) para pintar el error de /login con toUiError(context, fallback = err_verify_account): sin respuesta del API -> Toast «Sin conexión…»; código con texto propio (RATE_LIMITED) -> el suyo; resto (también AUTH_* y /login sin isUserInApi) -> «No se pudo verificar tu cuenta. Inténtalo de nuevo.». SignUpViewModel (3.x) adaptado sin cambiar su comportamiento. ResolvePostLoginUseCaseTest (7): manda la segunda respuesta; solo un false explícito lleva a la ficha.
+- F3.2 → F3.3/F3.5: Iniciar sesión deja en SignInScreen.kt piezas privadas que LOG-05/LOG-08 repiten (divisor «o», pie «¿No tienes cuenta? Crear cuenta» con FlowRow y el ajuste de -2 dp): sacarlas a un fichero común al reutilizarlas. auth_email_placeholder ya es genérico. Strings movidos a strings_auth.xml: auth_sign_in y auth_forgot_password (ya no los usa ninguna pantalla 3.x); auth_create_account, auth_email y auth_password siguen en strings.xml (Crear cuenta/Recuperar 3.x).
+- F3.2 → F3.3: Google con una cuenta sin ficha va directo a CompleteProfile (como la 3.x); la hoja de términos (LOG-07.3) antes de la ficha la decide F3.3 (Pregunta 19).
+- F3.2: «Crear cuenta» del pie sustituye a Iniciar sesión en la pila (popUpTo SignIn inclusive): atrás desde Crear cuenta vuelve a Acceso. Comprobado en el emulador.
+- F3.2 → F10.3 (API 26–29): la pantalla aparta el botón y el pie del teclado con WindowInsets.safeDrawing (incluye ime). En el emulador API 35 funciona sin tocar windowSoftInputMode (el botón queda sobre el teclado, sin doble desplazamiento). En API < 30 sin adjustResize puede que el inset del teclado llegue a 0 y la ventana se desplace (el botón quedaría bajo el teclado; no se rompe nada). Comprobar con el AVD de API 28/29.
+- F3.2 → F9/F10 (DS): HbButton pinta la etiqueta en una línea (maxLines = 1): con la letra al 200 % el Link «¿Has olvidado tu contraseña?» se corta en «¿HAS OLVIDADO TU» (captura credentialsErrorLargeFont). Decidir si el Link admite varias líneas.
+- F3.2: sin autofill (contentType emailAddress/password de la propuesta de login.md): Compose 1.7 (BOM 2024.12.01) no tiene la semántica contentType (llega en 1.8). La 3.x tampoco lo tenía.
+- F3.2 (emulador API 35, API local): launch --clear → Acceso → Iniciar sesión: «laser» + contraseña + «Hecho» → Firebase ERROR_INVALID_EMAIL → «El correo o la contraseña no son correctos.» bajo la contraseña (comprueba el arreglo de ExecutionException); teclado: Siguiente pasa a la contraseña y el botón y el pie quedan sobre el teclado; sin red (svc wifi/data disable) → Toast «Sin conexión…» con «Reintentar» ~30 dp sobre el botón; red devuelta → «Reintentar» vuelve a enviar → error de credenciales; «¿Has olvidado…?» → Recuperar 3.x y atrás conserva lo escrito; «Crear cuenta» → Crear cuenta 3.x y atrás → Acceso; uimode night yes → oscuro y lo escrito se conserva; emu.py crash limpio; uimode no, red devuelta y sesión de tester (dev-login.sh → Ranking). No se tocó Google ni se envió nada con un correo con formato válido (§3.3).
+- F3.2 (lint, --rerun-tasks con lintDebug): 74 errores (= línea base), 104 avisos; ninguno en los ficheros de la tarea.
+- F3.2 (revisión/orquestador): el ID token de Google solo se guarda en `lastAttempt` mientras un «Reintentar» pueda
+  usarlo (se borra en `fail` si no hay reintento de inicio de sesión); nunca en `SavedStateHandle` ni en logs.
+  `ResolvePostLoginUseCaseTest` cubre las 2×2 combinaciones (lo pendiente de F2.2). Recuperar 3.x podría enseñar «no hay
+  cuenta» si Firebase devolviera `USER_NOT_FOUND` (con protección contra enumeración no lo hace): F3.5. Si se gira con el
+  selector de Google abierto, cuenta como cancelado. F9.2: TalkBack no anuncia el error de credenciales (sin
+  `liveRegion` ni foco). **`windowSoftInputMode="adjustResize"`** no está en `MainActivity`: en API 26–29 el botón
+  quedaría bajo el teclado; tarea aparte para toda la app (F9.2/F10.3). `auth_sign_in`/`auth_forgot_password` ya están
+  en `strings_auth.xml` (la nota de F3.1 queda superada).
 - **F3.fix-1 (fallo de la 3.x publicada)**: `parseMarkdownBold` (`feature/auth/LegalScreens.kt`) usaba el `length` del
   `AnnotatedString.Builder` (0) y no el del texto: las dos hojas legales (condiciones de uso y política de privacidad)
   salían con el cuerpo vacío desde Acceso y desde el pie de Iniciar sesión/Crear cuenta. Idéntico en `main` y `develop`
@@ -1001,3 +1040,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | **Cierre F2**: 817/817, verifyRoborazzi OK, lint = línea base (74, tras F2.fix-1), `:app:assemble` con flags OK, R8 sin catálogo ni dev login, e2e `e2e/F2.md` OK (arranque en frío claro/oscuro, dev login, pestañas, FAB, enlaces a la instancia abierta); release: arranque en frío 0,4–0,7 s sin fotograma blanco; revisión de fase APROBADA (docs, lo provisional pasado a las tareas). Tag `a4-f2-done`. |
 | 2026-11-18 | F3.1 done: Acceso (LOG-01.2, siempre oscura, placeholder de foto) y primera apertura sin conexión (LOG-01.A), `Routes.Access(offline)`, `CheckMinimumVersionUseCase`, Toast anclado sobre el botón principal. Hoja legal vacía (de la 3.x) → F3.fix-1. 851/851. |
 | 2026-11-18 | F3.fix-1 done: hoja legal vacía (fallo de la 3.x publicada: `length` del Builder en `parseMarkdownBold`) y negritas como CommonMark. 858/858. |
+| 2026-11-18 | 2026-11-18 | F3.2 done: Iniciar sesión 4.0 (LOG-02/03.A/04) con correo y Google, errores de Firebase con la tabla de LOG-03.A, /login fallido sin ir a la ficha, Toast 30 dp sobre el botón; arreglado ExecutionException de Tasks.await (fallo de la 3.x: errores de Firebase siempre genéricos). 908/908. |

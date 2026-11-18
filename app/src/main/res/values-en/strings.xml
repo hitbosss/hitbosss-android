@@ -46,14 +46,12 @@
     <string name="common_or">or</string>
 
     <!-- Authentication -->
-    <string name="auth_sign_in">Sign in</string>
     <string name="auth_create_account">Create an account</string>
     <string name="auth_email">Email address</string>
     <string name="auth_password">Password</string>
     <string name="auth_confirm_password">Confirm your password</string>
     <string name="auth_password_min">Password must be at least 6 characters</string>
     <string name="auth_passwords_no_match">Passwords do not match</string>
-    <string name="auth_forgot_password">Have you forgotten your password?</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="legal_accept_prefix">By signing in, you accept the</string>
     <string name="legal_privacy_policy">Privacy Policy</string>

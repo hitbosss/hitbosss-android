@@ -1,0 +1,477 @@
+package com.hitbosss.presentation.feature.auth
+
+import android.content.Context
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.LoginResult
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Iniciar sesión (LOG-02 a LOG-04) con un [AuthRepository] falso: cada error de Firebase con su texto de la tabla de
+ * LOG-03.A, «Entrando…» mientras dura, la doble capa de la auth (`GET /login` falla → no va a la ficha) y Google
+ * cancelado sin error. Robolectric: las excepciones de Firebase y los textos necesitan Android.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "es-rES")
+class SignInViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val user = AuthUser(uid = "uid", email = "correodeprueba@gmail.com", displayName = null, photoUrl = null)
+
+    private class FakeAuth(var result: Result<AuthUser>) : AuthRepository {
+        val emailCalls = mutableListOf<Pair<String, String>>()
+        val googleTokens = mutableListOf<String>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override fun currentUser(): AuthUser? = null
+        override suspend fun signInWithEmailPassword(email: String, password: String): Result<AuthUser> {
+            emailCalls += email to password
+            gate?.await()
+            return result
+        }
+        override suspend fun signInWithGoogle(googleIdToken: String): Result<AuthUser> {
+            googleTokens += googleIdToken
+            gate?.await()
+            return result
+        }
+        override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun sendPasswordReset(email: String) = error("no usado")
+        override fun signOut() = error("no usado")
+    }
+
+    /** `GET /login`: las respuestas en orden (la última se repite). */
+    private class FakeLogin(var answers: List<Result<LoginResult>>) : LoginRepository {
+        var calls = 0
+        override suspend fun checkUserExists(): Result<LoginResult> = answers[minOf(calls++, answers.lastIndex)]
+    }
+
+    private fun inApi(value: Boolean) = Result.success(LoginResult(isUserInApi = value, measurementSystem = "metric"))
+
+    private val auth = FakeAuth(Result.success(user))
+    private val login = FakeLogin(listOf(inApi(true)))
+
+    private fun viewModel() = SignInViewModel(auth, ResolvePostLoginUseCase(login), context)
+
+    private fun SignInViewModel.fill(email: String = "correodeprueba@gmail.com", password: String = "Contraseña12") {
+        onAction(SignInAction.EmailChanged(email))
+        onAction(SignInAction.PasswordChanged(password))
+    }
+
+    private fun firebase(code: String) = FirebaseAuthInvalidCredentialsException(code, "firebase $code")
+
+    // Formulario (B45)
+
+    @Test
+    fun `el boton solo se activa con correo y contrasena escritos`() {
+        val vm = viewModel()
+        assertFalse(vm.state.value.canSubmit)
+
+        vm.onAction(SignInAction.EmailChanged("correodeprueba@gmail.com"))
+        assertFalse(vm.state.value.canSubmit)
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+        assertTrue(vm.state.value.canSubmit)
+
+        vm.onAction(SignInAction.EmailChanged("   "))
+        assertFalse(vm.state.value.canSubmit)
+    }
+
+    /** Hueco 8: las cuentas antiguas tienen contraseñas que no cumplen las reglas nuevas, y el correo lo valida Firebase. */
+    @Test
+    fun `no valida el formato del correo ni las reglas de la contrasena`() = runTest {
+        val vm = viewModel()
+        vm.fill(email = "laser", password = "123")
+
+        assertTrue(vm.state.value.canSubmit)
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("laser" to "123"), auth.emailCalls)
+    }
+
+    @Test
+    fun `con el formulario vacio enviar no hace nada`() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+
+        assertTrue(auth.emailCalls.isEmpty())
+    }
+
+    // Entrando y la doble capa
+
+    @Test
+    fun `entrando bloquea un segundo envio y las ediciones y al acabar abre la app`() = runTest {
+        auth.gate = CompletableDeferred()
+        val vm = viewModel()
+        vm.fill()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            runCurrent()
+            assertTrue(vm.state.value.submitting)
+            assertFalse(vm.state.value.canSubmit)
+
+            vm.onAction(SignInAction.Submit)
+            vm.onAction(SignInAction.EmailChanged("otro@email.com"))
+            vm.onAction(SignInAction.ForgotPassword)
+            vm.onAction(SignInAction.CreateAccount)
+            vm.onAction(SignInAction.Google)
+            runCurrent()
+            assertEquals("correodeprueba@gmail.com", vm.state.value.email)
+
+            auth.gate!!.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+            expectNoEvents()
+        }
+        assertEquals(1, auth.emailCalls.size)
+        assertEquals(1, login.calls)
+    }
+
+    @Test
+    fun `una cuenta firebase sin ficha va a la ficha`() = runTest {
+        login.answers = listOf(inApi(false))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenCompleteProfile, awaitItem())
+        }
+        assertEquals(2, login.calls)
+    }
+
+    /** Flujo crítico (ADR 002): si `/login` falla, no se asume «no registrado». */
+    @Test
+    fun `si login falla no va a la ficha y reintentar repite solo login`() = runTest {
+        login.answers = listOf(Result.failure(IllegalStateException("GET /login sin isUserInApi")))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+
+            val error = awaitItem() as SignInEvent.ShowError
+            assertEquals("No se pudo verificar tu cuenta. Inténtalo de nuevo.", error.error.message)
+            assertFalse(error.error.offline)
+            assertEquals(SignInRetry.Verify, error.retry)
+            assertFalse(vm.state.value.submitting)
+            expectNoEvents()
+
+            login.answers = listOf(inApi(true))
+            vm.onAction(SignInAction.Retry(SignInRetry.Verify))
+            runCurrent()
+            assertTrue(vm.state.value.submitting)
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+        assertEquals(1, auth.emailCalls.size)
+    }
+
+    @Test
+    fun `si login falla sin conexion el toast es el de sin conexion`() = runTest {
+        login.answers = listOf(Result.failure(IOException("sin red")))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+
+            val error = awaitItem() as SignInEvent.ShowError
+            assertTrue(error.error.offline)
+            assertEquals(SignInRetry.Verify, error.retry)
+        }
+    }
+
+    // Errores de Firebase (tabla de LOG-03.A)
+
+    @Test
+    fun `credenciales incorrectas marcan la contrasena sin toast y conservan lo escrito`() = runTest {
+        listOf(
+            firebase("ERROR_INVALID_CREDENTIAL"),
+            FirebaseAuthInvalidUserException("ERROR_USER_NOT_FOUND", "no existe"),
+            firebase("ERROR_WRONG_PASSWORD"),
+            firebase("ERROR_INVALID_EMAIL"),
+        ).forEach { failure ->
+            auth.result = Result.failure(failure)
+            val vm = viewModel()
+            vm.fill()
+
+            vm.events.test {
+                vm.onAction(SignInAction.Submit)
+                advanceUntilIdle()
+
+                assertTrue(failure.errorCode, vm.state.value.credentialsError)
+                assertFalse(vm.state.value.submitting)
+                assertEquals("correodeprueba@gmail.com", vm.state.value.email)
+                assertEquals("Contraseña12", vm.state.value.password)
+                expectNoEvents()
+            }
+        }
+        assertEquals(0, login.calls)
+    }
+
+    @Test
+    fun `el error de credenciales se quita al editar cualquiera de los dos campos`() = runTest {
+        auth.result = Result.failure(firebase("ERROR_INVALID_CREDENTIAL"))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.credentialsError)
+        vm.onAction(SignInAction.EmailChanged("correodeprueba@gmail.co"))
+        assertFalse(vm.state.value.credentialsError)
+
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.credentialsError)
+        vm.onAction(SignInAction.PasswordChanged("Contraseña1"))
+        assertFalse(vm.state.value.credentialsError)
+    }
+
+    /** LOG-02.B: Toast «Sin conexión…» con «Reintentar», que vuelve a enviar lo escrito. */
+    @Test
+    fun `sin conexion en firebase sale el toast con reintentar que vuelve a enviar`() = runTest {
+        auth.result = Result.failure(FirebaseNetworkException("sin red"))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+
+            val error = awaitItem() as SignInEvent.ShowError
+            assertTrue(error.error.offline)
+            assertEquals(SignInRetry.SignIn, error.retry)
+            assertFalse(vm.state.value.submitting)
+            assertFalse(vm.state.value.credentialsError)
+            assertEquals("Contraseña12", vm.state.value.password)
+
+            auth.result = Result.success(user)
+            vm.onAction(SignInAction.Retry(SignInRetry.SignIn))
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+        assertEquals(2, auth.emailCalls.size)
+    }
+
+    @Test
+    fun `demasiados intentos sale el toast de demasiados intentos sin reintentar`() = runTest {
+        listOf<Exception>(
+            FirebaseTooManyRequestsException("demasiados"),
+            FirebaseAuthException("ERROR_TOO_MANY_REQUESTS", "demasiados"),
+        ).forEach { failure ->
+            auth.result = Result.failure(failure)
+            val vm = viewModel()
+            vm.fill()
+
+            vm.events.test {
+                vm.onAction(SignInAction.Submit)
+                advanceUntilIdle()
+
+                val error = awaitItem() as SignInEvent.ShowError
+                assertEquals("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.", error.error.message)
+                assertNull(error.retry)
+                assertFalse(vm.state.value.credentialsError)
+            }
+        }
+    }
+
+    @Test
+    fun `una cuenta desactivada y el resto de errores sale el toast generico`() = runTest {
+        listOf(
+            FirebaseAuthInvalidUserException("ERROR_USER_DISABLED", "desactivada"),
+            IllegalStateException("Firebase no devolvió usuario"),
+        ).forEach { failure ->
+            auth.result = Result.failure(failure)
+            val vm = viewModel()
+            vm.fill()
+
+            vm.events.test {
+                vm.onAction(SignInAction.Submit)
+                advanceUntilIdle()
+
+                val error = awaitItem() as SignInEvent.ShowError
+                assertEquals(
+                    "Ha ocurrido un problema al procesar tu solicitud. Por favor, vuelve a intentarlo más tarde.",
+                    error.error.message,
+                )
+                assertFalse(error.error.offline)
+                assertNull(error.retry)
+            }
+        }
+    }
+
+    // Google (LOG-04)
+
+    @Test
+    fun `google pide el selector, queda entrando y con el token entra`() = runTest {
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            assertEquals(SignInEvent.RequestGoogleToken, awaitItem())
+            assertTrue(vm.state.value.submitting)
+
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+        assertEquals(listOf("google-id-token"), auth.googleTokens)
+    }
+
+    @Test
+    fun `google cancelado vuelve al formulario sin error`() = runTest {
+        listOf(GetCredentialCancellationException(), CancellationException("la pantalla se fue")).forEach { failure ->
+            val vm = viewModel()
+            vm.fill()
+
+            vm.events.test {
+                vm.onAction(SignInAction.Google)
+                assertEquals(SignInEvent.RequestGoogleToken, awaitItem())
+
+                vm.onAction(SignInAction.GoogleToken(Result.failure(failure)))
+                advanceUntilIdle()
+
+                assertFalse(vm.state.value.submitting)
+                assertFalse(vm.state.value.credentialsError)
+                assertTrue(vm.state.value.canSubmit)
+                expectNoEvents()
+            }
+        }
+        assertTrue(auth.googleTokens.isEmpty())
+    }
+
+    @Test
+    fun `si el selector de google falla sale el toast generico`() = runTest {
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.failure(NoCredentialException())))
+            advanceUntilIdle()
+
+            val error = awaitItem() as SignInEvent.ShowError
+            assertFalse(error.error.offline)
+            assertNull(error.retry)
+            assertFalse(vm.state.value.submitting)
+        }
+    }
+
+    /** Con Google no hay contraseña que marcar: un token rechazado es un error más. */
+    @Test
+    fun `google con credencial rechazada sale el toast generico y no marca la contrasena`() = runTest {
+        auth.result = Result.failure(firebase("ERROR_INVALID_CREDENTIAL"))
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+
+            assertTrue(awaitItem() is SignInEvent.ShowError)
+            assertFalse(vm.state.value.credentialsError)
+        }
+    }
+
+    /** «Reintentar» tras un fallo de red con Google repite con el mismo token: no vuelve a abrir el selector. */
+    @Test
+    fun `google sin conexion reintenta con el mismo token`() = runTest {
+        auth.result = Result.failure(FirebaseNetworkException("sin red"))
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+            assertEquals(SignInRetry.SignIn, (awaitItem() as SignInEvent.ShowError).retry)
+
+            auth.result = Result.success(user)
+            vm.onAction(SignInAction.Retry(SignInRetry.SignIn))
+            advanceUntilIdle()
+
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+        assertEquals(listOf("google-id-token", "google-id-token"), auth.googleTokens)
+        assertTrue(auth.emailCalls.isEmpty())
+    }
+
+    @Test
+    fun `un token de google que llega sin haberlo pedido se ignora`() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+        advanceUntilIdle()
+
+        assertTrue(auth.googleTokens.isEmpty())
+        assertFalse(vm.state.value.submitting)
+    }
+
+    // Enlaces
+
+    @Test
+    fun `olvidado y crear cuenta piden su pantalla`() = runTest {
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.ForgotPassword)
+            vm.onAction(SignInAction.CreateAccount)
+
+            assertEquals(SignInEvent.OpenRecoverPassword, awaitItem())
+            assertEquals(SignInEvent.OpenSignUp, awaitItem())
+        }
+    }
+}

@@ -27,14 +27,19 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
     }
 
     composable<Routes.SignIn> {
-        LegacyScreen {
-            SignInScreen(
-                onBack = { navController.popBackStack() },
-                onRecoverPassword = { navController.navigate(Routes.RecoverPassword) },
-                onGoToMain = { goAuthedTo(Routes.RankingTab) },
-                onGoToCompleteProfile = { goAuthedTo(Routes.CompleteProfile) },
-            )
-        }
+        SignInRoute(
+            onBack = { navController.popBackStack() },
+            onOpenApp = { goAuthedTo(Routes.RankingTab) },
+            onOpenCompleteProfile = { goAuthedTo(Routes.CompleteProfile) },
+            onRecoverPassword = { navController.navigate(Routes.RecoverPassword) { launchSingleTop = true } },
+            // LOG-02: «Crear cuenta» sustituye a Iniciar sesión en la pila (atrás vuelve a Acceso).
+            onCreateAccount = {
+                navController.navigate(Routes.SignUp) {
+                    popUpTo<Routes.SignIn> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
     }
 
     composable<Routes.SignUp> {

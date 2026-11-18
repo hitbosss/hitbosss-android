@@ -1,5 +1,6 @@
 package com.hitbosss.data.repository
 
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -8,8 +9,13 @@ import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.repository.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ExecutionException
 import javax.inject.Inject
 
+/**
+ * Firebase Auth. Los fallos llegan con la excepción de Firebase tal cual (`FirebaseAuthException` con su `errorCode`,
+ * `FirebaseNetworkException`…), que es lo que traducen las pantallas.
+ */
 class AuthRepositoryImpl @Inject constructor() : AuthRepository {
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
@@ -19,7 +25,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     override suspend fun signInWithEmailPassword(email: String, password: String): Result<AuthUser> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val result = Tasks.await(auth.signInWithEmailAndPassword(email.trim(), password))
+                val result = auth.signInWithEmailAndPassword(email.trim(), password).awaitOrThrowCause()
                 result.user?.toAuthUser() ?: error("Firebase no devolvió usuario")
             }
         }
@@ -27,7 +33,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     override suspend fun createUserWithEmailPassword(email: String, password: String): Result<AuthUser> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val result = Tasks.await(auth.createUserWithEmailAndPassword(email.trim(), password))
+                val result = auth.createUserWithEmailAndPassword(email.trim(), password).awaitOrThrowCause()
                 result.user?.toAuthUser() ?: error("Firebase no devolvió usuario")
             }
         }
@@ -35,7 +41,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     override suspend fun sendPasswordReset(email: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                Tasks.await(auth.sendPasswordResetEmail(email.trim()))
+                auth.sendPasswordResetEmail(email.trim()).awaitOrThrowCause()
                 Unit
             }
         }
@@ -44,7 +50,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
         withContext(Dispatchers.IO) {
             runCatching {
                 val credential = GoogleAuthProvider.getCredential(googleIdToken, null)
-                val result = Tasks.await(auth.signInWithCredential(credential))
+                val result = auth.signInWithCredential(credential).awaitOrThrowCause()
                 result.user?.toAuthUser() ?: error("Firebase no devolvió usuario")
             }
         }
@@ -52,6 +58,17 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     override fun signOut() {
         runCatching { auth.signOut() }
     }
+}
+
+/**
+ * Espera a [this] (bloqueante: fuera del hilo principal) y, si falla, lanza la excepción de Firebase y no la
+ * `ExecutionException` con la que la envuelve `Tasks.await`: sin esto, ningún `errorCode` llegaba a las pantallas y todo
+ * fallo de Firebase se pintaba con el texto genérico (fallo de la 3.x).
+ */
+internal fun <T> Task<T>.awaitOrThrowCause(): T = try {
+    Tasks.await(this)
+} catch (e: ExecutionException) {
+    throw e.cause ?: e
 }
 
 private fun FirebaseUser.toAuthUser() = AuthUser(

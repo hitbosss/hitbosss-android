@@ -5,4 +5,13 @@
 
     <!-- Access offline, first launch (LOG-01.A). -->
     <string name="auth_access_offline_message">We need an internet connection to load the ranking the first time. Check your connection.</string>
+
+    <!-- Sign in (LOG-02, LOG-03.A, LOG-04). -->
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_email_placeholder">youremail@email.com</string>
+    <string name="auth_sign_in_password_placeholder">Your password</string>
+    <string name="auth_forgot_password">Have you forgotten your password?</string>
+    <string name="auth_sign_in_loading">Signing in…</string>
+    <string name="auth_sign_in_no_account">Don\'t have an account?</string>
+    <string name="auth_sign_in_error_credentials">The email or password is incorrect.</string>
 </resources>
