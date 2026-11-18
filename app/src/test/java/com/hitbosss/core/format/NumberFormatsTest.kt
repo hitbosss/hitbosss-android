@@ -87,4 +87,15 @@ class NumberFormatsTest {
         assertEquals("0", formatCount(0, es))
         assertEquals("-1.412", formatCount(-1412, es))
     }
+
+    @Test
+    fun `altura en metros con dos decimales y en pies y pulgadas`() {
+        assertEquals("1,83", formatHeightMeters(183, es))
+        assertEquals("1.83", formatHeightMeters(183, en))
+        assertEquals("1,70", formatHeightMeters(170, es))
+        assertEquals("2,30", formatHeightMeters(230, es))
+        assertEquals("5'11\"", formatFeetInches(71))
+        assertEquals("6'0\"", formatFeetInches(72))
+        assertEquals("4'0\"", formatFeetInches(48))
+    }
 }

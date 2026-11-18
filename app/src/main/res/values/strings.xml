@@ -159,21 +159,8 @@
     <string name="profile_empty_hits_cf">No tienes ningún HIT de CrossHIT.\n¡Anímate y sube el primero!</string>
 
     <!-- Configurar perfil (onboarding) -->
-    <string name="onboarding_title">Configurar Perfil</string>
-    <string name="onboarding_step">Paso %1$d de %2$d</string>
-    <string name="onboarding_gender">¿Cuál es tu género?</string>
-    <string name="onboarding_country">¿Qué país quieres representar?</string>
     <string name="onboarding_search_country">Buscar país</string>
-    <string name="onboarding_height">¿Cuál es tu altura?</string>
-    <string name="onboarding_weight">¿Cuál es tu peso?</string>
-    <string name="onboarding_birth">¿Cuál es tu fecha de nacimiento?</string>
     <string name="onboarding_username_taken">Este nombre de usuario ya está en uso. Por favor, elige otro.</string>
-    <string name="system_metric">SISTEMA MÉTRICO</string>
-    <string name="system_imperial">SISTEMA IMPERIAL</string>
-    <string-array name="months">
-        <item>Enero</item><item>Febrero</item><item>Marzo</item><item>Abril</item><item>Mayo</item><item>Junio</item>
-        <item>Julio</item><item>Agosto</item><item>Septiembre</item><item>Octubre</item><item>Noviembre</item><item>Diciembre</item>
-    </string-array>
     <string name="profile_tab_hits">HITS</string>
     <string name="sport_powerlifting">Powerlifting</string>
     <string name="sport_crosshit">CrossHIT</string>

@@ -1,6 +1,13 @@
 package com.hitbosss.presentation.feature.auth
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -31,7 +38,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +50,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -48,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -63,12 +74,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.hitbosss.R
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.USERNAME_MAX_LENGTH
 import com.hitbosss.domain.model.usernameInput
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -76,19 +90,18 @@ import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.hbToastAnchor
+import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.feature.profile.CompleteProfileScreen
-import com.hitbosss.presentation.navigation.LegacyScreen
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Ficha de competición: conecta [ProfileSetupViewModel] con la pantalla, la salida a Acceso y la hoja de los textos
- * legales. Tras el nombre siguen, por ahora, los pasos de la 3.x ([CompleteProfileScreen] con el nombre elegido) hasta
- * que F3.4b/F3.4c los rehagan; su atrás en el primer paso vuelve aquí y un `USERNAME_TAKEN` al guardar, también (06.3).
+ * Ficha de competición: conecta [ProfileSetupViewModel] con la pantalla, la salida a Acceso, la cámara y el selector de
+ * fotos del sistema (con el permiso de cámara), los Toast de error y la hoja de los textos legales.
  *
  * @param onLeave atrás en el paso del nombre o sin aceptar los términos: a Acceso.
  * @param onRegistered ficha guardada: a la app.
@@ -101,38 +114,76 @@ fun ProfileSetupRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val leave by rememberUpdatedState(onLeave)
+    val registered by rememberUpdatedState(onRegistered)
+    val context = LocalContext.current
+    val errors = rememberHbErrorToasts()
+    val scope = rememberCoroutineScope()
+    // A dónde escribe la cámara mientras se pide el permiso (sobrevive a recrear la actividad).
+    var cameraTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        viewModel.onAction(ProfileSetupAction.CameraResult(saved))
+    }
+    // Sin app que atienda la cámara o el selector (móvil sin cámara: `camera.any` no es obligatoria), un Toast, no un cierre.
+    val noCamera = { viewModel.onAction(ProfileSetupAction.PhotoAppMissing(camera = true)) }
+    val noGallery = { viewModel.onAction(ProfileSetupAction.PhotoAppMissing(camera = false)) }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val target = cameraTarget
+        when {
+            !granted -> viewModel.onAction(ProfileSetupAction.CameraDenied)
+            target != null -> takePicture.launchOrElse(target.toUri(), noCamera)
+        }
+    }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.onAction(ProfileSetupAction.PhotoPicked(uri.toString()))
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { event ->
                 when (event) {
                     ProfileSetupEvent.Leave -> leave()
+                    ProfileSetupEvent.Registered -> registered()
+                    is ProfileSetupEvent.OpenCamera -> {
+                        cameraTarget = event.target
+                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            takePicture.launchOrElse(event.target.toUri(), noCamera)
+                        } else {
+                            cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
+                        }
+                    }
+                    ProfileSetupEvent.OpenGallery ->
+                        pickPhoto.launchOrElse(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), noGallery)
+                    is ProfileSetupEvent.ShowError -> scope.launch {
+                        errors.show(
+                            error = event.error,
+                            onRetry = if (event.retry) ({ viewModel.onAction(ProfileSetupAction.Continue) }) else null,
+                        )
+                    }
                 }
             }
         }
     }
-    when (state.phase) {
-        ProfileSetupPhase.Username -> {
-            ProfileSetupScreen(state = state, onAction = viewModel::onAction)
-            LegalSheetHost(state.legalSheet, onDismiss = { viewModel.onAction(ProfileSetupAction.CloseLegal) })
-        }
-        ProfileSetupPhase.Legacy -> LegacyScreen {
-            CompleteProfileScreen(
-                username = state.username,
-                onRegistered = onRegistered,
-                onCancel = { viewModel.onAction(ProfileSetupAction.LegacyBack) },
-                onUsernameTaken = { viewModel.onAction(ProfileSetupAction.UsernameTakenOnSave) },
-            )
-        }
+    ProfileSetupScreen(state = state, onAction = viewModel::onAction)
+    LegalSheetHost(state.legalSheet, onDismiss = { viewModel.onAction(ProfileSetupAction.CloseLegal) })
+}
+
+/**
+ * Lanza [input] y, si ninguna app del móvil lo atiende (`ActivityNotFoundException`: sin app de cámara, sin selector de
+ * fotos), llama a [onMissing] en vez de dejar que la excepción cierre la app.
+ */
+internal fun <I> ActivityResultLauncher<I>.launchOrElse(input: I, onMissing: () -> Unit) {
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        onMissing()
     }
 }
 
 /**
- * Paso del nombre de la ficha (login.md LOG-06.2–06.4; medido en Login/Flujo 06 x1030, x1540 y x2050) con el modal de
- * bienvenida (LOG-06.1, [ProfileSetupWelcome]) o, si la cuenta no aceptó los términos en este móvil, la hoja LOG-07.3
- * ([TermsSheet]) encima. Sigue el tema del sistema (el Figma solo la dibuja en claro; la tarjeta es siempre oscura).
- *
- * Sin overlays, el foco va al nombre (el modal «deja 06.2 con el foco en el nombre»). Atrás del sistema = la flecha.
+ * La ficha de competición (login.md LOG-06.1–06.12): el paso en curso. Sigue el tema del sistema (el Figma solo la
+ * dibuja en claro; la tarjeta es siempre oscura). Atrás del sistema = la flecha (al paso anterior; en el nombre, fuera).
  */
 @Composable
 fun ProfileSetupScreen(
@@ -141,11 +192,35 @@ fun ProfileSetupScreen(
     modifier: Modifier = Modifier,
 ) {
     BackHandler { onAction(ProfileSetupAction.Back) }
+    when (state.step) {
+        ProfileSetupStep.Username -> UsernameStep(state, onAction, modifier)
+        ProfileSetupStep.Photo -> PhotoStep(state, onAction, modifier)
+        ProfileSetupStep.Country -> CountryStep(state, onAction, modifier)
+        ProfileSetupStep.Gender -> GenderStep(state, onAction, modifier)
+        ProfileSetupStep.BirthDate -> BirthDateStep(state, onAction, modifier)
+        ProfileSetupStep.Height -> HeightStep(state, onAction, modifier)
+        ProfileSetupStep.Weight -> WeightStep(state, onAction, modifier)
+    }
+}
+
+/**
+ * Paso del nombre de la ficha (login.md LOG-06.2–06.4; medido en Login/Flujo 06 x1030, x1540 y x2050) con el modal de
+ * bienvenida (LOG-06.1, [ProfileSetupWelcome]) o, si la cuenta no aceptó los términos en este móvil, la hoja LOG-07.3
+ * ([TermsSheet]) encima.
+ *
+ * Sin overlays, el foco va al nombre (el modal «deja 06.2 con el foco en el nombre»).
+ */
+@Composable
+private fun UsernameStep(
+    state: ProfileSetupUiState,
+    onAction: (ProfileSetupAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val focusRequester = remember { FocusRequester() }
     val overlay = state.welcome || state.termsSheet
     LaunchedEffect(overlay) { if (!overlay) focusRequester.requestFocus() }
     ProfileSetupStepLayout(
-        card = { CompetitorCard(username = state.username, addPhotoBadge = state.canContinue) },
+        card = { CompetitorCard(state.cardContent()) },
         overline = stringResource(R.string.auth_profile_username_overline),
         title = stringResource(R.string.auth_profile_username_title),
         subtitle = stringResource(R.string.auth_profile_username_subtitle),
@@ -203,6 +278,10 @@ fun ProfileSetupScreen(
  * a 8 el subtítulo (Body/M, `content/secondary`) y a 16 el control del paso ([content]); todo con scroll. Abajo, anclado
  * encima del teclado y de la barra del sistema, [bottom] («Continuar» de 768–812 en el Figma, o el enlace del paso), con
  * los Toast de la app 30 por encima, como en Iniciar sesión. No hay indicador de pasos: el progreso se ve en la tarjeta.
+ *
+ * @param showQuestion `false` = sin sobretítulo, título ni subtítulo: el control va a 16 de la tarjeta (el buscador de
+ *   país con algo escrito, LOG-06.7).
+ * @param bottom `null` = nada anclado abajo (género, que avanza solo; el buscador con el teclado).
  */
 @Composable
 internal fun ProfileSetupStepLayout(
@@ -211,8 +290,9 @@ internal fun ProfileSetupStepLayout(
     title: String,
     subtitle: String,
     onBack: () -> Unit,
-    bottom: @Composable ColumnScope.() -> Unit,
+    bottom: (@Composable ColumnScope.() -> Unit)?,
     modifier: Modifier = Modifier,
+    showQuestion: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     HbSystemBars()
@@ -233,23 +313,27 @@ internal fun ProfileSetupStepLayout(
         ) {
             card()
             Spacer(Modifier.height(HbSpacing.md))
-            HbText(overline, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentBrand)
-            Spacer(Modifier.height(HbSpacing.xs))
-            HbText(title, HbTheme.type.displayM)
-            Spacer(Modifier.height(HbSpacing.xs))
-            HbText(subtitle, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
-            Spacer(Modifier.height(HbSpacing.md))
+            if (showQuestion) {
+                HbText(overline, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentBrand)
+                Spacer(Modifier.height(HbSpacing.xs))
+                HbText(title, HbTheme.type.displayM, modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.height(HbSpacing.xs))
+                HbText(subtitle, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
+                Spacer(Modifier.height(HbSpacing.md))
+            }
             content()
         }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .hbToastAnchor()
-                .padding(top = AUTH_TOAST_EXTRA_GAP)
-                .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.md),
-            content = bottom,
-        )
+        if (bottom != null) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .hbToastAnchor()
+                    .padding(top = AUTH_TOAST_EXTRA_GAP)
+                    .padding(horizontal = HbSpacing.screenHorizontal)
+                    .padding(bottom = HbSpacing.md),
+                content = bottom,
+            )
+        }
     }
 }
 
@@ -400,6 +484,15 @@ internal object ProfileSetupTags {
     const val USERNAME = "profile_setup_username"
     const val CONTINUE = "profile_setup_continue"
     const val WELCOME_CONTINUE = "profile_setup_welcome_continue"
+    const val SKIP_PHOTO = "profile_setup_skip_photo"
+    const val COUNTRY_SEARCH = "profile_setup_country_search"
+    const val COUNTRY_WHEEL = "profile_setup_country_wheel"
+    const val BIRTH_DATE = "profile_setup_birth_date"
+    const val MEASURE_WHEEL = "profile_setup_measure_wheel"
+
+    fun gender(gender: Gender) = "profile_setup_gender_${gender.apiName}"
+
+    fun unit(label: String) = "profile_setup_unit_${label.lowercase(Locale.ROOT)}"
 }
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 844)

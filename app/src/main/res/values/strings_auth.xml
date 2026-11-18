@@ -106,4 +106,53 @@
     <string name="auth_profile_welcome_title_lead">Aquí tu fuerza</string>
     <string name="auth_profile_welcome_title_accent">habla por ti.</string>
     <string name="auth_profile_welcome_action">Completar mi ficha</string>
+
+    <!-- Ficha: foto, país, género, fecha, altura y peso (LOG-06.5–06.12), literales del Figma. La tarjeta pinta la altura
+         en metros («1,83 M», auth_profile_card_meters) o en pies y pulgadas («5'11"», sin unidad), el peso con el símbolo
+         de la app (kg / lbs, A19) y la edad con auth_profile_card_years. Los selectores de unidad son los del Figma (FT/CM,
+         LB/KG); TalkBack los lee con *_spoken. Sin dibujo (B6): auth_profile_photo_failed,
+         auth_profile_photo_camera_denied, auth_profile_photo_no_camera/no_gallery (ninguna app los atiende) y el buscador
+         sin resultados. -->
+    <string name="auth_profile_photo_overline">Tu cara</string>
+    <string name="auth_profile_photo_title">Ponle cara a tu nombre</string>
+    <string name="auth_profile_photo_subtitle">Opcional. Puedes hacerlo luego.</string>
+    <string name="auth_profile_photo_camera">Hacer una foto</string>
+    <string name="auth_profile_photo_gallery">Elegir de la galería</string>
+    <string name="auth_profile_photo_skip">Ahora no</string>
+    <string name="auth_profile_photo_failed">No hemos podido usar esa foto. Prueba con otra.</string>
+    <string name="auth_profile_photo_camera_denied">Para hacer una foto, permite el acceso a la cámara.</string>
+    <string name="auth_profile_photo_no_camera">No hay cámara disponible.</string>
+    <string name="auth_profile_photo_no_gallery">No hay galería disponible.</string>
+    <string name="auth_profile_country_overline">Tu bandera</string>
+    <string name="auth_profile_country_title">¿A quién representas?</string>
+    <string name="auth_profile_country_subtitle">Preseleccionado según tu región.</string>
+    <string name="auth_profile_country_search">Buscar país</string>
+    <string name="auth_profile_country_no_results_title">Sin resultados</string>
+    <string name="auth_profile_country_no_results_message">No hay ningún país que coincida con «%1$s».</string>
+    <string name="auth_profile_gender_overline">Tu categoría</string>
+    <string name="auth_profile_gender_title">¿Cuál es tu género?</string>
+    <string name="auth_profile_gender_subtitle">Así podrás filtrar el ranking.</string>
+    <string name="auth_profile_birth_overline">Tu edad</string>
+    <string name="auth_profile_birth_title">¿Cuándo naciste?</string>
+    <string name="auth_profile_birth_subtitle">Para calcular tu edad.</string>
+    <string name="auth_profile_birth_day">Día</string>
+    <string name="auth_profile_birth_month">Mes</string>
+    <string name="auth_profile_birth_year">Año</string>
+    <string name="auth_profile_body_overline">Tu cuerpo</string>
+    <string name="auth_profile_height_title">¿Cuánto mides?</string>
+    <string name="auth_profile_height_subtitle">Para calcular tus HitPoints y métricas.</string>
+    <string name="auth_profile_weight_title">¿Cuánto pesas?</string>
+    <string name="auth_profile_weight_subtitle">Lo necesitamos para tus HitPoints.</string>
+    <string name="auth_profile_unit_ft" translatable="false">FT</string>
+    <string name="auth_profile_unit_cm" translatable="false">CM</string>
+    <string name="auth_profile_unit_lb" translatable="false">LB</string>
+    <string name="auth_profile_unit_kg" translatable="false">KG</string>
+    <string name="auth_profile_unit_ft_spoken">pies y pulgadas</string>
+    <string name="auth_profile_unit_cm_spoken">centímetros</string>
+    <string name="auth_profile_card_meters" translatable="false">m</string>
+    <plurals name="auth_profile_card_years">
+        <item quantity="one">año</item>
+        <item quantity="many">años</item>
+        <item quantity="other">años</item>
+    </plurals>
 </resources>

@@ -41,6 +41,15 @@ fun formatCount(value: Long, locale: Locale): String =
 
 fun formatCount(value: Int, locale: Locale): String = formatCount(value.toLong(), locale)
 
+/** Altura en metros con 2 decimales desde los centímetros: 183 → «1,83» (es), «1.83» (en); 170 → «1,70» (login.md LOG-06.11). */
+fun formatHeightMeters(centimeters: Int, locale: Locale): String =
+    formatDecimal(BigDecimal.valueOf(centimeters.toLong(), 2), locale, minFractionDigits = 2, maxFractionDigits = 2)
+
+/** Altura en pies y pulgadas desde las pulgadas totales: 71 → «5'11"», 72 → «6'0"» (igual en todos los idiomas). */
+fun formatFeetInches(totalInches: Int): String = "${totalInches / INCHES_PER_FOOT}'${totalInches % INCHES_PER_FOOT}\""
+
+private const val INCHES_PER_FOOT = 12
+
 private fun formatDecimal(value: Double, locale: Locale, minFractionDigits: Int, maxFractionDigits: Int): String {
     if (!value.isFinite()) return value.toString()
     // valueOf usa la representación decimal más corta (76.85 → «76.85», no 76.8499…): el redondeo es el esperado.

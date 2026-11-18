@@ -3,4 +3,6 @@
     <cache-path name="hit_videos" path="hit_videos/" />
     <cache-path name="shared" path="shared/" />
     <cache-path name="progress" path="progress/" />
+    <!-- Foto de la ficha de competición que hace la cámara del sistema (LOG-06.5). -->
+    <cache-path name="profile_setup" path="profile_setup/" />
 </paths>

@@ -8,7 +8,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,7 +30,13 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.domain.model.BodyWeight
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Height
+import com.hitbosss.domain.model.HeightUnit
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.settings.CountryData
 import com.hitbosss.presentation.designsystem.theme.HbWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,11 +46,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.util.Locale
 
 /**
- * Lo que hace cada toque en la ficha (LOG-06.1–06.4 y la hoja LOG-07.3 encima): escribir el nombre, «Continuar» solo con
- * el nombre libre (B45) y «Hecho» del teclado, el foco en el nombre al cerrar la bienvenida, la flecha y atrás del sistema,
- * el error del nombre para TalkBack y los botones de la hoja de términos.
+ * Lo que hace cada toque en la ficha (LOG-06.1–06.12 y la hoja LOG-07.3 encima): escribir el nombre, «Continuar» solo con
+ * el dato del paso (B45) y «Hecho» del teclado, el foco en el nombre al cerrar la bienvenida, la flecha y atrás del sistema,
+ * el error del nombre para TalkBack, los botones de la hoja de términos y, en los pasos: las filas de la foto y «Ahora
+ * no», el buscador y la rueda de países, las tarjetas de género, la fecha, la rueda numérica (con el dedo y con TalkBack)
+ * y su selector de unidad.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -189,5 +203,149 @@ class ProfileSetupScreenTest {
 
         assertTrue(actions.contains(ProfileSetupAction.PrivacyChanged(false)))
         assertTrue(actions.contains(ProfileSetupAction.TermsClose))
+    }
+
+    // LOG-06.5 Foto
+
+    @Test
+    fun `las filas de la foto piden la camara y la galeria, y ahora no salta el paso`() {
+        show(STEP.copy(step = ProfileSetupStep.Photo))
+
+        compose.onNodeWithText("HACER UNA FOTO").performClick()
+        compose.onNodeWithText("ELEGIR DE LA GALERÍA").performClick()
+        compose.onNodeWithTag(ProfileSetupTags.SKIP_PHOTO).performClick()
+
+        assertEquals(
+            listOf(ProfileSetupAction.TakePhoto, ProfileSetupAction.ChoosePhoto, ProfileSetupAction.SkipPhoto),
+            actions,
+        )
+    }
+
+    @Test
+    fun `con la foto ya puesta sale continuar en vez de ahora no`() {
+        show(STEP.copy(step = ProfileSetupStep.Photo, photo = "/cache/profile_setup/photo-1.jpg"))
+
+        compose.onNodeWithTag(ProfileSetupTags.SKIP_PHOTO).assertDoesNotExist()
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).assertIsEnabled().performClick()
+
+        assertEquals(ProfileSetupAction.Continue, actions.last())
+    }
+
+    // LOG-06.6–06.8 País
+
+    @Test
+    fun `escribir en el buscador filtra y tocar un pais lo elige desde el buscador`() {
+        show(COUNTRY)
+        compose.onNodeWithTag(ProfileSetupTags.COUNTRY_SEARCH).performTextInput("Fra")
+        assertEquals(ProfileSetupAction.CountryQueryChanged("Fra"), actions.last())
+
+        show(COUNTRY.copy(countryQuery = "Fra", countryResults = CountryData.search(COUNTRY.countries, "Fra")))
+        compose.onNodeWithText("¿A QUIÉN REPRESENTAS?").assertDoesNotExist()
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).assertDoesNotExist()
+        compose.onNodeWithText("FRANCIA").performClick()
+
+        assertEquals(ProfileSetupAction.CountrySelected("FR", fromSearch = true), actions.last())
+    }
+
+    @Test
+    fun `tocar la vecina de la rueda la centra y la elige, y TalkBack la lee como un control ajustable`() {
+        show(COUNTRY)
+        val wheel = compose.onNodeWithTag(ProfileSetupTags.COUNTRY_WHEEL)
+        wheel.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "España"))
+        wheel.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+
+        // La fila de debajo de la central: 50 dp por debajo del centro.
+        wheel.performTouchInput { click(center + Offset(0f, 50.dp.toPx())) }
+        compose.waitForIdle()
+
+        val next = COUNTRY.countries[COUNTRY.countries.indexOfFirst { it.code == "ES" } + 1].code
+        assertEquals(ProfileSetupAction.CountrySelected(next, fromSearch = false), actions.last())
+    }
+
+    // LOG-06.9 Género
+
+    @Test
+    fun `tocar una tarjeta de genero la elige`() {
+        show(COUNTRY.copy(step = ProfileSetupStep.Gender, gender = Gender.Male))
+        compose.onNodeWithTag(ProfileSetupTags.gender(Gender.Male)).assertIsSelected()
+        compose.onNodeWithTag(ProfileSetupTags.gender(Gender.Female)).assertIsNotSelected().performClick()
+
+        assertEquals(ProfileSetupAction.GenderSelected(Gender.Female), actions.last())
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).assertDoesNotExist()
+    }
+
+    // LOG-06.10 Fecha
+
+    @Test
+    fun `sin fecha continuar no se puede pulsar y tocar la fecha abre el selector`() {
+        show(STEP.copy(step = ProfileSetupStep.BirthDate))
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).assertIsNotEnabled()
+
+        compose.onNodeWithTag(ProfileSetupTags.BIRTH_DATE).performClick()
+
+        assertEquals(ProfileSetupAction.OpenDatePicker, actions.last())
+    }
+
+    @Test
+    fun `aceptar en el selector manda el dia elegido`() {
+        show(STEP.copy(step = ProfileSetupStep.BirthDate, birthDate = LocalDate.of(1995, 12, 22), datePicker = true))
+
+        compose.onNodeWithText("ACEPTAR").performClick()
+
+        assertEquals(ProfileSetupAction.BirthDateSelected(LocalDate.of(1995, 12, 22)), actions.last())
+    }
+
+    // LOG-06.11 / 06.12 Altura y peso
+
+    @Test
+    fun `la rueda de la altura se mueve con el dedo y con TalkBack, y FT cambia de unidad`() {
+        show(STEP.copy(step = ProfileSetupStep.Height, height = Height(183, HeightUnit.Cm)))
+        val wheel = compose.onNodeWithTag(ProfileSetupTags.MEASURE_WHEEL)
+        wheel.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "183 centímetros"))
+
+        // La fila de encima de la central: 52 dp por encima del centro.
+        wheel.performTouchInput { click(center - Offset(0f, 52.dp.toPx())) }
+        compose.waitForIdle()
+        assertEquals(ProfileSetupAction.HeightChanged(182), actions.last())
+
+        wheel.performSemanticsAction(SemanticsActions.SetProgress) { it(190f - 130f) }
+        compose.waitForIdle()
+        assertEquals(ProfileSetupAction.HeightChanged(190), actions.last())
+
+        compose.onNodeWithTag(ProfileSetupTags.unit("FT")).assertIsNotSelected().performClick()
+        assertEquals(ProfileSetupAction.HeightUnitChanged(HeightUnit.Ft), actions.last())
+        compose.onNodeWithTag(ProfileSetupTags.unit("CM")).assertIsSelected()
+    }
+
+    @Test
+    fun `en el peso LB cambia de unidad y continuar guarda`() {
+        show(STEP.copy(step = ProfileSetupStep.Weight, height = Height(183, HeightUnit.Cm), weight = BodyWeight(75, WeightUnit.Kg)))
+
+        compose.onNodeWithTag(ProfileSetupTags.unit("LB")).performClick()
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).performClick()
+
+        assertEquals(
+            listOf(ProfileSetupAction.WeightUnitChanged(WeightUnit.Lbs), ProfileSetupAction.Continue),
+            actions,
+        )
+    }
+
+    @Test
+    fun `la flecha de un paso vuelve al anterior`() {
+        show(STEP.copy(step = ProfileSetupStep.Height, height = Height(183, HeightUnit.Cm)))
+
+        compose.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(ProfileSetupAction.Back, actions.last())
+    }
+
+    private companion object {
+        /** El nombre ya libre, en un paso cualquiera. */
+        val STEP = ProfileSetupUiState(username = "marcos_82", status = UsernameStatus.Available, today = LocalDate.of(2026, 11, 18))
+        val COUNTRY = STEP.copy(
+            step = ProfileSetupStep.Country,
+            countries = CountryData.countries(Locale.forLanguageTag("es")),
+            countryCode = "ES",
+        )
     }
 }

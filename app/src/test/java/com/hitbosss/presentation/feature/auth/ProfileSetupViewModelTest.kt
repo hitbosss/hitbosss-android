@@ -1,14 +1,23 @@
 package com.hitbosss.presentation.feature.auth
 
 import android.content.Context
+import android.telephony.TelephonyManager
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
 import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.BodyWeight
+import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Height
+import com.hitbosss.domain.model.HeightUnit
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.TermsRepository
+import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.repository.UsernameRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -31,16 +40,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import retrofit2.HttpException
 import retrofit2.Response
+import java.io.File
 import java.io.IOException
+import java.time.LocalDate
+import java.util.Locale
 
 /**
- * Ficha de competición, paso del nombre (LOG-06.1–06.4) y términos en frío (LOG-07.3 sobre 06.2) con repositorios falsos:
- * la espera de 400 ms con el reloj virtual, la cancelación de la petición anterior, el formato D14, cada respuesta y
- * fallo del API, el paso a los pasos de la 3.x y la vuelta, y la hoja de términos cuando la cuenta no los aceptó en este
- * móvil (arranque en frío). Robolectric: los textos de error necesitan Android.
+ * Ficha de competición con repositorios falsos. Nombre (LOG-06.1–06.4) y términos en frío (LOG-07.3 sobre 06.2): la
+ * espera de 400 ms con el reloj virtual, la cancelación de la petición anterior, el formato D14, cada respuesta y fallo
+ * del API y la hoja de términos cuando la cuenta no los aceptó en este móvil. Pasos LOG-06.5–06.12: foto (cámara,
+ * galería, «Ahora no», fallo), país preseleccionado por la región y buscador, género que avanza solo, fecha, altura y
+ * peso con sus unidades (B14), atrás paso a paso, guardado (valores enviados, `USERNAME_TAKEN`, ya existía, sin conexión)
+ * y la muerte del proceso. Robolectric: los textos y la región del móvil necesitan Android.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -92,12 +107,49 @@ class ProfileSetupViewModelTest {
         }
     }
 
+    private class FakeUsers : UserRepository {
+        val created = mutableListOf<Pair<String, CreateUserData>>()
+        var answer: Result<Unit> = Result.success(Unit)
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> {
+            created += userId to data
+            gate?.await()
+            return answer
+        }
+        override suspend fun getUserProfile(userId: String) = error("no usado")
+        override suspend fun getPersonalInfo(userId: String) = error("no usado")
+        override suspend fun deleteAccount(userId: String) = error("no usado")
+        override suspend fun reportUser(userId: String, comment: String?) = error("no usado")
+        override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?) =
+            error("no usado")
+    }
+
+    private class FakePhotos : ProfilePhotoRepository {
+        val prepared = mutableListOf<String>()
+        var answer: (String) -> Result<String> = { Result.success("/cache/profile_setup/photo-1.jpg") }
+
+        override fun cameraTarget() = CAMERA_TARGET
+        override suspend fun prepare(source: String): Result<String> {
+            prepared += source
+            return answer(source)
+        }
+    }
+
     private val usernames = FakeUsernames()
     private val auth = FakeAuth(AuthUser(uid = UID, email = null, displayName = null, photoUrl = null))
     private val terms = FakeTerms(UID)
+    private val users = FakeUsers()
+    private val photos = FakePhotos()
+
+    @Before
+    fun simRegion() {
+        // Preselección del país: la SIM manda sobre la red y la configuración regional (es-ES).
+        shadowOf(context.getSystemService(TelephonyManager::class.java)).setSimCountryIso("fr")
+    }
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        ProfileSetupViewModel(usernames, auth, terms, context, savedState)
+        ProfileSetupViewModel(usernames, auth, terms, users, photos, context, savedState, dispatcher)
 
     private fun ProfileSetupViewModel.type(value: String) = onAction(ProfileSetupAction.UsernameChanged(value))
 
@@ -314,7 +366,7 @@ class ProfileSetupViewModelTest {
 
         assertEquals(UsernameStatus.Taken, vm.state.value.status)
         assertTrue(vm.state.value.nameError)
-        assertEquals(ProfileSetupPhase.Username, vm.state.value.phase)
+        assertEquals(ProfileSetupStep.Username, vm.state.value.step)
     }
 
     @Test
@@ -357,37 +409,386 @@ class ProfileSetupViewModelTest {
         assertNull(vm.state.value.failureMessage)
     }
 
-    // Paso a la 3.x y vuelta
+    // Del nombre a los pasos y vuelta
 
     @Test
-    fun `continuar con el nombre libre pasa a los pasos de la 3x y atras alli vuelve con el nombre`() = runTest {
+    fun `continuar con el nombre libre pasa a la foto y atras vuelve al nombre libre`() = runTest {
         val vm = viewModel()
         typeAndCheck(vm, "marcos_82")
 
         vm.onAction(ProfileSetupAction.Continue)
-        assertEquals(ProfileSetupPhase.Legacy, vm.state.value.phase)
+        assertEquals(ProfileSetupStep.Photo, vm.state.value.step)
 
-        vm.onAction(ProfileSetupAction.LegacyBack)
-        assertEquals(ProfileSetupPhase.Username, vm.state.value.phase)
+        vm.onAction(ProfileSetupAction.Back)
+        assertEquals(ProfileSetupStep.Username, vm.state.value.step)
         assertEquals("marcos_82", vm.state.value.username)
         assertEquals(UsernameStatus.Available, vm.state.value.status)
     }
 
+    // LOG-06.5 Foto
+
     @Test
-    fun `USERNAME_TAKEN al guardar vuelve al nombre en el estado 06_3`() = runTest {
-        val vm = viewModel()
-        typeAndCheck(vm, "marcos_82")
-        vm.onAction(ProfileSetupAction.Continue)
+    fun `la camara pide su destino, prepara la foto hecha y avanza al pais`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.TakePhoto)
+            assertEquals(ProfileSetupEvent.OpenCamera(CAMERA_TARGET), awaitItem())
+        }
+        vm.onAction(ProfileSetupAction.CameraResult(saved = false))
+        advanceUntilIdle()
+        assertTrue(photos.prepared.isEmpty())
+        assertEquals(ProfileSetupStep.Photo, vm.state.value.step)
 
-        vm.onAction(ProfileSetupAction.UsernameTakenOnSave)
+        vm.onAction(ProfileSetupAction.CameraResult(saved = true))
+        advanceUntilIdle()
 
-        assertEquals(ProfileSetupPhase.Username, vm.state.value.phase)
-        assertEquals(UsernameStatus.Taken, vm.state.value.status)
-        assertFalse(vm.state.value.canContinue)
+        assertEquals(listOf(CAMERA_TARGET), photos.prepared)
+        assertEquals("/cache/profile_setup/photo-1.jpg", vm.state.value.photo)
+        assertEquals(ProfileSetupStep.Country, vm.state.value.step)
     }
 
     @Test
-    fun `tras la muerte del proceso vuelve con el nombre y lo comprueba otra vez, o sigue en la 3x`() = runTest {
+    fun `la galeria abre el selector y la foto elegida se prepara`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.ChoosePhoto)
+            assertEquals(ProfileSetupEvent.OpenGallery, awaitItem())
+        }
+
+        vm.onAction(ProfileSetupAction.PhotoPicked("content://media/picker/1"))
+        assertTrue(vm.state.value.preparingPhoto)
+        assertFalse(vm.state.value.canContinue)
+        advanceUntilIdle()
+
+        assertEquals(listOf("content://media/picker/1"), photos.prepared)
+        assertFalse(vm.state.value.preparingPhoto)
+        assertEquals(ProfileSetupStep.Country, vm.state.value.step)
+        // Al volver a la foto, con la foto ya puesta, «Continuar» se puede pulsar.
+        vm.onAction(ProfileSetupAction.Back)
+        assertTrue(vm.state.value.canContinue)
+    }
+
+    @Test
+    fun `ahora no sigue sin foto`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+
+        vm.onAction(ProfileSetupAction.SkipPhoto)
+
+        assertEquals(ProfileSetupStep.Country, vm.state.value.step)
+        assertNull(vm.state.value.photo)
+    }
+
+    @Test
+    fun `una foto que no se puede leer o la camara sin permiso dejan un Toast y se queda en la foto`() = runTest {
+        photos.answer = { Result.failure(IOException("no es una imagen")) }
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.PhotoPicked("content://media/picker/2"))
+            advanceUntilIdle()
+            val failed = awaitItem() as ProfileSetupEvent.ShowError
+            assertEquals(context.getString(R.string.auth_profile_photo_failed), failed.error.message)
+            assertFalse(failed.retry)
+
+            vm.onAction(ProfileSetupAction.CameraDenied)
+            val denied = awaitItem() as ProfileSetupEvent.ShowError
+            assertEquals(context.getString(R.string.auth_profile_photo_camera_denied), denied.error.message)
+        }
+        assertEquals(ProfileSetupStep.Photo, vm.state.value.step)
+        assertNull(vm.state.value.photo)
+        assertFalse(vm.state.value.preparingPhoto)
+    }
+
+    @Test
+    fun `sin app de camara o de galeria en el movil deja un Toast y se queda en la foto`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.PhotoAppMissing(camera = true))
+            assertEquals(
+                context.getString(R.string.auth_profile_photo_no_camera),
+                (awaitItem() as ProfileSetupEvent.ShowError).error.message,
+            )
+            vm.onAction(ProfileSetupAction.PhotoAppMissing(camera = false))
+            assertEquals(
+                context.getString(R.string.auth_profile_photo_no_gallery),
+                (awaitItem() as ProfileSetupEvent.ShowError).error.message,
+            )
+        }
+        assertEquals(ProfileSetupStep.Photo, vm.state.value.step)
+    }
+
+    // LOG-06.6–06.8 País
+
+    @Test
+    fun `al llegar al pais se preselecciona la region del movil y la lista va en el idioma de la app`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.onAction(ProfileSetupAction.SkipPhoto)
+        // Mientras se carga la lista (fuera del hilo principal), ni país ni «Continuar».
+        assertNull(vm.state.value.countryCode)
+        assertFalse(vm.state.value.canContinue)
+        advanceUntilIdle()
+
+        assertEquals("FR", vm.state.value.countryCode)
+        assertTrue(vm.state.value.canContinue)
+        assertTrue(vm.state.value.countries.any { it.code == "ES" && it.name == "España" })
+        assertFalse(vm.state.value.countryChosen)
+    }
+
+    @Test
+    fun `lo escrito en el buscador mientras carga la lista se busca al acabar`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.onAction(ProfileSetupAction.SkipPhoto)
+        vm.onAction(ProfileSetupAction.CountryQueryChanged("fra"))
+        advanceUntilIdle()
+
+        assertEquals("FR", vm.state.value.countryResults.first().code)
+    }
+
+    @Test
+    fun `tras la muerte del proceso en el pais sigue el elegido con la lista cargada`() = runTest {
+        val saved = SavedStateHandle()
+        atStep(ProfileSetupStep.Country, saved).onAction(ProfileSetupAction.CountrySelected("IT", fromSearch = false))
+
+        val restored = viewModel(saved)
+        advanceUntilIdle()
+
+        assertEquals(ProfileSetupStep.Country, restored.state.value.step)
+        assertEquals("IT", restored.state.value.countryCode)
+        assertTrue(restored.state.value.countries.isNotEmpty())
+    }
+
+    @Test
+    fun `sin SIM sirve la red y si ninguna region vale se preselecciona Espana`() = runTest {
+        val telephony = shadowOf(context.getSystemService(TelephonyManager::class.java))
+        val original = Locale.getDefault()
+        telephony.setSimCountryIso("")
+        telephony.setNetworkCountryIso("it")
+        assertEquals("IT", atStep(ProfileSetupStep.Country).state.value.countryCode)
+
+        telephony.setNetworkCountryIso("zz")
+        Locale.setDefault(Locale.forLanguageTag("es"))
+        try {
+            assertEquals("ES", atStep(ProfileSetupStep.Country).state.value.countryCode)
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun `el buscador filtra al instante y elegir vacia el buscador y compacta la tarjeta`() = runTest {
+        val vm = atStep(ProfileSetupStep.Country)
+
+        vm.onAction(ProfileSetupAction.CountryQueryChanged("fra"))
+        assertTrue(vm.state.value.searchingCountry)
+        assertEquals("FR", vm.state.value.countryResults.first().code)
+
+        vm.onAction(ProfileSetupAction.CountrySelected("FR", fromSearch = true))
+        assertEquals("FR", vm.state.value.countryCode)
+        assertEquals("", vm.state.value.countryQuery)
+        assertTrue(vm.state.value.countryResults.isEmpty())
+        assertTrue(vm.state.value.countryChosen)
+
+        // La rueda elige sin compactar más ni tocar el buscador.
+        vm.onAction(ProfileSetupAction.CountrySelected("IT", fromSearch = false))
+        assertEquals("IT", vm.state.value.countryCode)
+    }
+
+    @Test
+    fun `atras con algo escrito vacia el buscador y sin nada vuelve a la foto`() = runTest {
+        val vm = atStep(ProfileSetupStep.Country)
+        vm.onAction(ProfileSetupAction.CountryQueryChanged("ital"))
+
+        vm.onAction(ProfileSetupAction.Back)
+        assertEquals(ProfileSetupStep.Country, vm.state.value.step)
+        assertFalse(vm.state.value.searchingCountry)
+
+        vm.onAction(ProfileSetupAction.Back)
+        assertEquals(ProfileSetupStep.Photo, vm.state.value.step)
+    }
+
+    // LOG-06.9 Género
+
+    @Test
+    fun `elegir genero avanza solo tras 220 ms y volver deja el elegido`() = runTest {
+        val vm = atStep(ProfileSetupStep.Gender)
+        assertFalse(vm.state.value.canContinue)
+
+        vm.onAction(ProfileSetupAction.GenderSelected(Gender.Female))
+        assertEquals(Gender.Female, vm.state.value.gender)
+        advanceTimeBy(ProfileSetupViewModel.GENDER_ADVANCE_MILLIS - 1)
+        assertEquals(ProfileSetupStep.Gender, vm.state.value.step)
+        advanceTimeBy(2)
+        assertEquals(ProfileSetupStep.BirthDate, vm.state.value.step)
+
+        vm.onAction(ProfileSetupAction.Back)
+        assertEquals(ProfileSetupStep.Gender, vm.state.value.step)
+        assertEquals(Gender.Female, vm.state.value.gender)
+    }
+
+    @Test
+    fun `atras antes de que avance el genero no avanza despues`() = runTest {
+        val vm = atStep(ProfileSetupStep.Gender)
+
+        vm.onAction(ProfileSetupAction.GenderSelected(Gender.Male))
+        vm.onAction(ProfileSetupAction.Back)
+        advanceUntilIdle()
+
+        assertEquals(ProfileSetupStep.Country, vm.state.value.step)
+    }
+
+    // LOG-06.10 Fecha de nacimiento
+
+    @Test
+    fun `la fecha se elige en el selector del sistema y da la edad de la tarjeta`() = runTest {
+        val vm = atStep(ProfileSetupStep.BirthDate)
+        assertFalse(vm.state.value.canContinue)
+        assertNull(vm.state.value.age)
+
+        vm.onAction(ProfileSetupAction.OpenDatePicker)
+        assertTrue(vm.state.value.datePicker)
+        vm.onAction(ProfileSetupAction.CloseDatePicker)
+        assertFalse(vm.state.value.datePicker)
+        assertNull(vm.state.value.birthDate)
+
+        val birth = vm.state.value.today.minusYears(30).minusDays(1)
+        vm.onAction(ProfileSetupAction.OpenDatePicker)
+        vm.onAction(ProfileSetupAction.BirthDateSelected(birth))
+
+        assertFalse(vm.state.value.datePicker)
+        assertEquals(birth, vm.state.value.birthDate)
+        assertEquals(30, vm.state.value.age)
+        assertTrue(vm.state.value.canContinue)
+    }
+
+    // LOG-06.11 / 06.12 Altura y peso (B14)
+
+    @Test
+    fun `la altura empieza en 170 cm y cambiar de unidad convierte el valor`() = runTest {
+        val vm = atStep(ProfileSetupStep.Height)
+        assertEquals(Height(170, HeightUnit.Cm), vm.state.value.height)
+
+        vm.onAction(ProfileSetupAction.HeightChanged(183))
+        vm.onAction(ProfileSetupAction.HeightUnitChanged(HeightUnit.Ft))
+        assertEquals(Height(72, HeightUnit.Ft), vm.state.value.height)
+        vm.onAction(ProfileSetupAction.HeightChanged(71))
+        vm.onAction(ProfileSetupAction.HeightUnitChanged(HeightUnit.Cm))
+        assertEquals(Height(180, HeightUnit.Cm), vm.state.value.height)
+    }
+
+    @Test
+    fun `el peso empieza en el sistema de la altura y su selector convierte el valor`() = runTest {
+        val metric = atStep(ProfileSetupStep.Weight)
+        assertEquals(BodyWeight(70, WeightUnit.Kg), metric.state.value.weight)
+
+        val imperial = atStep(ProfileSetupStep.Height)
+        imperial.onAction(ProfileSetupAction.HeightUnitChanged(HeightUnit.Ft))
+        imperial.onAction(ProfileSetupAction.Continue)
+        assertEquals(BodyWeight(154, WeightUnit.Lbs), imperial.state.value.weight)
+
+        imperial.onAction(ProfileSetupAction.WeightChanged(165))
+        imperial.onAction(ProfileSetupAction.WeightUnitChanged(WeightUnit.Kg))
+        assertEquals(BodyWeight(75, WeightUnit.Kg), imperial.state.value.weight)
+    }
+
+    // Guardado (provisional hasta F3.4c)
+
+    @Test
+    fun `continuar en el peso guarda la ficha en la unidad declarada y entra en la app`() = runTest {
+        val vm = completeProfile(Height(71, HeightUnit.Ft), BodyWeight(165, WeightUnit.Lbs))
+        users.gate = CompletableDeferred()
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Continue)
+            runCurrent()
+            assertTrue(vm.state.value.saving)
+            // Mientras guarda, ni otro «Continuar» ni atrás.
+            vm.onAction(ProfileSetupAction.Continue)
+            vm.onAction(ProfileSetupAction.Back)
+            assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+
+            users.gate?.complete(Unit)
+            assertEquals(ProfileSetupEvent.Registered, awaitItem())
+        }
+        assertFalse(vm.state.value.saving)
+        val (uid, data) = users.created.single()
+        assertEquals(UID, uid)
+        assertEquals(
+            CreateUserData(
+                username = "marcos_82",
+                gender = "male",
+                countryCode = "FR",
+                height = 71.0,
+                weight = 165.0,
+                birthDate = BIRTH.toEpochDay() * 86_400L,
+                unit = "imperial",
+            ),
+            data,
+        )
+    }
+
+    @Test
+    fun `con el peso en kilos y la altura en pies manda cm y kg con unit metric`() = runTest {
+        val vm = completeProfile(Height(71, HeightUnit.Ft), BodyWeight(75, WeightUnit.Kg))
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        val data = users.created.single().second
+        assertEquals(180.34, data.height, 0.0)
+        assertEquals(75.0, data.weight, 0.0)
+        assertEquals("metric", data.unit)
+    }
+
+    @Test
+    fun `USERNAME_TAKEN al guardar vuelve al nombre en el estado 06_3`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"Username already exists","errorCode":"USERNAME_TAKEN"}"""))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(ProfileSetupStep.Username, vm.state.value.step)
+        assertEquals(UsernameStatus.Taken, vm.state.value.status)
+        assertFalse(vm.state.value.canContinue)
+        assertFalse(vm.state.value.saving)
+    }
+
+    @Test
+    fun `USER_ALREADY_EXISTS al guardar entra en la app`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"User already exists","errorCode":"USER_ALREADY_EXISTS"}"""))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Continue)
+            assertEquals(ProfileSetupEvent.Registered, awaitItem())
+        }
+    }
+
+    @Test
+    fun `sin conexion al guardar deja un Toast con reintentar y otro error, el suyo sin reintentar`() = runTest {
+        users.answer = Result.failure(IOException("sin red"))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Continue)
+            val offline = awaitItem() as ProfileSetupEvent.ShowError
+            assertTrue(offline.error.offline)
+            assertTrue(offline.retry)
+
+            users.answer = Result.failure(httpError(400, """{"error":"Invalid weight","errorCode":"USER_WEIGHT_INVALID"}"""))
+            vm.onAction(ProfileSetupAction.Continue)
+            val other = awaitItem() as ProfileSetupEvent.ShowError
+            assertFalse(other.error.offline)
+            assertFalse(other.retry)
+        }
+        assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+        assertFalse(vm.state.value.saving)
+        assertEquals(2, users.created.size)
+    }
+
+    // Muerte del proceso
+
+    @Test
+    fun `tras la muerte del proceso vuelve con el nombre y lo comprueba otra vez`() = runTest {
         val saved = SavedStateHandle()
         val first = viewModel(saved)
         first.onAction(ProfileSetupAction.WelcomeContinue)
@@ -399,14 +800,76 @@ class ProfileSetupViewModelTest {
         advanceUntilIdle()
         assertEquals(UsernameStatus.Available, restored.state.value.status)
         assertEquals(listOf("marcos_82", "marcos_82"), usernames.asked)
+    }
 
-        restored.onAction(ProfileSetupAction.Continue)
-        val inLegacy = viewModel(saved)
-        assertEquals(ProfileSetupPhase.Legacy, inLegacy.state.value.phase)
-        assertEquals(UsernameStatus.Available, inLegacy.state.value.status)
+    @Test
+    fun `tras la muerte del proceso sigue en el paso con todo lo elegido`() = runTest {
+        val saved = SavedStateHandle()
+        completeProfile(Height(71, HeightUnit.Ft), BodyWeight(165, WeightUnit.Lbs), saved)
+
+        val restored = viewModel(saved).state.value
+
+        assertEquals(ProfileSetupStep.Weight, restored.step)
+        assertEquals(UsernameStatus.Available, restored.status)
+        assertEquals("/cache/profile_setup/photo-1.jpg", restored.photo)
+        assertEquals("FR", restored.countryCode)
+        assertEquals(Gender.Male, restored.gender)
+        assertEquals(BIRTH, restored.birthDate)
+        assertEquals(Height(71, HeightUnit.Ft), restored.height)
+        assertEquals(BodyWeight(165, WeightUnit.Lbs), restored.weight)
+        assertTrue(restored.profile != null)
+    }
+
+    /** Un ViewModel con el nombre libre, en [step] (pasando por los anteriores sin foto ni datos salvo los obligatorios). */
+    private fun TestScope.atStep(step: ProfileSetupStep, saved: SavedStateHandle = SavedStateHandle()): ProfileSetupViewModel {
+        val vm = viewModel(saved)
+        vm.onAction(ProfileSetupAction.WelcomeContinue)
+        typeAndCheck(vm, "marcos_82")
+        while (vm.state.value.step < step) {
+            when (vm.state.value.step) {
+                ProfileSetupStep.Gender -> {
+                    vm.onAction(ProfileSetupAction.GenderSelected(Gender.Male))
+                    advanceUntilIdle()
+                }
+                ProfileSetupStep.Photo -> vm.onAction(ProfileSetupAction.SkipPhoto)
+                ProfileSetupStep.BirthDate -> {
+                    vm.onAction(ProfileSetupAction.BirthDateSelected(BIRTH))
+                    vm.onAction(ProfileSetupAction.Continue)
+                }
+                else -> vm.onAction(ProfileSetupAction.Continue)
+            }
+            // La lista de países se carga en el dispatcher inyectado (el de los tests).
+            advanceUntilIdle()
+        }
+        return vm
+    }
+
+    /** La ficha entera (foto de la galería, Francia, hombre, [BIRTH]) en el paso del peso. */
+    private fun TestScope.completeProfile(
+        height: Height,
+        weight: BodyWeight,
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): ProfileSetupViewModel {
+        val vm = atStep(ProfileSetupStep.Photo, saved)
+        vm.onAction(ProfileSetupAction.PhotoPicked("content://media/picker/1"))
+        advanceUntilIdle()
+        vm.onAction(ProfileSetupAction.Continue) // país (FR, la SIM)
+        vm.onAction(ProfileSetupAction.GenderSelected(Gender.Male))
+        advanceUntilIdle()
+        vm.onAction(ProfileSetupAction.BirthDateSelected(BIRTH))
+        vm.onAction(ProfileSetupAction.Continue)
+        vm.onAction(ProfileSetupAction.HeightUnitChanged(height.unit))
+        vm.onAction(ProfileSetupAction.HeightChanged(height.value))
+        vm.onAction(ProfileSetupAction.Continue)
+        vm.onAction(ProfileSetupAction.WeightUnitChanged(weight.unit))
+        vm.onAction(ProfileSetupAction.WeightChanged(weight.value))
+        assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+        return vm
     }
 
     private companion object {
         const val UID = "uid-ficha"
+        const val CAMERA_TARGET = "content://com.hitbosss.fileprovider/profile_setup/camera.jpg"
+        val BIRTH: LocalDate = LocalDate.of(1995, 12, 22)
     }
 }

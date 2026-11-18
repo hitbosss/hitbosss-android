@@ -268,7 +268,7 @@ class MetricsViewModel @Inject constructor(
                 .onSuccess { _state.update { it.copy(isSaving = false) }; refreshCoordinator.invalidateMetrics() }
                 .onFailure { e ->
                     // El backend responde 409 con {error} para dos casos de la subida de fotos (Retrofit no
-                    // trae el body en e.message → leerlo del errorBody, igual que CompleteProfileViewModel).
+                    // trae el body en e.message → leerlo del errorBody, como hace toApiError() de core/network).
                     val body = (e as? retrofit2.HttpException)?.response()?.errorBody()?.string().orEmpty()
                     when {
                         body.contains("METRICS_REQUIRED") -> showActionError(

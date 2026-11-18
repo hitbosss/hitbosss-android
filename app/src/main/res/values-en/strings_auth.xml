@@ -87,4 +87,42 @@
     <string name="auth_profile_welcome_title_lead">Here, your strength</string>
     <string name="auth_profile_welcome_title_accent">speaks for you.</string>
     <string name="auth_profile_welcome_action">Complete my profile</string>
+
+    <!-- Profile: photo, country, gender, birth date, height and weight (LOG-06.5–06.12). -->
+    <string name="auth_profile_photo_overline">Your face</string>
+    <string name="auth_profile_photo_title">Put a face to your name</string>
+    <string name="auth_profile_photo_subtitle">Optional. You can do it later.</string>
+    <string name="auth_profile_photo_camera">Take a photo</string>
+    <string name="auth_profile_photo_gallery">Choose from gallery</string>
+    <string name="auth_profile_photo_skip">Not now</string>
+    <string name="auth_profile_photo_failed">We couldn\'t use that photo. Try another one.</string>
+    <string name="auth_profile_photo_camera_denied">To take a photo, allow access to the camera.</string>
+    <string name="auth_profile_photo_no_camera">No camera available.</string>
+    <string name="auth_profile_photo_no_gallery">No photo gallery available.</string>
+    <string name="auth_profile_country_overline">Your flag</string>
+    <string name="auth_profile_country_title">Who do you represent?</string>
+    <string name="auth_profile_country_subtitle">Preselected based on your region.</string>
+    <string name="auth_profile_country_search">Search country</string>
+    <string name="auth_profile_country_no_results_title">No results</string>
+    <string name="auth_profile_country_no_results_message">No country matches “%1$s”.</string>
+    <string name="auth_profile_gender_overline">Your category</string>
+    <string name="auth_profile_gender_title">What is your gender?</string>
+    <string name="auth_profile_gender_subtitle">So you can filter the ranking.</string>
+    <string name="auth_profile_birth_overline">Your age</string>
+    <string name="auth_profile_birth_title">When were you born?</string>
+    <string name="auth_profile_birth_subtitle">To calculate your age.</string>
+    <string name="auth_profile_birth_day">Day</string>
+    <string name="auth_profile_birth_month">Month</string>
+    <string name="auth_profile_birth_year">Year</string>
+    <string name="auth_profile_body_overline">Your body</string>
+    <string name="auth_profile_height_title">How tall are you?</string>
+    <string name="auth_profile_height_subtitle">To calculate your HitPoints and metrics.</string>
+    <string name="auth_profile_weight_title">How much do you weigh?</string>
+    <string name="auth_profile_weight_subtitle">We need it for your HitPoints.</string>
+    <string name="auth_profile_unit_ft_spoken">feet and inches</string>
+    <string name="auth_profile_unit_cm_spoken">centimeters</string>
+    <plurals name="auth_profile_card_years">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
 </resources>
