@@ -76,7 +76,8 @@ data class BodyWeight(val value: Int, val unit: WeightUnit) {
 }
 
 /**
- * La ficha de competición completa (login.md LOG-06). [toCreateUserData] es el cuerpo de `POST /api/users/{id}`.
+ * La ficha de competición completa (login.md LOG-06). [toCreateUserData] es el cuerpo de `POST /api/users/{id}` y
+ * [personalInfoFields], los campos del `PATCH personal-info` que va después.
  *
  * @param countryCode ISO 3166-1 alfa-2 en mayúsculas.
  * @param birthDate el día elegido; viaja como la medianoche UTC de ese día (el servidor calcula la edad en UTC, D18).
@@ -108,7 +109,17 @@ data class CompetitorProfile(
             unit = system.apiName,
         )
     }
+
+    /**
+     * Los campos de texto del `PATCH /api/users/{id}/personal-info` que sigue al alta (B14): el sistema de medida, el
+     * mismo `unit` de [toCreateUserData]. La foto va en su propia parte (`profilePic`). Sin peso ni altura: el alta ya
+     * los guardó y en este PATCH crearían otro registro de composición corporal.
+     */
+    fun personalInfoFields(): Map<String, String> = mapOf(MEASUREMENT_SYSTEM_FIELD to weight.system.apiName)
 }
+
+/** Campo de `PATCH personal-info` con el sistema de medida del usuario. */
+private const val MEASUREMENT_SYSTEM_FIELD = "measurementSystem"
 
 /** Años cumplidos en [today] (la edad de la tarjeta; el servidor la calcula igual, en UTC). */
 fun ageOn(birthDate: LocalDate, today: LocalDate): Int = Period.between(birthDate, today).years.coerceAtLeast(0)

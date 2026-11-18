@@ -7,7 +7,7 @@ import java.time.LocalDate
 /**
  * Ficha de competición (login.md LOG-06.10–06.12, «Guardado»; B14): conversión de unidades al cambiar el selector, el
  * sistema que decide el peso, los valores que viajan en la unidad declarada (no el bug de la 3.x, que mandaba cm y kg
- * con `unit = imperial`), la fecha en la medianoche UTC y la edad en años cumplidos.
+ * con `unit = imperial`), la fecha en la medianoche UTC, el sistema del `PATCH personal-info` y la edad en años cumplidos.
  */
 class CompetitorProfileTest {
 
@@ -94,6 +94,16 @@ class CompetitorProfileTest {
         assertEquals("male", data.gender)
         assertEquals("FR", data.countryCode)
         assertEquals("marcos_82", data.username)
+    }
+
+    @Test
+    fun `el PATCH de despues lleva solo el sistema de medida, el mismo del alta`() {
+        val metric = profile(Height(71, HeightUnit.Ft), BodyWeight(75, WeightUnit.Kg))
+        assertEquals(mapOf("measurementSystem" to "metric"), metric.personalInfoFields())
+        assertEquals(metric.toCreateUserData().unit, metric.personalInfoFields()["measurementSystem"])
+
+        val imperial = profile(Height(180, HeightUnit.Cm), BodyWeight(165, WeightUnit.Lbs))
+        assertEquals(mapOf("measurementSystem" to "imperial"), imperial.personalInfoFields())
     }
 
     // Edad de la tarjeta

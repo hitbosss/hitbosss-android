@@ -21,8 +21,9 @@ import java.io.File
 
 /**
  * Foto de la ficha (login.md LOG-06.5): la que llega del selector o de la cámara se gira según su EXIF, se recorta al
- * cuadrado centrado, se reduce a 1080 px como mucho y se guarda en JPEG en la caché; la anterior se borra. Con imágenes
- * de verdad (gráficos nativos de Robolectric), sin red.
+ * cuadrado centrado, se reduce a 1080 px como mucho y se guarda en JPEG en la caché; la anterior se borra. Si la caché
+ * se vació, ya no existe; tras guardar la ficha o al salir, se borra todo. Con imágenes de verdad (gráficos nativos de
+ * Robolectric), sin red.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -96,6 +97,30 @@ class ProfilePhotoRepositoryImplTest {
 
         assertFalse(File(first).exists())
         assertTrue(File(second).exists())
+    }
+
+    @Test
+    fun `la foto preparada existe hasta que se vacia la cache o se borra`() = runTest {
+        val path = repository.prepare(photo(300, 200)).getOrThrow()
+        assertTrue(repository.exists(path))
+
+        File(path).delete() // el sistema vació la caché
+        assertFalse(repository.exists(path))
+        assertFalse(repository.exists(File(context.cacheDir, "profile_setup").absolutePath)) // una carpeta no es la foto
+    }
+
+    @Test
+    fun `borrar quita la foto preparada y la de la camara`() = runTest {
+        val path = repository.prepare(photo(300, 200)).getOrThrow()
+        val camera = File(context.cacheDir, "profile_setup/camera.jpg").apply { writeText("foto de la cámara") }
+
+        repository.clear()
+
+        assertFalse(File(path).exists())
+        assertFalse(camera.exists())
+        assertFalse(repository.exists(path))
+        // Sin nada que borrar (o sin carpeta), no falla.
+        repository.clear()
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import com.hitbosss.domain.repository.ProfilePhotoRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -23,7 +24,8 @@ import kotlin.math.min
 /**
  * En la caché de la app (`cache/profile_setup/`, expuesta a la cámara por el `FileProvider`): la cámara escribe en
  * `camera.jpg` y cada foto preparada es un `photo-<hora>.jpg` nuevo (así Coil no pinta la anterior desde su caché).
- * Si el sistema vacía la caché antes de guardar la ficha, la foto se pierde y la ficha sigue sin ella.
+ * Si el sistema vacía la caché antes de guardar la ficha, la foto se pierde y la ficha se guarda sin ella ([exists]).
+ * Se borra todo ([clear]) al subirla con la ficha o al salir de la ficha.
  */
 class ProfilePhotoRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -45,6 +47,14 @@ class ProfilePhotoRepositoryImpl @Inject constructor(
             dir.listFiles()?.filter { it != file }?.forEach { it.delete() }
             file.absolutePath
         }
+    }
+
+    override suspend fun exists(path: String): Boolean = withContext(Dispatchers.IO) { File(path).isFile }
+
+    // NonCancellable: al salir de la ficha su ViewModel se destruye enseguida y el borrado tiene que acabar igual.
+    override suspend fun clear() = withContext(Dispatchers.IO + NonCancellable) {
+        File(context.cacheDir, DIR).listFiles()?.forEach { it.delete() }
+        Unit
     }
 
     /** El cuadrado centrado, derecho y de [MAX_SIDE] como mucho (leyendo la imagen ya reducida a lo que hace falta). */

@@ -650,6 +650,8 @@ internal fun WeightStep(state: ProfileSetupUiState, onAction: (ProfileSetupActio
             metricSpoken = kgSpoken,
             imperial = weight.unit == WeightUnit.Lbs,
             onImperial = { onAction(ProfileSetupAction.WeightUnitChanged(if (it) WeightUnit.Lbs else WeightUnit.Kg)) },
+            // Guardando o con el alta hecha (falta el PATCH), el peso ya va al servidor: ni rueda ni unidad.
+            enabled = !state.created && !state.saving,
         )
     }
 }
@@ -681,7 +683,7 @@ private fun MeasureStep(
  * `bg/subtle`, radio 12) en Figure/XL y las vecinas (44) en Figure/M `content/tertiary`, al 100 % y al 35 %; a 12, el
  * selector de 46 de ancho con la unidad imperial arriba y la métrica abajo (como el Figma), a 4 una de otra: la elegida
  * en una cápsula `bg/subtle` de 40 (Title/M), la otra en Title/S `content/tertiary`. Al cambiar de unidad la rueda se vuelve a crear en
- * el valor convertido (sin recorrer la otra escala).
+ * el valor convertido (sin recorrer la otra escala). [enabled] `false` = ni la rueda ni la unidad responden (mismo aspecto).
  */
 @Composable
 private fun MeasureWheel(
@@ -698,6 +700,7 @@ private fun MeasureWheel(
     metricSpoken: String,
     imperial: Boolean,
     onImperial: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
     val colors = HbTheme.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -712,6 +715,7 @@ private fun MeasureWheel(
                 modifier = Modifier
                     .weight(1f)
                     .testTag(ProfileSetupTags.MEASURE_WHEEL),
+                enabled = enabled,
                 center = { Box(Modifier.fillMaxSize().background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))) },
             ) { index, centered ->
                 HbText(
@@ -731,14 +735,14 @@ private fun MeasureWheel(
             verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            UnitOption(imperialLabel, imperialSpoken, selected = imperial, onClick = { onImperial(true) })
-            UnitOption(metricLabel, metricSpoken, selected = !imperial, onClick = { onImperial(false) })
+            UnitOption(imperialLabel, imperialSpoken, selected = imperial, enabled = enabled, onClick = { onImperial(true) })
+            UnitOption(metricLabel, metricSpoken, selected = !imperial, enabled = enabled, onClick = { onImperial(false) })
         }
     }
 }
 
 @Composable
-private fun UnitOption(label: String, spoken: String, selected: Boolean, onClick: () -> Unit) {
+private fun UnitOption(label: String, spoken: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = HbTheme.colors
     val shape = RoundedCornerShape(HbRadius.md)
     Box(
@@ -748,7 +752,7 @@ private fun UnitOption(label: String, spoken: String, selected: Boolean, onClick
             .heightIn(min = if (selected) UNIT_SELECTED_HEIGHT else UNIT_HEIGHT)
             .clip(shape)
             .then(if (selected) Modifier.background(colors.bgSubtle) else Modifier)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = spoken }
             .testTag(ProfileSetupTags.unit(label)),
         contentAlignment = Alignment.Center,

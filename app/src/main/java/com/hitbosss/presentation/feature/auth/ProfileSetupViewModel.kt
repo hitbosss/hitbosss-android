@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
@@ -87,6 +88,12 @@ enum class ProfileSetupStep { Username, Photo, Country, Gender, BirthDate, Heigh
  * @param countryQuery lo escrito en el buscador; con algo escrito, la lista filtrada sustituye a la rueda (LOG-06.7).
  * @param height, weight lo de las ruedas; `null` hasta llegar a su paso (la tarjeta pinta «—»).
  * @param saving guardando la ficha («Continuar» del peso en carga).
+ * @param created la ficha ya está en el servidor (`POST /api/users/{id}` hecho, o la cuenta ya la tenía) y falta el
+ *   `PATCH personal-info` (el sistema de medida, que el alta no guarda, y la foto): «Continuar» solo repite el PATCH, la
+ *   rueda del peso ya no se mueve (lo cambiado no se guardaría) y atrás sigue sin la foto.
+ * @param photoFailed la foto no se pudo subir (fallo pasajero): «Continuar» y atrás siguen sin ella; «Reintentar» del
+ *   Toast la vuelve a intentar.
+ * @param completed guardada del todo: «¡Ficha completa!» (LOG-06.13) encima del paso del peso.
  * @param today el día de hoy en UTC (la edad de la tarjeta; el servidor la calcula igual, D18).
  */
 data class ProfileSetupUiState(
@@ -111,6 +118,9 @@ data class ProfileSetupUiState(
     val height: Height? = null,
     val weight: BodyWeight? = null,
     val saving: Boolean = false,
+    val created: Boolean = false,
+    val photoFailed: Boolean = false,
+    val completed: Boolean = false,
     val today: LocalDate = LocalDate.now(ZoneOffset.UTC),
 ) {
     /** LOG-06.4: el nombre está comprobado y libre. */
@@ -218,6 +228,12 @@ sealed interface ProfileSetupAction {
     data class HeightUnitChanged(val unit: HeightUnit) : ProfileSetupAction
     data class WeightChanged(val value: Int) : ProfileSetupAction
     data class WeightUnitChanged(val unit: WeightUnit) : ProfileSetupAction
+
+    /** «Reintentar» del Toast de error al guardar: repite lo que falta (el alta o el PATCH), si sigue en el peso. */
+    data object RetrySave : ProfileSetupAction
+
+    /** «Aceptar» de «¡Ficha completa!» (LOG-06.13; también atrás o tocar fuera): al Ranking (LOG-06.14). */
+    data object EnterApp : ProfileSetupAction
 }
 
 /** Lo de un solo uso que pide la ficha. */
@@ -225,7 +241,7 @@ sealed interface ProfileSetupEvent {
     /** Salir de la ficha a Acceso (atrás en el primer paso, como la 3.x; o tras no aceptar los términos). */
     data object Leave : ProfileSetupEvent
 
-    /** Ficha guardada (o la cuenta ya la tenía): a la app. */
+    /** Ficha guardada y «Aceptar» en «¡Ficha completa!»: al Ranking, sin la ficha en la pila. */
     data object Registered : ProfileSetupEvent
 
     /** Abrir la cámara del sistema para que escriba la foto en [target] (pidiendo antes el permiso si hace falta). */
@@ -234,7 +250,7 @@ sealed interface ProfileSetupEvent {
     /** Abrir el selector de fotos del sistema. */
     data object OpenGallery : ProfileSetupEvent
 
-    /** Toast de error; con [retry], «Reintentar» vuelve a guardar. */
+    /** Toast de error; con [retry], «Reintentar» ([ProfileSetupAction.RetrySave]) vuelve a guardar lo que falta. */
     data class ShowError(val error: UiError, val retry: Boolean = false) : ProfileSetupEvent
 }
 
@@ -255,9 +271,16 @@ sealed interface ProfileSetupEvent {
  * Foto: la cámara o el selector del sistema; la foto se prepara en local ([ProfilePhotoRepository]: derecha, cuadrada,
  * ≤ 1080 px) y el paso avanza solo. País: preseleccionado por la región del móvil (la lista y la región se leen en
  * [defaultDispatcher]). Género: avanza solo tras 220 ms. Altura y peso: un solo sistema de medida, el del peso (B14).
- * «Continuar» del peso guarda con `POST /api/users/{id}` en la unidad declarada ([CompetitorProfile.toCreateUserData]);
- * `USERNAME_TAKEN` vuelve al nombre (06.3). Provisional hasta F3.4c: sin «¡Ficha completa!» y sin subir la foto (el
- * `PATCH personal-info` es de F3.4c).
+ *
+ * Guardado («Continuar» del peso, login.md «Guardado de la ficha», B14): `POST /api/users/{id}` en la unidad declarada
+ * ([CompetitorProfile.toCreateUserData]) y después `PATCH /api/users/{id}/personal-info` con el sistema de medida y la
+ * foto, si sigue en el móvil; con los dos, la foto preparada se borra y sale «¡Ficha completa!» (LOG-06.13), cuyo «Aceptar»
+ * entra en el Ranking. `USERNAME_TAKEN` vuelve al nombre (06.3) y, con otro nombre libre, «Continuar» salta al peso (el
+ * resto ya está). `USER_ALREADY_EXISTS` es un alta ya hecha (una respuesta que no llegó, la muerte del proceso entre las
+ * dos llamadas); el alta hecha se recuerda en el estado guardado y no se repite. Un PATCH que falla nunca deja al usuario
+ * sin entrar: sin foto, la ficha está completa igual; con foto, «Reintentar» (solo el PATCH) si el fallo es pasajero, y
+ * «Continuar», atrás o un fallo que no se arregla repitiendo siguen sin la foto con otro PATCH solo con el sistema de
+ * medida ([updatePersonalInfo]). Salir de la ficha o entrar en la app borra la foto preparada.
  */
 @HiltViewModel
 class ProfileSetupViewModel @Inject constructor(
@@ -288,6 +311,9 @@ class ProfileSetupViewModel @Inject constructor(
     /** La carga de la lista de países y la región del móvil. */
     private var countryJob: Job? = null
 
+    /** Ya se pidió entrar en la app (un doble toque en «Aceptar» no navega dos veces). */
+    private var entering = false
+
     init {
         val username = savedStateHandle[USERNAME_KEY] ?: ""
         val step = savedStateHandle.get<String>(STEP_KEY)
@@ -313,6 +339,8 @@ class ProfileSetupViewModel @Inject constructor(
                 weight = savedStateHandle.get<Int>(WEIGHT_KEY)?.let { value ->
                     BodyWeight(value, savedStateHandle.get<String>(WEIGHT_UNIT_KEY)?.let(WeightUnit::valueOf) ?: WeightUnit.Kg)
                 },
+                created = savedStateHandle[CREATED_KEY] ?: false,
+                completed = savedStateHandle[COMPLETED_KEY] ?: false,
             ),
         )
         state = _state.asStateFlow()
@@ -383,16 +411,29 @@ class ProfileSetupViewModel @Inject constructor(
             }
             is ProfileSetupAction.HeightChanged -> _state.value.height?.let { setHeight(it.copy(value = action.value)) }
             is ProfileSetupAction.HeightUnitChanged -> _state.value.height?.let { setHeight(it.convertTo(action.unit)) }
-            is ProfileSetupAction.WeightChanged -> _state.value.weight?.let { setWeight(it.copy(value = action.value)) }
-            is ProfileSetupAction.WeightUnitChanged -> _state.value.weight?.let { setWeight(it.convertTo(action.unit)) }
+            // Guardando o con el alta hecha, el peso ya va al servidor: la rueda no se mueve (y el PATCH lleva el sistema del alta).
+            is ProfileSetupAction.WeightChanged ->
+                if (weightEditable()) _state.value.weight?.let { setWeight(it.copy(value = action.value)) }
+            is ProfileSetupAction.WeightUnitChanged ->
+                if (weightEditable()) _state.value.weight?.let { setWeight(it.convertTo(action.unit)) }
+            ProfileSetupAction.RetrySave -> _state.value.let {
+                // Solo si sigue en el peso (el usuario pudo volver a la altura tras un fallo del alta).
+                if (it.step == ProfileSetupStep.Weight && !it.saving && !it.completed) save()
+            }
+            ProfileSetupAction.EnterApp -> enterApp()
         }
     }
 
     private fun onContinue() {
         val current = _state.value
-        if (!current.canContinue || current.saving) return
-        when (current.step) {
-            ProfileSetupStep.Weight -> save()
+        if (!current.canContinue || current.saving || current.completed) return
+        when {
+            current.step == ProfileSetupStep.Weight -> if (current.photoFailed) saveWithoutPhoto() else save()
+            // Tras USERNAME_TAKEN al guardar el resto de la ficha ya está: con el nombre nuevo, directo al peso.
+            current.step == ProfileSetupStep.Username && savedStateHandle.get<Boolean>(RESUME_AT_WEIGHT_KEY) == true -> {
+                savedStateHandle.remove<Boolean>(RESUME_AT_WEIGHT_KEY)
+                goTo(ProfileSetupStep.Weight)
+            }
             else -> goTo(ProfileSetupStep.entries[current.step.ordinal + 1])
         }
     }
@@ -401,8 +442,12 @@ class ProfileSetupViewModel @Inject constructor(
         val current = _state.value
         when {
             current.termsSheet -> leaveWithoutTerms()
+            current.completed -> enterApp()
             current.saving -> Unit
-            current.step == ProfileSetupStep.Username -> _events.trySend(ProfileSetupEvent.Leave)
+            // El alta está hecha y falta el PATCH (la foto no se pudo subir): se sigue sin ella (se pone luego en Editar
+            // perfil). A los pasos no se vuelve: lo que se cambiara ya no se guardaría.
+            current.created -> saveWithoutPhoto()
+            current.step == ProfileSetupStep.Username -> leave()
             // Atrás con algo escrito en el buscador lo vacía y vuelve a la rueda.
             current.step == ProfileSetupStep.Country && current.countryQuery.isNotEmpty() ->
                 _state.update { it.copy(countryQuery = "", countryResults = emptyList()) }
@@ -465,6 +510,8 @@ class ProfileSetupViewModel @Inject constructor(
         _state.update { it.copy(weight = weight) }
     }
 
+    private fun weightEditable(): Boolean = !_state.value.saving && !_state.value.created
+
     private fun photoActionsEnabled(): Boolean =
         _state.value.step == ProfileSetupStep.Photo && !_state.value.preparingPhoto
 
@@ -487,52 +534,146 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     /**
-     * Guarda la ficha: `POST /api/users/{id}` con los valores en la unidad declarada (B14). `USERNAME_TAKEN` (alguien lo
-     * cogió entre medias) vuelve al nombre en 06.3; `USER_ALREADY_EXISTS` (ya tenía ficha) cuenta como guardada; lo demás,
-     * Toast (sin conexión, con «Reintentar»). Provisional hasta F3.4c (la foto y «¡Ficha completa!» son de allí).
+     * Guarda la ficha (B14): el alta, si aún no está hecha ([createUser]), y después el `PATCH personal-info`
+     * ([updatePersonalInfo]). Con el alta ya hecha (un PATCH que falló, la muerte del proceso entre las dos), solo el PATCH.
      */
     private fun save() {
-        val profile = _state.value.profile ?: return
+        val current = _state.value
+        val profile = current.profile ?: return
         val uid = uid ?: run {
             showError(null)
             return
         }
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
-            userRepository.createUser(uid, profile.toCreateUserData())
-                .onSuccess {
-                    _state.update { it.copy(saving = false) }
-                    _events.send(ProfileSetupEvent.Registered)
-                }
-                .onFailure { error ->
-                    val apiError = error.toApiError()
-                    when {
-                        apiError?.errorCode == USERNAME_TAKEN ||
-                            apiError?.serverMessage?.contains(USERNAME_TAKEN_MESSAGE, ignoreCase = true) == true -> {
-                            checkJob?.cancel()
-                            savedStateHandle[STEP_KEY] = ProfileSetupStep.Username.name
-                            _state.update {
-                                it.copy(
-                                    saving = false,
-                                    step = ProfileSetupStep.Username,
-                                    status = UsernameStatus.Taken,
-                                    failureMessage = null,
-                                )
-                            }
-                        }
-                        apiError?.errorCode == USER_ALREADY_EXISTS ||
-                            apiError?.serverMessage?.contains(USER_EXISTS_MESSAGE, ignoreCase = true) == true -> {
-                            _state.update { it.copy(saving = false) }
-                            _events.send(ProfileSetupEvent.Registered)
-                        }
-                        else -> {
-                            _state.update { it.copy(saving = false) }
-                            val uiError = error.toUiError(context, apiError)
-                            _events.send(ProfileSetupEvent.ShowError(uiError, retry = uiError.offline))
-                        }
-                    }
-                }
+            if (!current.created && !createUser(uid, profile)) return@launch
+            updatePersonalInfo(uid, profile)
         }
+    }
+
+    /**
+     * `POST /api/users/{id}` con los valores en la unidad declarada. Devuelve si la ficha ya está en el servidor: creada
+     * ahora o antes (`USER_ALREADY_EXISTS`: una respuesta que no llegó, o la muerte del proceso tras el alta); queda
+     * apuntado en el estado guardado para no repetirlo. `USERNAME_TAKEN` (alguien lo cogió entre medias) vuelve al nombre en
+     * 06.3; lo demás, Toast (sin conexión, con «Reintentar»).
+     */
+    private suspend fun createUser(uid: String, profile: CompetitorProfile): Boolean {
+        val error = userRepository.createUser(uid, profile.toCreateUserData()).exceptionOrNull()
+        if (error != null) {
+            val apiError = error.toApiError()
+            when {
+                apiError?.errorCode == USERNAME_TAKEN ||
+                    apiError?.serverMessage?.contains(USERNAME_TAKEN_MESSAGE, ignoreCase = true) == true -> {
+                    checkJob?.cancel()
+                    savedStateHandle[STEP_KEY] = ProfileSetupStep.Username.name
+                    savedStateHandle[RESUME_AT_WEIGHT_KEY] = true
+                    _state.update {
+                        it.copy(saving = false, step = ProfileSetupStep.Username, status = UsernameStatus.Taken, failureMessage = null)
+                    }
+                    return false
+                }
+                apiError?.errorCode == USER_ALREADY_EXISTS ||
+                    apiError?.serverMessage?.contains(USER_EXISTS_MESSAGE, ignoreCase = true) == true -> Unit
+                else -> {
+                    _state.update { it.copy(saving = false) }
+                    val uiError = error.toUiError(context, apiError)
+                    _events.send(ProfileSetupEvent.ShowError(uiError, retry = uiError.offline))
+                    return false
+                }
+            }
+        }
+        savedStateHandle[CREATED_KEY] = true
+        _state.update { it.copy(created = true) }
+        return true
+    }
+
+    /**
+     * `PATCH /api/users/{id}/personal-info` con el sistema de medida y la foto preparada, si sigue en el móvil (si la caché
+     * se vació, sin foto). Con éxito, «¡Ficha completa!» (la foto local se borra al entrar en la app: la tarjeta la sigue
+     * enseñando debajo). Si falla, nunca deja al usuario sin entrar (login.md «Guardado», punto 2):
+     * - sin foto, la ficha está completa igual (el sistema de medida no se guarda: el alta no lo guarda, hallazgo de backend);
+     * - con foto y un fallo pasajero (sin conexión, 5xx, 429), Toast «No hemos podido subir tu foto…» con «Reintentar» (el
+     *   PATCH con la foto); «Continuar» y atrás siguen sin ella ([saveWithoutPhoto]);
+     * - con foto y un fallo que no se arregla repitiendo (otro 4xx: `UPLOAD_NOT_IMAGE`, `PAYLOAD_TOO_LARGE`…), el mismo aviso
+     *   sin «Reintentar» y se sigue sin la foto (se pone luego en Editar perfil).
+     */
+    private suspend fun updatePersonalInfo(uid: String, profile: CompetitorProfile) {
+        val photo = _state.value.photo?.let { path ->
+            if (photoRepository.exists(path)) {
+                File(path)
+            } else {
+                forgetPhoto()
+                null
+            }
+        }
+        val error = userRepository.updateProfile(uid, profile.personalInfoFields(), photo, null).exceptionOrNull()
+        when {
+            error == null || photo == null -> complete()
+            error.isPassing() -> {
+                _state.update { it.copy(saving = false, photoFailed = true) }
+                _events.send(ProfileSetupEvent.ShowError(photoNotSaved(), retry = true))
+            }
+            else -> {
+                _events.send(ProfileSetupEvent.ShowError(photoNotSaved()))
+                patchWithoutPhoto(uid, profile)
+            }
+        }
+    }
+
+    /** «Continuar» o atrás tras un fallo de la foto (o con el alta hecha y el PATCH sin hacer): se sigue sin la foto. */
+    private fun saveWithoutPhoto() {
+        val profile = _state.value.profile ?: return
+        val uid = uid ?: return
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch { patchWithoutPhoto(uid, profile) }
+    }
+
+    /**
+     * Sin la foto (se borra del móvil; se pone luego en Editar perfil): un PATCH solo con el sistema de medida y la ficha
+     * completa salga como salga (sin aviso nuevo: el alta está hecha).
+     */
+    private suspend fun patchWithoutPhoto(uid: String, profile: CompetitorProfile) {
+        photoRepository.clear()
+        forgetPhoto()
+        userRepository.updateProfile(uid, profile.personalInfoFields(), null, null)
+        complete()
+    }
+
+    /** Un fallo que puede ir bien al repetir: sin respuesta del servidor (sin conexión, tiempo agotado), 5xx o 429. */
+    private fun Throwable.isPassing(): Boolean {
+        val status = toApiError()?.httpStatus ?: return true
+        return status >= HTTP_SERVER_ERROR || status == HTTP_TOO_MANY_REQUESTS
+    }
+
+    /** El aviso de la foto que no se pudo subir (también sin conexión: dice qué falta y cómo arreglarlo luego). */
+    private fun photoNotSaved() = UiError(
+        title = context.getString(R.string.common_unexpected_error),
+        message = context.getString(R.string.auth_profile_photo_upload_failed),
+    )
+
+    /** La ficha está guardada: «¡Ficha completa!». */
+    private fun complete() {
+        savedStateHandle[COMPLETED_KEY] = true
+        _state.update { it.copy(saving = false, completed = true) }
+    }
+
+    private fun forgetPhoto() {
+        savedStateHandle.remove<String>(PHOTO_KEY)
+        _state.update { it.copy(photo = null) }
+    }
+
+    /** «Aceptar» de «¡Ficha completa!»: al Ranking (una vez). La foto ya está en el servidor: la local se borra. */
+    private fun enterApp() {
+        if (!_state.value.completed || entering) return
+        entering = true
+        viewModelScope.launch { photoRepository.clear() }
+        _events.trySend(ProfileSetupEvent.Registered)
+    }
+
+    /** Sale de la ficha a Acceso sin guardarla; la foto preparada no se queda en el móvil. */
+    private fun leave() {
+        viewModelScope.launch { photoRepository.clear() }
+        _events.trySend(ProfileSetupEvent.Leave)
     }
 
     /** Toast de error con [message] (o el genérico). */
@@ -591,7 +732,7 @@ class ProfileSetupViewModel @Inject constructor(
     private fun leaveWithoutTerms() {
         authRepository.signOut()
         _state.update { it.copy(termsSheet = false, legalSheet = null) }
-        _events.trySend(ProfileSetupEvent.Leave)
+        leave()
     }
 
     companion object {
@@ -625,5 +766,13 @@ class ProfileSetupViewModel @Inject constructor(
         private const val HEIGHT_UNIT_KEY = "heightUnit"
         private const val WEIGHT_KEY = "weight"
         private const val WEIGHT_UNIT_KEY = "weightUnit"
+        private const val CREATED_KEY = "created"
+        private const val COMPLETED_KEY = "completed"
+
+        /** `USERNAME_TAKEN` al guardar: con el nombre nuevo, «Continuar» vuelve directo al peso. */
+        private const val RESUME_AT_WEIGHT_KEY = "resumeAtWeight"
+
+        private const val HTTP_SERVER_ERROR = 500
+        private const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }

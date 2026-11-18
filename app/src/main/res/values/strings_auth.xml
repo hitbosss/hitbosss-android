@@ -155,4 +155,10 @@
         <item quantity="many">años</item>
         <item quantity="other">años</item>
     </plurals>
+
+    <!-- Ficha guardada (LOG-06.13), literales del Figma; el botón es common_accept («Aceptar»). Sin dibujo (B6,
+         Pregunta 17): auth_profile_photo_upload_failed, la foto no se pudo subir al guardar (la ficha sí está guardada). -->
+    <string name="auth_profile_complete_title">¡Ficha completa!</string>
+    <string name="auth_profile_complete_message">Ya puedes competir. Sube tu primer Hit y entra en el ranking.</string>
+    <string name="auth_profile_photo_upload_failed">No hemos podido subir tu foto. Puedes ponerla luego desde tu perfil.</string>
 </resources>

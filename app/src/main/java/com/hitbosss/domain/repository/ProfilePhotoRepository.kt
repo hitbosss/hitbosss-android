@@ -2,7 +2,7 @@ package com.hitbosss.domain.repository
 
 /**
  * La foto de la ficha de competición (login.md LOG-06.5) antes de subirla: se queda en el móvil hasta que se guarda la
- * ficha (la sube el `PATCH personal-info`, F3.4c). Las URIs y rutas van como texto para no atar el dominio a Android.
+ * ficha (la sube el `PATCH personal-info` del guardado). Las URIs y rutas van como texto para no atar el dominio a Android.
  */
 interface ProfilePhotoRepository {
 
@@ -15,4 +15,13 @@ interface ProfilePhotoRepository {
      * Devuelve la ruta del fichero; la foto preparada anterior se borra. Trabajo de fichero: fuera del hilo principal.
      */
     suspend fun prepare(source: String): Result<String>
+
+    /** ¿Sigue en el móvil la foto preparada de [path]? El sistema puede vaciar la caché antes de guardar la ficha. */
+    suspend fun exists(path: String): Boolean
+
+    /**
+     * Borra la foto preparada y la de la cámara: tras subirla con la ficha o al salir de la ficha sin guardarla. Una vez
+     * empezado, el borrado acaba aunque se cancele quien lo pidió (la ficha se cierra justo después).
+     */
+    suspend fun clear()
 }

@@ -86,6 +86,8 @@ import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.USERNAME_MAX_LENGTH
 import com.hitbosss.domain.model.usernameInput
 import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
@@ -104,7 +106,7 @@ import java.util.Locale
  * fotos del sistema (con el permiso de cámara), los Toast de error y la hoja de los textos legales.
  *
  * @param onLeave atrás en el paso del nombre o sin aceptar los términos: a Acceso.
- * @param onRegistered ficha guardada: a la app.
+ * @param onRegistered ficha guardada y «Aceptar» en «¡Ficha completa!»: al Ranking.
  */
 @Composable
 fun ProfileSetupRoute(
@@ -158,7 +160,7 @@ fun ProfileSetupRoute(
                     is ProfileSetupEvent.ShowError -> scope.launch {
                         errors.show(
                             error = event.error,
-                            onRetry = if (event.retry) ({ viewModel.onAction(ProfileSetupAction.Continue) }) else null,
+                            onRetry = if (event.retry) ({ viewModel.onAction(ProfileSetupAction.RetrySave) }) else null,
                         )
                     }
                 }
@@ -182,8 +184,9 @@ internal fun <I> ActivityResultLauncher<I>.launchOrElse(input: I, onMissing: () 
 }
 
 /**
- * La ficha de competición (login.md LOG-06.1–06.12): el paso en curso. Sigue el tema del sistema (el Figma solo la
- * dibuja en claro; la tarjeta es siempre oscura). Atrás del sistema = la flecha (al paso anterior; en el nombre, fuera).
+ * La ficha de competición (login.md LOG-06.1–06.13): el paso en curso y, guardada, «¡Ficha completa!» encima. Sigue el
+ * tema del sistema (el Figma solo la dibuja en claro; la tarjeta es siempre oscura). Atrás del sistema = la flecha (al
+ * paso anterior; en el nombre, fuera).
  */
 @Composable
 fun ProfileSetupScreen(
@@ -201,6 +204,25 @@ fun ProfileSetupScreen(
         ProfileSetupStep.Height -> HeightStep(state, onAction, modifier)
         ProfileSetupStep.Weight -> WeightStep(state, onAction, modifier)
     }
+    if (state.completed) ProfileCompleteDialog(onEnter = { onAction(ProfileSetupAction.EnterApp) })
+}
+
+/**
+ * «¡Ficha completa!» (LOG-06.13, x6640) encima del peso con la tarjeta llena: DS Dialog Default con un solo botón,
+ * «Aceptar» (la flecha del Figma dice «Ver ranking»), que entra en el Ranking (LOG-06.14). Atrás y tocar fuera, igual: la
+ * ficha ya está guardada y no hay otro camino.
+ */
+@Composable
+private fun ProfileCompleteDialog(onEnter: () -> Unit) {
+    HbDialog(
+        type = HbDialogType.Default,
+        title = stringResource(R.string.auth_profile_complete_title),
+        message = stringResource(R.string.auth_profile_complete_message),
+        confirmText = stringResource(R.string.common_accept),
+        onConfirm = onEnter,
+        onDismissRequest = onEnter,
+        dismissText = null,
+    )
 }
 
 /**

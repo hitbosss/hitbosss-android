@@ -125,4 +125,9 @@
         <item quantity="one">year</item>
         <item quantity="other">years</item>
     </plurals>
+
+    <!-- Profile saved (LOG-06.13); the button is common_accept. -->
+    <string name="auth_profile_complete_title">Profile complete!</string>
+    <string name="auth_profile_complete_message">You\'re ready to compete. Upload your first Hit and get into the ranking.</string>
+    <string name="auth_profile_photo_upload_failed">We couldn\'t upload your photo. You can add it later from your profile.</string>
 </resources>

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -76,6 +77,7 @@ internal class WheelMetrics(
  * TalkBack: un solo control ajustable (como un deslizador) con [contentDescription] y el valor de [stateDescription];
  * deslizar arriba/abajo mueve una fila.
  *
+ * @param enabled `false` = no se mueve (ni con el dedo ni con TalkBack) y vuelve a lo elegido si se estaba moviendo.
  * @param item la fila [index]; `centered` = es la central (su estilo grande). La rueda le da el alto y la opacidad.
  */
 @Composable
@@ -87,6 +89,7 @@ internal fun ProfileSetupWheel(
     contentDescription: String,
     stateDescription: (Int) -> String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     center: @Composable BoxScope.() -> Unit,
     item: @Composable (index: Int, centered: Boolean) -> Unit,
 ) {
@@ -101,9 +104,11 @@ internal fun ProfileSetupWheel(
     val wheel = remember { WheelPosition(selectedIndex.toFloat()) }
     val currentOnSelected by rememberUpdatedState(onSelectedChange)
     val currentSelected by rememberUpdatedState(selectedIndex)
+    val currentEnabled by rememberUpdatedState(enabled)
 
-    /** Lleva la rueda a [target] (con la velocidad del gesto) y, al llegar, avisa si cambió. */
-    fun settleTo(target: Int, velocity: Float = 0f) {
+    /** Lleva la rueda a [requested] (con la velocidad del gesto) y, al llegar, avisa si cambió. Deshabilitada, a lo elegido. */
+    fun settleTo(requested: Int, velocity: Float = 0f) {
+        val target = if (currentEnabled) requested else currentSelected.coerceIn(0, last)
         wheel.settle?.cancel()
         wheel.settle = scope.launch {
             animate(
@@ -112,8 +117,15 @@ internal fun ProfileSetupWheel(
                 initialVelocity = velocity,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             ) { value, _ -> wheel.position = value }
-            if (target != currentSelected) currentOnSelected(target)
+            if (currentEnabled && target != currentSelected) currentOnSelected(target)
         }
+    }
+
+    // Al deshabilitarse a medio movimiento, vuelve a lo elegido (lo que acabara moviéndose ya no cuenta).
+    LaunchedEffect(enabled) {
+        if (enabled) return@LaunchedEffect
+        wheel.dragging = false
+        if (wheel.position != selectedIndex.coerceIn(0, last).toFloat()) settleTo(selectedIndex)
     }
 
     // Lo elegido cambia desde fuera (el buscador, recrear la pantalla): se va ahí sin avisar (ya lo sabe quien lo cambió).
@@ -148,15 +160,20 @@ internal fun ProfileSetupWheel(
                     range = 0f..last.toFloat(),
                     steps = (last - 1).coerceAtLeast(0),
                 )
-                setProgress { value ->
-                    val target = value.roundToInt().coerceIn(0, last)
-                    if (target != selectedIndex) settleTo(target)
-                    true
+                if (enabled) {
+                    setProgress { value ->
+                        val target = value.roundToInt().coerceIn(0, last)
+                        if (target != selectedIndex) settleTo(target)
+                        true
+                    }
+                } else {
+                    disabled()
                 }
             }
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,
+                enabled = enabled,
                 onDragStarted = {
                     wheel.settle?.cancel()
                     wheel.dragging = true
@@ -168,7 +185,8 @@ internal fun ProfileSetupWheel(
                     settleTo(target.roundToInt().coerceIn(0, last), rowsPerSecond)
                 },
             )
-            .pointerInput(last, firstPitch, rowPx) {
+            .pointerInput(last, firstPitch, rowPx, enabled) {
+                if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
                     val rows = rowsFromCenter(offset.y - size.height / 2f, firstPitch, rowPx)
                     val target = (wheel.position + rows).roundToInt().coerceIn(0, last)

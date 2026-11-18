@@ -54,8 +54,12 @@ import java.util.Locale
  * espera de 400 ms con el reloj virtual, la cancelación de la petición anterior, el formato D14, cada respuesta y fallo
  * del API y la hoja de términos cuando la cuenta no los aceptó en este móvil. Pasos LOG-06.5–06.12: foto (cámara,
  * galería, «Ahora no», fallo), país preseleccionado por la región y buscador, género que avanza solo, fecha, altura y
- * peso con sus unidades (B14), atrás paso a paso, guardado (valores enviados, `USERNAME_TAKEN`, ya existía, sin conexión)
- * y la muerte del proceso. Robolectric: los textos y la región del móvil necesitan Android.
+ * peso con sus unidades (B14), atrás paso a paso, guardado (el alta y después el PATCH con el sistema y la foto, valores
+ * enviados, «¡Ficha completa!», `USERNAME_TAKEN` y vuelta al peso, ya existía, sin conexión, «Reintentar» solo en el peso,
+ * fallo del PATCH: pasajero con reintento solo del PATCH, «Continuar» o atrás siguen sin foto con un PATCH solo con el
+ * sistema, sin foto o sin arreglo completa igual, peso bloqueado guardando y tras el alta; foto borrada al entrar en la app
+ * o al salir) y la muerte del proceso, también entre las dos llamadas. Robolectric: los textos y la región del móvil
+ * necesitan Android.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -107,32 +111,59 @@ class ProfileSetupViewModelTest {
         }
     }
 
+    /** Un `PATCH personal-info`. */
+    private data class Update(val userId: String, val fields: Map<String, String>, val profilePic: File?, val coverPic: File?)
+
     private class FakeUsers : UserRepository {
+        /** Las llamadas en orden: «create» (POST /users/{id}) y «update» (PATCH personal-info). */
+        val calls = mutableListOf<String>()
         val created = mutableListOf<Pair<String, CreateUserData>>()
+        val updated = mutableListOf<Update>()
         var answer: Result<Unit> = Result.success(Unit)
+        var updateAnswer: Result<Unit> = Result.success(Unit)
         var gate: CompletableDeferred<Unit>? = null
+        var updateGate: CompletableDeferred<Unit>? = null
 
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> {
+            calls += "create"
             created += userId to data
             gate?.await()
             return answer
+        }
+        override suspend fun updateProfile(
+            userId: String,
+            fields: Map<String, String>,
+            profilePic: File?,
+            coverPic: File?,
+        ): Result<Unit> {
+            calls += "update"
+            updated += Update(userId, fields, profilePic, coverPic)
+            updateGate?.await()
+            return updateAnswer
         }
         override suspend fun getUserProfile(userId: String) = error("no usado")
         override suspend fun getPersonalInfo(userId: String) = error("no usado")
         override suspend fun deleteAccount(userId: String) = error("no usado")
         override suspend fun reportUser(userId: String, comment: String?) = error("no usado")
-        override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?) =
-            error("no usado")
     }
 
     private class FakePhotos : ProfilePhotoRepository {
         val prepared = mutableListOf<String>()
-        var answer: (String) -> Result<String> = { Result.success("/cache/profile_setup/photo-1.jpg") }
+        var answer: (String) -> Result<String> = { Result.success(PHOTO_PATH) }
+
+        /** Las fotos preparadas que siguen en el móvil (la caché no se ha vaciado). */
+        val files = mutableSetOf<String>()
+        var clears = 0
 
         override fun cameraTarget() = CAMERA_TARGET
         override suspend fun prepare(source: String): Result<String> {
             prepared += source
-            return answer(source)
+            return answer(source).onSuccess { files += it }
+        }
+        override suspend fun exists(path: String) = path in files
+        override suspend fun clear() {
+            clears++
+            files.clear()
         }
     }
 
@@ -689,26 +720,48 @@ class ProfileSetupViewModelTest {
         assertEquals(BodyWeight(75, WeightUnit.Kg), imperial.state.value.weight)
     }
 
-    // Guardado (provisional hasta F3.4c)
+    // Guardado (login.md «Guardado de la ficha», B14) y «¡Ficha completa!» (LOG-06.13)
 
     @Test
-    fun `continuar en el peso guarda la ficha en la unidad declarada y entra en la app`() = runTest {
+    fun `continuar en el peso crea la ficha, despues manda el sistema y la foto y abre ficha completa`() = runTest {
         val vm = completeProfile(Height(71, HeightUnit.Ft), BodyWeight(165, WeightUnit.Lbs))
         users.gate = CompletableDeferred()
+        users.updateGate = CompletableDeferred()
 
         vm.events.test {
             vm.onAction(ProfileSetupAction.Continue)
             runCurrent()
             assertTrue(vm.state.value.saving)
+            assertEquals(listOf("create"), users.calls)
             // Mientras guarda, ni otro «Continuar» ni atrás.
             vm.onAction(ProfileSetupAction.Continue)
             vm.onAction(ProfileSetupAction.Back)
             assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
 
             users.gate?.complete(Unit)
+            runCurrent()
+            // El PATCH, solo con el alta hecha.
+            assertEquals(listOf("create", "update"), users.calls)
+            assertTrue(vm.state.value.created)
+            assertTrue(vm.state.value.saving)
+            assertFalse(vm.state.value.completed)
+
+            users.updateGate?.complete(Unit)
+            runCurrent()
+            // «¡Ficha completa!» encima del peso: aún no se entra en la app y la tarjeta sigue con la foto.
+            assertTrue(vm.state.value.completed)
+            assertFalse(vm.state.value.saving)
+            assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+            assertEquals(PHOTO_PATH, vm.state.value.photo)
+            assertEquals(0, photos.clears)
+            expectNoEvents()
+
+            // «Aceptar»: al Ranking, y la foto local (ya en el servidor) se borra.
+            vm.onAction(ProfileSetupAction.EnterApp)
             assertEquals(ProfileSetupEvent.Registered, awaitItem())
+            runCurrent()
+            assertEquals(1, photos.clears)
         }
-        assertFalse(vm.state.value.saving)
         val (uid, data) = users.created.single()
         assertEquals(UID, uid)
         assertEquals(
@@ -723,10 +776,11 @@ class ProfileSetupViewModelTest {
             ),
             data,
         )
+        assertEquals(Update(UID, mapOf("measurementSystem" to "imperial"), File(PHOTO_PATH), null), users.updated.single())
     }
 
     @Test
-    fun `con el peso en kilos y la altura en pies manda cm y kg con unit metric`() = runTest {
+    fun `con el peso en kilos y la altura en pies manda cm y kg con unit metric y el sistema metric`() = runTest {
         val vm = completeProfile(Height(71, HeightUnit.Ft), BodyWeight(75, WeightUnit.Kg))
 
         vm.onAction(ProfileSetupAction.Continue)
@@ -736,10 +790,265 @@ class ProfileSetupViewModelTest {
         assertEquals(180.34, data.height, 0.0)
         assertEquals(75.0, data.weight, 0.0)
         assertEquals("metric", data.unit)
+        assertEquals(mapOf("measurementSystem" to "metric"), users.updated.single().fields)
+        assertTrue(vm.state.value.completed)
     }
 
     @Test
-    fun `USERNAME_TAKEN al guardar vuelve al nombre en el estado 06_3`() = runTest {
+    fun `aceptar en ficha completa entra en la app una sola vez, y atras hace lo mismo`() = runTest {
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.EnterApp)
+            vm.onAction(ProfileSetupAction.EnterApp)
+            assertEquals(ProfileSetupEvent.Registered, awaitItem())
+            expectNoEvents()
+        }
+
+        val other = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        other.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        other.events.test {
+            other.onAction(ProfileSetupAction.Back)
+            assertEquals(ProfileSetupEvent.Registered, awaitItem())
+        }
+    }
+
+    @Test
+    fun `sin foto o con la cache vaciada guarda sin foto`() = runTest {
+        // «Ahora no» en la foto.
+        val skipped = atStep(ProfileSetupStep.Weight)
+        skipped.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        assertNull(users.updated.single().profilePic)
+        assertTrue(skipped.state.value.completed)
+
+        // Con foto, pero el sistema vació la caché antes de guardar.
+        val emptied = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        photos.files.clear()
+        emptied.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertNull(users.updated.last().profilePic)
+        assertEquals(mapOf("measurementSystem" to "metric"), users.updated.last().fields)
+        assertNull(emptied.state.value.photo)
+        assertTrue(emptied.state.value.completed)
+    }
+
+    @Test
+    fun `si la foto no sube por un fallo pasajero lo guardado se queda y reintentar solo repite el PATCH`() = runTest {
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        val photoText = context.getString(R.string.auth_profile_photo_upload_failed)
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Continue)
+            val offline = awaitItem() as ProfileSetupEvent.ShowError
+            assertEquals(photoText, offline.error.message)
+            assertTrue(offline.retry)
+            assertTrue(vm.state.value.created)
+            assertFalse(vm.state.value.saving)
+            assertFalse(vm.state.value.completed)
+            // La foto se queda para reintentar.
+            assertEquals(0, photos.clears)
+            assertEquals(PHOTO_PATH, vm.state.value.photo)
+
+            assertTrue(vm.state.value.photoFailed)
+
+            // 5xx y 429: también pasajeros, con «Reintentar» (que repite el PATCH con la foto).
+            users.updateAnswer = Result.failure(httpError(500, """{"error":"Internal","errorCode":"INTERNAL"}"""))
+            vm.onAction(ProfileSetupAction.RetrySave)
+            val server = awaitItem() as ProfileSetupEvent.ShowError
+            assertEquals(photoText, server.error.message)
+            assertTrue(server.retry)
+            users.updateAnswer = Result.failure(httpError(429, """{"error":"Too many","errorCode":"RATE_LIMITED"}"""))
+            vm.onAction(ProfileSetupAction.RetrySave)
+            assertTrue((awaitItem() as ProfileSetupEvent.ShowError).retry)
+
+            users.updateAnswer = Result.success(Unit)
+            vm.onAction(ProfileSetupAction.RetrySave)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(listOf("create", "update", "update", "update", "update"), users.calls)
+        assertTrue(users.updated.all { it.profilePic == File(PHOTO_PATH) })
+        assertTrue(vm.state.value.completed)
+        assertEquals(PHOTO_PATH, vm.state.value.photo)
+    }
+
+    /** «Continuar» tras un fallo de la foto sigue sin ella: un PATCH solo con el sistema de medida, sin repetir el alta. */
+    @Test
+    fun `continuar tras el fallo de la foto manda el PATCH sin foto y la ficha queda completa`() = runTest {
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        val vm = completeProfile(Height(71, HeightUnit.Ft), BodyWeight(165, WeightUnit.Lbs))
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.photoFailed)
+        val clears = photos.clears
+
+        // El PATCH sin foto también falla: la ficha queda completa igual, sin aviso nuevo.
+        vm.events.test {
+            skipItems(1) // el Toast del fallo de la foto
+            vm.onAction(ProfileSetupAction.Continue)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+
+        assertEquals(listOf("create", "update", "update"), users.calls)
+        assertEquals(Update(UID, mapOf("measurementSystem" to "imperial"), null, null), users.updated.last())
+        assertTrue(vm.state.value.completed)
+        assertFalse(vm.state.value.saving)
+        assertNull(vm.state.value.photo)
+        assertEquals(clears + 1, photos.clears)
+    }
+
+    /** login.md «Guardado», punto 2: un PATCH que falla nunca deja al usuario sin entrar. */
+    @Test
+    fun `atras tras el fallo de la foto sigue sin ella y la ficha queda completa`() = runTest {
+        val saved = SavedStateHandle()
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg), saved)
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.completed)
+
+        vm.onAction(ProfileSetupAction.Back)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.completed)
+        assertNull(vm.state.value.photo)
+        assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+        assertEquals(1, photos.clears)
+        // Otro PATCH solo con el sistema de medida (el alta no lo guarda); la foto se pone luego en Editar perfil.
+        assertEquals(listOf("create", "update", "update"), users.calls)
+        assertNull(users.updated.last().profilePic)
+        // Recreada, sigue completa y sin la foto borrada.
+        assertNull(viewModel(saved).state.value.photo)
+        vm.events.test {
+            assertTrue((awaitItem() as ProfileSetupEvent.ShowError).retry) // el Toast del fallo, aún en la cola
+            vm.onAction(ProfileSetupAction.EnterApp)
+            assertEquals(ProfileSetupEvent.Registered, awaitItem())
+        }
+    }
+
+    @Test
+    fun `sin foto un PATCH que falla deja la ficha completa sin aviso`() = runTest {
+        users.updateAnswer = Result.failure(httpError(500, """{"error":"Internal","errorCode":"INTERNAL"}"""))
+        val vm = atStep(ProfileSetupStep.Weight)
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Continue)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+
+        assertEquals(listOf("create", "update"), users.calls)
+        assertTrue(vm.state.value.completed)
+        assertFalse(vm.state.value.saving)
+    }
+
+    @Test
+    fun `un 4xx de la foto que no se arregla repitiendo deja la ficha completa sin foto y avisa sin reintentar`() = runTest {
+        listOf(
+            httpError(413, """{"error":"Payload too large","errorCode":"PAYLOAD_TOO_LARGE"}"""),
+            httpError(400, """{"error":"Not an image","errorCode":"UPLOAD_NOT_IMAGE"}"""),
+            httpError(403, """{"error":"Forbidden","errorCode":"USER_FORBIDDEN_OTHER"}"""),
+        ).forEach { error ->
+            users.updateAnswer = Result.failure(error)
+            val clears = photos.clears
+            val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+            vm.events.test {
+                vm.onAction(ProfileSetupAction.Continue)
+                val notice = awaitItem() as ProfileSetupEvent.ShowError
+                assertEquals(context.getString(R.string.auth_profile_photo_upload_failed), notice.error.message)
+                assertFalse(notice.retry)
+            }
+            advanceUntilIdle()
+
+            assertTrue(vm.state.value.completed)
+            assertNull(vm.state.value.photo)
+            assertEquals(clears + 1, photos.clears)
+            // Sigue sin la foto: otro PATCH solo con el sistema de medida.
+            assertEquals(Update(UID, mapOf("measurementSystem" to "metric"), null, null), users.updated.last())
+        }
+    }
+
+    @Test
+    fun `guardando o con el alta hecha la rueda y la unidad del peso ya no cambian el peso`() = runTest {
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        users.gate = CompletableDeferred()
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        vm.onAction(ProfileSetupAction.Continue)
+        runCurrent()
+        assertTrue(vm.state.value.saving)
+        vm.onAction(ProfileSetupAction.WeightChanged(80))
+        assertEquals(BodyWeight(75, WeightUnit.Kg), vm.state.value.weight)
+
+        users.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.created)
+        vm.onAction(ProfileSetupAction.WeightChanged(80))
+        vm.onAction(ProfileSetupAction.WeightUnitChanged(WeightUnit.Lbs))
+        assertEquals(BodyWeight(75, WeightUnit.Kg), vm.state.value.weight)
+
+        // El PATCH repetido manda el sistema del alta.
+        users.updateAnswer = Result.success(Unit)
+        vm.onAction(ProfileSetupAction.RetrySave)
+        advanceUntilIdle()
+        assertEquals(mapOf("measurementSystem" to "metric"), users.updated.last().fields)
+    }
+
+    @Test
+    fun `tras la muerte del proceso entre el alta y el PATCH solo se repite el PATCH`() = runTest {
+        val saved = SavedStateHandle()
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        val first = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg), saved)
+        first.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        users.updateAnswer = Result.success(Unit)
+        val restored = viewModel(saved)
+        assertTrue(restored.state.value.created)
+        assertEquals(ProfileSetupStep.Weight, restored.state.value.step)
+        restored.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "update", "update"), users.calls)
+        assertTrue(restored.state.value.completed)
+        // Con «¡Ficha completa!» abierta, la recreación la vuelve a enseñar.
+        assertTrue(viewModel(saved).state.value.completed)
+    }
+
+    /** El alta hecha sin que llegara la respuesta (red, proceso muerto antes de apuntarla): la repetición es USER_ALREADY_EXISTS. */
+    @Test
+    fun `USER_ALREADY_EXISTS al guardar sigue con el PATCH y ficha completa`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"User already exists","errorCode":"USER_ALREADY_EXISTS"}"""))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "update"), users.calls)
+        assertTrue(vm.state.value.completed)
+    }
+
+    @Test
+    fun `USER_ALREADY_EXISTS del API antiguo, por el texto, tambien cuenta como alta hecha`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"User already exists"}"""))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(listOf("create", "update"), users.calls)
+        assertTrue(vm.state.value.completed)
+    }
+
+    @Test
+    fun `USERNAME_TAKEN al guardar vuelve al nombre en 06_3 y con otro nombre salta al peso y guarda ese`() = runTest {
         users.answer = Result.failure(httpError(409, """{"error":"Username already exists","errorCode":"USERNAME_TAKEN"}"""))
         val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
 
@@ -750,21 +1059,44 @@ class ProfileSetupViewModelTest {
         assertEquals(UsernameStatus.Taken, vm.state.value.status)
         assertFalse(vm.state.value.canContinue)
         assertFalse(vm.state.value.saving)
+        assertFalse(vm.state.value.created)
+        assertEquals(listOf("create"), users.calls)
+
+        users.answer = Result.success(Unit)
+        typeAndCheck(vm, "marcos_83")
+        vm.onAction(ProfileSetupAction.Continue)
+        // El resto de la ficha ya está: directo al peso, con todo lo elegido.
+        assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
+        assertEquals(BodyWeight(75, WeightUnit.Kg), vm.state.value.weight)
+        assertEquals(PHOTO_PATH, vm.state.value.photo)
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        assertEquals("marcos_83", users.created.last().second.username)
+        assertTrue(vm.state.value.completed)
+
+        // Ir y volver al nombre por los pasos ya no salta: el salto es solo tras USERNAME_TAKEN.
+        val walked = atStep(ProfileSetupStep.Photo)
+        walked.onAction(ProfileSetupAction.Back)
+        walked.onAction(ProfileSetupAction.Continue)
+        assertEquals(ProfileSetupStep.Photo, walked.state.value.step)
     }
 
     @Test
-    fun `USER_ALREADY_EXISTS al guardar entra en la app`() = runTest {
-        users.answer = Result.failure(httpError(409, """{"error":"User already exists","errorCode":"USER_ALREADY_EXISTS"}"""))
+    fun `USERNAME_TAKEN del API antiguo, por el texto, tambien vuelve al nombre`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"Username already exists"}"""))
         val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
 
-        vm.events.test {
-            vm.onAction(ProfileSetupAction.Continue)
-            assertEquals(ProfileSetupEvent.Registered, awaitItem())
-        }
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(ProfileSetupStep.Username, vm.state.value.step)
+        assertEquals(UsernameStatus.Taken, vm.state.value.status)
+        assertTrue(users.updated.isEmpty())
     }
 
     @Test
-    fun `sin conexion al guardar deja un Toast con reintentar y otro error, el suyo sin reintentar`() = runTest {
+    fun `sin conexion en el alta deja un Toast con reintentar y otro error, el suyo sin reintentar, sin PATCH`() = runTest {
         users.answer = Result.failure(IOException("sin red"))
         val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
 
@@ -775,14 +1107,40 @@ class ProfileSetupViewModelTest {
             assertTrue(offline.retry)
 
             users.answer = Result.failure(httpError(400, """{"error":"Invalid weight","errorCode":"USER_WEIGHT_INVALID"}"""))
-            vm.onAction(ProfileSetupAction.Continue)
+            vm.onAction(ProfileSetupAction.RetrySave)
             val other = awaitItem() as ProfileSetupEvent.ShowError
             assertFalse(other.error.offline)
             assertFalse(other.retry)
         }
         assertEquals(ProfileSetupStep.Weight, vm.state.value.step)
         assertFalse(vm.state.value.saving)
-        assertEquals(2, users.created.size)
+        assertFalse(vm.state.value.created)
+        assertEquals(listOf("create", "create"), users.calls)
+        // Sin alta, atrás vuelve a los pasos; «Reintentar» de un Toast viejo ya no guarda ni avanza.
+        vm.onAction(ProfileSetupAction.Back)
+        assertEquals(ProfileSetupStep.Height, vm.state.value.step)
+        vm.onAction(ProfileSetupAction.RetrySave)
+        advanceUntilIdle()
+        assertEquals(ProfileSetupStep.Height, vm.state.value.step)
+        assertEquals(listOf("create", "create"), users.calls)
+    }
+
+    @Test
+    fun `salir de la ficha borra la foto preparada`() = runTest {
+        val vm = atStep(ProfileSetupStep.Photo)
+        vm.onAction(ProfileSetupAction.PhotoPicked("content://media/picker/1"))
+        advanceUntilIdle()
+        vm.onAction(ProfileSetupAction.Back) // país → foto
+        vm.onAction(ProfileSetupAction.Back) // foto → nombre
+
+        vm.events.test {
+            vm.onAction(ProfileSetupAction.Back)
+            assertEquals(ProfileSetupEvent.Leave, awaitItem())
+        }
+        advanceUntilIdle()
+        assertEquals(1, photos.clears)
+        assertTrue(photos.files.isEmpty())
+        assertTrue(users.calls.isEmpty())
     }
 
     // Muerte del proceso
@@ -870,6 +1228,7 @@ class ProfileSetupViewModelTest {
     private companion object {
         const val UID = "uid-ficha"
         const val CAMERA_TARGET = "content://com.hitbosss.fileprovider/profile_setup/camera.jpg"
+        const val PHOTO_PATH = "/cache/profile_setup/photo-1.jpg"
         val BIRTH: LocalDate = LocalDate.of(1995, 12, 22)
     }
 }

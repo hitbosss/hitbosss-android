@@ -43,7 +43,8 @@ import java.util.Locale
  * x5620) y peso (06.12, x6130), con los datos del Figma (marcos_82, Francia, hombre, 22/12/1995, 183 cm, 75 kg) y una
  * foto sintética (la del Figma es de una persona). Y sin dibujo: la foto ya puesta (vuelta atrás), el buscador sin
  * resultados, la fecha sin elegir, la altura en pies, el peso en libras guardando y el selector de fecha del sistema.
- * 390 × 844 con los insets del Figma Android, en claro y en oscuro.
+ * «¡Ficha completa!» (06.13, x6640) encima del peso, también con la letra al 200 %. 390 × 844 con los insets del Figma
+ * Android, en claro y en oscuro.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -183,6 +184,18 @@ class ProfileSetupStepsScreenshotTest {
     @Test @Config(qualifiers = LIGHT)
     fun weightLargeFont() = capture { HbFontScale(2f) { ProfileSetupScreen(WEIGHT, onAction = {}) } }
 
+    // LOG-06.13 «¡Ficha completa!» (el diálogo vive en otra ventana: la pantalla entera)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun completeLight() = setup(COMPLETE, screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun completeDark() = setup(COMPLETE, screen = true)
+
+    /** Sin dibujo: la letra al 200 % (el mensaje se desplaza; el botón se queda). */
+    @Test @Config(qualifiers = LIGHT, fontScale = 2f)
+    fun completeLargeFont() = setup(COMPLETE, screen = true)
+
     private fun focusSearch() {
         compose.onNodeWithTag(ProfileSetupTags.COUNTRY_SEARCH).requestFocus()
     }
@@ -220,6 +233,9 @@ class ProfileSetupStepsScreenshotTest {
         val BIRTH = GENDER.copy(step = ProfileSetupStep.BirthDate, birthDate = LocalDate.of(1995, 12, 22))
         val HEIGHT = BIRTH.copy(step = ProfileSetupStep.Height, height = Height(183, HeightUnit.Cm))
         val WEIGHT = HEIGHT.copy(step = ProfileSetupStep.Weight, weight = BodyWeight(75, WeightUnit.Kg))
+
+        /** 06.13: guardada, con la tarjeta llena (Peso en rojo) bajo el diálogo. */
+        val COMPLETE = WEIGHT.copy(created = true, completed = true)
 
         fun ProfileSetupUiState.search(query: String) =
             copy(countryQuery = query, countryResults = CountryData.search(countries, query))

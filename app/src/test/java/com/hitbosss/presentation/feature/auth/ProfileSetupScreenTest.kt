@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.auth
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.time.LocalDate
 import java.util.Locale
 
@@ -54,7 +56,7 @@ import java.util.Locale
  * el dato del paso (B45) y «Hecho» del teclado, el foco en el nombre al cerrar la bienvenida, la flecha y atrás del sistema,
  * el error del nombre para TalkBack, los botones de la hoja de términos y, en los pasos: las filas de la foto y «Ahora
  * no», el buscador y la rueda de países, las tarjetas de género, la fecha, la rueda numérica (con el dedo y con TalkBack)
- * y su selector de unidad.
+ * y su selector de unidad; guardada, «¡Ficha completa!» (LOG-06.13) con «Aceptar» y atrás.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -330,6 +332,29 @@ class ProfileSetupScreenTest {
         )
     }
 
+    /** Con el alta hecha (falta el PATCH de la foto), el peso ya está guardado: ni la rueda ni la unidad responden. */
+    @Test
+    fun `con el alta hecha la rueda y la unidad del peso no responden y continuar si`() {
+        show(
+            STEP.copy(
+                step = ProfileSetupStep.Weight,
+                height = Height(183, HeightUnit.Cm),
+                weight = BodyWeight(75, WeightUnit.Kg),
+                created = true,
+            ),
+        )
+        val wheel = compose.onNodeWithTag(ProfileSetupTags.MEASURE_WHEEL)
+        wheel.assertIsNotEnabled()
+
+        wheel.performTouchInput { click(center - Offset(0f, 52.dp.toPx())) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ProfileSetupTags.unit("LB")).assertIsNotEnabled().performClick()
+        compose.onNodeWithTag(ProfileSetupTags.CONTINUE).performClick()
+
+        assertEquals(listOf(ProfileSetupAction.Continue), actions)
+        wheel.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "75 kilos"))
+    }
+
     @Test
     fun `la flecha de un paso vuelve al anterior`() {
         show(STEP.copy(step = ProfileSetupStep.Height, height = Height(183, HeightUnit.Cm)))
@@ -337,6 +362,41 @@ class ProfileSetupScreenTest {
         compose.onNodeWithContentDescription("Volver").performClick()
 
         assertEquals(ProfileSetupAction.Back, actions.last())
+    }
+
+    /** LOG-06.13: guardada, «¡Ficha completa!» con un solo botón encima del peso; «Aceptar» entra en la app. */
+    @Test
+    fun `con la ficha guardada sale ficha completa y aceptar entra en la app`() {
+        val weight = STEP.copy(step = ProfileSetupStep.Weight, height = Height(183, HeightUnit.Cm), weight = BodyWeight(75, WeightUnit.Kg))
+        show(weight)
+        compose.onNodeWithText("¡FICHA COMPLETA!").assertDoesNotExist()
+
+        show(weight.copy(created = true, completed = true))
+
+        compose.onNodeWithText("¡FICHA COMPLETA!").assertExists()
+        compose.onNodeWithText("Ya puedes competir. Sube tu primer Hit y entra en el ranking.").assertExists()
+        compose.onNodeWithText("CANCELAR").assertDoesNotExist()
+        compose.onNodeWithText("ACEPTAR").performClick()
+
+        assertEquals(listOf(ProfileSetupAction.EnterApp), actions)
+    }
+
+    /** Atrás del sistema con «¡Ficha completa!» abierta también entra (el diálogo lo atiende, no la pantalla). */
+    @Test
+    fun `atras con ficha completa entra en la app`() {
+        show(
+            STEP.copy(
+                step = ProfileSetupStep.Weight,
+                height = Height(183, HeightUnit.Cm),
+                weight = BodyWeight(75, WeightUnit.Kg),
+                created = true,
+                completed = true,
+            ),
+        )
+
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+
+        assertEquals(listOf(ProfileSetupAction.EnterApp), actions)
     }
 
     private companion object {
