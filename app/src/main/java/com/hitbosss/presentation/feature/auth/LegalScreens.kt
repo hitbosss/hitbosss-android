@@ -122,17 +122,28 @@ private fun LegalScreen(title: String, body: String) {
     }
 }
 
-/** Convierte los **...** del texto de iOS en spans en negrita (igual que Text(.init) de SwiftUI). */
-internal fun String.parseMarkdownBold(): AnnotatedString = buildAnnotatedString {
-    var i = 0
-    while (i < length) {
-        val open = indexOf("**", i)
-        if (open < 0) { append(substring(i)); break }
-        append(substring(i, open))
-        val close = indexOf("**", open + 2)
-        if (close < 0) { append(substring(open)); break }
-        withStyleBold { append(substring(open + 2, close)) }
-        i = close + 2
+/**
+ * Convierte los **...** del texto de iOS en spans en negrita (igual que Text(.init) de SwiftUI).
+ * Dentro de `buildAnnotatedString`, un `length` suelto es el del Builder (0 al empezar), no el del texto: por eso [source].
+ */
+internal fun String.parseMarkdownBold(): AnnotatedString {
+    val source = this
+    // Como iOS (`Text(.init())`, CommonMark): `**` abre si le sigue algo que no es espacio y cierra si le precede algo
+    // que no es espacio; un `**` suelto se queda como texto (la política trae uno en «tratados:** ID»).
+    fun opensAt(p: Int) = p + 2 < source.length && !source[p + 2].isWhitespace()
+    fun closesAt(p: Int) = !source[p - 1].isWhitespace()
+    return buildAnnotatedString {
+        var i = 0
+        while (i < source.length) {
+            var open = source.indexOf("**", i)
+            while (open >= 0 && !opensAt(open)) open = source.indexOf("**", open + 2)
+            var close = if (open < 0) -1 else source.indexOf("**", open + 2)
+            while (close >= 0 && !closesAt(close)) close = source.indexOf("**", close + 2)
+            if (close < 0) { append(source.substring(i)); break }
+            append(source.substring(i, open))
+            withStyleBold { append(source.substring(open + 2, close)) }
+            i = close + 2
+        }
     }
 }
 

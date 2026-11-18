@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.fix-1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F3 · **Último tag**: `a4-f2-done` · **Siguiente**: F3.2 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -34,7 +34,7 @@
 | F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | done | `SessionViewModel` (ViewModel del shell, escucha `SessionEvents.expired` mientras vive la actividad) + `SessionExpiryEffect`: en la app cierra sesión (Firebase) y `leaveMainTo(Welcome)` una vez con Toast Info «Tu sesión ha expirado…»; en Acceso y en Actualización obligatoria, nada; en el splash espera a su destino. `leaveMainTo` limpia toda la pila (también desde la ficha). `ConnectivityObserver` (`StateFlow<Boolean>`, red por defecto con `VALIDATED`). `UiError.offline` + `HbErrorState` / `HbErrorToasts` / `HbErrorAlert`. AUTH_* → genérico en pantalla (`toUiError`; la referencia compartida `apiErrorCopy` conserva el texto de sesión). Tope de 30 s también en `AuthInterceptor`. 2 vueltas. |
 | F2.4 | Enlaces hitbosss.app | F2.1 | done | App Links https://hitbosss.app (autoVerify; sin assetlinks.json: GA-LINKS) → AppLink (perfil por nombre exacto, sin exigir D14; Hit /hit/<id> provisional; resto → Ranking; y los hitbosss:// de la 3.x) → DeepLinkBus (@Singleton, enlace tipado) → AppLinksViewModel + AppLinksEffect en el shell: se abre con el usuario en la app y el splash ya fuera de pantalla; sin sesión espera y se abre al entrar (P3); al salir de la sesión se descarta. MainActivity singleTop. Destino provisional de perfil y Hit: la pestaña Ranking (F6.3 / F4.4). 2 vueltas. |
 | F3.1 | Acceso y primera apertura | F2.2 | done | AccessScreen/AccessViewModel (LOG-01.2 + LOG-01.A) sustituye a WelcomeScreen; ruta Routes.Access(offline) (antes Welcome); sin Google ni Apple (el Figma no los pone en Acceso; B12); nota legal con enlaces a la hoja legal de la 3.x; Acceso sin conexión solo desde el splash (sin sesión y sin respuesta de /config), «Reintentar» = versión mínima otra vez (CheckMinimumVersionUseCase); Toast del shell encima de «Crear cuenta» y con el tema de Acceso (hbToastAnchor); foto de marca: placeholder. |
-| F3.fix-1 | Hoja legal con el cuerpo vacío (fallo de la 3.x) | F3.1 | todo | Confirmado en `a4-f2-done`; afecta a la nota de Acceso y al pie de SignIn/SignUp |
+| F3.fix-1 | Hoja legal con el cuerpo vacío (fallo de la 3.x) | F3.1 | done | Causa: en `parseMarkdownBold` el `length` suelto dentro de `buildAnnotatedString` era el del Builder (0): el bucle no entraba. Arreglado + parser de negritas como CommonMark de iOS (un `**` suelto queda literal). Está igual en `main`/`develop`: **la 3.x publicada enseña las hojas legales vacías** (avisado a José) |
 | F3.2 | Iniciar sesión y errores | F3.1 | todo | |
 | F3.3 | Crear cuenta y términos | F3.2 | todo | |
 | F3.4a | Ficha: bienvenida y nombre | F3.3, F0.2 | todo | B11 (mayúsculas): GA-G2 provisional |
@@ -769,6 +769,16 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   en la app y el Ranking pinta RNK-01.5 (decisión, para José). Durante el fundido Acceso↔SignIn manda la última ancla
   de Toast que entró. Los botones de Acceso reutilizan `auth_create_account`/`auth_sign_in` de `strings.xml` (3.x):
   F3.2/F3.3 los mueven a `strings_auth.xml`.
+- **F3.fix-1 (fallo de la 3.x publicada)**: `parseMarkdownBold` (`feature/auth/LegalScreens.kt`) usaba el `length` del
+  `AnnotatedString.Builder` (0) y no el del texto: las dos hojas legales (condiciones de uso y política de privacidad)
+  salían con el cuerpo vacío desde Acceso y desde el pie de Iniciar sesión/Crear cuenta. Idéntico en `main` y `develop`
+  (42a0d64): si José quiere un hotfix de la 3.x, es ese cambio (`val source = this`) más el parser de negritas. El parser
+  ahora sigue CommonMark como iOS (`**` abre si le sigue no-espacio y cierra si le precede no-espacio): el `**` suelto de
+  la política («Datos personales tratados:** ID…», viene del xcstrings de iOS en español; en inglés está bien) queda
+  literal y no invierte el resto. **José**: corregir ese `**` en el origen. `LegalSheetTest` (7). Para F8.3a: ni enlaces
+  `[texto](url)` ni citas `> `; la hoja expandida queda bajo la barra de estado; `LegalTexts` solo en español; hay tres
+  analizadores de negrita casi iguales (`parseMarkdownBold`, `privacyBold`, `boldMarkdown`) y `PrivacyPolicyData.kt`
+  duplica la política: dejar uno. Raíz del repo: `fix1.png` de 0 bytes versionado (de agosto), sobra.
 - **Cierre de F2 (revisión de fase)**: carrera «enlace en frío + 401 a la vez»: si la sesión caduca durante el splash y
   `/login` falla, el splash entra en Ranking (Session) y enseguida `leaveMainTo(Welcome)` (Access): `AppLinksViewModel`
   ve el paso Session → Access y descarta el enlace aunque el usuario no llegó a ver la app (P3 diría «tras entrar»).
@@ -990,3 +1000,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F2.fix-1 (cierre de F2): `openRanking` usaba `NavController.currentBackStack` (RestrictedApi: lint 75); ahora mira con `getBackStackEntry` si la raíz de Progreso o Perfil está apilada. Lint vuelve a 74. |
 | 2026-11-18 | **Cierre F2**: 817/817, verifyRoborazzi OK, lint = línea base (74, tras F2.fix-1), `:app:assemble` con flags OK, R8 sin catálogo ni dev login, e2e `e2e/F2.md` OK (arranque en frío claro/oscuro, dev login, pestañas, FAB, enlaces a la instancia abierta); release: arranque en frío 0,4–0,7 s sin fotograma blanco; revisión de fase APROBADA (docs, lo provisional pasado a las tareas). Tag `a4-f2-done`. |
 | 2026-11-18 | F3.1 done: Acceso (LOG-01.2, siempre oscura, placeholder de foto) y primera apertura sin conexión (LOG-01.A), `Routes.Access(offline)`, `CheckMinimumVersionUseCase`, Toast anclado sobre el botón principal. Hoja legal vacía (de la 3.x) → F3.fix-1. 851/851. |
+| 2026-11-18 | F3.fix-1 done: hoja legal vacía (fallo de la 3.x publicada: `length` del Builder en `parseMarkdownBold`) y negritas como CommonMark. 858/858. |
