@@ -3,8 +3,10 @@ package com.hitbosss.presentation.designsystem.components
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import android.view.View
 import android.view.Window
+import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -111,6 +113,33 @@ private class SystemBarsStack {
         private val stacks = WeakHashMap<Window, SystemBarsStack>()
 
         fun of(window: Window): SystemBarsStack = stacks.getOrPut(window) { SystemBarsStack() }
+    }
+}
+
+/**
+ * Pone a sangre la ventana del `Dialog` desde cuyo contenido se llama (con `DialogProperties(usePlatformDefaultWidth =
+ * false, decorFitsSystemWindows = false)` y el contenido a pantalla completa): detrás de las barras del sistema y del
+ * recorte de la cámara, y sin el velo del sistema (`dimAmount` 0; el velo, si lo hay, lo pinta el contenido). Desde la
+ * API 31 Compose deja el diálogo flotante y el sistema lo coloca debajo de la barra de estado (comprobado en el
+ * emulador, API 35): por eso se quitan los márgenes de las barras a la ventana. Lo usan [HbDialog] y
+ * [HbProfilePhotoViewer]; los iconos de las barras los pone cada uno. Fuera de un `Dialog` no hace nada.
+ */
+@Composable
+internal fun HbEdgeToEdgeDialogWindow() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    DisposableEffect(window) {
+        window.setDimAmount(0f)
+        window.attributes = window.attributes.apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+                fitInsetsSides = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        onDispose { }
     }
 }
 

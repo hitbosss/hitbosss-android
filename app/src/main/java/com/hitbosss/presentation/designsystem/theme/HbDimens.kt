@@ -95,17 +95,28 @@ fun Modifier.hbElevation(level: HbElevation, shape: Shape): Modifier = composed(
     val colors = HbTheme.colors
     when (level) {
         HbElevation.Flat -> background(colors.bgSurface, shape).border(HbBorder.thin, colors.borderDefault, shape)
-        HbElevation.Raised, HbElevation.Floating -> {
-            val approx = if (level == HbElevation.Raised) RaisedApprox else FloatingApprox
-            shadow(
-                elevation = approx.elevation,
-                shape = shape,
-                clip = false,
-                ambientColor = HbPalette.Black.copy(alpha = approx.ambientAlpha),
-                spotColor = HbPalette.Black.copy(alpha = approx.spotAlpha),
-            ).background(if (colors.isDark) colors.bgSubtle else colors.bgSurface, shape)
-        }
+        HbElevation.Raised, HbElevation.Floating ->
+            hbShadow(level, shape).background(if (colors.isDark) colors.bgSubtle else colors.bgSurface, shape)
     }
+}
+
+/**
+ * Solo la sombra de [level] (la misma aproximación que [hbElevation]), para superficies que no son `bg/surface`: el
+ * Toast sobre `bg/inverse`. Flat no tiene sombra.
+ */
+internal fun Modifier.hbShadow(level: HbElevation, shape: Shape): Modifier {
+    val approx = when (level) {
+        HbElevation.Flat -> return this
+        HbElevation.Raised -> RaisedApprox
+        HbElevation.Floating -> FloatingApprox
+    }
+    return shadow(
+        elevation = approx.elevation,
+        shape = shape,
+        clip = false,
+        ambientColor = HbPalette.Black.copy(alpha = approx.ambientAlpha),
+        spotColor = HbPalette.Black.copy(alpha = approx.spotAlpha),
+    )
 }
 
 /**

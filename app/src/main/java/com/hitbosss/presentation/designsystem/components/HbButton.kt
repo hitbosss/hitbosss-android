@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -162,6 +163,8 @@ fun HbButton(
  * @param modifier va al nodo que se toca (el de la semántica del botón).
  * @param badge `null` sin badge; `Count(n)` con `n <= 0` tampoco se pinta.
  * @param badgeRingColor color del anillo del badge: el del fondo sobre el que va el botón (tarjeta, `bg/subtle`, Hero).
+ * @param contentColor color del icono (y del ripple) en lugar del de [type], cuando la ficha del componente que lo usa
+ *   lo pinta de otro color (el aspa de [HbAlert], `content/secondary`). Deshabilitado sigue en `content/disabled`.
  */
 @Composable
 fun HbIconButton(
@@ -174,13 +177,15 @@ fun HbIconButton(
     enabled: Boolean = true,
     badge: HbBadgeValue? = null,
     badgeRingColor: Color = HbTheme.colors.bgCanvas,
+    contentColor: Color = Color.Unspecified,
     interactionSource: MutableInteractionSource? = null,
 ) {
     require(type != HbButtonType.Link) { "Link no tiene variante de solo icono (ds-actions.md P2)" }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
-    val colors = hbButtonColors(type, enabled, pressed)
+    val typeColors = hbButtonColors(type, enabled, pressed)
+    val colors = if (enabled && contentColor.isSpecified) typeColors.copy(content = contentColor) else typeColors
     // El nodo que se toca (y recibe el modifier del llamador) es la caja del tamaño del círculo; dentro, el círculo
     // recortado con el ripple y el anillo de foco, y el badge fuera del recorte.
     Box(

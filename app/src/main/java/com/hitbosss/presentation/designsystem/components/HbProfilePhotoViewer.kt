@@ -1,8 +1,6 @@
 package com.hitbosss.presentation.designsystem.components
 
 import android.content.res.Configuration
-import android.os.Build
-import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -134,26 +132,15 @@ fun HbProfilePhotoViewer(
 }
 
 /**
- * La ventana del diálogo: a sangre (detrás de las barras del sistema y del recorte de la cámara), sin velo (al
- * deslizar se ve la pantalla de debajo) y con iconos claros en las barras. Desde la API 31 Compose deja el diálogo
- * flotante y el sistema lo coloca debajo de la barra de estado (comprobado en el emulador, API 35): por eso se quitan
- * los márgenes de las barras a la ventana.
+ * La ventana del diálogo: a sangre y sin velo ([HbEdgeToEdgeDialogWindow]; al deslizar se ve la pantalla de debajo) y
+ * con iconos claros en las barras.
  */
 @Composable
 private fun ViewerWindow() {
+    HbEdgeToEdgeDialogWindow()
     val view = LocalView.current
     val window = (view.parent as? DialogWindowProvider)?.window ?: return
     DisposableEffect(window, view) {
-        window.setDimAmount(0f)
-        window.attributes = window.attributes.apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                fitInsetsTypes = 0
-                fitInsetsSides = 0
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false

@@ -92,7 +92,14 @@ internal fun BoxScope.ThemeCard(width: Dp, height: Dp, label: String) {
 private const val LABEL_X = 26
 private const val LABEL_Y = 25.5f
 
-/** Tamaño de letra del sistema [scale] con escalado no lineal (Android 14+), como en Ajustes › Tamaño de fuente. */
+/**
+ * Tamaño de letra del sistema [scale] con escalado no lineal (Android 14+), como en Ajustes › Tamaño de fuente.
+ *
+ * Solo cambia `LocalDensity` en la composición donde se llama. **No sirve para lo que vive en otra ventana**
+ * (`Dialog`, `ModalBottomSheet`, `Popup`: [com.hitbosss.presentation.designsystem.components.HbDialog],
+ * `HbModalSheet`, el visor de foto): su `AndroidComposeView` vuelve a fijar `LocalDensity` con la configuración de su
+ * ventana y sale a escala 1. Para esas capturas, `@Config(qualifiers = …, fontScale = 2f)` en el test.
+ */
 @Composable
 internal fun HbFontScale(scale: Float, content: @Composable () -> Unit) {
     val context = LocalContext.current

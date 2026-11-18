@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.8a ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.8b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -25,7 +25,7 @@
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | done | + `HbImagePlaceholder`; avatar con Coil (sin parpadeo desde caché, fundido 150 ms), sin foto no es tocable (B8); filas con `zIndex` al enfocar (también Option Row); 2 vueltas |
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | done | Sin Group/Event Card, Person/Comment Row. + `HbPageIndicator` (de F1.7). Ficha sin StreetHIT ni ranking global (B3/B4), con LBS; visor a sangre con cierre deslizando |
 | F1.7 | Navegación | F1.2 | done | `HbHeader` (Large/Nav/Compact), `HbSheetHeader` + `HbModalSheet`, `HbNavigationBar` (3 pestañas, `Row` propio), `HbSystemBars` (pila por ventana); bloque de la Compact pulsable a 48; 2 vueltas |
-| F1.8a | Dialog, Toast, Alert | F1.2 | todo | |
+| F1.8a | Dialog, Toast, Alert | F1.2 | done | Dialog con velo propio y ventana a sangre compartida (`HbEdgeToEdgeDialogWindow`), botones que se apilan si no caben; Toast + host con insets y B31; Alert; 2 vueltas |
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | todo | |
 | F1.9 | Componentes de ranking | F1.6a | todo | |
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | todo | |
@@ -152,6 +152,17 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F1.8a (provisional, sin dibujo o por confirmar): Toast de alto mínimo 48 como la hoja de variantes y las pantallas
+  (la ficha lo dibuja a 56, Q11), dos líneas caben en 48 (4 arriba y abajo, como Ajustes/Flujo 13); sin acción el texto
+  acaba a 20; Info sin icono propio = `info` relleno; el mensaje no tiene límite de líneas (crece); a 10 de lo que tenga
+  debajo (medido sobre la barra de pestañas) y 16 a los lados, como mucho 448 de ancho (B32). Duración 4 s / 8 s (B31) o
+  el tiempo de lectura de Accesibilidad si es mayor. Dialog: entra con fundido del velo y fundido + escala 0,9 → 1 de la
+  tarjeta en 220 ms (`HbMotion.durationFastMs`; el Figma no da animación), sale sin animación; como mucho 360 de ancho
+  (propuesta 326–360); centrado en el área segura con 32 de margen, el texto se desplaza si no cabe; si una etiqueta no
+  cabe en su mitad (letra al 200 % ya con el ejemplo de la ficha), los botones se apilan a todo el ancho con la acción
+  arriba y 12 entre ellos (sin dibujo); Destructive no se cierra tocando fuera (Q18); un solo botón a todo el ancho
+  (`dismissText = null`, Q16, sin dibujo). Alert: siempre `liveRegion` educado; icono decorativo (el tipo tiene que
+  decirlo el texto).
 - F1.7 (provisional, sin dibujo o por confirmar): barra sin sombra en la barra ni en la píldora (el PDF pinta una
   sombra suave en la píldora y un halo en las inactivas, Q4); etiqueta inactiva Label/S/SemiBold (medida por tinta,
   Q5); animación de M3 (100 ms) al cambiar de pestaña. Header: acciones a 44 entre centros, las zonas de 48 se solapan
@@ -220,6 +231,18 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.8a — Alert: la hoja `Alert` dibuja los avisos de 60 con la segunda línea del mensaje saliéndose; la ficha (y el
+  componente) mide 74 (alto según el texto). Iconos rellenos (`warning`, `info`) a 24 centrados en el hueco de 20, como
+  la ficha y el «IMC bajo» de Metricas/Fisico/Flujo 01 (la spec dice 20 para todos; `check` y `error`, de contorno, sí
+  van a 20): A20, la ficha manda en el aspecto. Aspa en `content/secondary` (ficha) con `HbIconButton(contentColor)`.
+  Toast: franja recta y no «firma slash» (Q12); «content/interface/inverse» = `content/inverse` (Q14); duración B31
+  (8 s con acción) y no los 10 s de `SnackbarDuration.Long` de la spec; la acción es `HbButton` Secondary M (su fondo es
+  el `bg/inverse` del Toast: solo se ve al pulsar). Dialog: `Dialog` de Compose con velo propio (color exacto del token,
+  tapa también las barras del sistema, Robolectric lo pinta) en lugar de `BasicAlertDialog` (velo del sistema negro
+  #000 con `dimAmount`); «Cancelar» del mismo ancho que la acción (el Figma pinta el borde del Tertiary por fuera y le
+  da 1 dp más, como en F1.3); ancho máximo 360 (spec 326–360, dentro de los 480 de B32). API respecto a la spec:
+  `HbToastVisuals.icon: @DrawableRes Int?` (no `ImageVector`), `showHbToast(..., icon)`, `HbToastHost(windowInsets)`,
+  sin sobrecarga `AnnotatedString` en `HbDialog` (HbText no la admite: hacerla cuando una pantalla la necesite).
 - F1.7 — Badge del Header (+14, −10 del centro del icono): con `HbIconButton` M (círculo de 40) la regla de PRF-01.7
   (centro a 6 del final y a 10 del borde superior del círculo) da exactamente (+14, −10): no hay diferencia (0 px contra
   la hoja `Header`); el anillo toma `bg/canvas`, que en la Compact es #111111 por el tema oscuro forzado. Tab Bar:
@@ -407,6 +430,37 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
   Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
   (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- F1.8a → todos: `HbIconButton(contentColor)` (nuevo, por defecto el del tipo) para iconos de otro color que su tipo
+  (aspa del Alert); deshabilitado sigue en `content/disabled`. `Modifier.hbShadow(level, shape)` (internal, HbDimens)
+  da solo la sombra de Raised/Floating para superficies que no son `bg/surface` (Toast); `hbElevation` la usa.
+- F1.8a → F2.1: `HbToastHost` va anclado abajo: en el hueco `snackbarHost` del `Scaffold` (este lo pone encima de la
+  barra y del FAB) o alineado abajo en una caja a pantalla completa. De sus `windowInsets` (por defecto `safeDrawing`
+  abajo y a los lados) aplica de cada lado solo la parte que llega más adentro que su borde: con la barra de pestañas
+  debajo no vuelve a sumar la barra del sistema; con el teclado abierto sube por encima; en apaisado no se aparta dos
+  veces de la barra lateral de 3 botones (tests con Scaffold + HbNavigationBar y en 480 × 320). Dentro del `Scaffold`,
+  en apaisado, el margen del otro lado sale de 40 y no de 16: M3 centra el hueco del snackbar en todo el ancho y luego
+  lo corre el inset izquierdo. Para capturas, `SnackbarDuration.Indefinite` (el host no lo quita). El `liveRegion`
+  educado lo pone el `SnackbarHost` de M3 (test). Cola: uno a la vez y el plazo de cada uno cuenta desde que aparece;
+  un doble toque en la acción da un solo `ActionPerformed` (tests).
+- F1.8a: `DialogButtons` coloca con `placeRelative` (RTL).
+- F1.8a: `HbEdgeToEdgeDialogWindow()` (internal, HbSystemBars.kt) pone a sangre y sin velo del sistema la ventana de un
+  `Dialog`; la usan `HbDialog` y el visor de F1.6b (que sigue poniendo sus iconos claros; capturas sin cambios). Lo que
+  salga del e2e de F1 en API 28/29 (`FLAG_LAYOUT_NO_LIMITS`) va solo ahí. Los iconos de barra del diálogo siguen el
+  tema (`HbSystemBars` en su ventana) y sus testTags salen como resource-id (`devTestTagsAsResourceId`, test). Atrás y
+  tocar el velo, en el e2e de F1 (catálogo).
+- F1.8a → todas las capturas de letra grande: `HbFontScale` (HbStateSheet.kt) no llega a otra ventana (`Dialog`,
+  `ModalBottomSheet`, `Popup`): su `AndroidComposeView` vuelve a fijar `LocalDensity` y sale a escala 1. Para ellas,
+  `@Config(qualifiers = …, fontScale = 2f)` (ya lo usaba el visor de F1.6b, que sí sale al 200 % y se adapta). La
+  captura de F1.8a que lo hacía mal está corregida; `HbModalSheetScreenshotTest` (F1.7) no tiene captura de letra
+  grande.
+- F1.8a: tests con «Quitar animaciones»: `createAndroidComposeRule(effectContext = MotionDurationScale)` con
+  `scaleFactor` mutable, reloj parado y la ventana del diálogo pintada en un `Bitmap` (HbNoticesTest).
+- F1.8a: un Alert de solo título mide 44 (hueco de icono de 20 + 12 + 12), no 40.
+- F1.8a → F9.2: Toast con letra al 200 %: la acción (una línea, sin cortar) estrecha el mensaje a una columna; valorar
+  pasar la acción debajo con letra grande. Iconos del Alert y del Toast no escalan; en el Alert con letra grande el
+  icono y el aspa quedan arriba y ya no se alinean con la primera línea. Dialog: con letra grande título y mensaje se
+  desplazan y los botones se apilan (hecho en F1.8a); revisar en dispositivo. `HbButton` es de una línea y corta sin
+  «…» lo que no cabe: cualquier otro sitio con dos botones en fila al 50 % (formularios, hojas) tendrá el mismo problema.
 - **F1.7**: `HbModalSheet` expone el `SheetState` de M3 (experimental en el BOM actual): quien la llama necesita
   `@OptIn(ExperimentalMaterial3Api::class)` (como la spec). La ventana de la hoja de M3 1.3.1 ya va a sangre (tema no
   flotante, recorte `always`, `decorFitsSystemWindows = false`, iconos según `isSystemInDarkTheme`): no hace falta lo
@@ -466,3 +520,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.6a done: Avatar, List Item, Section Header, Divider y placeholder de imagen; arreglados el parpadeo del avatar desde caché y el anillo de foco tapado entre filas. 363/363. |
 | 2026-11-18 | F1.6b done: Stat, Ficha de estadísticas, Hero, Page Indicator y Visor de foto (a sangre, cierre deslizando; arreglado el cierre con golpe hacia arriba). 414/414. |
 | 2026-11-18 | F1.7 done: Header, Sheet Header + Modal Sheet, barra de 3 pestañas y `HbSystemBars`; título de la Compact pulsable a 48 con etiqueta de TalkBack. 462/462. |
+| 2026-11-18 | F1.8a done: Dialog, Toast + host y Alert; la letra al 200 % ya llega a las ventanas aparte (`@Config(fontScale)`). 525/525. |
