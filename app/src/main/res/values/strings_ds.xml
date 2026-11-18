@@ -55,4 +55,9 @@
     <!-- Header Compact: acción del bloque sección + ejercicio para TalkBack («Toca dos veces para…»); en Ranking abre
          «Todos los ejercicios» (Ranking/Flujo 05). -->
     <string name="ds_header_title_action">ver todos los ejercicios</string>
+    <!-- Empty State (ds-navigation-feedback.md): textos del DS de los casos de sistema (atajos HbEmptyStateDefaults). -->
+    <string name="ds_empty_offline_title">Sin conexión</string>
+    <string name="ds_empty_offline_message">Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.</string>
+    <string name="ds_empty_error_title">Algo ha fallado</string>
+    <string name="ds_empty_retry">Reintentar</string>
 </resources>

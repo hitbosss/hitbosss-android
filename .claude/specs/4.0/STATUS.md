@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.8b ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.9 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -26,7 +26,7 @@
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | done | Sin Group/Event Card, Person/Comment Row. + `HbPageIndicator` (de F1.7). Ficha sin StreetHIT ni ranking global (B3/B4), con LBS; visor a sangre con cierre deslizando |
 | F1.7 | Navegación | F1.2 | done | `HbHeader` (Large/Nav/Compact), `HbSheetHeader` + `HbModalSheet`, `HbNavigationBar` (3 pestañas, `Row` propio), `HbSystemBars` (pila por ventana); bloque de la Compact pulsable a 48; 2 vueltas |
 | F1.8a | Dialog, Toast, Alert | F1.2 | done | Dialog con velo propio y ventana a sangre compartida (`HbEdgeToEdgeDialogWindow`), botones que se apilan si no caben; Toast + host con insets y B31; Alert; 2 vueltas |
-| F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | todo | |
+| F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | done | `HbEmptyState` (+ `HbEmptyStateDefaults.Offline/Error`) y `HbEmptyGhost`; `HbSkeleton`/`HbSkeletonBlock`/`Modifier.hbShimmer` (brillo solo sobre lo pintado); `HbSpinner` público sobre `HbSpinnerIndicator`; `HbProgressBar` (200 ms, % para TalkBack); capturas con reloj congelado (`captureFrozenSheet`) |
 | F1.9 | Componentes de ranking | F1.6a | todo | |
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | todo | |
 | F2.1 | Rutas tipadas, barra y FAB | F1.* | todo | |
@@ -152,6 +152,13 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F1.8b (provisional, sin dibujo o por confirmar): brillo del Skeleton de 1,2 s (la ficha no da duración; propuesta de
+  la spec), banda que entra y sale entera (de −120 al ancho) y recorre todo el alto del componente, iluminando solo lo
+  pintado (bloques y fondo, no los huecos); relleno de la Progress Bar que sigue al valor en 200 ms lineales (propuesta
+  de la spec); lupa de «Sin resultados» centrada en el fantasma también sobre Fotos y Tarjetas (sobre Tarjetas cae entre
+  las dos); el fantasma no crece con la letra (es un dibujo); el Empty State no se desplaza solo (lo hace la pantalla);
+  Error y Sin conexión exigen acción (`require` solo en debug; en release se pinta sin botón); Spinner Inverse sobre `bg/brand`
+  (la ficha lo pinta blanco sobre blanco, Q25).
 - F1.8a (provisional, sin dibujo o por confirmar): Toast de alto mínimo 48 como la hoja de variantes y las pantallas
   (la ficha lo dibuja a 56, Q11), dos líneas caben en 48 (4 arriba y abajo, como Ajustes/Flujo 13); sin acción el texto
   acaba a 20; Info sin icono propio = `info` relleno; el mensaje no tiene límite de líneas (crece); a 10 de lo que tenga
@@ -188,6 +195,12 @@ F1.7:
 - `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F1.8b:
+- `ds_empty_offline_title` — Sin conexión — No connection
+- `ds_empty_offline_message` — Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas. — Check your internet connection. We'll show your data as soon as you're back online.
+- `ds_empty_error_title` — Algo ha fallado — Something went wrong
+- `ds_empty_retry` — Reintentar — Try again
 
 F1.6b:
 - `ds_stats_total_weight` — Peso total acumulado — Total weight lifted
@@ -231,6 +244,16 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.8b — Empty State (medido en la hoja y en la ficha, manda la ficha en el aspecto, A20(2)): la caja del título va a
+  23 del emblema o del fantasma (línea base a 45,3; la spec dice 24); el mensaje parte las líneas a 310 (358 − 2 × 24;
+  la spec dice «~300»: con 300 «…Inténtalo de» no cabría); bloque con 24 de margen a los lados y 40 arriba y abajo; la
+  lupa de «Sin resultados» es el `search` o48 a 22 (glifo de 16,5; la spec dice 24); el trofeo de Filas · Primero acaba
+  a 15 del borde (la spec dice 16).
+- F1.8b — Skeleton: la ficha y la hoja recortan la banda del brillo a 34 de alto en la Tarjeta y a la primera línea en
+  el Texto (capas del brillo sin redimensionar); la spec y la anatomía dicen que recorre los bloques: recorre todo el
+  componente. La hoja `Skeleton` recorta también la Tarjeta y el Texto: la comparación se hace con la ficha (sección 04).
+  La Tarjeta lleva el borde por dentro (358 × 198) con el contenido a 17 del borde exterior, en la misma posición que el
+  Figma (que pinta el borde por fuera: caja visible de 360 × 200), como el Tertiary de F1.3.
 - F1.8a — Alert: la hoja `Alert` dibuja los avisos de 60 con la segunda línea del mensaje saliéndose; la ficha (y el
   componente) mide 74 (alto según el texto). Iconos rellenos (`warning`, `info`) a 24 centrados en el hueco de 20, como
   la ficha y el «IMC bajo» de Metricas/Fisico/Flujo 01 (la spec dice 20 para todos; `check` y `error`, de contorno, sí
@@ -390,8 +413,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - **F1.3 → componentes**: `Modifier.hbFocusRing(focused, shape)` y `hbRipple(color)` en `components/HbInteraction.kt`
   (reutilizar). Los `ModifierNodeElement` van como `private class` con `equals`/`hashCode` a mano, **nunca `data class`**:
   el `copy()` generado tumba lint (NPE en `ModifierDeclarationDetector`). `HbLineBoxElement` (F1.1) aún es `data class`
-  y hoy pasa; si vuelve el NPE, el mismo arreglo. `HbSpinnerIndicator` (interno) lo reutiliza F1.8b; aún no respeta
-  «Quitar animaciones». Utilidades de capturas de estados en `test/.../designsystem/HbStateSheet.kt`.
+  y hoy pasa; si vuelve el NPE, el mismo arreglo. `HbSpinnerIndicator` (interno) lo reutiliza F1.8b; sí respeta
+  «Quitar animaciones» (F1.8b, con tests). Utilidades de capturas de estados en `test/.../designsystem/HbStateSheet.kt`.
 - F1.3: zona táctil de 48 solo reservada en el layout en M, S y solo icono M/S; L (44) y el botón social (44) se tocan
   en 48 por la ampliación automática de Compose (test). El anillo de foco de L sale 2 dp fuera de su caja: un padre con
   `clip` lo corta. Botón social con `FontFamily.SansSerif` (Roboto solo en Android de stock; alternativa: empaquetar
@@ -430,6 +453,51 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
   Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
   (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- **F1.8b → F1.3 (corrige el hallazgo «HbSpinnerIndicator aún no respeta Quitar animaciones»)**: sí lo respetaba. La
+  transición infinita de Compose 1.7.6 (`InfiniteTransition.run`) con `MotionDurationScale` = 0 salta al final
+  (`skipToEnd`) y espera sin pedir frames a que la escala vuelva: el giro acaba en 360° = la postura de reposo. Ahora lo
+  cubren tests (`HbStatesTest`): suelto, en 60 frames seguidos y dentro de `HbButton(loading)`. El brillo del Skeleton
+  usa lo mismo: al final del barrido la banda ya está fuera. Cualquier animación infinita nueva que deba quedarse quieta
+  con «Quitar animaciones» debe tener el valor final (y el inicial) en una postura de reposo razonable.
+- F1.8b: `CompositingStrategy.Offscreen` (y `graphicsLayer` sin alfa) no crea capa cuando la vista se pinta en un
+  `Canvas` sin aceleración (`RenderNodeLayer.drawLayer` solo hace `saveLayer` si alfa < 1): un `BlendMode` que dependa de
+  la capa (SrcAtop, DstIn…) se aplica a toda la ventana en los tests que pintan la raíz en un `Bitmap`. `hbShimmer` usa
+  un `saveLayer` explícito (vale en los dos caminos); hacer igual en cualquier efecto con `BlendMode`.
+- F1.8b: tests con el reloj parado y un estado leído fuera de la composición (lambda de `HbProgressBar`, `snapshotFlow`):
+  el cambio llega al flujo cuando se entregan las notificaciones del snapshot global (`compose.waitForIdle()`), no con
+  `advanceTimeBy`. Secuencia: cambiar el estado → `waitForIdle()` → avanzar el reloj.
+- F1.8b → todas las capturas de animaciones infinitas: `captureFrozenSheet(width, height, atMillis) { … }` en
+  `HbStateSheet.kt` (con `createAndroidComposeRule(effectContext = MotionDurationScale)`): reloj parado, raíz pintada en
+  un `Bitmap`, recorte al lienzo y `Bitmap.captureRoboImage()` con el nombre del test. Es pintado sin aceleración: no se
+  ha probado con sombras (las de `hbElevation` pueden no salir como con `captureRoboImage`).
+- F1.8b → F4/F6/F7 (pantallas con listas cargando): cada `HbSkeleton` anuncia «Cargando»; una lista de N filas se lee N
+  veces salvo que la pantalla las meta en un contenedor con `Modifier.clearAndSetSemantics { contentDescription = … }`
+  (borra la semántica de las filas). `HbSkeleton` ocupa todo el ancho del padre (el margen de 16 lo pone la pantalla; el
+  Hero, a sangre). Varios Skeleton compuestos a la vez brillan sincronizados; si tienen anchos distintos la banda no va
+  alineada entre ellos (cada uno recorre su ancho: el Hero va 3,7 dp por detrás de la fila en la captura).
+- F1.8b → F2.1/F4 (sustituir `ErrorConnectionView`): `HbEmptyStateDefaults.Offline(onRetry)` y `.Error(message, onRetry)`
+  traen los textos del DS; el resto de textos (Vacío, Primero, Sin resultados, Permiso, Invitado) los pasa cada pantalla.
+  El bloque no se desplaza ni se centra solo: la pantalla lo centra y, si puede no caber (pantallas bajas, letra grande),
+  lo mete en un desplazamiento (no lleva `verticalScroll` propio para poder ir dentro de una lista).
+  `ErrorConnectionView` no se ha tocado (A4: se borra con su área o en F10).
+- F1.8b → F5 (banner de subida): `HbProgressBar(progress = { … })` lee el valor en la fase de dibujo (no recompone en
+  cada cambio de progreso) y anuncia el porcentaje del valor real con `ds_percent` («25 %»); en RTL rellena desde la
+  derecha.
+- F1.8b → F1.2 (icono): `videocam_off` relleno sale ~1 dp más abajo y a la izquierda que en el Figma dentro del emblema
+  de 32 (el glifo opsz 24 no está centrado en su caja; el del Figma, sí). Revisar al tocar iconos (¿otra variante de
+  `symbols.py`?).
+- F1.8b → F9.2: el emblema, el fantasma y los botones del Empty State (262, una línea) no crecen con la letra; al 200 %
+  el título y el mensaje se reparten en más líneas (captura `largeFontLight`) y una etiqueta de botón larga se cortaría
+  (limitación de `HbButton`, F1.8a). El Spinner apretado por su padre encoge como círculo centrado (antes se volvía un
+  óvalo; test).
+- F1.8b: el catálogo de depuración (paso 9 de `/hb-component`) aún no existe; los cuatro componentes entran en F1.10.
+- F1.8b (orquestador, tras la revisión): `HbProgressBar` trata un progreso NaN como 0 (`ProgressBarRangeInfo` y
+  `roundToInt` lanzan con NaN; p. ej. bytes/total con total = 0 en F5; test). El `require` de acción de `HbEmptyState`
+  (Error/Sin conexión) solo corre en debug: en release una pantalla de error sin acción se pinta sin botón.
+- F1.8b → F2+: el aro de la lupa del fantasma (`HbEmptyGhost`) es siempre `bg/canvas`: sobre una hoja o `bg/surface`
+  se vería el aro (#111111 sobre #1C1C1C en oscuro). Añadir un parámetro de color si una pantalla lo pone ahí. Con
+  muchos Skeletons en una lista, valorar un solo `hbShimmer` en el contenedor con `HbSkeletonBlock` sueltos (una capa,
+  banda sincronizada).
 - F1.8a → todos: `HbIconButton(contentColor)` (nuevo, por defecto el del tipo) para iconos de otro color que su tipo
   (aspa del Alert); deshabilitado sigue en `content/disabled`. `Modifier.hbShadow(level, shape)` (internal, HbDimens)
   da solo la sombra de Raised/Floating para superficies que no son `bg/surface` (Toast); `hbElevation` la usa.
@@ -521,3 +589,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.6b done: Stat, Ficha de estadísticas, Hero, Page Indicator y Visor de foto (a sangre, cierre deslizando; arreglado el cierre con golpe hacia arriba). 414/414. |
 | 2026-11-18 | F1.7 done: Header, Sheet Header + Modal Sheet, barra de 3 pestañas y `HbSystemBars`; título de la Compact pulsable a 48 con etiqueta de TalkBack. 462/462. |
 | 2026-11-18 | F1.8a done: Dialog, Toast + host y Alert; la letra al 200 % ya llega a las ventanas aparte (`@Config(fontScale)`). 525/525. |
+| 2026-11-18 | F1.8b done: Empty State (+ atajos Sin conexión/Error) y fantasma, Skeleton con brillo sobre lo pintado, Spinner público (ya respetaba «Quitar animaciones»: ahora con tests, también en el botón) y Progress Bar; capturas con reloj congelado. 581/581. |

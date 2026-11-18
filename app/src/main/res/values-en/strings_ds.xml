@@ -33,4 +33,8 @@
     <string name="ds_header_back">Back</string>
     <string name="ds_sheet_handle">Drag handle</string>
     <string name="ds_header_title_action">see all exercises</string>
+    <string name="ds_empty_offline_title">No connection</string>
+    <string name="ds_empty_offline_message">Check your internet connection. We\'ll show your data as soon as you\'re back online.</string>
+    <string name="ds_empty_error_title">Something went wrong</string>
+    <string name="ds_empty_retry">Try again</string>
 </resources>

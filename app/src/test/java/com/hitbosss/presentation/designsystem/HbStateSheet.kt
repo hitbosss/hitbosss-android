@@ -1,6 +1,10 @@
 package com.hitbosss.presentation.designsystem
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.FocusInteraction
@@ -22,9 +26,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -108,4 +114,27 @@ internal fun HbFontScale(scale: Float, content: @Composable () -> Unit) {
         Density(context.createConfigurationContext(config))
     }
     CompositionLocalProvider(LocalDensity provides density, content = content)
+}
+
+/**
+ * Captura de [HbSheet] con el **reloj congelado** a [atMillis] ms del primer frame (animaciones infinitas como el
+ * Spinner o el brillo del Skeleton en un fotograma fijo). `captureToImage` no termina con el reloj parado: se pinta la
+ * vista raíz en un `Bitmap`, se recorta al lienzo (en (0, 0)) y se guarda con Roborazzi con el nombre del test. La
+ * ventana (qualifiers) tiene que ser al menos del tamaño del lienzo.
+ */
+internal fun AndroidComposeTestRule<*, ComponentActivity>.captureFrozenSheet(
+    width: Int,
+    height: Int,
+    atMillis: Long,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    mainClock.autoAdvance = false
+    setContent { HbSheet(width.dp, height.dp, content) }
+    mainClock.advanceTimeByFrame()
+    if (atMillis > 0) mainClock.advanceTimeBy(atMillis)
+    waitForIdle()
+    val root = activity.findViewById<View>(android.R.id.content)
+    val density = root.resources.displayMetrics.density
+    val window = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+    Bitmap.createBitmap(window, 0, 0, (width * density).toInt(), (height * density).toInt()).captureRoboImage()
 }
