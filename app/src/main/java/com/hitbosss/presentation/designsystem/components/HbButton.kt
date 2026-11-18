@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -147,9 +149,19 @@ fun HbButton(
 /**
  * Botón de solo icono del DS (ds-actions.md 1.01, Icon only): círculo de 48/40/32 con icono de 24/24/20, para
  * acciones conocidas en barras, tarjetas y cabeceras. Mismos colores por tipo y estado que [HbButton]; sin tipo Link
- * (P2). M y S reservan la zona táctil de 48 dp. El Badge (P5) llega con `HbBadge` (F1.4).
+ * (P2). M y S reservan la zona táctil de 48 dp.
  *
- * @param contentDescription obligatorio: es la etiqueta accesible.
+ * Badge (anatomía 5, «para avisos numéricos»; P5): [HbBadge] Brand con anillo del color del fondo, arriba al final y
+ * sin cambiar el tamaño del botón. Posición medida en PRF-01.7 (botón S): el círculo de 16 sobresale 2 dp por el final y
+ * queda 2 dp por debajo del borde superior (centro a 6 del borde final y a 10 del superior); el punto (Dot) va
+ * centrado en el mismo sitio y las cifras de 2 o más caracteres crecen hacia fuera, sin tapar el icono. En L y M se
+ * aplica la misma regla (el Figma no lo dibuja).
+ *
+ * @param contentDescription obligatorio: es la etiqueta accesible. Con [badge], que diga la cifra o que hay novedades
+ *   («Filtrar, 1 activo»), o pon la cifra en `Modifier.semantics { stateDescription = … }`: el badge no se anuncia solo.
+ * @param modifier va al nodo que se toca (el de la semántica del botón).
+ * @param badge `null` sin badge; `Count(n)` con `n <= 0` tampoco se pinta.
+ * @param badgeRingColor color del anillo del badge: el del fondo sobre el que va el botón (tarjeta, `bg/subtle`, Hero).
  */
 @Composable
 fun HbIconButton(
@@ -160,6 +172,8 @@ fun HbIconButton(
     type: HbButtonType = HbButtonType.Ghost,
     size: HbButtonSize = HbButtonSize.M,
     enabled: Boolean = true,
+    badge: HbBadgeValue? = null,
+    badgeRingColor: Color = HbTheme.colors.bgCanvas,
     interactionSource: MutableInteractionSource? = null,
 ) {
     require(type != HbButtonType.Link) { "Link no tiene variante de solo icono (ds-actions.md P2)" }
@@ -167,22 +181,41 @@ fun HbIconButton(
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val colors = hbButtonColors(type, enabled, pressed)
+    // El nodo que se toca (y recibe el modifier del llamador) es la caja del tamaño del círculo; dentro, el círculo
+    // recortado con el ripple y el anillo de foco, y el badge fuera del recorte.
     Box(
         modifier = modifier
             .then(if (size == HbButtonSize.L) Modifier else Modifier.minimumInteractiveComponentSize())
-            .hbButtonContainer(shape = CircleShape, colors = colors, showBorder = !focused, focused = focused)
             .clickable(
                 interactionSource = source,
-                indication = hbRipple(colors.content),
+                indication = null,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { this.contentDescription = contentDescription }
-            .size(size.iconOnlyDiameter),
-        contentAlignment = Alignment.Center,
+            .semantics { this.contentDescription = contentDescription },
     ) {
-        ButtonIcon(icon, size.iconOnlyIconSize, colors.content)
+        Box(
+            modifier = Modifier
+                .hbButtonContainer(shape = CircleShape, colors = colors, showBorder = !focused, focused = focused)
+                .indication(source, hbRipple(colors.content))
+                .size(size.iconOnlyDiameter),
+            contentAlignment = Alignment.Center,
+        ) {
+            ButtonIcon(icon, size.iconOnlyIconSize, colors.content)
+        }
+        if (badge != null) {
+            // Se coloca por su inicio para que una píldora («12», «99+») crezca hacia fuera.
+            val half = (if (badge == HbBadgeValue.Dot) BADGE_DOT_SIZE else BADGE_COUNT_SIZE) / 2
+            HbBadge(
+                value = badge,
+                ringColor = badgeRingColor,
+                modifier = Modifier.offset(
+                    x = size.iconOnlyDiameter - BADGE_CENTER_FROM_END - half,
+                    y = BADGE_CENTER_FROM_TOP - half,
+                ),
+            )
+        }
     }
 }
 
@@ -252,6 +285,10 @@ private fun ButtonIcon(icon: Painter, size: Dp, tint: Color) {
 /** Grosor del Spinner de carga: el del Spinner S del DS. */
 private val SPINNER_STROKE = 2.dp
 
+/** Centro del badge de [HbIconButton] respecto a la esquina superior final del círculo (medido en PRF-01.7). */
+private val BADGE_CENTER_FROM_END = 6.dp
+private val BADGE_CENTER_FROM_TOP = 10.dp
+
 @Preview(name = "Claro", widthDp = 420)
 @Preview(name = "Oscuro", widthDp = 420, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -272,6 +309,14 @@ private fun HbButtonPreview() {
                     HbButton(stringResource(R.string.common_continue), {}, type = type, enabled = false)
                     if (type != HbButtonType.Link) {
                         HbIconButton(painterResource(HbIcons.Add), stringResource(R.string.common_continue), {}, type = type)
+                        HbIconButton(
+                            icon = painterResource(HbIcons.Add),
+                            contentDescription = stringResource(R.string.common_continue),
+                            onClick = {},
+                            type = type,
+                            size = HbButtonSize.S,
+                            badge = HbBadgeValue.Count(1),
+                        )
                     }
                 }
             }

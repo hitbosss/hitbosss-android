@@ -8,4 +8,5 @@
     <string name="ds_record_to_lift">Start the lift</string>
     <string name="ds_record_stop">Stop recording</string>
     <string name="ds_social_continue_google">Continue with Google</string>
+    <string name="ds_badge_overflow">%1$d+</string>
 </resources>

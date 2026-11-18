@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.4 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.5 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -20,7 +20,7 @@
 | F1.1 | Tokens, fuentes y `HbTheme` | F0.1 | done | 55 tokens claro/oscuro (B7), 33 estilos, Saira/Barlow OFL; `HbText` con caja de línea propia (nodo de layout, también con letra del sistema escalada); 3 vueltas |
 | F1.2 | Iconos y marca | F1.1 | done | 83 `ic_ms_*` (31 con opsz 48) + aplauso; `HbIcons` (`@DrawableRes Int`), `HbBrand`, `HbLogo`; launcher adaptive con monocromo (B43, provisional); lista GA-ASSETS |
 | F1.3 | Button, FAB, Botón grabar, Botón social | F1.2 | done | Base propia (Box + clickable + ripple M3) en vez de `Surface`; `hbFocusRing`; cargando sin «desactivado»; solo Google (B12); «G» oficial del PDF; 2 vueltas |
-| F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | todo | |
+| F1.4 | Chip, Segmented Control, Tag, Badge | F1.2 | done | Segmented propio (Segment/Underline, selección deslizante 200 ms); tags con semánticos; badge (punto/cifra/píldora/«99+») y `badge` de `HbIconButton`; 2 vueltas |
 | F1.5 | Controles de formulario | F1.2 | todo | Sin Stepper |
 | F1.6a | Avatar, List Item, Section Header, Divider | F1.2 | todo | |
 | F1.6b | Stat, Ficha de estadísticas, Hero, Visor de foto | F1.6a | todo | Sin Group/Event Card, Person/Comment Row |
@@ -133,6 +133,11 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 - F1.3 (provisional, sin dibujo o por confirmar): P3 estado de carga del botón (contenido oculto + spinner 20/20/16,
   clic bloqueado); P4 `videocam` de «Grabar Hit →» a 20 dp (en el Figma ≈ 24); P6 FAB pulsado; P11 botón de grabar
   sin Pressed/Disabled/Focus; botón social deshabilitado al 38 %; ripple de M3 (10 %) encima del color Pressed.
+- F1.4 (provisional): P5 posición del badge en `HbIconButton` (medida en S en PRF-01.7: centro a 6 dp del final y 10
+  del borde superior; L y M extrapolados; las píldoras crecen hacia fuera); P9 chip Selected+Pressed (solo ripple) y
+  Selected+Disabled (pinta Disabled); P14 icono del tag a 12 dp, 2 del texto; P16 píldora de alto 16, padding 4,
+  «99+», `Count ≤ 0` no se pinta; deslizamiento de 200 ms del Segmented; padding de la etiqueta del Tab Item 12 → 4
+  antes de cortar con «…»; ripple sobre Pressed en los chips.
 - Iconos: el Figma mezcla tamaño óptico 48 (31 iconos de contorno: search, add, chevrons, flechas, close, check…) y 24
   (rellenos y el resto); foundations §4.1 dice 24. Se sigue lo dibujado (F1.2). ¿Es intencionado?
 - Música del vídeo de compartir (B51, X8).
@@ -142,6 +147,8 @@ px), toda la marca (vectorial) y las banderas (vectores de FLAGS.pdf, para F1.9)
 ## Inglés por revisar (GA-COPY)
 
 _(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
+
+F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
 
 F1.3:
 - `ds_loading` — Cargando — Loading
@@ -166,6 +173,10 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F1.4 — Chip deshabilitado: borde por dentro y +1 de padding (115×36, como la ficha). Tab Item: sin
+  `minimumInteractiveComponentSize` (rompería los altos de 40/44, P10c), la zona de 48 la da Compose (test).
+  P10a y P15 los resuelven los tokens de muestra (B7); P10b (indicador del Underline encima del divisor) según la ficha.
+  Tags sin tokens `tag/*`: apuntan a los semánticos.
 - F1.3 — Botones sobre una base propia (`Box` + clip + fondo + borde + `clickable(role = Button)` + ripple de M3 con
   `createRippleModifierNode`), no sobre `Surface` como dicen `ds-actions.md` §1.01 y la tarea: `Surface(onClick)` mete
   siempre `minimumInteractiveComponentSize` (L pasaría a 48 en el layout) y el velo de foco del ripple de M3, que el
@@ -294,6 +305,15 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   Roboto Medium, Apache 2.0). Colores de Google en `HbPalette` (no son tokens).
 - F1.3: el ripple no se pinta en Robolectric y el foco de las capturas es una interacción emitida a mano: ripple y foco
   con teclado se comprueban en el catálogo (F1.10) en el emulador.
+- **F1.4 → F9.2 (accesibilidad, letra grande)**: (1) el `Box` exterior de `HbIconButton` mide lo que su hijo mayor:
+  con «99+» en S y letra ≥ 1,5 (M ≥ 1,8) la píldora ensancha el nodo táctil y semántico y descentra el círculo; también
+  si el llamador agranda el nodo. Arreglo: que el badge no cuente para el tamaño (`size(iconOnlyDiameter)` +
+  `wrapContentSize(TopStart, unbounded = true)` en el badge, o `layout {}` 0×0) y `wrapContentSize()` tras la
+  semántica. (2) `HbBadge` tiene `height(16.dp)` fijo con texto en sp: con letra > 1 la cifra se recorta; mirar
+  `heightIn(min = 16.dp)` sin deformar el círculo de una cifra, con captura a `fontScale = 1.5f`.
+- F1.4 → F6: `filter_list` no está en `HbIcons` (PRF-01.7; la captura usa `List`); PRF-01.3 dice «≈40» pero el Figma
+  usa el botón S (32). F1.7: el badge del Header (`ds-navigation-feedback.md`, +14/−10 del centro del icono) difiere ~2
+  dp de la regla de PRF-01.7; `HbIconButton(badgeRingColor = …)` ya existe para fondos que no sean `bg/canvas`.
 - **Roborazzi y caché de Gradle**: `app/src/test/screenshots/` cuenta como salida de `testDebugUnitTest`; si la tarea
   sale de la caché, se restauran las capturas de esa ejecución. Un `verify` OK no prueba que no haya cambios visuales
   entre vueltas si se han vuelto a grabar: comparar contra las capturas guardadas aparte o con `--rerun`.
@@ -315,3 +335,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-17 | F1.1 done: tokens, fuentes y `HbTheme`; `HbText` con caja de línea propia (3 revisiones: intrínsecos/alto acotado y letra escalada). 117/117. |
 | 2026-11-17 | F1.2 done: iconos Material Symbols (opsz 24/48 según el Figma), marca, launcher provisional; lista GA-ASSETS completa. 141/141. |
 | 2026-11-18 | F1.3 done: `HbButton`/`HbIconButton`, `HbFab`, `HbRecordButton`, `HbSocialButton` (Google); arreglado un fallo de lint por `data class` de `ModifierNodeElement`. 176/176. |
+| 2026-11-18 | F1.4 done: `HbChip`, `HbSegmentedControl`, `HbTag`, `HbBadge` y `badge` de `HbIconButton` (el `modifier` va al nodo clicable). 220/220. |

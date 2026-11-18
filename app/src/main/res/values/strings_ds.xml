@@ -11,4 +11,6 @@
     <string name="ds_record_to_lift">Pasar al levantamiento</string>
     <string name="ds_record_stop">Terminar grabación</string>
     <string name="ds_social_continue_google">Continuar con Google</string>
+    <!-- Badge con más de 99 avisos: «99+». -->
+    <string name="ds_badge_overflow">%1$d+</string>
 </resources>
