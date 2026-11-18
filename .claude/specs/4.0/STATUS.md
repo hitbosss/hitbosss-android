@@ -914,6 +914,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - **Roborazzi y caché de Gradle**: `app/src/test/screenshots/` cuenta como salida de `testDebugUnitTest`; si la tarea
   sale de la caché, se restauran las capturas de esa ejecución. Un `verify` OK no prueba que no haya cambios visuales
   entre vueltas si se han vuelto a grabar: comparar contra las capturas guardadas aparte o con `--rerun`.
+- **Navigation**: `NavController.currentBackStack` es API restringida (lint RestrictedApi). Para saber la pestaña
+  actual, `getBackStackEntry<Routes.ProgressHome|ProfileHome>()` (Ranking siempre al fondo).
 - **Lint**: mirar el resultado de `lintAnalyzeDebug` de esa ejecución (`--rerun-tasks`), no un `lint-results-debug.txt`
   viejo: un fallo interno del análisis no cambia el recuento.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
@@ -947,3 +949,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F2.2 done: splash (core-splashscreen + animación de Compose de 1,7 s, una vez por proceso, sin animación con «Quitar animaciones»), barra y FAB tras el fundido, topes de 4 + 6 s, `/login` sin `isUserInApi` = fallo, Actualización obligatoria con el DS, lados oscuros en ≥ 600 dp. 741/741. |
 | 2026-11-18 | F2.3 done: sesión caducada (cierra sesión y vuelve a Acceso una vez con Toast; Acceso, actualización obligatoria y splash aparte), `ConnectivityObserver`, `UiError.offline` + `HbErrorState`/`HbErrorToasts`/`HbErrorAlert`, AUTH_* genérico en pantalla (la referencia compartida no cambia), tope de 30 s en `AuthInterceptor`. 2 vueltas. 785/785. |
 | 2026-11-18 | F2.4 done: App Links `hitbosss.app` (perfil por nombre exacto, también antiguos fuera de D14; Hit provisional), `DeepLinkBus` tipado, enlace con sesión o tras entrar, `singleTop` (sin segunda instancia), sin repetir al girar. 817/817. |
+| 2026-11-18 | F2.fix-1 (cierre de F2): `openRanking` usaba `NavController.currentBackStack` (RestrictedApi: lint 75); ahora mira con `getBackStackEntry` si la raíz de Progreso o Perfil está apilada. Lint vuelve a 74. |

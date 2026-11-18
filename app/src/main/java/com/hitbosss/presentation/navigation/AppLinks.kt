@@ -59,9 +59,11 @@ internal fun NavController.openAppLink(link: AppLink) {
  * La pestaña Ranking como se cambia de pestaña ([navigateToTab]): las otras guardan su pila y Ranking restaura la suya.
  * Si el usuario ya está en la pestaña Ranking (en su raíz o con una pantalla apilada encima: grabar un Hit, revisar el
  * vídeo, un perfil…), no se toca nada: ni se pierde lo que haya a medias ni se recrean sus pantallas (cámara,
- * reproductor). La pestaña es la de la última raíz de pestaña de la pila, no el destino actual.
+ * reproductor). La pestaña se mira en la pila (raíces de pestaña), no en el destino actual.
  */
 private fun NavController.openRanking() {
-    val currentTab = currentBackStack.value.lastOrNull { it.destination.mainTab() != null }?.destination?.mainTab()
-    if (currentTab != HbMainTab.Ranking) navigateToTab(HbMainTab.Ranking)
+    // Ranking siempre está al fondo de la pila: la pestaña actual es otra si su raíz está apilada encima.
+    val inOtherTab = runCatching { getBackStackEntry<Routes.ProgressHome>() }.isSuccess ||
+        runCatching { getBackStackEntry<Routes.ProfileHome>() }.isSuccess
+    if (inOtherTab) navigateToTab(HbMainTab.Ranking)
 }
