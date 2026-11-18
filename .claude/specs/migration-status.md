@@ -38,6 +38,10 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
 - **F1 Design System** (`a4-f1-done`): tokens claro/oscuro, Saira/Barlow, `HbTheme`/`HbText`, iconos y marca (launcher
   provisional), y todos los componentes `Hb*` del Figma con capturas Roborazzi comparadas con el Figma en claro y
   oscuro; 201 banderas; catálogo de depuración (`DEV_HOOKS`). Las pantallas siguen en la 3.x hasta F2–F8.
+- **F2 Shell** (`a4-f2-done`): rutas tipadas y un grafo por área, barra de 3 pestañas (Ranking · Progreso · Perfil) con
+  FAB «Subir Hit», `HbWindow` (480 centrado en ≥ 600 dp), splash con animación y arranque con topes, actualización
+  obligatoria con el DS, sesión caducada → Acceso, conectividad y errores comunes, enlaces `hitbosss.app` (`singleTop`).
+  Las pantallas de cada área siguen en la 3.x (en `LegacyScreen`) hasta F3–F8.
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

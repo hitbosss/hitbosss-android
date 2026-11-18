@@ -39,7 +39,7 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `domain/model/` | modelos de dominio (sin framework) |
 | `domain/repository/` | interfaces de repositorio (la frontera real entre capas) |
 | `domain/usecase/` | los ~9 use cases **con lógica** (ej. `UploadHitUseCase`) |
-| `presentation/navigation/` | `AppNavHost.kt` + `Routes` (`Destinations.kt`) — TODA la navegación |
+| `presentation/navigation/` | 4.0 (F2): `Routes.kt` (rutas `@Serializable` en `object Routes`), `AppNavHost` (compone los grafos `feature/<área>/<Área>Graph.kt`), `AppShell` + `MainScaffold` (barra de 3 pestañas, FAB solo en Ranking, `HbToastHost` global), `MainTabNavigation` (`navigateToTab`, `leaveMainTo`), `SessionViewModel` + `SessionExpiry` (sesión caducada), `AppLinks` + `AppLinksViewModel` (enlaces), `LegacyScreen` (envoltorio de las pantallas 3.x) — TODA la navegación |
 | `presentation/designsystem/theme/` | 3.x: `HitbosssType`, `Color.kt`. **4.0**: `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion) — única fuente de tipografía/color |
 | `presentation/designsystem/icons/` | 4.0: `HbIcons` (Material Symbols como `@DrawableRes`, `symbols.py`), `HbBrand`, `HbFlags` (201 banderas, `flags.py`) |
 | `presentation/designsystem/components/` | 3.x: `Hit*` (incl. `HitPopup`). **4.0**: los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`) |
@@ -57,7 +57,11 @@ Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `mai
   Base URL = `BuildConfig.API_BASE_URL` (distinta por buildType, ver abajo).
 - **DI**: Hilt. Repos por `@Binds` en `RepositoryModule`; infra por `@Provides` en `NetworkModule`.
   ViewModels `@HiltViewModel` reciben repos/use cases por constructor. Nada de singletons manuales.
-- **Navegación**: un solo `AppNavHost` con `startDestination = Routes.LAUNCH`. Flujo:
+- **Navegación** (4.0, F2): un solo `NavHost` dentro del `Scaffold` del shell; cada pestaña es un grafo anidado con su
+  pila guardada (`navigateToTab`); salir de la sesión = `leaveMainTo(ruta)`. `MainActivity` es `singleTop` y los enlaces
+  (`https://hitbosss.app/…`, `hitbosss://` de la 3.x) pasan por `AppLink` → `DeepLinkBus` → `AppLinksEffect`. Arranque:
+  splash de Compose (`feature/launch/`) sobre `core-splashscreen`; `LaunchViewModel` decide (config → sesión → `/login`,
+  topes 4 + 6 s; si `/login` falla → a la app). Flujo 3.x de antes (rutas en texto, hoy tipadas):
   LAUNCH → (force-update | auth: welcome/signin/signup/recover/complete-profile) → MAIN (tab bar:
   Ranking / Metrics / Profile). Saved-hits, settings,
   edit-profile, etc. cuelgan de ahí. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
