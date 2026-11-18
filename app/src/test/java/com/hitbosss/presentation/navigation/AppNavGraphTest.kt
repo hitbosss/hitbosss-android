@@ -17,6 +17,8 @@ import com.hitbosss.presentation.feature.auth.RecoverPasswordViewModel
 import com.hitbosss.presentation.feature.auth.SignInViewModel
 import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
 import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
+import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
+import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
 import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -291,6 +293,23 @@ class AppNavGraphTest {
     /** Lo que hace el splash sin sesión: Acceso, y Launch sale de la pila. */
     private fun toAccess() {
         nav.navigate(Routes.Access()) { popUpTo<Routes.Launch> { inclusive = true } }
+    }
+
+    /** LOG-02/LOG-05: los pies se sustituyen la una a la otra en la pila; atrás siempre vuelve a Acceso. */
+    @Test
+    fun `iniciar sesion y crear cuenta se sustituyen la una a la otra sobre Acceso`() {
+        toAccess()
+        nav.navigate(Routes.SignUp)
+
+        nav.openSignInInsteadOfSignUp()
+        assertEquals(listOf("Access", "SignIn"), screens())
+
+        nav.openSignUpInsteadOfSignIn()
+        assertEquals(listOf("Access", "SignUp"), screens())
+        assertEquals(SessionArea.Access, nav.currentDestination.sessionArea())
+
+        nav.popBackStack()
+        assertCurrent(Routes.Access::class)
     }
 
     @Test

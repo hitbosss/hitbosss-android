@@ -1,8 +1,6 @@
 package com.hitbosss.presentation.feature.auth
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -10,11 +8,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -22,7 +16,6 @@ import com.hitbosss.R
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -34,43 +27,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 
-/** Hoja legal a mostrar desde la nota de Acceso o el footer de Iniciar sesión / Crear cuenta. */
+/** Hoja legal a mostrar desde la nota de Acceso o los enlaces de las casillas de los consentimientos. */
 enum class LegalSheet { Privacy, Terms }
-
-/**
- * Footer compartido por SignIn y SignUp (1:1 con iOS): "Al iniciar sesión aceptas la" +
- * enlaces a Política de privacidad / Términos y condiciones que abren su hoja inferior.
- */
-@Composable
-fun LegalFooter(modifier: Modifier = Modifier) {
-    var sheet by remember { mutableStateOf<LegalSheet?>(null) }
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            stringResource(R.string.legal_accept_prefix),
-            style = HitbosssType.bodySmallRegular,
-            color = Gray800,
-            textAlign = TextAlign.Center,
-        )
-        Row(horizontalArrangement = Arrangement.Center) {
-            Text(
-                stringResource(R.string.legal_privacy_policy),
-                style = HitbosssType.bodySmallLink,
-                color = Gray800,
-                modifier = Modifier.clickable { sheet = LegalSheet.Privacy },
-            )
-            Text(stringResource(R.string.legal_and), style = HitbosssType.bodySmallRegular, color = Gray800)
-            Text(
-                stringResource(R.string.legal_terms),
-                style = HitbosssType.bodySmallLink,
-                color = Gray800,
-                modifier = Modifier.clickable { sheet = LegalSheet.Terms },
-            )
-        }
-    }
-    LegalSheetHost(sheet, onDismiss = { sheet = null })
-}
 
 /**
  * Hoja inferior con el texto legal [sheet] (`null` = cerrada), como en la 3.x hasta que F8.3a rehaga los textos legales

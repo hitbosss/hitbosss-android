@@ -8,9 +8,15 @@
     <!-- Acceso sin conexión, primera vez (LOG-01.A). Título y botón: los del Empty State del DS. -->
     <string name="auth_access_offline_message">Necesitamos internet para cargar el ranking la primera vez. Revisa tu conexión.</string>
 
-    <!-- Iniciar sesión (LOG-02, LOG-03.A, LOG-04). Etiquetas de los campos: auth_email y auth_password (strings.xml, también
-         de Crear cuenta de la 3.x); «Crear cuenta»: auth_create_account; «o»: common_or. auth_sign_in es también el
-         botón de Acceso. -->
+    <!-- Comunes de Iniciar sesión, Crear cuenta y Recuperar contraseña. auth_create_account es también el botón de
+         Acceso; «o»: common_or. -->
+    <string name="auth_create_account">Crear cuenta</string>
+    <string name="auth_email">Correo electrónico</string>
+    <string name="auth_password">Contraseña</string>
+    <string name="auth_passwords_no_match">Las contraseñas no coinciden</string>
+
+    <!-- Iniciar sesión (LOG-02, LOG-03.A, LOG-04). auth_sign_in es también el botón de Acceso y el enlace del pie de
+         Crear cuenta. -->
     <string name="auth_sign_in">Iniciar sesión</string>
     <string name="auth_email_placeholder">tucorreo@email.com</string>
     <string name="auth_sign_in_password_placeholder">Tu contraseña</string>
@@ -19,10 +25,37 @@
     <string name="auth_sign_in_no_account">¿No tienes cuenta?</string>
     <string name="auth_sign_in_error_credentials">El correo o la contraseña no son correctos.</string>
 
-    <!-- Recuperar contraseña (LOG-08.2/08.3, 08.8/08.9, 08.10). Etiqueta del correo: auth_email (strings.xml); errores:
-         err_invalid_email, err_weak_password y auth_passwords_no_match (strings.xml). El Figma dice «un código» (08.4–08.7,
-         que no se hacen, B13): se envía un enlace. El botón es «Restaurar contraseña» como en las notas (A20.3). El aviso
-         de enlace enviado y el de enlace caducado no están dibujados (B6). «Cuenta: {correo}» y el aviso con la sesión
+    <!-- Crear cuenta (LOG-05.2–05.5). Formato del correo mal al salir del campo: err_invalid_email (strings.xml). -->
+    <string name="auth_sign_up_password_placeholder">Crea una contraseña</string>
+    <string name="auth_confirm_password">Confirmar contraseña</string>
+    <string name="auth_sign_up_confirm_placeholder">Repite la contraseña</string>
+    <string name="auth_sign_up_email_rejected">No hemos podido usar este correo. Prueba con otro.</string>
+    <string name="auth_sign_up_google">Registrarse con Google</string>
+    <string name="auth_sign_up_have_account">¿Ya tienes cuenta?</string>
+
+    <!-- Reglas de una contraseña nueva (LOG-05.4; también en «Crea una nueva contraseña»). met/unmet: estado de cada
+         requisito para TalkBack (sin dibujo). -->
+    <string name="auth_password_rules_hint">Mínimo 8 caracteres, con mayúscula, número y carácter especial</string>
+    <string name="auth_password_rules_error">La contraseña no cumple los requisitos.</string>
+    <string name="auth_password_rules_title">Debe contener:</string>
+    <string name="auth_password_rule_length">Al menos 8 caracteres</string>
+    <string name="auth_password_rule_case">Una letra mayúscula y minúsculas</string>
+    <string name="auth_password_rule_number">Al menos un número</string>
+    <string name="auth_password_rule_special">Al menos un carácter especial</string>
+    <string name="auth_password_rule_met">Cumplido</string>
+    <string name="auth_password_rule_unmet">Pendiente</string>
+
+    <!-- Consentimientos (casillas de LOG-05 y hoja «Términos y condiciones» de LOG-07.3; título: legal_terms en
+         strings.xml; botón: common_continue). Los <a href> abren los textos legales (privacy, terms), como en
+         auth_access_legal. -->
+    <string name="auth_accept_privacy"><![CDATA[Acepto la <a href="privacy">Política de privacidad</a>]]></string>
+    <string name="auth_accept_terms"><![CDATA[Acepto los <a href="terms">Términos y condiciones de uso</a>]]></string>
+    <string name="auth_terms_sheet_message">Para continuar, acepta nuestra Política de privacidad y nuestros Términos y condiciones de uso.</string>
+
+    <!-- Recuperar contraseña (LOG-08.2/08.3, 08.8/08.9, 08.10). Etiqueta del correo: auth_email; errores:
+         err_invalid_email (strings.xml), las reglas de la contraseña (auth_password_rules_*) y auth_passwords_no_match.
+         El Figma dice «un código» (08.4–08.7, que no se hacen, B13): se envía un enlace. El botón es «Restaurar
+         contraseña» como en las notas (A20.3). El aviso de enlace enviado y el de enlace caducado no están dibujados (B6). «Cuenta: {correo}» y el aviso con la sesión
          de otra cuenta (auth_password_changed_other_account_message) tampoco (provisionales). -->
     <string name="auth_recover_title">Recuperar contraseña</string>
     <string name="auth_recover_email_title">Confirma tu correo</string>

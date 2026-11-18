@@ -80,11 +80,13 @@ fun NewPasswordRoute(
 
 /**
  * «Crea una nueva contraseña» (login.md LOG-08.8/08.9; medido en Login/Flujo 08 x4090): [RecoverPasswordLayout] con la
- * nueva contraseña y su confirmación (28 entre los dos campos, medido) y «Restaurar contraseña». Los dos campos llevan
- * el ojo de mostrar la contraseña (`HbTextField(password = true)`; sin dibujo, como en Iniciar sesión).
+ * nueva contraseña y su confirmación y «Restaurar contraseña». Los dos campos llevan el ojo de mostrar la contraseña
+ * (`HbTextField(password = true)`; sin dibujo, como en Iniciar sesión). La nueva contraseña lleva las reglas de Crear
+ * cuenta ([PasswordRulesField]: la ayuda y, al salir sin cumplirlas, el error y la lista de LOG-05.4; propuesta de
+ * login.md), así que la confirmación queda 24 más abajo que en el dibujo.
  *
- * Sin dibujo: el botón en carga mientras se comprueba el enlace al abrir y mientras se cambia; contraseña débil
- * (Firebase) bajo el primer campo; no coinciden, bajo el segundo; enlace caducado o ya usado, aviso con «Pedir otro
+ * Sin dibujo: el botón en carga mientras se comprueba el enlace al abrir y mientras se cambia; no coinciden, bajo el
+ * segundo (al salir de él, al escribir tanto como la contraseña o con «Hecho»); enlace caducado o ya usado, aviso con «Pedir otro
  * enlace» (Dialog del DS con un solo botón). Si la sesión del móvil es de otra cuenta, «Contraseña cambiada» (LOG-08.10)
  * sale aquí, con un texto propio (la sesión abierta no cambia). Con el enlace comprobado, «Cuenta: {correo}» bajo el
  * texto (Body/M, el correo en SemiBold y `content/primary`; provisional, GA-DESIGN): un correo largo baja de línea.
@@ -104,25 +106,22 @@ fun NewPasswordScreen(state: NewPasswordUiState, onAction: (NewPasswordAction) -
         detail = state.accountEmail?.let { accountLine(it) },
         reserveDetail = state.reservesAccountLine,
     ) {
-        HbTextField(
+        PasswordRulesField(
             value = state.password,
             onValueChange = { onAction(NewPasswordAction.PasswordChanged(it)) },
-            modifier = Modifier.testTag(RecoverPasswordTags.NEW_PASSWORD),
             label = stringResource(R.string.auth_new_password),
             placeholder = stringResource(R.string.auth_new_password_placeholder),
-            errorText = if (state.weakPassword) stringResource(R.string.err_weak_password) else null,
-            keyboardOptions = KeyboardOptions(
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Next,
-            ),
-            password = true,
+            feedback = state.passwordFeedback,
+            onFocusLost = { onAction(NewPasswordAction.FieldLeft(NewPasswordField.Password)) },
+            modifier = Modifier.testTag(RecoverPasswordTags.NEW_PASSWORD),
         )
-        Spacer(Modifier.height(FIELD_GAP))
+        Spacer(Modifier.height(FIELD_GAP_AFTER_SUPPORT))
         HbTextField(
             value = state.confirmation,
             onValueChange = { onAction(NewPasswordAction.ConfirmationChanged(it)) },
-            modifier = Modifier.testTag(RecoverPasswordTags.CONFIRMATION),
+            modifier = Modifier
+                .testTag(RecoverPasswordTags.CONFIRMATION)
+                .onFocusLost { onAction(NewPasswordAction.FieldLeft(NewPasswordField.Confirmation)) },
             label = stringResource(R.string.auth_new_password_confirm),
             placeholder = stringResource(R.string.auth_new_password_confirm_placeholder),
             errorText = if (state.mismatch) stringResource(R.string.auth_passwords_no_match) else null,
@@ -176,8 +175,11 @@ private fun accountLine(email: String): AnnotatedString {
     }
 }
 
-/** LOG-08.8: del borde del primer campo a la etiqueta del segundo hay 28 (8 más que en Iniciar sesión, medido). */
-private val FIELD_GAP = HbSpacing.lg + HbSpacing.xs
+/**
+ * LOG-08.8: del borde del primer campo a la etiqueta del segundo hay 28 (8 más que en Iniciar sesión, medido). Con la
+ * ayuda de las reglas debajo (sin dibujo aquí), 24 desde la ayuda: 4 menos, como en Crear cuenta (16 → 12, LOG-05.2).
+ */
+private val FIELD_GAP_AFTER_SUPPORT = HbSpacing.xl
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 844)
 @Preview(name = "Oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)

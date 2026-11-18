@@ -38,7 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Iniciar sesión (Login/Flujo 02, y264): vacío (LOG-02.2, x1030), foco en el correo (02.3, x1540), relleno (02.4,
  * x2050), entrando (02.A, x3070), sin conexión con el Toast en el shell (02.B, x3580) y el error de credenciales
- * (LOG-03.A, Flujo 03 x520) y «Contraseña cambiada» encima (LOG-08.10, Flujo 08 x5110), 390 × 844 con los insets del
+ * (LOG-03.A, Flujo 03 x520), «Contraseña cambiada» encima (LOG-08.10, Flujo 08 x5110) y la hoja de términos tras entrar
+ * con Google con una cuenta sin ficha (LOG-07.3, Flujo 07 x1540; propuesta de LOG-04), 390 × 844 con los insets del
  * Figma Android (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro. Con los datos de ejemplo del Figma.
  * También con la letra al 200 %.
  */
@@ -149,6 +150,13 @@ class SignInScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun passwordChangedDark() = passwordChanged()
+
+    /** Google con una cuenta sin ficha: la hoja «Términos y condiciones» encima (otra ventana: pantalla entera). */
+    @Test @Config(qualifiers = LIGHT)
+    fun googleTermsLight() = capture(screen = true) { SignInScreen(SignInUiState(termsSheet = true), onAction = {}) }
+
+    @Test @Config(qualifiers = DARK)
+    fun googleTermsDark() = capture(screen = true) { SignInScreen(SignInUiState(termsSheet = true), onAction = {}) }
 
     @Test @Config(qualifiers = LIGHT)
     fun credentialsErrorLargeFont() = capture { HbFontScale(2f) { SignInScreen(CREDENTIALS_ERROR, onAction = {}) } }

@@ -9,6 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -28,6 +34,8 @@ import org.robolectric.annotation.GraphicsMode
  *   (25, 57) y Checked en (244, 57).
  * - Sin dibujo: deshabilitada (Preguntas 7), las dos casillas de Crear cuenta a 32 de paso y una etiqueta de dos líneas;
  *   y letra al 200 %.
+ * - Sin dibujo: la etiqueta con un enlace subrayado (`AnnotatedString`, F3.3: «Acepto la [Política de privacidad]»),
+ *   activa y deshabilitada.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,6 +69,12 @@ class HbCheckboxScreenshotTest {
 
     @Test @Config(qualifiers = LIGHT)
     fun largeFontLight() = capture(390, 560) { HbFontScale(2f) { Content() } }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun linkLight() = capture(390, 120) { Links() }
+
+    @Test @Config(qualifiers = DARK)
+    fun linkDark() = capture(390, 120) { Links() }
 
     private companion object {
         const val LIGHT = "es-rES-w720dp-h600dp-xxhdpi"
@@ -111,5 +125,21 @@ private fun Content() {
             label = "Acepto recibir avisos de mis Hits y de los rankings en los que compito",
             modifier = Modifier.width(240.dp),
         )
+    }
+}
+
+/** La etiqueta con un enlace (subrayado, del color de la etiqueta), marcada, sin marcar y deshabilitada. */
+@Composable
+private fun Links() {
+    val label = buildAnnotatedString {
+        append("Acepto la ")
+        withLink(LinkAnnotation.Clickable("privacy", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))) {}) {
+            append("Política de privacidad")
+        }
+    }
+    Column(Modifier.padding(HbSpacing.md), verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
+        HbCheckbox(checked = true, onCheckedChange = {}, label = label)
+        HbCheckbox(checked = false, onCheckedChange = {}, label = label)
+        HbCheckbox(checked = false, onCheckedChange = {}, label = label, enabled = false)
     }
 }

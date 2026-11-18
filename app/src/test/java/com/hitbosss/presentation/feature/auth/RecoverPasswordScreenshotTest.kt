@@ -225,7 +225,13 @@ class RecoverPasswordScreenshotTest {
         val SENT = RecoverPasswordUiState(email = EMAIL, sentTo = EMAIL)
         /** Con el enlace comprobado: la cuenta bajo el texto (sin dibujo, provisional). */
         val NEW_PASSWORD = NewPasswordUiState(accountEmail = EMAIL)
-        val ERRORS = NEW_PASSWORD.copy(password = "123456", confirmation = "1234567", weakPassword = true, mismatch = true)
+        /** Las reglas de LOG-05.4 (aquí falta el carácter especial, como en 05.4) y que no coinciden. */
+        val ERRORS = NEW_PASSWORD.copy(
+            password = PASSWORD,
+            confirmation = "Contraseña1",
+            passwordChecked = true,
+            confirmationChecked = true,
+        )
         val LINK_EXPIRED = NewPasswordUiState(password = PASSWORD, confirmation = PASSWORD, linkExpired = true, linkRejected = true)
         val CHANGED_OTHER_ACCOUNT = NEW_PASSWORD.copy(password = PASSWORD, confirmation = PASSWORD, changedKeepingSession = true)
     }

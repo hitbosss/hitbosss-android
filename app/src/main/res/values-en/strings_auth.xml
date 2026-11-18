@@ -6,6 +6,12 @@
     <!-- Access offline, first launch (LOG-01.A). -->
     <string name="auth_access_offline_message">We need an internet connection to load the ranking the first time. Check your connection.</string>
 
+    <!-- Common to sign in, sign up and reset password. -->
+    <string name="auth_create_account">Create an account</string>
+    <string name="auth_email">Email address</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_passwords_no_match">Passwords do not match</string>
+
     <!-- Sign in (LOG-02, LOG-03.A, LOG-04). -->
     <string name="auth_sign_in">Sign in</string>
     <string name="auth_email_placeholder">youremail@email.com</string>
@@ -14,6 +20,30 @@
     <string name="auth_sign_in_loading">Signing in…</string>
     <string name="auth_sign_in_no_account">Don\'t have an account?</string>
     <string name="auth_sign_in_error_credentials">The email or password is incorrect.</string>
+
+    <!-- Create account (LOG-05.2–05.5). -->
+    <string name="auth_sign_up_password_placeholder">Create a password</string>
+    <string name="auth_confirm_password">Confirm password</string>
+    <string name="auth_sign_up_confirm_placeholder">Repeat the password</string>
+    <string name="auth_sign_up_email_rejected">We couldn\'t use this email. Try another one.</string>
+    <string name="auth_sign_up_google">Sign up with Google</string>
+    <string name="auth_sign_up_have_account">Already have an account?</string>
+
+    <!-- New password rules (LOG-05.4; also in «Create a new password»). -->
+    <string name="auth_password_rules_hint">At least 8 characters, with an uppercase letter, a number and a special character</string>
+    <string name="auth_password_rules_error">The password doesn\'t meet the requirements.</string>
+    <string name="auth_password_rules_title">It must contain:</string>
+    <string name="auth_password_rule_length">At least 8 characters</string>
+    <string name="auth_password_rule_case">Uppercase and lowercase letters</string>
+    <string name="auth_password_rule_number">At least one number</string>
+    <string name="auth_password_rule_special">At least one special character</string>
+    <string name="auth_password_rule_met">Met</string>
+    <string name="auth_password_rule_unmet">Missing</string>
+
+    <!-- Consents (LOG-05 checkboxes and LOG-07.3 terms sheet). The <a href> keep their values (privacy, terms). -->
+    <string name="auth_accept_privacy"><![CDATA[I accept the <a href="privacy">Privacy Policy</a>]]></string>
+    <string name="auth_accept_terms"><![CDATA[I accept the <a href="terms">Terms and Conditions of Use</a>]]></string>
+    <string name="auth_terms_sheet_message">To continue, accept our Privacy Policy and our Terms and Conditions of Use.</string>
 
     <!-- Reset password (LOG-08.2/08.3, 08.8/08.9, 08.10). -->
     <string name="auth_recover_title">Recover password</string>

@@ -127,7 +127,7 @@ class RecoverPasswordScreenTest {
     }
 
     @Test
-    fun `nueva contrasena activa el boton con las dos escritas y hecho envia`() {
+    fun `nueva contrasena activa el boton con una valida y su confirmacion y hecho envia`() {
         compose.setContent {
             HbTheme {
                 HbWindow {
@@ -146,16 +146,17 @@ class RecoverPasswordScreenTest {
         compose.waitForIdle()
         submitButton().assertIsNotEnabled()
 
-        compose.onNodeWithTag(RecoverPasswordTags.NEW_PASSWORD).performTextInput("Contraseña12")
+        compose.onNodeWithTag(RecoverPasswordTags.NEW_PASSWORD).performTextInput("Contraseña12!")
         submitButton().assertIsNotEnabled()
-        compose.onNodeWithTag(RecoverPasswordTags.CONFIRMATION).performTextInput("Contraseña12")
+        compose.onNodeWithTag(RecoverPasswordTags.CONFIRMATION).performTextInput("Contraseña12!")
         submitButton().assertIsEnabled()
         compose.onNodeWithTag(RecoverPasswordTags.CONFIRMATION).performImeAction()
 
         assertEquals(
             listOf(
-                NewPasswordAction.PasswordChanged("Contraseña12"),
-                NewPasswordAction.ConfirmationChanged("Contraseña12"),
+                NewPasswordAction.PasswordChanged("Contraseña12!"),
+                NewPasswordAction.FieldLeft(NewPasswordField.Password),
+                NewPasswordAction.ConfirmationChanged("Contraseña12!"),
                 NewPasswordAction.Submit,
             ),
             newPasswordActions,
@@ -163,13 +164,25 @@ class RecoverPasswordScreenTest {
     }
 
     @Test
-    fun `cada error de la nueva contrasena sale bajo su campo`() {
-        showNewPassword(NewPasswordUiState(password = "123", confirmation = "124", weakPassword = true, mismatch = true))
+    fun `cada error de la nueva contrasena sale bajo su campo con la lista de requisitos`() {
+        showNewPassword(
+            NewPasswordUiState(password = "Contraseña12", confirmation = "Contra", passwordChecked = true, confirmationChecked = true),
+        )
 
         compose.onNodeWithTag(RecoverPasswordTags.NEW_PASSWORD)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "La contraseña es demasiado débil."))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "La contraseña no cumple los requisitos."))
+        compose.onNodeWithText("Debe contener:").assertExists()
+        compose.onNodeWithText("Al menos un carácter especial").assertExists()
         compose.onNodeWithTag(RecoverPasswordTags.CONFIRMATION)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Las contraseñas no coinciden"))
+    }
+
+    @Test
+    fun `la nueva contrasena lleva la ayuda de las reglas`() {
+        showNewPassword(NewPasswordUiState())
+
+        compose.onNodeWithText("Mínimo 8 caracteres, con mayúscula, número y carácter especial").assertExists()
+        compose.onNodeWithText("Debe contener:").assertDoesNotExist()
     }
 
     @Test
@@ -201,14 +214,14 @@ class RecoverPasswordScreenTest {
 
     @Test
     fun `las dos contrasenas llevan el ojo`() {
-        showNewPassword(NewPasswordUiState(password = "Contraseña12", confirmation = "Contraseña12"))
+        showNewPassword(NewPasswordUiState(password = "Contraseña12!", confirmation = "Contraseña12!"))
 
         assertEquals(2, compose.onAllNodesWithContentDescription("Mostrar contraseña").fetchSemanticsNodes().size)
     }
 
     @Test
     fun `mientras se comprueba el enlace el boton gira y no envia`() {
-        showNewPassword(NewPasswordUiState(password = "Contraseña12", confirmation = "Contraseña12", checkingLink = true))
+        showNewPassword(NewPasswordUiState(password = "Contraseña12!", confirmation = "Contraseña12!", checkingLink = true))
 
         submitButton().performClick()
 
@@ -232,7 +245,7 @@ class RecoverPasswordScreenTest {
 
     @Test
     fun `el aviso de enlace caducado pide otro enlace`() {
-        showNewPassword(NewPasswordUiState(password = "Contraseña12", confirmation = "Contraseña12", linkExpired = true, linkRejected = true))
+        showNewPassword(NewPasswordUiState(password = "Contraseña12!", confirmation = "Contraseña12!", linkExpired = true, linkRejected = true))
 
         compose.onNodeWithText("ENLACE CADUCADO").assertExists()
         compose.onNodeWithText("PEDIR OTRO ENLACE").performClick()

@@ -46,26 +46,13 @@
     <!-- Comunes (idioma) -->
     <string name="common_or">o</string>
 
-    <!-- Autenticación -->
-    <string name="auth_create_account">Crear cuenta</string>
-    <string name="auth_email">Correo electrónico</string>
-    <string name="auth_password">Contraseña</string>
-    <string name="auth_confirm_password">Confirma tu contraseña</string>
-    <string name="auth_password_min">La contraseña debe tener al menos 6 caracteres</string>
-    <string name="auth_passwords_no_match">Las contraseñas no coinciden</string>
-    <string name="auth_continue_google">Continuar con Google</string>
-    <string name="legal_accept_prefix">Al iniciar sesión aceptas la</string>
+    <!-- Textos legales (títulos de las hojas de LegalScreens; legal_terms es también el de la hoja de términos, LOG-07.3) -->
     <string name="legal_privacy_policy">Política de privacidad</string>
     <string name="legal_terms">Términos y condiciones</string>
-    <string name="legal_and"> y </string>
 
     <!-- Errores de autenticación -->
-    <string name="err_user_not_found">Usuario no encontrado</string>
-    <string name="err_wrong_password">Contraseña incorrecta</string>
-    <string name="err_invalid_credential">Credencial inválida o expirada</string>
     <string name="err_invalid_email">El correo no es válido</string>
     <string name="err_email_in_use">Este correo ya está registrado.</string>
-    <string name="err_weak_password">La contraseña es demasiado débil.</string>
     <string name="err_network">No hay conexión. Comprueba tu internet e inténtalo de nuevo.</string>
     <!-- Toast «Sin conexión» del DS (Login/Flujo 02, LOG-02.B): frase corta para el aviso con «Reintentar». -->
     <string name="err_offline_toast">Sin conexión. Revisa tu red e inténtalo de nuevo</string>
@@ -295,7 +282,6 @@
     <string name="err_create_profile">No se pudo crear el perfil</string>
     <string name="err_delete_account">No se pudo eliminar la cuenta</string>
     <string name="err_verify_account">No se pudo verificar tu cuenta. Inténtalo de nuevo.</string>
-    <string name="err_complete_signup">No se pudo completar el registro. Inténtalo de nuevo.</string>
 
     <!-- Error de conexión -->
     <string name="error_conn_ranking">Ups, algo salió mal al intentar cargar el ranking.</string>

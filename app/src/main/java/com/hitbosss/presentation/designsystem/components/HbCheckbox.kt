@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
@@ -55,6 +56,24 @@ fun HbCheckbox(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    HbCheckbox(checked, onCheckedChange, AnnotatedString(label), modifier, enabled, interactionSource)
+}
+
+/**
+ * [HbCheckbox] con la etiqueta como [AnnotatedString]: p. ej. con un enlace (`LinkAnnotation`) a un texto legal en
+ * parte de la etiqueta («Acepto la [Política de privacidad]»). Tocar el enlace lo abre y no marca la casilla; tocar
+ * el resto de la fila la marca. Los estilos del enlace (subrayado) los pone quien la llama; el color es el de la
+ * etiqueta.
+ */
+@Composable
+fun HbCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: AnnotatedString,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,

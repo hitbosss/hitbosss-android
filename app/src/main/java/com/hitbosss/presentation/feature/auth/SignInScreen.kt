@@ -2,18 +2,13 @@ package com.hitbosss.presentation.feature.auth
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -48,7 +42,6 @@ import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
-import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSocialButton
@@ -58,7 +51,6 @@ import com.hitbosss.presentation.designsystem.components.HbTextField
 import com.hitbosss.presentation.designsystem.components.hbToastAnchor
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
-import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlinx.coroutines.launch
 
@@ -67,7 +59,7 @@ import kotlinx.coroutines.launch
  * (Credential Manager, con el contexto de la actividad) y los Toast de error de la app.
  *
  * @param onOpenApp dentro (LOG-02.5): a Ranking.
- * @param onOpenCompleteProfile cuenta Firebase sin ficha.
+ * @param onOpenCompleteProfile cuenta Firebase sin ficha (con Google, tras aceptar los términos en la hoja).
  * @param onRecoverPassword «¿Has olvidado tu contraseña?» (LOG-08.2), con el correo escrito.
  * @param onCreateAccount «Crear cuenta» del pie (LOG-05.2, sustituye a esta pantalla en la pila).
  */
@@ -119,6 +111,7 @@ fun SignInRoute(
         state = state,
         onAction = { action -> if (action == SignInAction.Back) back() else viewModel.onAction(action) },
     )
+    LegalSheetHost(state.legalSheet, onDismiss = { viewModel.onAction(SignInAction.CloseLegal) })
 }
 
 /**
@@ -131,7 +124,7 @@ fun SignInRoute(
  * Mientras entra (LOG-02.A) solo cambia el botón, como en el dibujo; el resto no responde ([SignInViewModel]). Los
  * Toast de la app salen 30 por encima del botón (LOG-02.B: el ancla queda 20 por encima del botón y el Toast va a 10
  * del ancla). Al llegar de cambiar la contraseña, el aviso «Contraseña cambiada» (LOG-08.10, Dialog del DS con un solo
- * botón).
+ * botón). Con Google y una cuenta sin ficha, la hoja «Términos y condiciones» ([TermsSheet], LOG-07.3).
  */
 @Composable
 fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifier: Modifier = Modifier) {
@@ -162,7 +155,7 @@ fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifie
             Modifier
                 .fillMaxWidth()
                 .hbToastAnchor()
-                .padding(top = TOAST_EXTRA_GAP)
+                .padding(top = AUTH_TOAST_EXTRA_GAP)
                 .padding(horizontal = HbSpacing.screenHorizontal),
         ) {
             HbButton(
@@ -171,9 +164,23 @@ fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifie
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.canSubmit,
             )
-            NoAccountFooter(onCreateAccount = { onAction(SignInAction.CreateAccount) })
+            AuthSwitchFooter(
+                question = stringResource(R.string.auth_sign_in_no_account),
+                action = stringResource(R.string.auth_create_account),
+                onAction = { onAction(SignInAction.CreateAccount) },
+            )
             Spacer(Modifier.height(HbSpacing.xs2))
         }
+    }
+    if (state.termsSheet) {
+        TermsSheet(
+            consent = state.consent,
+            onPrivacyChange = { onAction(SignInAction.PrivacyChanged(it)) },
+            onTermsChange = { onAction(SignInAction.TermsChanged(it)) },
+            onOpenLegal = { onAction(SignInAction.OpenLegal(it)) },
+            onContinue = { onAction(SignInAction.TermsContinue) },
+            onDismiss = { onAction(SignInAction.TermsClose) },
+        )
     }
     if (state.passwordChanged) {
         HbDialog(
@@ -230,15 +237,15 @@ private fun SignInForm(state: SignInUiState, onAction: (SignInAction) -> Unit, m
             password = true,
         )
         // LOG-03.A: con el error bajo la contraseña, el enlace queda a 12 del mensaje (el resto baja 24, medido).
-        Spacer(Modifier.height((if (state.credentialsError) HbSpacing.sm else HbSpacing.md) - LINK_TOUCH_INSET))
+        Spacer(Modifier.height((if (state.credentialsError) HbSpacing.sm else HbSpacing.md) - AUTH_LINK_TOUCH_INSET))
         HbButton(
             text = stringResource(R.string.auth_forgot_password),
             onClick = { onAction(SignInAction.ForgotPassword) },
             type = HbButtonType.Link,
             size = HbButtonSize.M,
         )
-        Spacer(Modifier.height(HbSpacing.sm - LINK_TOUCH_INSET))
-        OrDivider()
+        Spacer(Modifier.height(HbSpacing.sm - AUTH_LINK_TOUCH_INSET))
+        AuthOrDivider()
         Spacer(Modifier.height(HbSpacing.md))
         HbSocialButton(
             provider = HbSocialProvider.Google,
@@ -248,61 +255,11 @@ private fun SignInForm(state: SignInUiState, onAction: (SignInAction) -> Unit, m
     }
 }
 
-/** Divisor «o» (login.md, «Reglas comunes»): línea `border/default` a cada lado y «o» en gris, a 12 de cada línea. */
-@Composable
-private fun OrDivider() {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HbDivider(Modifier.weight(1f))
-        HbText(stringResource(R.string.common_or), HbTheme.type.bodyS, color = HbTheme.colors.contentTertiary)
-        HbDivider(Modifier.weight(1f))
-    }
-}
-
-/**
- * Pie bajo el botón (LOG-02/03/05): «¿No tienes cuenta?» en gris y el enlace «Crear cuenta» en la misma línea,
- * centrados (el enlace baja de línea si no caben, con letra grande). El texto va con el centro a 22 del botón (medido):
- * 2 por encima del centro de la zona táctil de 48 del enlace, que sube eso sin ocupar sitio.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun NoAccountFooter(onCreateAccount: () -> Unit) {
-    FlowRow(
-        Modifier
-            .fillMaxWidth()
-            .offset(y = -HbSpacing.xs3),
-        horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs2, Alignment.CenterHorizontally),
-    ) {
-        HbText(
-            text = stringResource(R.string.auth_sign_in_no_account),
-            style = HbTheme.type.bodyS,
-            modifier = Modifier.align(Alignment.CenterVertically),
-            color = HbTheme.colors.contentSecondary,
-        )
-        HbButton(
-            text = stringResource(R.string.auth_create_account),
-            onClick = onCreateAccount,
-            modifier = Modifier.align(Alignment.CenterVertically),
-            type = HbButtonType.Link,
-            size = HbButtonSize.M,
-        )
-    }
-}
-
 /** `testTag` de los campos (pruebas y `emu.py --id` en las builds con `DEV_HOOKS`). */
 internal object SignInTags {
     const val EMAIL = "sign_in_email"
     const val PASSWORD = "sign_in_password"
 }
-
-/** Lo que el Link M (36 de alto) reserva de más arriba y abajo para su zona táctil de 48. */
-private val LINK_TOUCH_INSET = (HbSpacing.xl4 - HbButtonSize.M.height) / 2
-
-/** LOG-02.B: el Toast queda a 30 del botón (Toast 654–702, botón 732): 20 más que los 10 que deja el host. */
-private val TOAST_EXTRA_GAP = HbSpacing.lg
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 844)
 @Preview(name = "Oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)

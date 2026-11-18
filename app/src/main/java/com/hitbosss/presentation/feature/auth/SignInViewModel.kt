@@ -31,6 +31,9 @@ import javax.inject.Inject
  *   «Entrando…» deshabilitado y lo demás no hace nada hasta que acabe.
  * @param passwordChanged LOG-08.10: el aviso «Contraseña cambiada» encima del formulario, al llegar de cambiarla (con el
  *   correo de la cuenta ya escrito, propuesta de login.md).
+ * @param termsSheet la hoja «Términos y condiciones» (LOG-07.3) tras entrar con Google con una cuenta sin ficha
+ *   (propuesta de LOG-04), con sus casillas ([consent]).
+ * @param legalSheet el texto legal abierto desde un enlace de la hoja; `null` = ninguno.
  */
 data class SignInUiState(
     val email: String = "",
@@ -38,6 +41,9 @@ data class SignInUiState(
     val credentialsError: Boolean = false,
     val submitting: Boolean = false,
     val passwordChanged: Boolean = false,
+    val termsSheet: Boolean = false,
+    val consent: TermsConsent = TermsConsent(),
+    val legalSheet: LegalSheet? = null,
 ) {
     /**
      * B45: el botón solo se activa con el formulario válido, que al iniciar sesión es tener correo y contraseña escritos.
@@ -70,6 +76,20 @@ sealed interface SignInAction {
     /** «Reintentar» del Toast de error. */
     data class Retry(val what: SignInRetry) : SignInAction
 
+    /** Las casillas de la hoja de términos (LOG-07.3). */
+    data class PrivacyChanged(val accepted: Boolean) : SignInAction
+    data class TermsChanged(val accepted: Boolean) : SignInAction
+
+    /** «Continuar» de la hoja de términos: a la ficha (solo con las dos casillas, B45). */
+    data object TermsContinue : SignInAction
+
+    /** «Cerrar» la hoja de términos (o atrás, tocar fuera, deslizar): sin aceptar no se sigue. */
+    data object TermsClose : SignInAction
+
+    /** Un enlace a un texto legal (casillas de la hoja de términos). */
+    data class OpenLegal(val sheet: LegalSheet) : SignInAction
+    data object CloseLegal : SignInAction
+
     /** Flecha de la cabecera: la resuelve la `Route` (vuelve atrás), no el ViewModel. */
     data object Back : SignInAction
 }
@@ -88,7 +108,10 @@ sealed interface SignInEvent {
     /** Dentro (LOG-02.5): el usuario existe en el API. */
     data object OpenApp : SignInEvent
 
-    /** Cuenta Firebase sin ficha (`/login` con `isUserInApi = false`). */
+    /**
+     * Cuenta Firebase sin ficha (`/login` con `isUserInApi = false`): con correo, directamente; con Google, tras aceptar
+     * los términos en la hoja.
+     */
     data object OpenCompleteProfile : SignInEvent
 
     /** «Confirma tu correo» (LOG-08.2) con el correo escrito (propuesta de login.md). */
@@ -111,6 +134,10 @@ sealed interface SignInEvent {
  * Errores de Firebase con la tabla de LOG-03.A ([toSignInFailure]): credenciales (también formato del correo) en línea
  * bajo la contraseña; sin conexión, Toast con «Reintentar» que vuelve a enviar (lo escrito se conserva); demasiados
  * intentos y el resto, Toast sin acción. Google cancelado: nada.
+ *
+ * Google con una cuenta sin ficha (propuesta de LOG-04, como al crear la cuenta con Google, LOG-07): antes de la ficha,
+ * la hoja de términos; «Continuar» con las dos casillas lleva a la ficha y «Cerrar» cierra la sesión de Firebase (sin
+ * aceptar no se sigue ni queda una sesión a medias). La hoja abierta sobrevive a la muerte del proceso.
  */
 @HiltViewModel
 class SignInViewModel @Inject constructor(
@@ -124,6 +151,7 @@ class SignInViewModel @Inject constructor(
         SignInUiState(
             email = savedStateHandle[EMAIL_ARG] ?: "",
             passwordChanged = savedStateHandle[PASSWORD_CHANGED_ARG] ?: false,
+            termsSheet = savedStateHandle[TERMS_SHEET_KEY] ?: false,
         ),
     )
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
@@ -144,6 +172,9 @@ class SignInViewModel @Inject constructor(
     /** El selector de Google está abierto (se pidió y aún no ha contestado). */
     private var awaitingGoogle = false
 
+    /** La sesión de Firebase abierta en esta pantalla es de Google (decide si hace falta la hoja de términos). */
+    private var googleSession = false
+
     fun onAction(action: SignInAction) {
         val busy = _state.value.submitting
         when (action) {
@@ -158,6 +189,19 @@ class SignInViewModel @Inject constructor(
                 if (!busy) _events.trySend(SignInEvent.OpenRecoverPassword(_state.value.email.trim()))
             SignInAction.CreateAccount -> if (!busy) _events.trySend(SignInEvent.OpenSignUp)
             is SignInAction.Retry -> if (!busy) retry(action.what)
+            is SignInAction.PrivacyChanged -> _state.update { it.copy(consent = it.consent.copy(privacy = action.accepted)) }
+            is SignInAction.TermsChanged -> _state.update { it.copy(consent = it.consent.copy(terms = action.accepted)) }
+            SignInAction.TermsContinue -> if (_state.value.termsSheet && _state.value.consent.accepted) {
+                closeTermsSheet()
+                _events.trySend(SignInEvent.OpenCompleteProfile)
+            }
+            SignInAction.TermsClose -> if (_state.value.termsSheet) {
+                authRepository.signOut()
+                googleSession = false
+                closeTermsSheet()
+            }
+            is SignInAction.OpenLegal -> _state.update { it.copy(legalSheet = action.sheet) }
+            SignInAction.CloseLegal -> _state.update { it.copy(legalSheet = null) }
             SignInAction.DismissPasswordChanged -> {
                 // Para que no vuelva a salir al recrear la pantalla.
                 savedStateHandle[PASSWORD_CHANGED_ARG] = false
@@ -211,7 +255,10 @@ class SignInViewModel @Inject constructor(
                 is Attempt.Google -> authRepository.signInWithGoogle(attempt.idToken)
             }
             result.fold(
-                onSuccess = { resolveDestination() },
+                onSuccess = {
+                    googleSession = attempt is Attempt.Google
+                    resolveDestination()
+                },
                 onFailure = { onSignInFailed(it, attempt) },
             )
         }
@@ -235,7 +282,8 @@ class SignInViewModel @Inject constructor(
     private suspend fun resolveDestination() {
         when (val destination = resolvePostLogin()) {
             PostLoginDestination.Main -> _events.send(SignInEvent.OpenApp)
-            PostLoginDestination.CompleteProfile -> _events.send(SignInEvent.OpenCompleteProfile)
+            PostLoginDestination.CompleteProfile ->
+                if (googleSession) openTermsSheet() else _events.send(SignInEvent.OpenCompleteProfile)
             is PostLoginDestination.Stay -> fail(
                 destination.error.toUiError(context, fallbackMessage = R.string.err_verify_account),
                 retry = SignInRetry.Verify,
@@ -252,9 +300,22 @@ class SignInViewModel @Inject constructor(
 
     private fun genericError() = authGenericError(context)
 
+    private fun openTermsSheet() {
+        savedStateHandle[TERMS_SHEET_KEY] = true
+        _state.update { it.copy(submitting = false, termsSheet = true, consent = TermsConsent()) }
+    }
+
+    private fun closeTermsSheet() {
+        savedStateHandle[TERMS_SHEET_KEY] = false
+        _state.update { it.copy(termsSheet = false, legalSheet = null) }
+    }
+
     companion object {
         /** Nombres de las propiedades de [com.hitbosss.presentation.navigation.Routes.SignIn] (test en AppNavGraphTest). */
         internal const val PASSWORD_CHANGED_ARG = "passwordChanged"
         internal const val EMAIL_ARG = "email"
+
+        /** La hoja de términos abierta (estado guardado: la sesión de Google sigue en Firebase si el proceso muere). */
+        private const val TERMS_SHEET_KEY = "termsSheet"
     }
 }

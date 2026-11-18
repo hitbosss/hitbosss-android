@@ -32,9 +32,10 @@ import org.robolectric.annotation.Config
 
 /**
  * «Crea una nueva contraseña» (LOG-08.8/08.9 y 08.10, B13) con un [AuthRepository] falso: el enlace comprobado al abrir
- * (`verifyPasswordResetCode`: caducado al momento, sin conexión con reintento), el botón (B45), que coincidan,
- * `confirmPasswordReset`, la sesión cerrada solo si es de esa cuenta (nunca la de otra), el correo para Iniciar sesión,
- * el enlace caducado o ya usado (aviso con «Pedir otro enlace»), la contraseña débil bajo el campo y los Toast.
+ * (`verifyPasswordResetCode`: caducado al momento, sin conexión con reintento), el botón (B45: reglas de LOG-05.4 y que
+ * coincidan), la validación en vivo, `confirmPasswordReset`, la sesión cerrada solo si es de esa cuenta (nunca la de
+ * otra), el correo para Iniciar sesión, el enlace caducado o ya usado (aviso con «Pedir otro enlace»), la contraseña
+ * débil bajo el campo y los Toast.
  * Robolectric: las excepciones de Firebase y los textos necesitan Android.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,7 +84,7 @@ class NewPasswordViewModelTest {
     private fun viewModel() =
         NewPasswordViewModel(auth, context, SavedStateHandle(mapOf(NewPasswordViewModel.OOB_CODE_ARG to CODE)))
 
-    private fun NewPasswordViewModel.fill(password: String = "Contraseña12", confirmation: String = password) {
+    private fun NewPasswordViewModel.fill(password: String = PASSWORD, confirmation: String = password) {
         onAction(NewPasswordAction.PasswordChanged(password))
         onAction(NewPasswordAction.ConfirmationChanged(confirmation))
     }
@@ -180,28 +181,53 @@ class NewPasswordViewModelTest {
             assertEquals(NewPasswordEvent.PasswordChanged(ACCOUNT), awaitItem())
         }
         assertEquals(listOf(CODE, CODE), auth.verified)
-        assertEquals(listOf(CODE to "Contraseña12"), auth.resets)
+        assertEquals(listOf(CODE to PASSWORD), auth.resets)
     }
 
     // El formulario
 
+    /** B45 con las reglas de Crear cuenta (LOG-05.4): una contraseña válida y la confirmación igual. */
     @Test
-    fun `el boton solo se activa con las dos contrasenas escritas`() = runTest {
+    fun `el boton solo se activa con una contrasena que cumple las reglas y la confirmacion igual`() = runTest {
         val vm = viewModel()
         advanceUntilIdle()
         assertFalse(vm.state.value.canSubmit)
 
-        vm.onAction(NewPasswordAction.PasswordChanged("Contraseña12"))
-        assertFalse(vm.state.value.canSubmit)
-        vm.onAction(NewPasswordAction.ConfirmationChanged("Contraseña12"))
+        vm.fill(password = "Contraseña12")
+        assertFalse("sin carácter especial", vm.state.value.canSubmit)
+
+        vm.onAction(NewPasswordAction.PasswordChanged(PASSWORD))
+        assertFalse("no coinciden", vm.state.value.canSubmit)
+        vm.onAction(NewPasswordAction.ConfirmationChanged(PASSWORD))
         assertTrue(vm.state.value.canSubmit)
     }
 
     @Test
+    fun `al salir de la nueva contrasena sin cumplir las reglas sale la lista, que sigue en vivo`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(NewPasswordAction.PasswordChanged("Contraseña12"))
+        assertEquals(PasswordFeedback.Hint, vm.state.value.passwordFeedback)
+
+        vm.onAction(NewPasswordAction.FieldLeft(NewPasswordField.Password))
+        assertEquals(
+            PasswordFeedback.Requirements(
+                setOf(PasswordRequirement.Length, PasswordRequirement.Case, PasswordRequirement.Number),
+            ),
+            vm.state.value.passwordFeedback,
+        )
+
+        vm.onAction(NewPasswordAction.PasswordChanged(PASSWORD))
+        assertEquals(PasswordFeedback.Hint, vm.state.value.passwordFeedback)
+    }
+
+    /** «Hecho» con lo escrito a medias: enseña lo que falla bajo cada campo y no llama a Firebase. */
+    @Test
     fun `si no coinciden lo dice bajo la confirmacion sin llamar a Firebase y se quita al editar`() = runTest {
         val vm = viewModel()
         advanceUntilIdle()
-        vm.fill(password = "Contraseña12", confirmation = "Contraseña13")
+        vm.fill(password = PASSWORD, confirmation = "Contra")
+        assertFalse(vm.state.value.mismatch)
 
         vm.onAction(NewPasswordAction.Submit)
         advanceUntilIdle()
@@ -209,8 +235,19 @@ class NewPasswordViewModelTest {
         assertTrue(vm.state.value.mismatch)
         assertTrue(auth.resets.isEmpty())
 
-        vm.onAction(NewPasswordAction.ConfirmationChanged("Contraseña12"))
+        vm.onAction(NewPasswordAction.ConfirmationChanged(PASSWORD))
         assertFalse(vm.state.value.mismatch)
+    }
+
+    @Test
+    fun `no coinciden al salir de la confirmacion`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.fill(password = PASSWORD, confirmation = "Contra")
+
+        vm.onAction(NewPasswordAction.FieldLeft(NewPasswordField.Confirmation))
+
+        assertTrue(vm.state.value.mismatch)
     }
 
     // Cambiarla y la sesión del móvil
@@ -230,7 +267,7 @@ class NewPasswordViewModelTest {
             vm.onAction(NewPasswordAction.Submit)
             vm.onAction(NewPasswordAction.PasswordChanged("otra"))
             runCurrent()
-            assertEquals("Contraseña12", vm.state.value.password)
+            assertEquals(PASSWORD, vm.state.value.password)
 
             auth.gate!!.complete(Unit)
             advanceUntilIdle()
@@ -238,7 +275,7 @@ class NewPasswordViewModelTest {
             assertEquals(NewPasswordEvent.PasswordChanged(ACCOUNT), awaitItem())
             expectNoEvents()
         }
-        assertEquals(listOf(CODE to "Contraseña12"), auth.resets)
+        assertEquals(listOf(CODE to PASSWORD), auth.resets)
         assertEquals(1, auth.signOuts)
     }
 
@@ -278,7 +315,7 @@ class NewPasswordViewModelTest {
             vm.onAction(NewPasswordAction.DismissPasswordChanged)
             assertEquals(NewPasswordEvent.Close, awaitItem())
         }
-        assertEquals(listOf(CODE to "Contraseña12"), auth.resets)
+        assertEquals(listOf(CODE to PASSWORD), auth.resets)
         assertEquals(0, auth.signOuts)
     }
 
@@ -318,24 +355,26 @@ class NewPasswordViewModelTest {
         vm.onAction(NewPasswordAction.DismissLinkExpired)
 
         assertFalse(vm.state.value.linkExpired)
-        assertEquals("Contraseña12", vm.state.value.password)
+        assertEquals(PASSWORD, vm.state.value.password)
     }
 
+    /** Si Firebase tuviera una política más estricta que las reglas de la app: el error de las reglas bajo el campo. */
     @Test
-    fun `una contrasena debil sale bajo el campo y se quita al editarla`() = runTest {
-        auth.result = Result.failure(FirebaseAuthWeakPasswordException("ERROR_WEAK_PASSWORD", "débil", "corta"))
+    fun `una contrasena que firebase rechaza por debil sale bajo el campo y se quita al editarla`() = runTest {
+        auth.result = Result.failure(FirebaseAuthWeakPasswordException("ERROR_WEAK_PASSWORD", "débil", "política"))
         val vm = viewModel()
         advanceUntilIdle()
-        vm.fill(password = "123")
+        vm.fill()
 
         vm.onAction(NewPasswordAction.Submit)
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.weakPassword)
+        assertEquals(PasswordFeedback.Rejected, vm.state.value.passwordFeedback)
         assertFalse(vm.state.value.submitting)
+        assertFalse(vm.state.value.canSubmit)
 
-        vm.onAction(NewPasswordAction.PasswordChanged("1234"))
-        assertFalse(vm.state.value.weakPassword)
+        vm.onAction(NewPasswordAction.PasswordChanged("Contraseña12!!"))
+        assertEquals(PasswordFeedback.Hint, vm.state.value.passwordFeedback)
     }
 
     @Test
@@ -384,5 +423,8 @@ class NewPasswordViewModelTest {
     private companion object {
         const val CODE = "oob-code-de-prueba"
         const val ACCOUNT = "correodeprueba@gmail.com"
+
+        /** «Contraseña12» (LOG-05.4) con el carácter especial que le falta. */
+        const val PASSWORD = "Contraseña12!"
     }
 }

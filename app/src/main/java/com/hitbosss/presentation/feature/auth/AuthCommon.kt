@@ -10,12 +10,6 @@ import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.isOffline
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Destino de navegación tras autenticar (equivale a Screen .mainTab / .completeProfile de iOS). */
-sealed interface AuthNavEvent {
-    data object ToMain : AuthNavEvent
-    data object ToCompleteProfile : AuthNavEvent
-}
-
 /** Qué ve el usuario cuando falla iniciar sesión en Firebase (login.md, «Tabla de errores al iniciar sesión»). */
 enum class SignInFailure {
     /** LOG-03.A: «El correo o la contraseña no son correctos.» bajo la contraseña (el mismo si el correo no existe). */
@@ -53,26 +47,35 @@ fun Throwable.toSignInFailure(): SignInFailure = when ((this as? FirebaseAuthExc
  */
 fun Throwable.isSignInCancelled(): Boolean = this is GetCredentialCancellationException || this is CancellationException
 
-/**
- * Traduce las excepciones de Firebase Auth a mensajes para el usuario en Crear cuenta de la 3.x (iniciar sesión usa
- * [toSignInFailure]). 1:1 con iOS AuthRepositoryLive (signIn/signUp); textos localizados (es/en) vía recursos.
- */
-fun Throwable.toAuthMessage(context: Context): String = when ((this as? FirebaseAuthException)?.errorCode) {
-    "ERROR_USER_NOT_FOUND" -> context.getString(R.string.err_user_not_found)
-    "ERROR_WRONG_PASSWORD" -> context.getString(R.string.err_wrong_password)
-    "ERROR_INVALID_CREDENTIAL" -> context.getString(R.string.err_invalid_credential)
-    "ERROR_INVALID_EMAIL" -> context.getString(R.string.err_invalid_email)
-    "ERROR_EMAIL_ALREADY_IN_USE" -> context.getString(R.string.err_email_in_use)
-    "ERROR_WEAK_PASSWORD" -> context.getString(R.string.err_weak_password)
-    // Si algún día se activa la password policy de Firebase (mayúsculas/números/símbolos).
-    "ERROR_PASSWORD_DOES_NOT_MEET_REQUIREMENTS" -> context.getString(R.string.err_weak_password)
-    "ERROR_TOO_MANY_REQUESTS" -> context.getString(R.string.err_too_many_requests)
-    else -> when (this) {
-        // No son FirebaseAuthException: llegan como excepciones genéricas de Firebase.
-        is FirebaseNetworkException -> context.getString(R.string.err_network)
-        is FirebaseTooManyRequestsException -> context.getString(R.string.err_too_many_requests)
-        // Cualquier otro error (incl. errores de Firebase no mapeados): mensaje amigable, sin el texto crudo.
-        else -> context.getString(R.string.common_unexpected_error_msg)
+/** Qué ve el usuario cuando falla crear la cuenta en Firebase (login.md LOG-05, «Datos»). */
+enum class SignUpFailure {
+    /**
+     * LOG-05.3 (hueco 7): «No hemos podido usar este correo. Prueba con otro.» bajo el correo, el mismo si ya tiene
+     * cuenta o Firebase no acepta su formato: no dice si el correo existe.
+     */
+    EmailRejected,
+
+    /** Firebase la rechaza por débil (si se activa su política): «La contraseña no cumple los requisitos.». */
+    WeakPassword,
+
+    /** Toast «Sin conexión…» con «Reintentar» (como LOG-02.B). */
+    Offline,
+
+    /** Toast con `err_too_many_requests`. */
+    TooManyRequests,
+
+    /** Toast genérico. */
+    Other,
+}
+
+/** Lo que toca a [this] al crear una cuenta con correo y contraseña. */
+fun Throwable.toSignUpFailure(): SignUpFailure = when ((this as? FirebaseAuthException)?.errorCode) {
+    "ERROR_EMAIL_ALREADY_IN_USE", "ERROR_INVALID_EMAIL" -> SignUpFailure.EmailRejected
+    "ERROR_WEAK_PASSWORD", "ERROR_PASSWORD_DOES_NOT_MEET_REQUIREMENTS" -> SignUpFailure.WeakPassword
+    else -> when (toSignInFailure()) {
+        SignInFailure.Offline -> SignUpFailure.Offline
+        SignInFailure.TooManyRequests -> SignUpFailure.TooManyRequests
+        SignInFailure.Credentials, SignInFailure.Other -> SignUpFailure.Other
     }
 }
 

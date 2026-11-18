@@ -45,26 +45,13 @@
     <!-- Common (language) -->
     <string name="common_or">or</string>
 
-    <!-- Authentication -->
-    <string name="auth_create_account">Create an account</string>
-    <string name="auth_email">Email address</string>
-    <string name="auth_password">Password</string>
-    <string name="auth_confirm_password">Confirm your password</string>
-    <string name="auth_password_min">Password must be at least 6 characters</string>
-    <string name="auth_passwords_no_match">Passwords do not match</string>
-    <string name="auth_continue_google">Continue with Google</string>
-    <string name="legal_accept_prefix">By signing in, you accept the</string>
+    <!-- Legal texts (titles of the LegalScreens sheets; legal_terms is also the terms sheet title, LOG-07.3) -->
     <string name="legal_privacy_policy">Privacy Policy</string>
     <string name="legal_terms">Terms and Conditions</string>
-    <string name="legal_and"> and </string>
 
     <!-- Authentication errors -->
-    <string name="err_user_not_found">User not found</string>
-    <string name="err_wrong_password">Incorrect password</string>
-    <string name="err_invalid_credential">Invalid or expired credential</string>
     <string name="err_invalid_email">Invalid email</string>
     <string name="err_email_in_use">This email is already registered.</string>
-    <string name="err_weak_password">The password is too weak.</string>
     <string name="err_network">No connection. Check your internet and try again.</string>
     <string name="err_offline_toast">No connection. Check your network and try again</string>
     <string name="err_too_many_requests">Too many attempts. Wait a few minutes and try again.</string>
@@ -293,7 +280,6 @@
     <string name="err_create_profile">Couldn\'t create the profile</string>
     <string name="err_delete_account">Couldn\'t delete the account</string>
     <string name="err_verify_account">Couldn\'t verify your account. Please try again.</string>
-    <string name="err_complete_signup">Couldn\'t complete the registration. Please try again.</string>
 
     <!-- Error de conexión -->
     <string name="error_conn_ranking">Oops, something went wrong trying to load the ranking.</string>

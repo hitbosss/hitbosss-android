@@ -40,8 +40,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Iniciar sesión (LOG-02 a LOG-04) con un [AuthRepository] falso: cada error de Firebase con su texto de la tabla de
- * LOG-03.A, «Entrando…» mientras dura, la doble capa de la auth (`GET /login` falla → no va a la ficha) y Google
- * cancelado sin error. Robolectric: las excepciones de Firebase y los textos necesitan Android.
+ * LOG-03.A, «Entrando…» mientras dura, la doble capa de la auth (`GET /login` falla → no va a la ficha), Google
+ * cancelado sin error y Google con una cuenta sin ficha (hoja de términos antes de la ficha, propuesta de LOG-04). Robolectric: las excepciones de Firebase y los textos necesitan Android.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -62,6 +62,7 @@ class SignInViewModelTest {
     private class FakeAuth(var result: Result<AuthUser>) : AuthRepository {
         val emailCalls = mutableListOf<Pair<String, String>>()
         val googleTokens = mutableListOf<String>()
+        var signOuts = 0
         var gate: CompletableDeferred<Unit>? = null
 
         override fun currentUser(): AuthUser? = null
@@ -79,7 +80,9 @@ class SignInViewModelTest {
         override suspend fun sendPasswordReset(email: String) = error("no usado")
         override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override fun signOut() = error("no usado")
+        override fun signOut() {
+            signOuts++
+        }
     }
 
     /** `GET /login`: las respuestas en orden (la última se repite). */
@@ -451,6 +454,113 @@ class SignInViewModelTest {
         }
         assertEquals(listOf("google-id-token", "google-id-token"), auth.googleTokens)
         assertTrue(auth.emailCalls.isEmpty())
+    }
+
+    /** Propuesta de LOG-04: una cuenta de Google sin ficha pasa por la hoja de términos (LOG-07.3) antes de la ficha. */
+    @Test
+    fun `google con una cuenta sin ficha abre la hoja y continuar con las dos casillas va a la ficha`() = runTest {
+        login.answers = listOf(inApi(false))
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+
+            assertTrue(vm.state.value.termsSheet)
+            assertFalse(vm.state.value.submitting)
+            assertFalse(vm.state.value.consent.accepted)
+            expectNoEvents()
+
+            vm.onAction(SignInAction.PrivacyChanged(true))
+            vm.onAction(SignInAction.TermsContinue)
+            runCurrent()
+            expectNoEvents()
+
+            vm.onAction(SignInAction.TermsChanged(true))
+            vm.onAction(SignInAction.TermsContinue)
+            assertEquals(SignInEvent.OpenCompleteProfile, awaitItem())
+        }
+        assertFalse(vm.state.value.termsSheet)
+        assertEquals(0, auth.signOuts)
+    }
+
+    /** Con correo la cuenta se creó aceptando los términos en Crear cuenta: directa a la ficha, sin hoja. */
+    @Test
+    fun `con correo una cuenta sin ficha no pasa por la hoja`() = runTest {
+        login.answers = listOf(inApi(false))
+        val vm = viewModel()
+        vm.fill()
+
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.termsSheet)
+    }
+
+    @Test
+    fun `cerrar la hoja de terminos cierra la sesion de google y no va a la ficha`() = runTest {
+        login.answers = listOf(inApi(false))
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+
+            vm.onAction(SignInAction.TermsClose)
+            runCurrent()
+            expectNoEvents()
+        }
+        assertFalse(vm.state.value.termsSheet)
+        assertEquals(1, auth.signOuts)
+    }
+
+    /** Si `/login` falló con Google, «Reintentar» que dice «sin ficha» también pasa por la hoja. */
+    @Test
+    fun `google con login fallido y reintentar sin ficha abre la hoja`() = runTest {
+        login.answers = listOf(Result.failure(IOException("sin red")))
+        val vm = viewModel()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Google)
+            awaitItem()
+            vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+            advanceUntilIdle()
+            assertEquals(SignInRetry.Verify, (awaitItem() as SignInEvent.ShowError).retry)
+
+            login.answers = listOf(inApi(false))
+            vm.onAction(SignInAction.Retry(SignInRetry.Verify))
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertTrue(vm.state.value.termsSheet)
+    }
+
+    @Test
+    fun `la hoja de terminos abierta se conserva al recrear la pantalla`() = runTest {
+        login.answers = listOf(inApi(false))
+        val savedState = SavedStateHandle()
+        val vm = viewModel(savedState)
+        vm.onAction(SignInAction.Google)
+        vm.onAction(SignInAction.GoogleToken(Result.success("google-id-token")))
+        advanceUntilIdle()
+
+        assertTrue(viewModel(savedState).state.value.termsSheet)
+        vm.onAction(SignInAction.TermsClose)
+        assertFalse(viewModel(savedState).state.value.termsSheet)
+    }
+
+    @Test
+    fun `los enlaces de las casillas abren el texto legal`() {
+        val vm = viewModel()
+
+        vm.onAction(SignInAction.OpenLegal(LegalSheet.Terms))
+        assertEquals(LegalSheet.Terms, vm.state.value.legalSheet)
+        vm.onAction(SignInAction.CloseLegal)
+        assertNull(vm.state.value.legalSheet)
     }
 
     @Test

@@ -38,24 +38,17 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
             onRecoverPassword = { email ->
                 navController.navigate(Routes.RecoverPassword(email)) { launchSingleTop = true }
             },
-            // LOG-02: «Crear cuenta» sustituye a Iniciar sesión en la pila (atrás vuelve a Acceso).
-            onCreateAccount = {
-                navController.navigate(Routes.SignUp) {
-                    popUpTo<Routes.SignIn> { inclusive = true }
-                    launchSingleTop = true
-                }
-            },
+            onCreateAccount = { navController.openSignUpInsteadOfSignIn() },
         )
     }
 
     composable<Routes.SignUp> {
-        LegacyScreen {
-            SignUpScreen(
-                onBack = { navController.popBackStack() },
-                onGoToMain = { goAuthedTo(Routes.RankingTab) },
-                onGoToCompleteProfile = { goAuthedTo(Routes.CompleteProfile) },
-            )
-        }
+        SignUpRoute(
+            onBack = { navController.popBackStack() },
+            onOpenApp = { goAuthedTo(Routes.RankingTab) },
+            onOpenCompleteProfile = { goAuthedTo(Routes.CompleteProfile) },
+            onSignIn = { navController.openSignInInsteadOfSignUp() },
+        )
     }
 
     composable<Routes.RecoverPassword> {
@@ -81,6 +74,22 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
                 },
             )
         }
+    }
+}
+
+/** LOG-02: «Crear cuenta» del pie sustituye a Iniciar sesión en la pila (atrás vuelve a Acceso). */
+internal fun NavController.openSignUpInsteadOfSignIn() {
+    navigate(Routes.SignUp) {
+        popUpTo<Routes.SignIn> { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/** LOG-05: «Iniciar sesión» del pie sustituye a Crear cuenta en la pila (atrás vuelve a Acceso). */
+internal fun NavController.openSignInInsteadOfSignUp() {
+    navigate(Routes.SignIn()) {
+        popUpTo<Routes.SignUp> { inclusive = true }
+        launchSingleTop = true
     }
 }
 
