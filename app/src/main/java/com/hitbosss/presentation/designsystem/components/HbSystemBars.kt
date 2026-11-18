@@ -39,11 +39,14 @@ enum class HbStatusBarStyle {
  *
  * @param style iconos de la barra de estado.
  * @param navigationBarStyle iconos de la barra de navegación (gestos o botones).
+ * @param keepOnTop manda mientras esté en la composición aunque entren otras después (lo que sigue a la vista bajo la
+ *   pantalla que entra: el Splash durante su fundido de salida). Entre varias así, la última.
  */
 @Composable
 fun HbSystemBars(
     style: HbStatusBarStyle = HbStatusBarStyle.Default,
     navigationBarStyle: HbStatusBarStyle = HbStatusBarStyle.Default,
+    keepOnTop: Boolean = false,
 ) {
     val view = LocalView.current
     if (view.isInEditMode) return
@@ -53,6 +56,7 @@ fun HbSystemBars(
     // «Appearance light» = barra clara = iconos oscuros.
     request.lightStatusBars = style == HbStatusBarStyle.Default && !dark
     request.lightNavigationBars = navigationBarStyle == HbStatusBarStyle.Default && !dark
+    request.keepOnTop = keepOnTop
     DisposableEffect(window) {
         val stack = SystemBarsStack.of(window)
         stack.push(window, request)
@@ -65,11 +69,12 @@ fun HbSystemBars(
 private class SystemBarsRequest {
     var lightStatusBars = true
     var lightNavigationBars = true
+    var keepOnTop = false
 }
 
 /**
- * Peticiones activas de una ventana, la última manda. No guarda la ventana (es la clave débil del mapa): se pasa en
- * cada llamada.
+ * Peticiones activas de una ventana: manda la última con `keepOnTop` y, si no hay, la última. No guarda la ventana (es
+ * la clave débil del mapa): se pasa en cada llamada.
  */
 private class SystemBarsStack {
     private val requests = ArrayList<SystemBarsRequest>()
@@ -84,22 +89,24 @@ private class SystemBarsStack {
         }
         requests.remove(request)
         requests += request
-        apply(window, request.lightStatusBars, request.lightNavigationBars)
+        top()?.let { apply(window, it.lightStatusBars, it.lightNavigationBars) }
     }
 
     fun update(window: Window, request: SystemBarsRequest) {
-        if (requests.lastOrNull() === request) apply(window, request.lightStatusBars, request.lightNavigationBars)
+        if (top() === request) apply(window, request.lightStatusBars, request.lightNavigationBars)
     }
 
     fun remove(window: Window, request: SystemBarsRequest) {
         if (!requests.remove(request)) return
-        val top = requests.lastOrNull()
+        val top = top()
         if (top == null) {
             apply(window, initialStatus, initialNavigation)
         } else {
             apply(window, top.lightStatusBars, top.lightNavigationBars)
         }
     }
+
+    private fun top(): SystemBarsRequest? = requests.lastOrNull { it.keepOnTop } ?: requests.lastOrNull()
 
     private fun apply(window: Window, lightStatusBars: Boolean, lightNavigationBars: Boolean) {
         WindowCompat.getInsetsController(window, window.decorView).apply {

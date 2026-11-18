@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash (login.md ANI-SPL / LOG-01.1). El lema son tres textos (no vector); las mayúsculas las pone el estilo. -->
+    <string name="launch_slogan_prove">Demuestra</string>
+    <string name="launch_slogan_compete">Compite</string>
+    <string name="launch_slogan_improve">Mejora</string>
+    <!-- %1$s = versionName de la app. -->
+    <string name="launch_version">Versión %1$s</string>
+
+    <!-- Actualización obligatoria (login.md: sin diseño en el Figma; textos de la 3.x, B6). -->
+    <string name="launch_update_title">Actualiza HitBosss</string>
+    <string name="launch_update_message">Necesitas la última versión para seguir compitiendo.</string>
+    <string name="launch_update_action">Actualizar</string>
+</resources>

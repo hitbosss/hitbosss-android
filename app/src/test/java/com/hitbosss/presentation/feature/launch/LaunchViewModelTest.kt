@@ -1,0 +1,247 @@
+package com.hitbosss.presentation.feature.launch
+
+import com.hitbosss.domain.model.AppConfig
+import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.LoginResult
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.ConfigRepository
+import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.usecase.GetCurrentUserUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+/**
+ * Decisión del arranque (login.md ANI-SPL «Datos»): versión mínima → sesión → `GET /login`, con el flujo crítico de la
+ * doble capa de auth (si `/login` falla no se manda a la ficha) y la animación de entrada una vez por proceso.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LaunchViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private class FakeConfig(var result: Result<AppConfig> = Result.success(AppConfig("0.0.1"))) : ConfigRepository {
+        var calls = 0
+        var gate: CompletableDeferred<Unit>? = null
+        override suspend fun getConfig(): Result<AppConfig> {
+            calls++
+            gate?.await()
+            return result
+        }
+    }
+
+    private class FakeLogin(var result: Result<LoginResult>) : LoginRepository {
+        var calls = 0
+        var gate: CompletableDeferred<Unit>? = null
+        override suspend fun checkUserExists(): Result<LoginResult> {
+            calls++
+            gate?.await()
+            return result
+        }
+    }
+
+    private class FakeAuth(var user: AuthUser?) : AuthRepository {
+        var calls = 0
+        override fun currentUser(): AuthUser? {
+            calls++
+            return user
+        }
+        override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun sendPasswordReset(email: String) = error("no usado")
+        override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
+        override fun signOut() = error("no usado")
+    }
+
+    private val user = AuthUser(uid = "u1", email = "tester@example.com", displayName = null, photoUrl = null)
+    private val registered = Result.success(LoginResult(isUserInApi = true, measurementSystem = "metric"))
+    private val unregistered = Result.success(LoginResult(isUserInApi = false, measurementSystem = null))
+
+    private val config = FakeConfig()
+    private val login = FakeLogin(registered)
+    private val auth = FakeAuth(user)
+
+    private fun viewModel(gate: SplashIntroGate = SplashIntroGate()) =
+        LaunchViewModel(config, login, GetCurrentUserUseCase(auth), gate)
+
+    @Test
+    fun `mientras decide el destino es LOADING`() = runTest(dispatcher) {
+        config.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        runCurrent()
+
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+        config.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+    }
+
+    @Test
+    fun `sin sesion de Firebase va al acceso sin preguntar a la API`() = runTest(dispatcher) {
+        auth.user = null
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.WELCOME, vm.target.value)
+        assertEquals(0, login.calls)
+    }
+
+    @Test
+    fun `con sesion y registrado en la API entra en la app`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(1, login.calls)
+    }
+
+    @Test
+    fun `con sesion y sin registro en la API va a la ficha`() = runTest(dispatcher) {
+        login.result = unregistered
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.COMPLETE_PROFILE, vm.target.value)
+    }
+
+    @Test
+    fun `si GET login falla no se asume que no esta registrado y entra en la app`() = runTest(dispatcher) {
+        login.result = Result.failure(IOException("sin red"))
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(1, login.calls)
+    }
+
+    @Test
+    fun `con una version menor que la minima va a actualizar sin mirar la sesion`() = runTest(dispatcher) {
+        config.result = Result.success(AppConfig(minimumVersion = "999.0.0"))
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.FORCE_UPDATE, vm.target.value)
+        assertEquals(0, auth.calls)
+        assertEquals(0, login.calls)
+    }
+
+    @Test
+    fun `si GET config falla no bloquea y sigue con la sesion`() = runTest(dispatcher) {
+        config.result = Result.failure(IOException("sin red"))
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(1, config.calls)
+    }
+
+    @Test
+    fun `si GET config falla y no hay sesion va al acceso`() = runTest(dispatcher) {
+        config.result = Result.failure(IOException("sin red"))
+        auth.user = null
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.WELCOME, vm.target.value)
+    }
+
+    @Test
+    fun `si GET config no contesta en 4 s no bloquea y sigue con la sesion`() = runTest(dispatcher) {
+        config.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        advanceTimeBy(LaunchViewModel.CONFIG_TIMEOUT.inWholeMilliseconds - 100)
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+        advanceTimeBy(200)
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(1, login.calls)
+    }
+
+    @Test
+    fun `si GET login no contesta en 6 s entra en la app y nunca va a la ficha`() = runTest(dispatcher) {
+        login.result = unregistered
+        login.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        advanceTimeBy(LaunchViewModel.LOGIN_TIMEOUT.inWholeMilliseconds - 100)
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+        advanceTimeBy(200)
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        // La respuesta tardía no cambia nada: la llamada se canceló al pasar el tope.
+        login.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+    }
+
+    @Test
+    fun `con el API colgado decide en 10 s como mucho`() = runTest(dispatcher) {
+        config.gate = CompletableDeferred()
+        login.gate = CompletableDeferred()
+        val vm = viewModel()
+
+        advanceTimeBy(9_900)
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+        advanceTimeBy(200)
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+    }
+
+    @Test
+    fun `needsForcedUpdate compara por segmentos numericos`() {
+        assertTrue(needsForcedUpdate("3.0.2", "4.0.0"))
+        assertTrue(needsForcedUpdate("4.0", "4.0.1"))
+        assertTrue(needsForcedUpdate("4.0.0", "4.0.0.1"))
+        assertTrue(needsForcedUpdate("9.9.9", "10.0.0"))
+        assertFalse(needsForcedUpdate("4.0.0", "4.0.0"))
+        assertFalse(needsForcedUpdate("4.0.0", "4.0"))
+        assertFalse(needsForcedUpdate("4.0.1", "4.0.0"))
+        assertFalse(needsForcedUpdate("10.0.0", "9.9.9"))
+        // Lo que no es número cuenta como 0; una mínima vacía no obliga a nada.
+        assertFalse(needsForcedUpdate("4.0.0", "4.0.0-beta"))
+        assertFalse(needsForcedUpdate("4.0.0", ""))
+    }
+
+    @Test
+    fun `la animacion de entrada se pide una vez por proceso`() = runTest(dispatcher) {
+        val gate = SplashIntroGate()
+        val first = viewModel(gate)
+
+        assertTrue(first.takeIntro())
+        // La actividad recreada a mitad (mismo ViewModel) ya no la repite.
+        assertFalse(first.takeIntro())
+        // Otra apertura con el proceso vivo (ViewModel nuevo, mismo proceso), tampoco.
+        assertFalse(viewModel(gate).takeIntro())
+        advanceUntilIdle()
+    }
+}

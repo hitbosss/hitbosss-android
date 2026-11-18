@@ -22,4 +22,10 @@ object HbBrand {
 
     /** Icono pequeño de las notificaciones (silueta blanca del isotipo), con `setColor(bg/brand)`. */
     @DrawableRes val NotificationIcon = R.drawable.ic_stat_hitbosss
+
+    /**
+     * Palabra «HitBosss» sola (255 × 38, la del logo vertical), para las composiciones que mueven el isotipo y la
+     * palabra por separado (Splash). Se tiñe: en el Splash, `content/on-brand`.
+     */
+    @DrawableRes val Wordmark = R.drawable.ic_brand_wordmark
 }

@@ -11,11 +11,13 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -23,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.theme.Gray100
+import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlin.math.sign
 
@@ -33,7 +36,9 @@ import kotlin.math.sign
  *
  * Transiciones (las de la 3.x; el Figma no las define, Q6 de ds-navigation-feedback): entre pestañas, barrido
  * horizontal de 280 ms hacia el lado de la pestaña elegida; el resto, la de «push» de 300 ms (entra por la derecha y la
- * de debajo se aparta un cuarto).
+ * de debajo se aparta un cuarto). Al salir del splash (Launch), la pantalla nueva aparece con un fundido de 220 ms
+ * (`motion/duration/fast`, propuesta de login.md) sobre el splash, que se queda entero debajo hasta el final (sin que
+ * se vea el fondo del shell entre los dos); la barra y el FAB llegan después, cuando el splash ya no está.
  */
 @Composable
 internal fun AppShell(
@@ -46,7 +51,11 @@ internal fun AppShell(
     builder: NavGraphBuilder.() -> Unit,
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
-    val currentTab = currentEntry?.destination?.mainTab()
+    // Mientras el splash sigue en pantalla (también durante el fundido de salida) no hay barra ni FAB: entran cuando el
+    // splash se ha ido, no encima de él.
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val splashShown = visibleEntries.any { it.isLaunch() }
+    val currentTab = currentEntry?.destination?.mainTab()?.takeUnless { splashShown }
     val legacyScreens = remember { LegacyScreensState() }
     CompositionLocalProvider(LocalHbToastHostState provides toastHostState, LocalLegacyScreens provides legacyScreens) {
         MainScaffold(
@@ -62,8 +71,12 @@ internal fun AppShell(
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                enterTransition = { tabDirection()?.let(::tabEnter) ?: pushEnter },
-                exitTransition = { tabDirection()?.let(::tabExit) ?: pushExit },
+                enterTransition = {
+                    if (initialState.isLaunch()) launchEnter else tabDirection()?.let(::tabEnter) ?: pushEnter
+                },
+                exitTransition = {
+                    if (initialState.isLaunch()) ExitTransition.None else tabDirection()?.let(::tabExit) ?: pushExit
+                },
                 popEnterTransition = { tabDirection()?.let(::tabEnter) ?: popEnter },
                 popExitTransition = { tabDirection()?.let(::tabExit) ?: popExit },
                 builder = builder,
@@ -78,6 +91,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): In
     val to = targetState.destination.mainTab() ?: return null
     return (to.ordinal - from.ordinal).sign.takeIf { it != 0 }
 }
+
+/** ¿Sale del splash? */
+private fun NavBackStackEntry.isLaunch(): Boolean = destination.hasRoute(Routes.Launch::class)
+
+private val launchEnter: EnterTransition = fadeIn(tween(HbMotion.durationFastMs))
 
 private const val TAB_MS = 280
 /** Duración de la transición «push» (y de la barra al irse o volver con ella, [MainScaffold]). */

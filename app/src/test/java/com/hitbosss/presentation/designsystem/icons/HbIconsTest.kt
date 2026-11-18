@@ -73,7 +73,7 @@ class HbIconsTest {
 
     @Test
     fun `cada icono y pieza de marca de 24 dp es un vector de 24 dp`() {
-        val all = resourcesOf(HbIcons) + resourcesOf(HbBrand).filterKeys { it != "Lift" }
+        val all = resourcesOf(HbIcons) + resourcesOf(HbBrand).filterKeys { it != "Lift" && it != "Wordmark" }
         all.forEach { (name, id) ->
             val drawable: Drawable = checkNotNull(context.getDrawable(id)) { name }
             assertEquals("$name ancho", dp(24), drawable.intrinsicWidth)
@@ -81,6 +81,9 @@ class HbIconsTest {
         }
         val lift = checkNotNull(context.getDrawable(HbBrand.Lift))
         assertEquals(dp(40), lift.intrinsicWidth)
+        val wordmark = checkNotNull(context.getDrawable(HbBrand.Wordmark))
+        assertEquals(dp(255), wordmark.intrinsicWidth)
+        assertEquals(dp(38), wordmark.intrinsicHeight)
     }
 
     @Test

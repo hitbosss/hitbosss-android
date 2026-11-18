@@ -429,6 +429,30 @@ class HbNavigationTest {
         assertTrue("la barra de abajo de la nueva, no la de antes", controller.isAppearanceLightNavigationBars)
     }
 
+    @Test
+    fun `una que se queda encima manda aunque entre otra despues y al irse manda la otra`() {
+        var splash by mutableStateOf(true)
+        var incoming by mutableStateOf(false)
+        compose.setContent {
+            HbTheme(darkTheme = false) {
+                // Como el splash: sigue pintado mientras la pantalla nueva entra con su fundido.
+                if (splash) HbSystemBars(HbStatusBarStyle.Light, HbStatusBarStyle.Light, keepOnTop = true)
+                if (incoming) HbSystemBars()
+            }
+        }
+
+        compose.waitForIdle()
+        assertFalse(controller.isAppearanceLightStatusBars)
+        incoming = true
+        compose.waitForIdle()
+        assertFalse("sigue el splash", controller.isAppearanceLightStatusBars)
+        assertFalse(controller.isAppearanceLightNavigationBars)
+        splash = false
+        compose.waitForIdle()
+        assertTrue("la pantalla nueva", controller.isAppearanceLightStatusBars)
+        assertTrue(controller.isAppearanceLightNavigationBars)
+    }
+
     private companion object {
         const val DENSITY = 3f
     }

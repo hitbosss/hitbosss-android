@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash (login.md ANI-SPL / LOG-01.1). -->
+    <string name="launch_slogan_prove">Prove</string>
+    <string name="launch_slogan_compete">Compete</string>
+    <string name="launch_slogan_improve">Improve</string>
+    <string name="launch_version">Version %1$s</string>
+
+    <!-- Forced update (no Figma design, B6). -->
+    <string name="launch_update_title">Update HitBosss</string>
+    <string name="launch_update_message">You need the latest version to keep competing.</string>
+    <string name="launch_update_action">Update</string>
+</resources>

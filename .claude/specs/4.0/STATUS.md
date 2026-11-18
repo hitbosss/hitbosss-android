@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.2 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.3 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -30,7 +30,7 @@
 | F1.9 | Componentes de ranking | F1.6a | done | `HbRankingCard` (Gold/Silver/Bronze/Default/Mine, 64 + separador = 65, medalla con sombra hacia abajo, una sola lectura de TalkBack con «ver foto» como acción y «tú» en la tuya), `HbCountryLabel`, `HbLevelLabel` + `HbLevel` (DS, sin dominio), `HbFlag` + `HbFlags` (201 vectores del Figma con `.claude/tools/flags.py`; BH/BS corregidas), `HbYourPosition` (Inicial/Fija); medidas del vector de las fichas (corregidas en `ranking.md`); 2 vueltas |
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | done | `designsystem/catalog/` (los 10 grupos del Figma, todos los `Hb*` con sus variantes, selector Sistema/Claro/Oscuro, botones que abren Dialog, hoja, visor y Toast); se abre con `am start --activity-clear-task … --ez dev_ds_catalog true` (solo `DEV_HOOKS`); R8 lo quita de `release`/`internal` (mapping + dexdump; en `qaRelease` sí está); recorrido en el emulador (API 35) en claro y oscuro, también con navegación de 3 botones |
 | F2.1 | Rutas tipadas, barra y FAB | F1.* | done | `Routes` tipadas (anidadas en `object Routes`), un grafo por área, `AppShell` (NavHost + `MainScaffold`: barra, FAB solo en Ranking, Toast global), `HbWindow`/`HbWindowLayout` (≥ 600 dp: 480 centrado), `LegacyScreen` para la 3.x; pestañas = grafos anidados con pila guardada; ViewModels de las 3 pestañas 3.x en la entrada de Ranking.; 2 vueltas |
-| F2.2 | Splash, arranque y LOG-01.1 | F2.1 | todo | |
+| F2.2 | Splash, arranque y LOG-01.1 | F2.1 | done | `core-splashscreen` 1.0.1 (tema `Theme.Hitbosss.Starting`: fondo #040509, sin icono) + splash de Compose (`SplashScreen`/`SplashTimeline`: un reloj de 1,7 s, 12 fotogramas del storyboard medidos contra el Figma, háptico a 0,62 s), una vez por proceso (`SplashIntroGate`); «Quitar animaciones» = sin animación (B15); salida con fundido de 220 ms sobre el splash, barra y FAB después; topes de 4 s (`/config`) y 6 s (`/login`); `/login` sin `isUserInApi` = fallo (a la app, nunca a la ficha); Actualización obligatoria con Empty State + botón (B6); `HbWindowBackdrop` (lados oscuros en ≥ 600 dp). Foto del podio pendiente (GA-ASSETS 2): fondo liso. 2 vueltas. |
 | F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | todo | |
 | F2.4 | Enlaces `hitbosss.app` | F2.1 | todo | Verificación del dominio: GA-LINKS |
 | F3.1 | Acceso y primera apertura | F2.2 | todo | |
@@ -93,7 +93,7 @@
 
 | Puerta | Qué falta | Estado |
 |---|---|---|
-| GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1) | abierta |
+| GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1) | abierta, **no bloquea** (José, 2026-11-18): placeholders hasta que lleguen; se vinculan entonces |
 | GA-G2 | Decisiones de `05-api-gaps.md` (G1–G20) con backend y las «revisables» del API | abierta |
 | GA-DESIGN | Lista «Para diseño» de abajo | abierta |
 | GA-COPY | Inglés nuevo y textos que el Figma no trae | se abre en F9.3 |
@@ -103,6 +103,17 @@
 | GA-PRE | API 4.0 en PRE + subida real con permiso + release interna | cuando el API pase sus puertas |
 
 ## Para José: GA-ASSETS (lista de F1)
+
+**Decisión de José (2026-11-18)**: se usan placeholders para todo lo de esta lista y se vinculan los definitivos
+cuando José los consiga (una tarea `F<n>.fix` o la que toque). Cada tarea que ponga un placeholder lo anota aquí:
+pantalla, fichero/recurso y medida que necesita el definitivo.
+
+Placeholders puestos:
+- F2.2: foto del podio del splash → fondo liso #040509 (`feature/launch/SplashScreen.kt`; definitivo ≥ 1170×2532).
+- Foto del podio: el splash va con el fondo liso #040509 (el negro de los bordes de la foto) hasta tener el recurso.
+    Al llegar: una `Image` (Crop) al fondo de `SplashScreen` y, si se quiere, la foto también como `windowBackground`
+    del tema de la app (login.md «Cómo se hace en Android»; hoy no hace falta: el primer frame de Compose ya es el splash,
+    comprobado sin destello en el emulador).
 
 Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhdpi hace falta ≥ 1170 px de ancho.
 1. **Hero**: el PDF trae 4 fotos válidas (Powerhit, Sentadilla, Press de banca, Peso muerto, 1685×864) y la de la
@@ -161,6 +172,22 @@ punto 10).
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F2.2 (sin dibujo): Actualización obligatoria con el DS (B6): Empty State de sistema con emblema neutro e icono `info`
+  (no hay icono de «actualizar» en el set del Figma), textos de la 3.x («Actualiza HitBosss», «Necesitas la última
+  versión para seguir compitiendo.», «Actualizar»; la 3.x decía «HitBoss», corregido), botón a Play (`market://`; sin
+  tienda, la web de Play).
+- F2.2 (sin dibujo): transición del splash al destino = fundido de 220 ms de la pantalla nueva sobre el splash (propuesta
+  de login.md, Pregunta 22); la barra de pestañas y el FAB entran al acabar (la barra sube 300 ms y el FAB con ella).
+  Los iconos de la barra de estado siguen claros hasta que el splash se desmonta: el último ~100 ms del fundido quedan
+  blancos sobre la pantalla clara que entra (alternativa: soltarlos a mitad del fundido).
+- F2.2 (sin dibujo): si el API no contesta, el splash espera como mucho 4 s (`/config`) + 6 s (`/login`) en su último
+  fotograma, sin aviso ni spinner (login.md: «sin bucle ni spinner»).
+- F2.2: el lema crece con la letra del sistema como mucho ×1,3 (a más se cortaría por los lados).
+- F2.2: versión del splash = `versionName` tal cual («Versión 4.0.0»; Pregunta 22 «¿4.0 o 4.0.0?»).
+- F2.2 (sin dibujo): splash en ventanas ≥ 600 dp (B32): columna de 480 con los lados del mismo negro; franjas y líneas
+  en el marco del Figma escalado para cubrir la columna (la cuña queda abajo a la derecha de la columna). Móvil en
+  horizontal: igual, la cuña casi no se ve.
+- F2.2: lema con letra muy grande: una sola línea que se sale por los lados (no se parte).
 - F2.1 (sin dibujo): transición entre pestañas (barrido de 280 ms de la 3.x, Q6) y la barra que baja/sube con las pantallas a pantalla completa (300 ms). FAB sin animación al cambiar de pestaña.
 - F1.9: **fallo del Figma**: en `ranking/Ranking Card/País` y en `ranking/FLAGS` la bandera rotulada «BH» es la de
   Bahamas y la rotulada «BS» la de Bahréin (cambiadas en la app; que diseño lo corrija en la librería).
@@ -212,6 +239,15 @@ F1.7:
 - `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F2.2:
+- `launch_slogan_prove` — Demuestra — Prove · `launch_slogan_compete` — Compite — Compete · `launch_slogan_improve` —
+  Mejora — Improve
+- `launch_version` — Versión %1$s — Version %1$s
+- `launch_update_title` — Actualiza HitBosss — Update HitBosss
+- `launch_update_message` — Necesitas la última versión para seguir compitiendo. — You need the latest version to keep
+  competing.
+- `launch_update_action` — Actualizar — Update
 
 F2.1: ninguna clave nueva. Se borraron `tab_ranking`, `tab_profile`, `tab_metrics` (es/en) y los PNG `im_tab_*` (solo los usaba el `MainScreen` de la 3.x).
 
@@ -275,6 +311,19 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F2.2 — LOG-01.1 (Flujo 01) dibuja la barra de estado abajo y por eso sube isotipo, nombre y lema 44 pt y la versión
+  40 pt, y no dibuja la cuña roja; «Animaciones · Splash» y los 12 fotogramas del storyboard tienen la barra arriba y la
+  cuña. Se sigue el storyboard (13 marcos coherentes; Pregunta 22): contenido centrado como en el storyboard (medido:
+  ±0,5 dp), versión a 44 del borde inferior, cuña de la franja roja fina.
+- F2.2 — «Quitar animaciones»: login.md (nota 6) pide un fundido de 220 ms; B15 y la tarea dicen «sin animación». Manda
+  B15 (A20.1): composición quieta sin franjas ni cuña, sin háptico, y a la app en cuanto se decide el destino.
+- F2.2 — Escala del isotipo: el código de referencia (Web Animations) pone las curvas desplazadas un tramo; manda la
+  tabla (170 → 100 % con la curva de «golpe» entre 0,36 y 0,62 s; el storyboard 05 lo confirma: 166,8 % a 0,45 s).
+  Destello: rampa lineal 0,60 → 0,62 s a 55 % (tabla) y ease-out a 0 en 0,76 s. Temblor: lineal (código de
+  referencia; la tabla pone «lineal · cubic-bezier» sin decir el tramo).
+- F2.2 — El storyboard no es exacto en algunos fotogramas (franja blanca ~15 dp por delante a 0,12 s, isotipo al 10 %
+  a 0,34 s cuando la tabla dice 0 %, sin temblor en el 07): manda la tabla; las posiciones inicial y final de franjas
+  y líneas se sacaron de sus vectores (cuadran exactas con 1100/1200 dp y los recorridos de la tabla).
 - F2.1 — FAB sobre la barra: la ficha FAB dice 16 dp; RNK-01.1 lo dibuja ≈22 sobre una barra de 90 (80 + 10 de gestos). Manda la ficha (A20: aspecto): 16 sobre la barra del `Scaffold`. Con la zona de gestos de 16 del DS, el FAB queda a 112 del borde inferior, igual que en el marco (con la Ranking de la 3.x, 72 dp más arriba hasta F4.2a).
 - F1.9 — Ranking Card (medido en el vector de `ranking/Ranking Card` y su ficha; manda la ficha en el aspecto, A20(2);
   corregido en `ranking.md` §6.01): puesto en Figure/S 16 (14 con 5 cifras, 12 con 6 o más; la spec decía 20/17/14);
@@ -545,6 +594,46 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `Robolectric.buildActivity` que no se destruye) deja su `Recomposer` con trabajo pendiente, y los tests de Compose que
   corren después en el mismo JVM fallan con `AppNotIdleException` tras 60 s (pasó con `HbThemeTest` y
   `SavedHitsScreenTest`). Destruir la actividad en `@After` (`controller.pause().stop().destroy()` + `idle()`).
+- F2.2 → F3.1: el splash decide igual que antes (config → sesión → `GET /login`; si `/login` falla, a la app, nunca a la
+  ficha; test). LOG-01.A (sin conexión la primera vez) es de F3.1: hoy, sin red, `/config` falla (no bloquea) y sin sesión
+  va a Acceso; con sesión y `/login` caído, a la app.
+- F2.2 → todas: `SplashIntroGate` (singleton) = la animación se ve una vez por proceso: al recrear la actividad o
+  volver a abrir la app con el proceso vivo (atrás desde Ranking y abrir) sale la composición final quieta y navega en
+  cuanto hay destino (comprobado en el emulador). Tras el dev login (reinicia la tarea) tampoco se repite.
+- F2.2 → F3.1/F11: `HbWindowBackdrop(color)` (en `HbWindowLayout.kt`) pinta los lados de la columna de 480 (y detrás de
+  las barras laterales) mientras la pantalla que lo llama está compuesta; lo usa el splash. Acceso (LOG-01.2, foto
+  oscura a sangre) debería pedir lo mismo al rehacerse.
+- F2.2: transición desde Launch en `AppShell`: entra la pantalla nueva con `fadeIn(220)` y el splash se queda entero
+  debajo (`ExitTransition.None`): no se ve el fondo del shell entre los dos. Mientras la entrada de Launch siga en
+  `navController.visibleEntries` no hay barra ni FAB (entran al acabar el fundido; test en `AppShellTest`). Comprobado
+  con `screenrecord` en frío y con el proceso vivo.
+- F2.2 → todas: `HbSystemBars(keepOnTop = true)` manda mientras esté compuesta aunque entren otras después (lo usa el
+  splash durante su fundido de salida; sin él, mandaba la pantalla de destino en cuanto se componía y los iconos se
+  ponían oscuros sobre el splash negro).
+- F2.2 (flujo crítico, venía de la 3.x): `LoginRepositoryImpl` trataba un `GET /login` sin `isUserInApi` como «no
+  registrado» (`?: false`) y mandaba a la ficha. Ahora es un fallo de `/login`: el arranque entra en la app y el
+  inicio de sesión (`ResolvePostLoginUseCase`) se queda en STAY. Test con MockWebServer.
+- F2.2: topes de la decisión del arranque (`LaunchViewModel.CONFIG_TIMEOUT` 4 s, `LOGIN_TIMEOUT` 6 s; antes podían
+  ser 15 s de conexión + 60 s de lectura por llamada): el tope es un fallo de esa llamada y la cancela.
+- F2.2 → F5 (lo anota el orquestador): `MainActivity.requestNotificationsPermission()` pide el permiso al arrancar; B54
+  dice pedirlo al publicar.
+- F2.2: el reloj del splash usa `MotionDurationScale` 1 (va a 1,7 s aunque el sistema escale las animaciones, p. ej.
+  0,5×); solo con escala 0 («Quitar animaciones») no hay animación. El háptico (`CONFIRM` API 30+, `CONTEXT_CLICK`
+  antes) no pide permiso y sin vibrador no hace nada (test).
+- F2.2: `Theme.Hitbosss` conserva el fondo de ventana `bg/canvas` de F1.1: el splash del sistema se suelta con el primer
+  frame de Compose, que ya es el splash. Emulador API 35, arranque en frío grabado con `screenrecord` en claro, en
+  oscuro y con «Quitar animaciones»: ningún fotograma blanco entre el lanzador, el splash del sistema y el de Compose.
+- F2.2: palabra «HitBosss» sola como `HbBrand.Wordmark` (`ic_brand_wordmark.xml`, de `Brand/Marca/Logo.pdf`, recorte
+  41 248 255 38: idéntica a la del splash), en negro para teñir. Se borraron `LaunchScreen.kt` e `im_launch.png` (foto
+  3.x con personas, solo la usaba el splash viejo).
+- F2.2 (lint): 74 errores (= línea base). Avisos nuevos: `VectorRaster` en `ic_brand_wordmark` (como los demás logos) y
+  `GradleDependency` de core-splashscreen (1.2.0 disponible; la versión la fija A3/01-architecture §8).
+- F2.2 → F2.4 (revisión): con un deeplink en frío, `LegacyDeepLinks` (`AppNavHost.kt`) navega en mitad del fundido del
+  splash: ~200–300 ms el Ranking se desvanece y asoma el splash antes del destino. Arreglo: consumir el enlace cuando
+  Launch ya no esté en `visibleEntries`. Los iconos blancos del final del fundido duran ~200–270 ms en el emulador.
+- F2.2 → F3.2: `ResolvePostLoginUseCase` (fallo → STAY; `false` → reintento a 1 s → ficha) no tiene test propio.
+  `keepOnTop` de `HbSystemBars` se asume constante. En debug el arranque en frío deja ~1,3 s de negro del splash del
+  sistema antes del primer frame de Compose: medirlo en release al cerrar F2.
 - F2.1 → todas: rutas en `presentation/navigation/Routes.kt`, anidadas en `object Routes` (`Routes.Settings`, `Routes.UserProfile(id)`): sueltas chocaban con `domain.model.UserProfile`. Cada área declara sus destinos en `feature/<área>/<Área>Graph.kt` (`launchGraph`, `authGraph`, `rankingGraph`, `metricsGraph`, `profileGraph`, `hitGraph`, `settingsGraph`); `AppNavHost` solo los compone (`appGraph`, que también usa el test).
 - F2.1 → todas: cada pestaña es un grafo anidado (`RankingTab`/`RankingHome`, `ProgressTab`/`ProgressHome`, `ProfileTab`/`ProfileHome`). `navigateToTab` = popUpTo(RankingHome, saveState) + launchSingleTop + restoreState: Ranking siempre en el fondo (atrás desde otra pestaña vuelve a Ranking; desde Ranking sale de la app). La barra solo sale en los destinos que devuelve `NavDestination.mainTab()` (hoy, las 3 raíces): una fase que apile pantallas con barra dentro de una pestaña las añade ahí. Entrar en la app = `navigate(Routes.RankingTab)`; salir (cerrar sesión, F2.3 sesión caducada, borrar cuenta) = `navController.leaveMainTo(ruta)`, que además olvida el estado guardado de las 3 pestañas (si no, la sesión siguiente restauraría pantallas y ViewModels de la anterior).
 - F2.1 → F4/F6/F7: los ViewModels de las 3 pestañas de la 3.x viven en la entrada de `RankingHome` (`LegacyMainTab` da ese `LocalViewModelStoreOwner`), como antes en la de `MAIN`: se precargan los 3 y se borran al salir. Al rehacer cada pestaña, quitar su `LegacyMainTab` (y `feature/main/LegacyMainTabs.kt` cuando no quede ninguna; el banner de subida de la 3.x vive ahí hasta F5).
@@ -763,3 +852,5 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.10 done: catálogo de depuración del DS con `DEV_HOOKS` (intent `dev_ds_catalog`), recorrido en el emulador en claro y oscuro (ripple, foco con teclado, atrás y velo, a sangre, 3 botones); fuera de release/internal (R8). 655/655. |
 | 2026-11-18 | **Cierre F1**: 655/655, verifyRoborazzi OK, lint = línea base (74), `:app:assemble` con flags OK, R8 sin catálogo ni dev login en release/internal, e2e `e2e/F1.md` OK (catálogo en claro y oscuro, Dialog/hoja/visor, recreación), revisión de fase con arreglos (guion e2e, GA-ASSETS completa, `HbLineBoxElement` sin `data class`, nombres de ejemplo §3.7). Tag `a4-f1-done`. |
 | 2026-11-18 | F2.1 done: rutas tipadas, un grafo por área, shell con barra de 3, FAB solo en Ranking y Toast global, `HbWindow` (480 centrado en ≥ 600), pantallas 3.x en `LegacyScreen`. 681/681. |
+| 2026-11-18 | José: GA-ASSETS no bloquea; placeholders y se vinculan los definitivos cuando lleguen. |
+| 2026-11-18 | F2.2 done: splash (core-splashscreen + animación de Compose de 1,7 s, una vez por proceso, sin animación con «Quitar animaciones»), barra y FAB tras el fundido, topes de 4 + 6 s, `/login` sin `isUserInApi` = fallo, Actualización obligatoria con el DS, lados oscuros en ≥ 600 dp. 741/741. |

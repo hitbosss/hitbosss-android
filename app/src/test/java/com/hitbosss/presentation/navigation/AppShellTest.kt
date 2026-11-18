@@ -123,6 +123,23 @@ class AppShellTest {
     }
 
     @Test
+    fun `al salir del splash la barra y el FAB no salen hasta que acaba el fundido`() {
+        compose.mainClock.autoAdvance = false
+        showShell()
+        // Launch navega en su primer frame; el fundido de la pantalla nueva dura 220 ms.
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(150)
+
+        compose.onNodeWithText("ranking: 0").assertExists()
+        compose.onNodeWithContentDescription("Subir Hit").assertDoesNotExist()
+        tab("Ranking").assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithContentDescription("Subir Hit").assertExists()
+        tab("Ranking").assertIsSelected()
+    }
+
+    @Test
     fun `cambiar de pestaña conserva el estado de cada una`() {
         showShell()
         tapPlus("ranking", 2)
