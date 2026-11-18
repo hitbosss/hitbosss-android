@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.hitbosss.core.deeplink.DeepLinkBus
 import com.hitbosss.core.dev.DevLogin
+import com.hitbosss.presentation.designsystem.catalog.HbCatalog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -37,6 +38,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Catálogo del DS (F1.10, A25): con el extra `dev_ds_catalog` la actividad lo muestra en lugar de la app.
+        if (BuildConfig.DEV_HOOKS && HbCatalog.open(this, intent)) return
         // Deeplink con el que se abrió la app (hitbosss://profile/{userId} | hitbosss://savedhits).
         DeepLinkBus.post(intent?.data)
         // Dev login (A25): solo en un arranque nuevo, no al recrear la actividad.

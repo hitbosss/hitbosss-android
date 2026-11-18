@@ -101,6 +101,21 @@ orquestador escribe el guion `.claude/specs/4.0/e2e/F<n>.md` (con lo que piden l
 y lo ejecuta. Tras cada recorrido, `emu.py crash` (últimos 900 s) debe salir limpio. Las capturas del emulador también
 pueden pasar por `figma_ref.py compare` (el emulador no mide 390 dp: sirve para ver la composición, no para medir).
 
+**Catálogo del Design System** (F1.10; solo builds con `DEV_HOOKS`: `debug`, `lan`, `qaRelease`): todos los `Hb*` con
+sus variantes, selector Sistema/Claro/Oscuro y botones que abren el Dialog, la hoja y el visor. No pide sesión ni API.
+```
+adb shell cmd locale set-app-locales com.hitbosss --locales es-ES   # si no se ha hecho emu.py launch antes
+adb shell am start --activity-clear-task -n com.hitbosss/.MainActivity --ez dev_ds_catalog true
+```
+`--activity-clear-task` hace falta si la app ya está abierta (si no, Android trae la tarea al frente y descarta el
+intent). Ids para `emu.py --id`: `catalog_section_<Grupo>` (`Buttons`, `ChipsAndTabs`, `TagsAndBadges`, `FormControls`,
+`Lists`, `Cards`, `Navigation`, `Feedback`, `Ranking`, `Brand`), `catalog_theme`, `catalog_open_dialog`
+(`_destructive`, `_single`), `catalog_open_sheet` (`_plain`), `catalog_open_viewer_ranking` (`_profile`),
+`catalog_sheet_content`. El visor no saca sus `testTag` como resource-id: buscarlo por texto o `--desc Cerrar`. Atrás
+vuelve al índice y, en el índice, cierra el catálogo; para volver a la app, atrás o `am start --activity-clear-task`
+sin el extra (el icono del launcher trae la tarea del catálogo si sigue abierta). Con `cmd uimode night yes` la
+actividad se recrea y el catálogo sigue (el intent se conserva).
+
 Lo que **no** se hace en el emulador contra el API local (reglas §3.2 y §3.3 de `00-decisions.md`): subir o cambiar
 fotos, borrar HITs publicados, cancelar subidas pendientes, borrar la cuenta (el API local escribe en el bucket
 real); tocar Google/Apple o enviar «Crear cuenta» (crearían usuarios en Firebase). El `PUT` de la subida nunca sale

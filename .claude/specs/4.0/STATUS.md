@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: F1.10 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F1 · **Último tag**: `a4-f0-done` · **Siguiente**: cierre de F1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -28,7 +28,7 @@
 | F1.8a | Dialog, Toast, Alert | F1.2 | done | Dialog con velo propio y ventana a sangre compartida (`HbEdgeToEdgeDialogWindow`), botones que se apilan si no caben; Toast + host con insets y B31; Alert; 2 vueltas |
 | F1.8b | Empty State, Skeleton, Spinner, Progress Bar | F1.2 | done | `HbEmptyState` (+ `HbEmptyStateDefaults.Offline/Error`) y `HbEmptyGhost`; `HbSkeleton`/`HbSkeletonBlock`/`Modifier.hbShimmer` (brillo solo sobre lo pintado); `HbSpinner` público sobre `HbSpinnerIndicator`; `HbProgressBar` (200 ms, % para TalkBack); capturas con reloj congelado (`captureFrozenSheet`) |
 | F1.9 | Componentes de ranking | F1.6a | done | `HbRankingCard` (Gold/Silver/Bronze/Default/Mine, 64 + separador = 65, medalla con sombra hacia abajo, una sola lectura de TalkBack con «ver foto» como acción y «tú» en la tuya), `HbCountryLabel`, `HbLevelLabel` + `HbLevel` (DS, sin dominio), `HbFlag` + `HbFlags` (201 vectores del Figma con `.claude/tools/flags.py`; BH/BS corregidas), `HbYourPosition` (Inicial/Fija); medidas del vector de las fichas (corregidas en `ranking.md`); 2 vueltas |
-| F1.10 | Catálogo de depuración | F1.3–F1.9 | todo | |
+| F1.10 | Catálogo de depuración | F1.3–F1.9 | done | `designsystem/catalog/` (los 10 grupos del Figma, todos los `Hb*` con sus variantes, selector Sistema/Claro/Oscuro, botones que abren Dialog, hoja, visor y Toast); se abre con `am start --activity-clear-task … --ez dev_ds_catalog true` (solo `DEV_HOOKS`); R8 lo quita de `release`/`internal` (mapping + dexdump; en `qaRelease` sí está); recorrido en el emulador (API 35) en claro y oscuro, también con navegación de 3 botones |
 | F2.1 | Rutas tipadas, barra y FAB | F1.* | todo | |
 | F2.2 | Splash, arranque y LOG-01.1 | F2.1 | todo | |
 | F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | todo | |
@@ -504,6 +504,41 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F1.6b → F4: P8a «PRESS / DE BANCA» se parte a mano en el Figma (a todo el ancho cabe en una); F4 decide salto o ancho.
   Las fotos de cada ejercicio del Hero son de F4.2b (GA-ASSETS). La foto de test `test/resources/designsystem/hero_squat.jpg`
   (52 KB, del PDF; foto de stock con una marca visible en los discos) no entra en el APK: **José confirma si se versiona**.
+- **F1.10 → e2e**: catálogo con `adb shell am start --activity-clear-task -n com.hitbosss/.MainActivity --ez
+  dev_ds_catalog true` (antes, idioma de la app en es-ES si no se ha hecho `emu.py launch`). Ids y uso en
+  `04-testing.md` §5. `MainActivity` llama a `HbCatalog.open` dentro de `if (BuildConfig.DEV_HOOKS && …)` justo tras
+  `super.onCreate` (sin deeplink, dev login ni permiso de notificaciones). Atrás en el índice cierra la actividad; el
+  icono del launcher trae la tarea del catálogo si sigue abierta. Con `cmd uimode night yes` la actividad se recrea y
+  el catálogo sigue con su estado.
+- F1.10: textos del catálogo como literales (`@file:Suppress("HardCodedStringLiteral")`): R8 los quita con el código
+  (comprobado en el dex); en `strings_*.xml` quedarían en el APK de release (sin `shrinkResources`) y lint pediría su
+  traducción.
+- F1.10: «fotos» del catálogo = `android.resource://<paquete>/<id de ic_brand_app>` (Coil, sin red ni personas) y un
+  degradado pintado con tokens para el Hero; `hero_squat.jpg` sigue solo en test.
+- F1.10, emulador API 35 (único AVD; **API 28/29 sin probar**): ripple y anillo de foco con teclado real (TAB y DPAD;
+  DPAD_CENTER activa) en botón, chip y fila; Dialog (atrás cierra; el velo cierra en Default y no en Destructive),
+  hoja (atrás, velo y deslizar cierran) y visor (atrás, X y deslizar cierran): a sangre (velo o fondo detrás de las dos
+  barras) e iconos de barra correctos, en claro, en oscuro y con navegación de 3 botones (puesta y devuelta a gestos).
+  Toast abajo, sobre la barra de gestos; su acción lo cierra. `emu.py crash` limpio; `uimode` devuelto a `no`.
+- F1.10 → F2+ (`HbModalSheet`, F1.7): la ventana de la hoja de M3 pone los iconos de las barras según
+  `isSystemInDarkTheme()`, no según `HbTheme`: con el catálogo forzado a Oscuro en un sistema claro, los iconos de la
+  barra de estado salen oscuros sobre el velo oscuro (casi no se ven). En la app no pasa mientras el tema siga al
+  sistema (A5); si alguna hoja va con tema forzado, llamar a `HbSystemBars()` dentro de su contenido.
+- F1.10 → F4+ (`HbModalSheet`, F1.7): sin título ni «Cerrar», el contenido empieza a 12 del borde y la primera opción
+  toca el asa. Ninguna spec lo dibuja; si una pantalla usa la hoja así, darle aire arriba.
+- F1.10: el visor (`HbProfilePhotoViewer`) sigue sin `devTestTagsAsResourceId()`; en el e2e se busca por texto,
+  `--desc Cerrar` o «Foto de …».
+- **Tests (F1.10)**: una composición que queda viva al acabar un test (p. ej. `setContent` en una actividad de
+  `Robolectric.buildActivity` que no se destruye) deja su `Recomposer` con trabajo pendiente, y los tests de Compose que
+  corren después en el mismo JVM fallan con `AppNotIdleException` tras 60 s (pasó con `HbThemeTest` y
+  `SavedHitsScreenTest`). Destruir la actividad en `@After` (`controller.pause().stop().destroy()` + `idle()`).
+- F1.10 (revisión): `HbEmptyState` toma el ancho de su contenido: la pantalla le pasa `fillMaxWidth()` (o lo centra)
+  para que no quede pegado a la izquierda (corregido en el catálogo). `catalogIcons` (`CatalogBrand.kt`) es una copia a
+  mano de `HbIcons`: al añadir un icono, añadirlo también (o hacer que `HbCatalogTest` lo compare por reflexión).
+  `staging` lleva las clases del catálogo en el dex (sin R8) pero no se puede abrir (`DEV_HOOKS = false`). `MainActivity`
+  es `exported`: en debug/lan/qaRelease cualquier app puede abrir el catálogo con el extra (aceptable en desarrollo).
+- **e2e con `emu.py`**: tras un `swipe`, esperar ≥ 1 s a que pare el desplazamiento antes de `tap --id` (si no, el
+  toque cae donde estaba el nodo); los nodos fuera de pantalla no salen en `ui`.
 - F1.9 → F4: `HbLevel` es del DS (no depende de `domain.model.Level`): la pantalla traduce `Level → HbLevel` (mismos
   cinco valores) y `WeightUnit → HbStatsUnit` (KG/LBS); las cifras llegan formateadas (`formatWeightValue`,
   `formatHitPoints` con `hbResourceLocale()`). Mine lo elige la pantalla (`row.user.id == me.user.id`); los demás tipos
@@ -678,3 +713,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F1.8a done: Dialog, Toast + host y Alert; la letra al 200 % ya llega a las ventanas aparte (`@Config(fontScale)`). 525/525. |
 | 2026-11-18 | F1.8b done: Empty State (+ atajos Sin conexión/Error) y fantasma, Skeleton con brillo sobre lo pintado, Spinner público (ya respetaba «Quitar animaciones»: ahora con tests, también en el botón) y Progress Bar; capturas con reloj congelado. 581/581. |
 | 2026-11-18 | F1.9 done: Ranking Card, País, Nivel, banderas (201 vectores regenerables con `flags.py`; `pdf2vec.py` con opacidad y máscaras) y Tu posición; medidas del vector de las fichas llevadas a `ranking.md`; BH/BS cambiadas en el Figma. 623/623. |
+| 2026-11-18 | F1.10 done: catálogo de depuración del DS con `DEV_HOOKS` (intent `dev_ds_catalog`), recorrido en el emulador en claro y oscuro (ripple, foco con teclado, atrás y velo, a sangre, 3 botones); fuera de release/internal (R8). 655/655. |
