@@ -89,12 +89,13 @@ private fun legalLabel(resource: Int, onOpenLegal: (LegalSheet) -> Unit): Annota
 
 /**
  * Hoja «Términos y condiciones» (login.md LOG-07.3/07.4; medida en Login/Flujo 07 x1540 y x2050): tras entrar con
- * Google con una cuenta sin ficha. `HbModalSheet` con el título y «Cerrar»; el texto (Body/M, `content/secondary`), a 20
- * las dos casillas ([ConsentCheckboxes]) y a 20 «Continuar» (Button Primary L a todo el ancho), activo solo con las dos
- * marcadas (B45; el dibujo de 07.3 lo pinta activo). Debajo, 24 (más la barra del sistema, que pone la hoja).
+ * Google con una cuenta sin ficha, y sobre la ficha si la cuenta no los aceptó en este móvil. `HbModalSheet` con el
+ * título y «Cerrar»; el texto (Body/M, `content/secondary`), a 20 las dos casillas ([ConsentCheckboxes]) y a 20
+ * «Continuar» (Button Primary L a todo el ancho), activo solo con las dos marcadas (B45; el dibujo de 07.3 lo pinta
+ * activo). Debajo, 24 (más la barra del sistema, que pone la hoja).
  *
- * «Cerrar», atrás, tocar fuera y deslizar hacia abajo son [onDismiss] (sin dibujo, Pregunta 19). La aceptación no se
- * guarda en ningún sitio (hueco 10).
+ * «Cerrar», atrás, tocar fuera y deslizar hacia abajo son [onDismiss] (sin dibujo, Pregunta 19). La aceptación no va al
+ * API (hueco 10): se recuerda en el móvil por cuenta (`TermsRepository`) y la ficha vuelve a pedirla si falta.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

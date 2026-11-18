@@ -15,6 +15,7 @@ import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +66,10 @@ class SignUpViewModelTest {
         var signOuts = 0
         var gate: CompletableDeferred<Unit>? = null
 
-        override fun currentUser(): AuthUser? = null
+        /** La sesión abierta en Firebase (solo la miran tras la muerte del proceso). */
+        var current: AuthUser? = null
+
+        override fun currentUser(): AuthUser? = current
         override suspend fun createUserWithEmailPassword(email: String, password: String): Result<AuthUser> {
             created += email to password
             gate?.await()
@@ -93,13 +97,24 @@ class SignUpViewModelTest {
 
     private fun inApi(value: Boolean) = Result.success(LoginResult(isUserInApi = value, measurementSystem = "metric"))
 
+    /** La aceptación de los términos recordada por cuenta. */
+    private class FakeTerms : TermsRepository {
+        val accepted = mutableSetOf<String>()
+        override fun isAccepted(uid: String) = uid in accepted
+        override fun accept(uid: String) {
+            accepted += uid
+        }
+    }
+
+    private val terms = FakeTerms()
+
     private val auth = FakeAuth(Result.success(user))
 
     /** Una cuenta recién creada: `/login` dice que no está en el API. */
     private val login = FakeLogin(listOf(inApi(false)))
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SignUpViewModel(auth, ResolvePostLoginUseCase(login), context, savedState)
+        SignUpViewModel(auth, ResolvePostLoginUseCase(login), terms, context, savedState)
 
     private fun SignUpViewModel.fill(
         email: String = EMAIL,
@@ -245,6 +260,8 @@ class SignUpViewModelTest {
         // ResolvePostLoginUseCase pregunta otra vez a 1 s antes de mandar a la ficha.
         assertEquals(2, login.calls)
         assertEquals(0, auth.signOuts)
+        // Las dos casillas estaban marcadas: la ficha no vuelve a pedir los términos a esta cuenta.
+        assertTrue(terms.isAccepted("uid"))
     }
 
     @Test
@@ -476,6 +493,7 @@ class SignUpViewModelTest {
             runCurrent()
             expectNoEvents()
 
+            assertFalse(terms.isAccepted("uid"))
             vm.onAction(SignUpAction.TermsChanged(true))
             vm.onAction(SignUpAction.TermsContinue)
 
@@ -483,6 +501,7 @@ class SignUpViewModelTest {
         }
         assertFalse(vm.state.value.termsSheet)
         assertEquals(0, auth.signOuts)
+        assertTrue(terms.isAccepted("uid"))
     }
 
     /** Las casillas del formulario y las de la hoja son las mismas: si ya estaban marcadas, la hoja sale marcada. */
@@ -520,6 +539,7 @@ class SignUpViewModelTest {
         assertEquals(1, auth.signOuts)
         assertEquals(EMAIL, vm.state.value.email)
         assertTrue(auth.created.isEmpty())
+        assertFalse(terms.isAccepted("uid"))
     }
 
     /** Si el proceso muere con la hoja abierta (la sesión de Google sigue en Firebase), la hoja vuelve. */
@@ -536,6 +556,24 @@ class SignUpViewModelTest {
 
         vm.onAction(SignUpAction.TermsClose)
         assertFalse(viewModel(savedState).state.value.termsSheet)
+    }
+
+    /** Con la hoja restaurada tras la muerte del proceso, la aceptación es de la cuenta de la sesión abierta. */
+    @Test
+    fun `continuar en la hoja restaurada recuerda la aceptacion de la sesion abierta`() = runTest {
+        val savedState = SavedStateHandle()
+        val vm = viewModel(savedState)
+        vm.onAction(SignUpAction.Google)
+        vm.onAction(SignUpAction.GoogleToken(Result.success("google-id-token")))
+        advanceUntilIdle()
+        auth.current = user
+
+        val restored = viewModel(savedState)
+        restored.onAction(SignUpAction.PrivacyChanged(true))
+        restored.onAction(SignUpAction.TermsChanged(true))
+        restored.onAction(SignUpAction.TermsContinue)
+
+        assertTrue(terms.isAccepted("uid"))
     }
 
     @Test

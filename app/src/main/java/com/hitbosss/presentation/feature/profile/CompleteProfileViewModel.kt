@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.isValidUsername
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +21,6 @@ import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import androidx.compose.foundation.layout.height
 
 enum class MeasurementSystem(val apiValue: String) { Metric("metric"), Imperial("imperial") }
 
@@ -66,19 +66,9 @@ data class CompleteProfileUiState(
         2 -> countryCode.length == 2
         3 -> true
         4 -> true
-        5 -> true
-        6 -> isUsernameValid
+        5 -> isUsernameValid
         else -> false
     }
-}
-
-/** 3-16 alfanuméricos; admite '.' o '_' no consecutivos ni al inicio/fin. */
-fun isValidUsername(u: String): Boolean {
-    if (u.length !in 3..16) return false
-    if (!Regex("^[a-zA-Z0-9._]+$").matches(u)) return false
-    if (u.first() == '.' || u.first() == '_' || u.last() == '.' || u.last() == '_') return false
-    if (Regex("[._]{2}").containsMatchIn(u)) return false
-    return true
 }
 
 @HiltViewModel
@@ -100,12 +90,14 @@ class CompleteProfileViewModel @Inject constructor(
     fun onWeightInteger(v: Int) = _state.update { it.copy(weightInteger = v) }
     fun onWeightDecimal(v: Int) = _state.update { it.copy(weightDecimal = v) }
     fun onBirth(day: Int, month: Int, year: Int) = _state.update { it.copy(birthDay = day, birthMonth = month, birthYear = year) }
-    fun onUsername(v: String) = _state.update { it.copy(username = v.take(16).filterNot { c -> c.isWhitespace() }, usernameTaken = false) }
+    /** El nombre lo elige el paso 4.0 (ProfileSetupScreen, F3.4a) antes de estos pasos. */
+    fun onUsername(v: String) = _state.update { it.copy(username = v, usernameTaken = false) }
+    fun onUsernameTakenShown() = _state.update { it.copy(usernameTaken = false) }
     fun clearError() = _state.update { it.copy(error = null) }
 
     fun submit() {
         val s = _state.value
-        if (!s.validateStep(6)) return
+        if (!s.validateStep(5)) return
         val uid = getCurrentUser()?.uid ?: return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, usernameTaken = false) }

@@ -16,6 +16,7 @@ import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -93,11 +94,21 @@ class SignInViewModelTest {
 
     private fun inApi(value: Boolean) = Result.success(LoginResult(isUserInApi = value, measurementSystem = "metric"))
 
+    /** La aceptación de los términos recordada por cuenta. */
+    private class FakeTerms : TermsRepository {
+        val accepted = mutableSetOf<String>()
+        override fun isAccepted(uid: String) = uid in accepted
+        override fun accept(uid: String) {
+            accepted += uid
+        }
+    }
+
     private val auth = FakeAuth(Result.success(user))
     private val login = FakeLogin(listOf(inApi(true)))
+    private val terms = FakeTerms()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SignInViewModel(auth, ResolvePostLoginUseCase(login), context, savedState)
+        SignInViewModel(auth, ResolvePostLoginUseCase(login), terms, context, savedState)
 
     private fun SignInViewModel.fill(email: String = "correodeprueba@gmail.com", password: String = "Contraseña12") {
         onAction(SignInAction.EmailChanged(email))
@@ -478,12 +489,15 @@ class SignInViewModelTest {
             runCurrent()
             expectNoEvents()
 
+            assertFalse(terms.isAccepted("uid"))
             vm.onAction(SignInAction.TermsChanged(true))
             vm.onAction(SignInAction.TermsContinue)
             assertEquals(SignInEvent.OpenCompleteProfile, awaitItem())
         }
         assertFalse(vm.state.value.termsSheet)
         assertEquals(0, auth.signOuts)
+        // La ficha no vuelve a pedirlos a esta cuenta.
+        assertTrue(terms.isAccepted("uid"))
     }
 
     /** Con correo la cuenta se creó aceptando los términos en Crear cuenta: directa a la ficha, sin hoja. */
@@ -497,6 +511,8 @@ class SignInViewModelTest {
         advanceUntilIdle()
 
         assertFalse(vm.state.value.termsSheet)
+        // Si no los aceptó en este móvil, los pide la ficha.
+        assertFalse(terms.isAccepted("uid"))
     }
 
     @Test
@@ -516,6 +532,7 @@ class SignInViewModelTest {
         }
         assertFalse(vm.state.value.termsSheet)
         assertEquals(1, auth.signOuts)
+        assertFalse(terms.isAccepted("uid"))
     }
 
     /** Si `/login` falló con Google, «Reintentar» que dice «sin ficha» también pasa por la hoja. */

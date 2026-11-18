@@ -3,8 +3,6 @@ package com.hitbosss.presentation.feature.auth
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.hitbosss.presentation.feature.profile.CompleteProfileScreen
-import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
@@ -64,16 +62,15 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
     }
 
     composable<Routes.CompleteProfile> {
-        LegacyScreen {
-            CompleteProfileScreen(
-                onRegistered = {
-                    navController.navigate(Routes.RankingTab) { popUpTo<Routes.CompleteProfile> { inclusive = true } }
-                },
-                onCancel = {
-                    navController.navigate(Routes.Access()) { popUpTo<Routes.CompleteProfile> { inclusive = true } }
-                },
-            )
-        }
+        ProfileSetupRoute(
+            // Atrás en el primer paso o sin aceptar los términos (como la 3.x: la ficha se va de la pila).
+            onLeave = {
+                navController.navigate(Routes.Access()) { popUpTo<Routes.CompleteProfile> { inclusive = true } }
+            },
+            onRegistered = {
+                navController.navigate(Routes.RankingTab) { popUpTo<Routes.CompleteProfile> { inclusive = true } }
+            },
+        )
     }
 }
 

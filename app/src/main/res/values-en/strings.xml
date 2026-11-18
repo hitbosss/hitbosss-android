@@ -165,10 +165,7 @@
     <string name="onboarding_height">Add your height</string>
     <string name="onboarding_weight">Add your weight</string>
     <string name="onboarding_birth">Add your date of birth</string>
-    <string name="onboarding_username_q">Choose a username</string>
-    <string name="onboarding_username_ph">Username</string>
     <string name="onboarding_username_taken">This username is already taken. Please try another one.</string>
-    <string name="onboarding_username_invalid">Username must be 3-16 alphanumeric characters. May contain \'.\' or \'_\' (not consecutively).</string>
     <string name="system_metric">METRIC SYSTEM</string>
     <string name="system_imperial">IMPERIAL SYSTEM</string>
     <string-array name="months">

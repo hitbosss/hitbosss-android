@@ -52,7 +52,6 @@ import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HitButton
 import com.hitbosss.presentation.designsystem.components.HitButtonType
 import com.hitbosss.presentation.designsystem.components.WheelPicker
-import com.hitbosss.presentation.designsystem.theme.Error500
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.Gray200
 import com.hitbosss.presentation.designsystem.theme.Gray300
@@ -71,18 +70,34 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.hitbosss.presentation.designsystem.components.HitPopup
 
+/**
+ * Los pasos de la ficha de la 3.x que la 4.0 aún no ha rehecho (género, país, altura, peso y nacimiento) y el guardado,
+ * tras el paso del nombre de la 4.0 (`ProfileSetupScreen`, F3.4a), que da [username]. Se van sustituyendo en F3.4b/F3.4c.
+ *
+ * @param onCancel atrás en el primer paso: vuelve al paso del nombre.
+ * @param onUsernameTaken el nombre se lo quedó otro al guardar (`USERNAME_TAKEN`): vuelve al paso del nombre.
+ */
 @Composable
 fun CompleteProfileScreen(
+    username: String,
     onRegistered: () -> Unit,
-    onCancel: () -> Unit = {},
+    onCancel: () -> Unit,
+    onUsernameTaken: () -> Unit,
     viewModel: CompleteProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(1) }
-    val total = 6
+    val total = 5
 
+    LaunchedEffect(username) { viewModel.onUsername(username) }
     LaunchedEffect(state.success) { if (state.success) onRegistered() }
-    LaunchedEffect(state.usernameTaken) { if (state.usernameTaken) step = 6 }
+    LaunchedEffect(state.usernameTaken) {
+        // Se marca como atendido: al volver a estos pasos no debe devolver otra vez al nombre.
+        if (state.usernameTaken) {
+            viewModel.onUsernameTakenShown()
+            onUsernameTaken()
+        }
+    }
 
     fun back() { if (step == 1) onCancel() else step-- }
     BackHandler { back() }
@@ -112,7 +127,6 @@ fun CompleteProfileScreen(
                     3 -> HeightStep(state, viewModel)
                     4 -> WeightStep(state, viewModel)
                     5 -> BirthStep(state, viewModel)
-                    6 -> UsernameStep(state, viewModel::onUsername)
                 }
             }
 
@@ -285,27 +299,6 @@ private fun BirthStep(state: CompleteProfileUiState, vm: CompleteProfileViewMode
             key("b_day") { WheelPicker(days.map { it.toString() }, days.indexOf(state.birthDay).coerceAtLeast(0), { vm.onBirth(days[it], state.birthMonth, state.birthYear) }, Modifier.weight(0.8f)) }
             key("b_month") { WheelPicker(stringArrayResource(R.array.months).toList(), state.birthMonth - 1, { vm.onBirth(state.birthDay, it + 1, state.birthYear) }, Modifier.weight(1.4f)) }
             key("b_year") { WheelPicker(years.map { it.toString() }, years.indexOf(state.birthYear).coerceAtLeast(0), { vm.onBirth(state.birthDay, state.birthMonth, years[it]) }, Modifier.weight(1f)) }
-        }
-    }
-}
-
-@Composable
-private fun UsernameStep(state: CompleteProfileUiState, onUsername: (String) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(30.dp)) {
-        StepTitle(stringResource(R.string.onboarding_username_q))
-        // Campo + hueco fijo de validación debajo (no desplaza el layout al aparecer el texto rojo).
-        Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Gray200).padding(16.dp)) {
-                if (state.username.isEmpty()) Text(stringResource(R.string.onboarding_username_ph), style = HitbosssType.bodyLargeRegular, color = Gray500)
-                BasicTextField(state.username, onUsername, singleLine = true, textStyle = HitbosssType.bodyLargeRegular.copy(color = Gray800), modifier = Modifier.fillMaxWidth())
-            }
-            Box(Modifier.fillMaxWidth().height(18.dp).padding(start = 4.dp, top = 4.dp)) {
-                if (state.usernameTaken) {
-                    Text(stringResource(R.string.onboarding_username_taken), style = HitbosssType.bodySmallRegular, color = Error500, maxLines = 1)
-                } else if (state.username.isNotEmpty() && !state.isUsernameValid) {
-                    Text(stringResource(R.string.onboarding_username_invalid), style = HitbosssType.bodySmallRegular, color = Error500, maxLines = 1)
-                }
-            }
         }
     }
 }

@@ -167,10 +167,7 @@
     <string name="onboarding_height">¿Cuál es tu altura?</string>
     <string name="onboarding_weight">¿Cuál es tu peso?</string>
     <string name="onboarding_birth">¿Cuál es tu fecha de nacimiento?</string>
-    <string name="onboarding_username_q">¿Con qué nombre de usuario quieres que te conozcan?</string>
-    <string name="onboarding_username_ph">Nombre de usuario</string>
     <string name="onboarding_username_taken">Este nombre de usuario ya está en uso. Por favor, elige otro.</string>
-    <string name="onboarding_username_invalid">El usuario debe tener entre 3-16 caracteres alfanuméricos. Puede incluir \'.\' o \'_\' (no consecutivos).</string>
     <string name="system_metric">SISTEMA MÉTRICO</string>
     <string name="system_imperial">SISTEMA IMPERIAL</string>
     <string-array name="months">

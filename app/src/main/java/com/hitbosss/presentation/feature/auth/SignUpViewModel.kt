@@ -8,6 +8,7 @@ import com.hitbosss.R
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.PostLoginDestination
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -166,12 +167,15 @@ sealed interface SignUpEvent {
  * y el resto, Toast sin acción. Google cancelado: nada.
  *
  * Hoja de términos (LOG-07.3): «Continuar» con las dos casillas lleva a la ficha; «Cerrar» cierra la sesión de Google
- * (sin aceptar no se sigue ni queda una sesión a medias). Abierta, sobrevive a la muerte del proceso.
+ * (sin aceptar no se sigue ni queda una sesión a medias). Abierta, sobrevive a la muerte del proceso. La aceptación se
+ * recuerda por cuenta ([TermsRepository]) al crear la cuenta con correo (las casillas ya marcadas) y al «Continuar» de la
+ * hoja: si falta, la ficha vuelve a pedirla (un arranque en frío con la hoja abierta).
  */
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val resolvePostLogin: ResolvePostLoginUseCase,
+    private val termsRepository: TermsRepository,
     @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -194,6 +198,9 @@ class SignUpViewModel @Inject constructor(
 
     /** La sesión de Firebase que abrió esta pantalla (`null` = ninguna): con correo, la cuenta ya está creada. */
     private var session: Attempt? = null
+
+    /** La cuenta de esa sesión (para recordar que aceptó los términos). */
+    private var sessionUid: String? = null
 
     /** El selector de Google está abierto (se pidió y aún no ha contestado). */
     private var awaitingGoogle = false
@@ -219,12 +226,15 @@ class SignUpViewModel @Inject constructor(
             SignUpAction.SignIn -> if (!busy) _events.trySend(SignUpEvent.OpenSignIn)
             is SignUpAction.Retry -> if (!busy) retry(action.what)
             SignUpAction.TermsContinue -> if (_state.value.termsSheet && _state.value.consent.accepted) {
+                // Tras la muerte del proceso (hoja restaurada) la cuenta es la de la sesión abierta.
+                (sessionUid ?: authRepository.currentUser()?.uid)?.let(termsRepository::accept)
                 closeTermsSheet()
                 _events.trySend(SignUpEvent.OpenCompleteProfile)
             }
             SignUpAction.TermsClose -> if (_state.value.termsSheet) {
                 authRepository.signOut()
                 session = null
+                sessionUid = null
                 closeTermsSheet()
             }
             SignUpAction.Back -> Unit
@@ -289,8 +299,11 @@ class SignUpViewModel @Inject constructor(
                 is Attempt.Google -> authRepository.signInWithGoogle(attempt.idToken)
             }
             result.fold(
-                onSuccess = {
+                onSuccess = { user ->
                     session = attempt
+                    sessionUid = user.uid
+                    // Con correo, las dos casillas estaban marcadas para poder crearla.
+                    if (attempt == Attempt.Email) termsRepository.accept(user.uid)
                     resolveDestination()
                 },
                 onFailure = { onFirebaseFailed(it, attempt) },

@@ -65,4 +65,26 @@
     <string name="auth_password_changed_title">Password changed</string>
     <string name="auth_password_changed_message">All set! You\'ve changed your password. Sign in and keep competing.</string>
     <string name="auth_password_changed_other_account_message">All set! The password for %1$s has been changed. The session open on this phone stays as it is.</string>
+
+    <!-- Competitor profile (LOG-06): header, card and username step (06.2–06.4). -->
+    <string name="auth_profile_title">Competitor profile</string>
+    <string name="auth_profile_card_competition">Competition</string>
+    <string name="auth_profile_card_name_placeholder">Your name</string>
+    <string name="auth_profile_card_weight">Weight</string>
+    <string name="auth_profile_card_height">Height</string>
+    <string name="auth_profile_card_age">Age</string>
+    <string name="auth_profile_username_overline">Who you are</string>
+    <string name="auth_profile_username_title">How do you want to be known?</string>
+    <string name="auth_profile_username_subtitle">This is how you\'ll appear in the ranking.</string>
+    <string name="auth_profile_username_placeholder">your_username</string>
+    <string name="auth_profile_username_hint">Letters, numbers and underscores</string>
+    <string name="auth_profile_username_taken">That username already exists</string>
+    <string name="auth_profile_username_available">Username available</string>
+    <string name="auth_profile_username_check_failed">We couldn\'t check the username. Try again.</string>
+
+    <!-- Welcome dialog of the competitor profile (LOG-06.1). Headline in two lines: the second (accent) in brand red. -->
+    <string name="auth_profile_welcome_overline">Welcome to HitBosss</string>
+    <string name="auth_profile_welcome_title_lead">Here, your strength</string>
+    <string name="auth_profile_welcome_title_accent">speaks for you.</string>
+    <string name="auth_profile_welcome_action">Complete my profile</string>
 </resources>

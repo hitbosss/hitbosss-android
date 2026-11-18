@@ -76,4 +76,34 @@
     <string name="auth_password_changed_title">Contraseña cambiada</string>
     <string name="auth_password_changed_message">¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.</string>
     <string name="auth_password_changed_other_account_message">¡Listo! Ya has cambiado la contraseña de %1$s. La sesión abierta en este móvil no cambia.</string>
+
+    <!-- Ficha de competición (LOG-06). Cabecera, tarjeta (LOG-06 «Esqueleto común») y paso del nombre (06.2–06.4). La
+         tarjeta pinta «—» donde falta un dato y «{país} · {género}» con ds_ranking_values. El contador «{n}/16» (B11; el
+         Figma dice 25) es auth_profile_username_counter. La ayuda es la del Figma aunque D14 admite también «.» (hueco 2).
+         Formato no válido: err_username_invalid (strings.xml, copy del contrato). auth_profile_username_check_failed no
+         está dibujado (B6). -->
+    <string name="auth_profile_title">Ficha de competición</string>
+    <string name="auth_profile_card_competition">Competición</string>
+    <string name="auth_profile_card_name_placeholder">Tu nombre</string>
+    <string name="auth_profile_card_weight">Peso</string>
+    <string name="auth_profile_card_height">Altura</string>
+    <string name="auth_profile_card_age">Edad</string>
+    <string name="auth_profile_card_empty" translatable="false">—</string>
+    <string name="auth_profile_card_no_name_initials" translatable="false">\?</string>
+    <string name="auth_profile_username_overline">Quién eres</string>
+    <string name="auth_profile_username_title">¿Cómo quieres que te conozcan?</string>
+    <string name="auth_profile_username_subtitle">Así aparecerás en el ranking.</string>
+    <string name="auth_profile_username_placeholder">tu_usuario</string>
+    <string name="auth_profile_username_hint">Letras, números y guion bajo</string>
+    <string name="auth_profile_username_counter" translatable="false">%1$d/%2$d</string>
+    <string name="auth_profile_username_taken">Ese nombre de usuario ya existe</string>
+    <string name="auth_profile_username_available">Nombre disponible</string>
+    <string name="auth_profile_username_check_failed">No hemos podido comprobar el nombre. Inténtalo de nuevo.</string>
+
+    <!-- Modal de bienvenida de la ficha (LOG-06.1). El titular va en dos líneas: la segunda (accent) en rojo de marca. El
+         botón dice «Crear mi ficha» en el dibujo y «Completar mi ficha» en la nota y la flecha: manda la nota (A20.3). -->
+    <string name="auth_profile_welcome_overline">Bienvenido/a a HitBosss</string>
+    <string name="auth_profile_welcome_title_lead">Aquí tu fuerza</string>
+    <string name="auth_profile_welcome_title_accent">habla por ti.</string>
+    <string name="auth_profile_welcome_action">Completar mi ficha</string>
 </resources>

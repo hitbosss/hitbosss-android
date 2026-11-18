@@ -94,8 +94,14 @@ fun apiErrorMessageRes(errorCode: String?): Int = apiErrorCopy(errorCode).messag
  * De un throwable de red a título + cuerpo localizados. Sin cuerpo del API y con fallo de red
  * (offline/timeout) → copy de "sin conexión".
  */
-fun Throwable.toUiError(context: Context, @StringRes fallbackMessage: Int? = null): UiError {
-    val apiError = toApiError()
+fun Throwable.toUiError(context: Context, @StringRes fallbackMessage: Int? = null): UiError =
+    toUiError(context, toApiError(), fallbackMessage)
+
+/**
+ * [toUiError] con el [apiError] ya leído de este throwable ([toApiError]): para quien mira antes el `errorCode` (el
+ * `errorBody` solo se puede leer una vez; leído dos veces, la segunda sale vacía y el texto cae al genérico).
+ */
+fun Throwable.toUiError(context: Context, apiError: ApiError?, @StringRes fallbackMessage: Int? = null): UiError {
     val offline = apiError == null && isOffline()
     val copy = when {
         offline -> OFFLINE

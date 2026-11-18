@@ -8,6 +8,7 @@ import com.hitbosss.R
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.PostLoginDestination
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -137,12 +138,14 @@ sealed interface SignInEvent {
  *
  * Google con una cuenta sin ficha (propuesta de LOG-04, como al crear la cuenta con Google, LOG-07): antes de la ficha,
  * la hoja de términos; «Continuar» con las dos casillas lleva a la ficha y «Cerrar» cierra la sesión de Firebase (sin
- * aceptar no se sigue ni queda una sesión a medias). La hoja abierta sobrevive a la muerte del proceso.
+ * aceptar no se sigue ni queda una sesión a medias). La hoja abierta sobrevive a la muerte del proceso. «Continuar» recuerda
+ * la aceptación de esa cuenta ([TermsRepository]): si falta, la ficha vuelve a pedirla.
  */
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val resolvePostLogin: ResolvePostLoginUseCase,
+    private val termsRepository: TermsRepository,
     @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -175,6 +178,9 @@ class SignInViewModel @Inject constructor(
     /** La sesión de Firebase abierta en esta pantalla es de Google (decide si hace falta la hoja de términos). */
     private var googleSession = false
 
+    /** La cuenta de esa sesión (para recordar que aceptó los términos). */
+    private var sessionUid: String? = null
+
     fun onAction(action: SignInAction) {
         val busy = _state.value.submitting
         when (action) {
@@ -192,12 +198,15 @@ class SignInViewModel @Inject constructor(
             is SignInAction.PrivacyChanged -> _state.update { it.copy(consent = it.consent.copy(privacy = action.accepted)) }
             is SignInAction.TermsChanged -> _state.update { it.copy(consent = it.consent.copy(terms = action.accepted)) }
             SignInAction.TermsContinue -> if (_state.value.termsSheet && _state.value.consent.accepted) {
+                // Tras la muerte del proceso (hoja restaurada) la cuenta es la de la sesión abierta.
+                (sessionUid ?: authRepository.currentUser()?.uid)?.let(termsRepository::accept)
                 closeTermsSheet()
                 _events.trySend(SignInEvent.OpenCompleteProfile)
             }
             SignInAction.TermsClose -> if (_state.value.termsSheet) {
                 authRepository.signOut()
                 googleSession = false
+                sessionUid = null
                 closeTermsSheet()
             }
             is SignInAction.OpenLegal -> _state.update { it.copy(legalSheet = action.sheet) }
@@ -255,8 +264,9 @@ class SignInViewModel @Inject constructor(
                 is Attempt.Google -> authRepository.signInWithGoogle(attempt.idToken)
             }
             result.fold(
-                onSuccess = {
+                onSuccess = { user ->
                     googleSession = attempt is Attempt.Google
+                    sessionUid = user.uid
                     resolveDestination()
                 },
                 onFailure = { onSignInFailed(it, attempt) },

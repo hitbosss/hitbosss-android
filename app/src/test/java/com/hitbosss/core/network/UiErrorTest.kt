@@ -88,6 +88,18 @@ class UiErrorTest {
         assertEquals("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.", error.message)
     }
 
+    /** El `errorBody` solo se lee una vez: quien mira antes el `errorCode` le pasa el [ApiError] ya leído. */
+    @Test
+    fun `con el ApiError ya leido conserva el texto propio`() {
+        val failure = http(429, "checkUsernameAvailability.429.RATE_LIMITED.json")
+        val apiError = failure.toApiError()
+
+        val error = failure.toUiError(context, apiError, R.string.err_generic_action)
+
+        assertEquals("RATE_LIMITED", apiError?.errorCode)
+        assertEquals("Demasiados intentos. Espera unos minutos e inténtalo de nuevo.", error.message)
+    }
+
     @Test
     fun `cualquier otro fallo es generico`() {
         val error = IllegalStateException("boom").toUiError(context)

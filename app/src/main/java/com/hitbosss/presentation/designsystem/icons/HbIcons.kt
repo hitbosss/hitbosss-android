@@ -27,6 +27,9 @@ object HbIcons {
     @DrawableRes val Close = R.drawable.ic_ms_close_o48
     @DrawableRes val Check = R.drawable.ic_ms_check_o48
 
+    /** «Nombre disponible» de la ficha (LOG-06.4): el Figma lo dibuja con el tamaño óptico 24 (trazo de 1,33 a 16 dp). */
+    @DrawableRes val CheckCircle = R.drawable.ic_ms_check_circle
+
     /** Contorno: el Figma solo dibuja [PersonFill] (P9); se deja para estados no seleccionados. */
     @DrawableRes val Person = R.drawable.ic_ms_person
     @DrawableRes val PersonFill = R.drawable.ic_ms_person_fill

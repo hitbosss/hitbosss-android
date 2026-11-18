@@ -170,7 +170,7 @@ private val EQUIVALENCE_HEADERS = listOf(0 to "And", 40 to "iOS", 80 to "Materia
 private fun OutlineVariants() {
     val colors = HbTheme.colors
     Column(Modifier.width(500.dp).padding(top = 2.dp)) {
-        HbText("Contorno · sin dibujo en el Figma (P9, P16)", HbTheme.type.labelSSemiBold, color = colors.contentTertiary)
+        HbText("Contorno · sin dibujo en el Figma (P9, P16) o solo en una pantalla (LOG-06.4)", HbTheme.type.labelSSemiBold, color = colors.contentTertiary)
         Spacer(Modifier.height(HbSpacing.xs))
         Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
             outlineOnlyIcons.forEach { (name, icon) ->
