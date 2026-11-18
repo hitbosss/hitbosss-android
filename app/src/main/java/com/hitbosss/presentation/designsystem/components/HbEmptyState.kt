@@ -132,13 +132,17 @@ fun HbEmptyState(
 /** Atajos con los textos del DS para los casos de sistema que repiten todas las pantallas. */
 object HbEmptyStateDefaults {
 
-    /** «Sin conexión» · «Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.» · «Reintentar». */
+    /**
+     * «Sin conexión» · «Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.» · «Reintentar».
+     *
+     * @param message el texto propio de la pantalla, si el Figma le da uno (LOG-01.A, RNK-01.5); `null` = el del DS.
+     */
     @Composable
-    fun Offline(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    fun Offline(onRetry: () -> Unit, modifier: Modifier = Modifier, message: String? = null) {
         HbEmptyState(
             type = HbEmptyStateType.Offline,
             title = stringResource(R.string.ds_empty_offline_title),
-            message = stringResource(R.string.ds_empty_offline_message),
+            message = message ?: stringResource(R.string.ds_empty_offline_message),
             modifier = modifier,
             primaryAction = HbEmptyAction(stringResource(R.string.ds_empty_retry), onRetry),
         )

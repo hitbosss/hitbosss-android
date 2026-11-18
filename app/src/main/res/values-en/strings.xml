@@ -82,6 +82,7 @@
     <string name="err_email_in_use">This email is already registered.</string>
     <string name="err_weak_password">The password is too weak.</string>
     <string name="err_network">No connection. Check your internet and try again.</string>
+    <string name="err_offline_toast">No connection. Check your network and try again</string>
     <string name="err_too_many_requests">Too many attempts. Wait a few minutes and try again.</string>
     <string name="err_recover_no_account">We couldn\'t find any account with that email address</string>
     <string name="err_recover_missing_email">You must enter an email address</string>

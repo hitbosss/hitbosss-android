@@ -64,9 +64,6 @@ class TokenAuthenticator(
 private fun Response.isRetryOf401(): Boolean =
     generateSequence(priorResponse) { it.priorResponse }.any { it.code == 401 }
 
-/** Límite de espera a Firebase: el `callTimeout` de OkHttp no cubre el authenticator. */
-private const val REFRESH_TIMEOUT_SECONDS = 30L
-
 private fun refreshFirebaseToken(): TokenRefresh {
     val user = try {
         FirebaseAuth.getInstance().currentUser
@@ -74,7 +71,7 @@ private fun refreshFirebaseToken(): TokenRefresh {
         null // Firebase sin configurar: no hay sesión
     } ?: return TokenRefresh.NoSession
     return try {
-        Tasks.await(user.getIdToken(true), REFRESH_TIMEOUT_SECONDS, TimeUnit.SECONDS).token
+        Tasks.await(user.getIdToken(true), FIREBASE_TOKEN_TIMEOUT_SECONDS, TimeUnit.SECONDS).token
             ?.let(TokenRefresh::Token) ?: TokenRefresh.Unavailable
     } catch (e: ExecutionException) {
         if (e.cause is FirebaseAuthException) TokenRefresh.NoSession else TokenRefresh.Unavailable

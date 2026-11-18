@@ -38,11 +38,12 @@ fun NavController.navigateToTab(tab: HbMainTab) {
 }
 
 /**
- * Sale de las pestañas a [route] (cerrar sesión, borrar la cuenta…): quita toda la pila de la app y olvida el estado
- * guardado de cada pestaña, para que la siguiente sesión empiece de cero.
+ * Sale de la sesión a [route] (cerrar sesión, borrar la cuenta, sesión caducada): quita toda la pila, esté donde esté
+ * (pestañas, ficha de competición…), y olvida el estado guardado de cada pestaña, para que la siguiente sesión empiece
+ * de cero.
  */
 fun NavController.leaveMainTo(route: Any) {
-    navigate(route) { popUpTo<Routes.RankingTab> { inclusive = true } }
+    navigate(route) { popUpTo(graph.id) { inclusive = true } }
     clearBackStack<Routes.RankingTab>()
     clearBackStack<Routes.ProgressTab>()
     clearBackStack<Routes.ProfileTab>()

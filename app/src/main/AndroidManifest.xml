@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Estado de la red (ConnectivityObserver y la subida): antes solo llegaba por el manifiesto de una librería. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Guardar el HIT en la galería en Android ≤9 (en 10+ se usa MediaStore sin permiso). -->

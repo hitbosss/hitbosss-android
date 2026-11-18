@@ -77,6 +77,18 @@ class ApiErrorMessagesTest {
         assertEquals(R.string.err_payload_too_large, apiErrorCopy("PAYLOAD_TOO_LARGE").message)
     }
 
+    /**
+     * The session codes keep their own copy in the mapping: it is the error reference shared with iOS and the API
+     * (`gen-error-reference.js` reads these pairs). What an Android screen shows for them is decided in `toUiError`
+     * (generic, F2.3; tested in `UiErrorTest`).
+     */
+    @Test
+    fun `session codes keep the session copy in the shared reference`() {
+        val session = ApiErrorCopy(R.string.err_title_session, R.string.err_session_expired)
+        assertEquals(session, apiErrorCopy("AUTH_REQUIRED"))
+        assertEquals(session, apiErrorCopy("AUTH_INVALID"))
+    }
+
     @Test
     fun `community, upload and metrics codes have their own copy`() {
         assertEquals(R.string.err_last_admin, apiErrorCopy("GRP_LAST_ADMIN").message)

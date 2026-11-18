@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.3 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F2 · **Último tag**: `a4-f1-done` · **Siguiente**: F2.4 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -31,7 +31,7 @@
 | F1.10 | Catálogo de depuración | F1.3–F1.9 | done | `designsystem/catalog/` (los 10 grupos del Figma, todos los `Hb*` con sus variantes, selector Sistema/Claro/Oscuro, botones que abren Dialog, hoja, visor y Toast); se abre con `am start --activity-clear-task … --ez dev_ds_catalog true` (solo `DEV_HOOKS`); R8 lo quita de `release`/`internal` (mapping + dexdump; en `qaRelease` sí está); recorrido en el emulador (API 35) en claro y oscuro, también con navegación de 3 botones |
 | F2.1 | Rutas tipadas, barra y FAB | F1.* | done | `Routes` tipadas (anidadas en `object Routes`), un grafo por área, `AppShell` (NavHost + `MainScaffold`: barra, FAB solo en Ranking, Toast global), `HbWindow`/`HbWindowLayout` (≥ 600 dp: 480 centrado), `LegacyScreen` para la 3.x; pestañas = grafos anidados con pila guardada; ViewModels de las 3 pestañas 3.x en la entrada de Ranking.; 2 vueltas |
 | F2.2 | Splash, arranque y LOG-01.1 | F2.1 | done | `core-splashscreen` 1.0.1 (tema `Theme.Hitbosss.Starting`: fondo #040509, sin icono) + splash de Compose (`SplashScreen`/`SplashTimeline`: un reloj de 1,7 s, 12 fotogramas del storyboard medidos contra el Figma, háptico a 0,62 s), una vez por proceso (`SplashIntroGate`); «Quitar animaciones» = sin animación (B15); salida con fundido de 220 ms sobre el splash, barra y FAB después; topes de 4 s (`/config`) y 6 s (`/login`); `/login` sin `isUserInApi` = fallo (a la app, nunca a la ficha); Actualización obligatoria con Empty State + botón (B6); `HbWindowBackdrop` (lados oscuros en ≥ 600 dp). Foto del podio pendiente (GA-ASSETS 2): fondo liso. 2 vueltas. |
-| F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | todo | |
+| F2.3 | Sesión caducada, sin conexión y errores comunes | F2.1, F0.3 | done | `SessionViewModel` (ViewModel del shell, escucha `SessionEvents.expired` mientras vive la actividad) + `SessionExpiryEffect`: en la app cierra sesión (Firebase) y `leaveMainTo(Welcome)` una vez con Toast Info «Tu sesión ha expirado…»; en Acceso y en Actualización obligatoria, nada; en el splash espera a su destino. `leaveMainTo` limpia toda la pila (también desde la ficha). `ConnectivityObserver` (`StateFlow<Boolean>`, red por defecto con `VALIDATED`). `UiError.offline` + `HbErrorState` / `HbErrorToasts` / `HbErrorAlert`. AUTH_* → genérico en pantalla (`toUiError`; la referencia compartida `apiErrorCopy` conserva el texto de sesión). Tope de 30 s también en `AuthInterceptor`. 2 vueltas. |
 | F2.4 | Enlaces `hitbosss.app` | F2.1 | todo | Verificación del dominio: GA-LINKS |
 | F3.1 | Acceso y primera apertura | F2.2 | todo | |
 | F3.2 | Iniciar sesión y errores | F3.1 | todo | |
@@ -172,6 +172,13 @@ punto 10).
   (Q6); leyenda con la tercera columna vacía y la Ficha sin la mitad «Ranking global» (B3/B4); sombra de «Ver todos»
   del Hero; carga (nada) y error (hueco del DS) de la foto del visor; gesto del visor: cierra al bajar > 25 % del alto
   o a > 1000 dp/s, el fondo llega a 0 a mitad del alto, sin velo, fundidos de 200/150 ms.
+- F2.3 (sin dibujo; Login/Flujo 10 y Ranking/Flujo 13 no exportados): sesión caducada = vuelta a Acceso con un Toast
+  Info (franja de marca, icono `info`, sin acción, 4 s) «Tu sesión ha expirado. Vuelve a iniciar sesión.» (texto de la
+  3.x, `err_session_expired`). Sale sobre la Acceso de la 3.x, encima de sus botones, mientras dura.
+- F2.3 (sin dibujo): un 401 que llega a una pantalla (la sesión no se pudo renovar) se pinta con el texto genérico
+  («Error inesperado» / «Ha ocurrido un problema…»), no con «Sesión caducada» (ver Hallazgos).
+- F2.3 (sin dibujo): Alert de error de un `UiError` (`HbErrorAlert`): tipo Error con el título y el texto del error; sin
+  conexión, «Sin conexión» + «No hay conexión. Comprueba tu internet e inténtalo de nuevo.».
 - F2.2 (sin dibujo): Actualización obligatoria con el DS (B6): Empty State de sistema con emblema neutro e icono `info`
   (no hay icono de «actualizar» en el set del Figma), textos de la 3.x («Actualiza HitBosss», «Necesitas la última
   versión para seguir compitiendo.», «Actualizar»; la 3.x decía «HitBoss», corregido), botón a Play (`market://`; sin
@@ -239,6 +246,9 @@ F1.7:
 - `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
 
 F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+
+F2.3:
+- `err_offline_toast` — Sin conexión. Revisa tu red e inténtalo de nuevo — No connection. Check your network and try again
 
 F2.2:
 - `launch_slogan_prove` — Demuestra — Prove · `launch_slogan_compete` — Compite — Compete · `launch_slogan_improve` —
@@ -311,6 +321,12 @@ F0.2 (inglés literal del contrato v2 §1):
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
+- F2.3 — Toast «Sin conexión» (LOG-02.B): el marco parte el texto «…Revisa tu red / e inténtalo de nuevo»; el Toast del
+  DS (F1.8a) parte «…tu red e / inténtalo de nuevo» porque usa todo el ancho hasta 16 dp de la acción (ficha: separación
+  ≥ 16). Manda la ficha (A20.2, aspecto). Resto idéntico (48 de alto, franja, icono, colores, sombra).
+- F2.3 — Empty State «Sin conexión» a pantalla completa: el DS (accesibilidad de la ficha) lo pide siempre con
+  «Reintentar»; RNK-01.5 lo dibuja sin botón y con un emblema menor. `HbErrorState` siempre lleva «Reintentar» (A20.2/
+  nota de accesibilidad); lo de RNK-01.5 lo decide F4.2a.
 - F2.2 — LOG-01.1 (Flujo 01) dibuja la barra de estado abajo y por eso sube isotipo, nombre y lema 44 pt y la versión
   40 pt, y no dibuja la cuña roja; «Animaciones · Splash» y los 12 fotogramas del storyboard tienen la barra arriba y la
   cuña. Se sigue el storyboard (13 marcos coherentes; Pregunta 22): contenido centrado como en el storyboard (medido:
@@ -594,6 +610,59 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `Robolectric.buildActivity` que no se destruye) deja su `Recomposer` con trabajo pendiente, y los tests de Compose que
   corren después en el mismo JVM fallan con `AppNotIdleException` tras 60 s (pasó con `HbThemeTest` y
   `SavedHitsScreenTest`). Destruir la actividad en `@After` (`controller.pause().stop().destroy()` + `idle()`).
+- F2.3 → F4/F6/F7/F8 (errores): `UiError` lleva `offline` (sin respuesta del API: `IOException` sin cuerpo, también un
+  tiempo agotado). Pintarlo: a pantalla completa `HbErrorState(error, onRetry, message = …)` (centrado en la zona que le
+  den con margen de 16, desplazamiento si no cabe; sin fondo ni insets: los pone la pantalla); `message` = el texto
+  propio de la pantalla (RNK-01.5/01.6, LOG-01.A); sin él, el del DS (Sin conexión) o el del error (Algo ha fallado).
+  Toast: `val errors = rememberHbErrorToasts()` en la Route y `scope.launch { errors.show(error, onRetry = …, message =
+  …) }` (Error; sin conexión siempre «Sin conexión. Revisa tu red e inténtalo de nuevo»; «Reintentar» solo con
+  `onRetry`). En línea: `HbErrorAlert(error)`. Están en `designsystem/components/HbUiError.kt` (no son componentes del
+  Figma: no van al catálogo).
+- F2.3 → todas: `ConnectivityObserver` (`core/network`, `@Singleton`): `isOnline: StateFlow<Boolean>` de la red por
+  defecto, conectada solo con `INTERNET` + `VALIDATED` (portal cautivo = sin conexión). No decide qué se pinta (eso es
+  `UiError.offline`); sirve para recargar sola una pantalla en «Sin conexión» cuando vuelve la red
+  (`isOnline.first { it }` o filtrar el paso a `true`). En tests de ViewModel: `ConnectivityObserver(MutableStateFlow(…))`
+  (constructor primario con el `StateFlow`, como `AuthInterceptor`; sin interfaz). Test con `ShadowConnectivityManager`.
+  Hoy no lo usa nadie (lo usan F4+). Manifiesto: `ACCESS_NETWORK_STATE` declarado (antes llegaba solo por una librería).
+- F2.3 → F3/F8: sesión caducada = `SessionViewModel` (ViewModel de la actividad, `hiltViewModel()` en `AppNavHost`) +
+  `SessionExpiryEffect` (`navigation/SessionExpiry.kt`). Dónde está el usuario lo da `NavDestination?.sessionArea()`:
+  Launch (espera), Access (Welcome, SignIn, SignUp, RecoverPassword: se ignora, también el 401 sin usuario), Blocking
+  (ForceUpdate: no se sale) y Session (todo lo demás, también la ficha). Una ruta nueva de Acceso (F3.1/F3.5) hay que
+  añadirla a `sessionArea()`; las de la app no. Varios avisos = uno (tras pedir la salida no se repite hasta salir de la
+  app). Con la actividad parada, la sesión se cierra al momento y la salida + Toast esperan a STARTED.
+- F2.3: «cachés en memoria» al cerrar sesión: hoy no hay ninguna de la sesión (los repositorios no guardan estado; las
+  pantallas y sus ViewModels se van con `leaveMainTo`; Coil y la caché de vídeo no son de la sesión). La fase que añada
+  una (F4+) la vacía en `SessionViewModel` y en el cierre de sesión de Ajustes (F8.1). La subida en curso
+  (`HitUploadManager`) no se toca: su 401 la deja en Hits guardados.
+- F2.3: `leaveMainTo(route)` ahora quita toda la pila (`popUpTo(graph.id) { inclusive = true }`), no solo desde
+  `RankingTab`: desde la ficha (sin pestañas en la pila) dejaba la ficha debajo de Acceso. Test en `AppNavGraphTest`.
+- F2.3 (error de texto, decisión): una pantalla de Android pinta AUTH_REQUIRED/AUTH_INVALID con el genérico. Un 401
+  solo llega a una pantalla si no se pudo renovar el token: si caducó de verdad, el shell ya cierra y lo explica en
+  Acceso; si renovar falló por algo pasajero, la sesión sigue y «vuelve a iniciar sesión» sería falso. Se decide en
+  `toUiError` (`SESSION_CODES` → genérico, con el mismo `fallbackMessage`), **no** en `apiErrorCopy`: ese mapeo es la
+  referencia de textos compartida con iOS y el API (`gen-error-reference.js` saca los pares por regex) y conserva
+  «Sesión caducada · Tu sesión ha expirado…» (51 códigos, igual que antes; comprobado replicando la regex). Revisión
+  vuelta 1: la primera versión los quitaba del mapeo y la referencia perdía 2 filas.
+- F2.3: `AuthInterceptor` (KDoc: con API·P3 solo `config` es público) espera a Firebase como mucho 30 s (`FIREBASE_TOKEN_TIMEOUT_SECONDS`, el mismo de
+  `TokenAuthenticator`); antes `Tasks.await` sin tope. Sin token a tiempo, la petición sale sin él y, si el API la
+  rechaza, el authenticator renueva. Lo opcional de F0.3 (N 401 = N `getIdToken(true)`, `synchronized`) sigue sin hacer.
+- F2.3 (caso raro): si al borrar la cuenta (Ajustes 3.x) otra llamada da 401 entre el `signOut` y la navegación, sale el
+  Toast de sesión caducada además de la salida de Ajustes (la pila acaba igual: solo Acceso). F8.1 puede evitarlo.
+
+- F2.3 (emulador API 35): arranque con sesión (el `SessionViewModel` de la actividad se inyecta bien), Perfil → Ajustes →
+  Cerrar sesión → Acceso y atrás sale de la app (la pila solo tiene Acceso con el `leaveMainTo` nuevo); arranque en frío
+  sin red (`svc wifi/data disable`): entra en la app sin cerrar sesión (el Ranking 3.x pinta su error); red devuelta,
+  «Refrescar ranking» carga; `emu.py crash` limpio; `uimode` en `no`. La sesión caducada no se puede provocar sin tocar
+  el API: la cubren `SessionViewModelTest` y `SessionExpiryTest`.
+- F2.3 (lint, `--rerun-tasks` con `lintAnalyzeDebug`, en las dos vueltas): 74 errores (= línea base), ninguno en los
+  ficheros de la tarea.
+- F2.3: `HbEmptyStateDefaults.Offline(onRetry, modifier, message = null)`: texto propio de la pantalla (LOG-01.A,
+  RNK-01.5); `HbErrorState` usa los dos atajos (capturas sin cambios, `verifyRoborazziDebug`).
+- F2.3 (revisión): la referencia generada en el API (`hitbosss-api/.claude/specs/error-codes-reference.md`, «47 con
+  copy propio») está desfasada desde antes: el mapeo de Android ya da 51. Regenerarla con `gen-error-reference.js` en el
+  repo del API cuando toque (de José). Si iOS 4.0 adopta el mismo criterio de AUTH_*, su `Localizable` seguirá trayendo
+  «Sesión caducada»: decidirlo en la pantalla, como Android. `ApiErrorMessagesTest` repite la aserción de AUTH_* en un
+  test y en tres líneas sueltas (limpieza menor).
 - F2.2 → F3.1: el splash decide igual que antes (config → sesión → `GET /login`; si `/login` falla, a la app, nunca a la
   ficha; test). LOG-01.A (sin conexión la primera vez) es de F3.1: hoy, sin red, `/config` falla (no bloquea) y sin sesión
   va a Acceso; con sesión y `/login` caído, a la app.
@@ -854,3 +923,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-18 | F2.1 done: rutas tipadas, un grafo por área, shell con barra de 3, FAB solo en Ranking y Toast global, `HbWindow` (480 centrado en ≥ 600), pantallas 3.x en `LegacyScreen`. 681/681. |
 | 2026-11-18 | José: GA-ASSETS no bloquea; placeholders y se vinculan los definitivos cuando lleguen. |
 | 2026-11-18 | F2.2 done: splash (core-splashscreen + animación de Compose de 1,7 s, una vez por proceso, sin animación con «Quitar animaciones»), barra y FAB tras el fundido, topes de 4 + 6 s, `/login` sin `isUserInApi` = fallo, Actualización obligatoria con el DS, lados oscuros en ≥ 600 dp. 741/741. |
+| 2026-11-18 | F2.3 done: sesión caducada (cierra sesión y vuelve a Acceso una vez con Toast; Acceso, actualización obligatoria y splash aparte), `ConnectivityObserver`, `UiError.offline` + `HbErrorState`/`HbErrorToasts`/`HbErrorAlert`, AUTH_* genérico en pantalla (la referencia compartida no cambia), tope de 30 s en `AuthInterceptor`. 2 vueltas. 785/785. |

@@ -139,6 +139,18 @@ class AppNavGraphTest {
     }
 
     @Test
+    fun `salir de la sesion desde la ficha o el acceso deja solo la bienvenida`() {
+        // Launch → ficha (sesión de Firebase sin usuario en la API): no hay pestañas en la pila.
+        nav.navigate(Routes.CompleteProfile) { popUpTo<Routes.Launch> { inclusive = true } }
+        nav.leaveMainTo(Routes.Welcome)
+        assertEquals(listOf("Welcome"), screens())
+
+        nav.navigate(Routes.SignIn)
+        nav.leaveMainTo(Routes.Welcome)
+        assertEquals(listOf("Welcome"), screens())
+    }
+
+    @Test
     fun `los argumentos de las rutas llegan como texto con el nombre que leen los ViewModels`() {
         enterApp()
         val path = "/data/user/0/com.hitbosss/files/hits/Hit 1/vídeo #2.mp4"

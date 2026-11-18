@@ -8,11 +8,23 @@ import java.io.IOException
 /** Título + cuerpo (recursos) para un error del API. */
 data class ApiErrorCopy(@StringRes val title: Int, @StringRes val message: Int)
 
-/** Título + cuerpo ya localizados, listos para un HitPopup o un banner. */
-data class UiError(val title: String, val message: String)
+/**
+ * Título + cuerpo ya localizados de un error, para pintarlo con el DS según dónde ocurra (`HbErrorState` a pantalla
+ * completa, `HbErrorToasts` o `HbErrorAlert`; en la 3.x, un HitPopup o un banner).
+ *
+ * @param offline el fallo no tuvo respuesta del API (sin red o sin llegar al servidor): «Sin conexión» en vez de «Algo
+ *   ha fallado».
+ */
+data class UiError(val title: String, val message: String, val offline: Boolean = false)
 
 private val GENERIC = ApiErrorCopy(R.string.common_unexpected_error, R.string.common_unexpected_error_msg)
 private val OFFLINE = ApiErrorCopy(R.string.err_title_offline, R.string.err_network)
+
+/**
+ * Códigos de sesión que una pantalla de Android pinta con el genérico ([toUiError]), aunque [apiErrorCopy] les dé el
+ * texto de sesión (es la referencia de textos compartida con iOS y el API, que lee `gen-error-reference.js`).
+ */
+private val SESSION_CODES = setOf("AUTH_REQUIRED", "AUTH_INVALID")
 
 /**
  * Traduce el `errorCode` estable del API a un título + cuerpo localizados (es/en). El servidor NO
@@ -48,7 +60,7 @@ fun apiErrorCopy(errorCode: String?): ApiErrorCopy = when (errorCode) {
     "USER_PHOTO_LIMIT" -> ApiErrorCopy(R.string.err_title_photo_limit, R.string.err_photo_limit)
     // payload
     "PAYLOAD_TOO_LARGE" -> ApiErrorCopy(R.string.err_title_payload, R.string.err_payload_too_large)
-    // sesión
+    // sesión (referencia compartida con iOS y el API; en las pantallas de Android, ver SESSION_CODES)
     "AUTH_REQUIRED", "AUTH_INVALID" -> ApiErrorCopy(R.string.err_title_session, R.string.err_session_expired)
     // demasiadas peticiones
     "RATE_LIMITED" -> ApiErrorCopy(R.string.err_title_rate_limited, R.string.err_too_many_requests)
@@ -84,14 +96,19 @@ fun apiErrorMessageRes(errorCode: String?): Int = apiErrorCopy(errorCode).messag
  */
 fun Throwable.toUiError(context: Context, @StringRes fallbackMessage: Int? = null): UiError {
     val apiError = toApiError()
+    val offline = apiError == null && this is IOException
     val copy = when {
-        apiError == null && this is IOException -> OFFLINE
+        offline -> OFFLINE
+        // Sesión: genérico a propósito (F2.3). Un 401 solo llega a una pantalla si no se pudo renovar el token: si la
+        // sesión caducó de verdad, el shell ya la cierra y lo explica en Acceso; si renovar falló por algo pasajero, la
+        // sesión sigue abierta y «vuelve a iniciar sesión» sería falso.
+        apiError?.errorCode in SESSION_CODES -> GENERIC
+        else -> apiErrorCopy(apiError?.errorCode)
+    }.let {
         // Código sin copy propio + cuerpo de dominio ("No se pudo salir") → mejor que el genérico.
-        else -> apiErrorCopy(apiError?.errorCode).let {
-            if (it == GENERIC && fallbackMessage != null) it.copy(message = fallbackMessage) else it
-        }
+        if (it == GENERIC && fallbackMessage != null) it.copy(message = fallbackMessage) else it
     }
-    return UiError(context.getString(copy.title), context.getString(copy.message))
+    return UiError(context.getString(copy.title), context.getString(copy.message), offline)
 }
 
 /** Atajo cuando solo cabe una línea (banners). */

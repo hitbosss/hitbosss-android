@@ -83,6 +83,8 @@
     <string name="err_email_in_use">Este correo ya está registrado.</string>
     <string name="err_weak_password">La contraseña es demasiado débil.</string>
     <string name="err_network">No hay conexión. Comprueba tu internet e inténtalo de nuevo.</string>
+    <!-- Toast «Sin conexión» del DS (Login/Flujo 02, LOG-02.B): frase corta para el aviso con «Reintentar». -->
+    <string name="err_offline_toast">Sin conexión. Revisa tu red e inténtalo de nuevo</string>
     <string name="err_too_many_requests">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
     <string name="err_recover_no_account">No existe ninguna cuenta con este correo</string>
     <string name="err_recover_missing_email">Debes ingresar un correo</string>
