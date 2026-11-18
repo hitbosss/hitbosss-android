@@ -3,9 +3,11 @@ package com.hitbosss.presentation.feature.launch
 import com.hitbosss.domain.model.AppConfig
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
+import com.hitbosss.domain.model.WhatsNew
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.repository.WhatsNewRepository
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -80,6 +82,15 @@ class LaunchViewModelTest {
         override fun signOut() = error("no usado")
     }
 
+    private class FakeWhatsNew : WhatsNewRepository {
+        var recorded = 0
+        override fun recordInstall() {
+            recorded++
+        }
+        override fun pending(): WhatsNew? = null
+        override fun markSeen() = Unit
+    }
+
     private val user = AuthUser(uid = "u1", email = "tester@example.com", displayName = null, photoUrl = null)
     private val registered = Result.success(LoginResult(isUserInApi = true, measurementSystem = "metric"))
     private val unregistered = Result.success(LoginResult(isUserInApi = false, measurementSystem = null))
@@ -87,9 +98,27 @@ class LaunchViewModelTest {
     private val config = FakeConfig()
     private val login = FakeLogin(registered)
     private val auth = FakeAuth(user)
+    private val whatsNew = FakeWhatsNew()
 
     private fun viewModel(gate: SplashIntroGate = SplashIntroGate()) =
-        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), gate)
+        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), gate, whatsNew)
+
+    /**
+     * B16: cada arranque pide fijar la instalación (el repositorio solo la escribe la primera vez), vaya a donde vaya
+     * (también sin sesión o con la actualización obligatoria): así una instalación nueva que se actualiza antes de
+     * llegar al Ranking sigue contando como nueva.
+     */
+    @Test
+    fun `el arranque fija la instalacion para las novedades vaya a donde vaya`() = runTest(dispatcher) {
+        auth.user = null
+        config.result = Result.success(AppConfig("99.0.0"))
+        viewModel()
+        advanceUntilIdle()
+        assertEquals(1, whatsNew.recorded)
+
+        viewModel()
+        assertEquals(2, whatsNew.recorded)
+    }
 
     @Test
     fun `mientras decide el destino es LOADING`() = runTest(dispatcher) {

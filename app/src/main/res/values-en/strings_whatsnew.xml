@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What's new after an update (login.md LOG-09.1). -->
+    <string name="whatsnew_progress_title">Discover “Progress”</string>
+    <string name="whatsnew_progress_message">Track how you improve in each exercise, week by week.</string>
+</resources>

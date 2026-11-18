@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Novedades de la actualización (login.md LOG-09.1). Una pareja por novedad (domain/model/WhatsNew); el botón es
+         common_accept. Las mayúsculas del título las pone el estilo. -->
+    <string name="whatsnew_progress_title">Descubre «Progreso»</string>
+    <string name="whatsnew_progress_message">Mide cómo mejoras en cada ejercicio, semana a semana.</string>
+</resources>

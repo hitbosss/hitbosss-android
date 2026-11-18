@@ -7,9 +7,13 @@ import androidx.navigation.compose.navigation
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.main.LegacyMainTab
 import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
+import com.hitbosss.presentation.feature.whatsnew.WhatsNewRoute
 import com.hitbosss.presentation.navigation.Routes
 
-/** Pestaña Ranking (la de inicio). [uploadHit]: el FAB del shell abre la subida de la pantalla de la 3.x. */
+/**
+ * Pestaña Ranking (la de inicio), con las novedades de la actualización encima (LOG-09, [WhatsNewRoute]). [uploadHit]: el
+ * FAB del shell abre la subida de la pantalla de la 3.x.
+ */
 fun NavGraphBuilder.rankingGraph(navController: NavController, uploadHit: LegacyUploadHitRequests) {
     navigation<Routes.RankingTab>(startDestination = Routes.RankingHome) {
         composable<Routes.RankingHome> { entry ->
@@ -23,6 +27,7 @@ fun NavGraphBuilder.rankingGraph(navController: NavController, uploadHit: Legacy
                     uploadHitFabBounds = { uploadHit.fabBounds },
                 )
             }
+            WhatsNewRoute(entry)
         }
     }
 }

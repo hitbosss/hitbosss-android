@@ -10,6 +10,7 @@ import com.hitbosss.data.repository.RankingRepositoryImpl
 import com.hitbosss.data.repository.TermsRepositoryImpl
 import com.hitbosss.data.repository.UserRepositoryImpl
 import com.hitbosss.data.repository.UsernameRepositoryImpl
+import com.hitbosss.data.repository.WhatsNewRepositoryImpl
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.repository.HitRepository
@@ -20,6 +21,7 @@ import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.repository.UsernameRepository
+import com.hitbosss.domain.repository.WhatsNewRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -69,4 +71,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProfilePhotoRepository(impl: ProfilePhotoRepositoryImpl): ProfilePhotoRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWhatsNewRepository(impl: WhatsNewRepositoryImpl): WhatsNewRepository
 }

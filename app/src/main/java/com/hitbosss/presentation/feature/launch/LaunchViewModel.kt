@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
 import com.hitbosss.domain.repository.LoginRepository
+import com.hitbosss.domain.repository.WhatsNewRepository
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import com.hitbosss.domain.usecase.VersionCheck
@@ -47,6 +48,10 @@ class SplashIntroGate @Inject constructor() {
  * 15 s de conexión + 60 s de lectura de OkHttp por llamada): el splash no tiene aviso ni spinner (login.md: «se queda
  * en el último fotograma, sin bucle ni spinner»), así que no puede quedarse quieto minutos. Pasado el tope cuenta como
  * fallo de esa llamada (y se cancela).
+ *
+ * Además fija la instalación para las novedades ([WhatsNewRepository.recordInstall]) en el primer arranque, vaya a
+ * donde vaya: si la app se instala de cero y se actualiza antes de llegar al Ranking (sin sesión, en la ficha, con
+ * actualización obligatoria), sigue contando como instalación nueva.
  */
 @HiltViewModel
 class LaunchViewModel @Inject constructor(
@@ -54,6 +59,7 @@ class LaunchViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
     introGate: SplashIntroGate,
+    whatsNew: WhatsNewRepository,
 ) : ViewModel() {
 
     private val _target = MutableStateFlow(LaunchTarget.LOADING)
@@ -62,6 +68,7 @@ class LaunchViewModel @Inject constructor(
     private var introPending = introGate.claim()
 
     init {
+        whatsNew.recordInstall()
         decide()
     }
 

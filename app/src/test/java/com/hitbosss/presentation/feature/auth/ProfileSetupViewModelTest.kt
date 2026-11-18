@@ -14,11 +14,13 @@ import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Height
 import com.hitbosss.domain.model.HeightUnit
 import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.model.WhatsNew
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.repository.UsernameRepository
+import com.hitbosss.domain.repository.WhatsNewRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -167,11 +169,22 @@ class ProfileSetupViewModelTest {
         }
     }
 
+    /** Las novedades de la actualización: la ficha recién dada de alta las deja vistas (B16). */
+    private class FakeWhatsNew : WhatsNewRepository {
+        var markedSeen = 0
+        override fun recordInstall() = Unit
+        override fun pending(): WhatsNew? = null
+        override fun markSeen() {
+            markedSeen++
+        }
+    }
+
     private val usernames = FakeUsernames()
     private val auth = FakeAuth(AuthUser(uid = UID, email = null, displayName = null, photoUrl = null))
     private val terms = FakeTerms(UID)
     private val users = FakeUsers()
     private val photos = FakePhotos()
+    private val whatsNew = FakeWhatsNew()
 
     @Before
     fun simRegion() {
@@ -180,7 +193,7 @@ class ProfileSetupViewModelTest {
     }
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        ProfileSetupViewModel(usernames, auth, terms, users, photos, context, savedState, dispatcher)
+        ProfileSetupViewModel(usernames, auth, terms, users, photos, whatsNew, context, savedState, dispatcher)
 
     private fun ProfileSetupViewModel.type(value: String) = onAction(ProfileSetupAction.UsernameChanged(value))
 
@@ -1020,6 +1033,38 @@ class ProfileSetupViewModelTest {
         assertTrue(restored.state.value.completed)
         // Con «¡Ficha completa!» abierta, la recreación la vuelve a enseñar.
         assertTrue(viewModel(saved).state.value.completed)
+    }
+
+    /**
+     * B16: quien acaba de crear su ficha es nuevo en la app (como una instalación nueva): con el alta hecha, las novedades
+     * de la actualización quedan vistas y no le salen al entrar en el Ranking. Si el alta no se hace, no.
+     */
+    @Test
+    fun `con el alta hecha las novedades quedan vistas y si falla no`() = runTest {
+        users.answer = Result.failure(IOException("sin red"))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.created)
+        assertEquals(0, whatsNew.markedSeen)
+
+        users.answer = Result.success(Unit)
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.completed)
+        assertEquals(1, whatsNew.markedSeen)
+    }
+
+    @Test
+    fun `USER_ALREADY_EXISTS tambien deja vistas las novedades`() = runTest {
+        users.answer = Result.failure(httpError(409, """{"error":"User already exists","errorCode":"USER_ALREADY_EXISTS"}"""))
+        val vm = completeProfile(Height(183, HeightUnit.Cm), BodyWeight(75, WeightUnit.Kg))
+
+        vm.onAction(ProfileSetupAction.Continue)
+        advanceUntilIdle()
+
+        assertEquals(1, whatsNew.markedSeen)
     }
 
     /** El alta hecha sin que llegara la respuesta (red, proceso muerto antes de apuntarla): la repetición es USER_ALREADY_EXISTS. */

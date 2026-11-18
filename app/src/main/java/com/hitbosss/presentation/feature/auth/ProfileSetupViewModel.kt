@@ -24,6 +24,7 @@ import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.repository.UsernameRepository
+import com.hitbosss.domain.repository.WhatsNewRepository
 import com.hitbosss.presentation.feature.settings.CountryData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -281,6 +282,9 @@ sealed interface ProfileSetupEvent {
  * sin entrar: sin foto, la ficha está completa igual; con foto, «Reintentar» (solo el PATCH) si el fallo es pasajero, y
  * «Continuar», atrás o un fallo que no se arregla repitiendo siguen sin la foto con otro PATCH solo con el sistema de
  * medida ([updatePersonalInfo]). Salir de la ficha o entrar en la app borra la foto preparada.
+ *
+ * Con el alta hecha, las novedades de la actualización quedan vistas ([WhatsNewRepository.markSeen]): quien acaba de
+ * crear su ficha es nuevo en la app, como una instalación nueva (B16), y no las ve al entrar en el Ranking.
  */
 @HiltViewModel
 class ProfileSetupViewModel @Inject constructor(
@@ -289,6 +293,7 @@ class ProfileSetupViewModel @Inject constructor(
     private val termsRepository: TermsRepository,
     private val userRepository: UserRepository,
     private val photoRepository: ProfilePhotoRepository,
+    private val whatsNewRepository: WhatsNewRepository,
     @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
     @Named(DispatchersModule.DEFAULT_DISPATCHER) private val defaultDispatcher: CoroutineDispatcher,
@@ -583,6 +588,7 @@ class ProfileSetupViewModel @Inject constructor(
             }
         }
         savedStateHandle[CREATED_KEY] = true
+        whatsNewRepository.markSeen()
         _state.update { it.copy(created = true) }
         return true
     }
