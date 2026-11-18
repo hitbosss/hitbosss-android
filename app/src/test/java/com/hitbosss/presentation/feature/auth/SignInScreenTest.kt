@@ -191,6 +191,34 @@ class SignInScreenTest {
         assertEquals(button.top - 30 * density, toast.bottom, 1f)
     }
 
+    /** El ojo de la contraseña (sin dibujo, ds-forms P16): la muestra y la vuelve a ocultar sin tocar el estado. */
+    @Test
+    fun `el ojo muestra la contrasena y la vuelve a ocultar`() {
+        show(SignInUiState(email = "correodeprueba@gmail.com", password = "Contraseña12"))
+        val password = compose.onNodeWithTag(SignInTags.PASSWORD)
+        password.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+
+        compose.onNodeWithContentDescription("Mostrar contraseña").performClick()
+        password.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Contraseña12")))
+        compose.onNodeWithContentDescription("Ocultar contraseña").performClick()
+
+        password.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+        assertEquals(emptyList<SignInAction>(), actions)
+    }
+
+    /** LOG-08.10: al llegar de cambiar la contraseña, el aviso con un solo botón; «Aceptar» lo cierra. */
+    @Test
+    fun `el aviso de contrasena cambiada sale encima y aceptar lo cierra`() {
+        show(SignInUiState(passwordChanged = true))
+
+        compose.onNodeWithText("CONTRASEÑA CAMBIADA").assertExists()
+        compose.onNodeWithText("¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.").assertExists()
+        compose.onNodeWithText("CANCELAR").assertDoesNotExist()
+        compose.onNodeWithText("ACEPTAR").performClick()
+
+        assertEquals(listOf(SignInAction.DismissPasswordChanged), actions)
+    }
+
     /** Lo escrito se ve en el campo, y con los dos campos escritos el botón se activa. */
     @Test
     fun `lo escrito se ve en el campo y activa el boton`() {

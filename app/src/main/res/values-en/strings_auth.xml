@@ -14,4 +14,25 @@
     <string name="auth_sign_in_loading">Signing in…</string>
     <string name="auth_sign_in_no_account">Don\'t have an account?</string>
     <string name="auth_sign_in_error_credentials">The email or password is incorrect.</string>
+
+    <!-- Reset password (LOG-08.2/08.3, 08.8/08.9, 08.10). -->
+    <string name="auth_recover_title">Recover password</string>
+    <string name="auth_recover_email_title">Confirm your email</string>
+    <string name="auth_recover_email_message">Enter your email and we\'ll send you a link to change your password.</string>
+    <string name="auth_recover_submit">Reset password</string>
+    <string name="auth_recover_sent_title">Check your email</string>
+    <string name="auth_recover_sent_message">If there\'s an account for %1$s, we\'ve sent you a link to change your password.</string>
+    <string name="auth_new_password_title">Create a new password</string>
+    <string name="auth_new_password_message">For your security, make sure it\'s different from your previous ones.</string>
+    <string name="auth_new_password_account">Account: %1$s</string>
+    <string name="auth_new_password">New password</string>
+    <string name="auth_new_password_placeholder">Enter your new password</string>
+    <string name="auth_new_password_confirm">Confirm new password</string>
+    <string name="auth_new_password_confirm_placeholder">Repeat your new password</string>
+    <string name="auth_link_expired_title">Link expired</string>
+    <string name="auth_link_expired_message">The link to change your password has expired or has already been used. Request a new one.</string>
+    <string name="auth_link_expired_action">Request a new link</string>
+    <string name="auth_password_changed_title">Password changed</string>
+    <string name="auth_password_changed_message">All set! You\'ve changed your password. Sign in and keep competing.</string>
+    <string name="auth_password_changed_other_account_message">All set! The password for %1$s has been changed. The session open on this phone stays as it is.</string>
 </resources>

@@ -6,8 +6,12 @@ import androidx.navigation.compose.composable
 import com.hitbosss.presentation.feature.profile.CompleteProfileScreen
 import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
+import com.hitbosss.presentation.navigation.leaveMainTo
 
-/** Acceso (crear cuenta o iniciar sesión, entrar, crear cuenta, recuperar contraseña) y la ficha de competición. */
+/**
+ * Acceso (crear cuenta o iniciar sesión, entrar, crear cuenta, recuperar contraseña y crear una nueva con el enlace del
+ * correo) y la ficha de competición.
+ */
 fun NavGraphBuilder.authGraph(navController: NavController) {
     /** Tras entrar: el acceso sale de la pila. */
     fun goAuthedTo(route: Any) {
@@ -18,7 +22,7 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
         AccessRoute(
             // Un doble toque no apila la pantalla dos veces.
             onSignUp = { navController.navigate(Routes.SignUp) { launchSingleTop = true } },
-            onSignIn = { navController.navigate(Routes.SignIn) { launchSingleTop = true } },
+            onSignIn = { navController.navigate(Routes.SignIn()) { launchSingleTop = true } },
             // Como desde el splash: la actualización obligatoria queda sola en la pila (atrás cierra la app).
             onForceUpdate = {
                 navController.navigate(Routes.ForceUpdate) { popUpTo<Routes.Access> { inclusive = true } }
@@ -31,7 +35,9 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
             onOpenApp = { goAuthedTo(Routes.RankingTab) },
             onOpenCompleteProfile = { goAuthedTo(Routes.CompleteProfile) },
-            onRecoverPassword = { navController.navigate(Routes.RecoverPassword) { launchSingleTop = true } },
+            onRecoverPassword = { email ->
+                navController.navigate(Routes.RecoverPassword(email)) { launchSingleTop = true }
+            },
             // LOG-02: «Crear cuenta» sustituye a Iniciar sesión en la pila (atrás vuelve a Acceso).
             onCreateAccount = {
                 navController.navigate(Routes.SignUp) {
@@ -53,7 +59,15 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
     }
 
     composable<Routes.RecoverPassword> {
-        LegacyScreen { RecoverPasswordScreen(onBack = { navController.popBackStack() }) }
+        RecoverPasswordRoute(onBack = { navController.popBackStack() })
+    }
+
+    composable<Routes.NewPassword> {
+        NewPasswordRoute(
+            onBack = { navController.popBackStack() },
+            onPasswordChanged = { email -> navController.openSignInAfterPasswordChange(email) },
+            onRequestNewLink = { navController.openRecoverPasswordForNewLink() },
+        )
     }
 
     composable<Routes.CompleteProfile> {
@@ -68,4 +82,19 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
             )
         }
     }
+}
+
+/**
+ * LOG-08.10: tras cambiar la contraseña, Iniciar sesión con el aviso «Contraseña cambiada» encima, el correo de la cuenta
+ * ([email]) escrito y Acceso debajo. Lo de antes sale de la pila (también la app, si el enlace se abrió con la sesión de
+ * esa cuenta: ya está cerrada).
+ */
+internal fun NavController.openSignInAfterPasswordChange(email: String) {
+    leaveMainTo(Routes.Access())
+    navigate(Routes.SignIn(passwordChanged = true, email = email))
+}
+
+/** «Pedir otro enlace» (enlace caducado): «Confirma tu correo» en lugar de «Crea una nueva contraseña». */
+internal fun NavController.openRecoverPasswordForNewLink() {
+    navigate(Routes.RecoverPassword()) { popUpTo<Routes.NewPassword> { inclusive = true } }
 }

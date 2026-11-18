@@ -18,4 +18,29 @@
     <string name="auth_sign_in_loading">Entrando…</string>
     <string name="auth_sign_in_no_account">¿No tienes cuenta?</string>
     <string name="auth_sign_in_error_credentials">El correo o la contraseña no son correctos.</string>
+
+    <!-- Recuperar contraseña (LOG-08.2/08.3, 08.8/08.9, 08.10). Etiqueta del correo: auth_email (strings.xml); errores:
+         err_invalid_email, err_weak_password y auth_passwords_no_match (strings.xml). El Figma dice «un código» (08.4–08.7,
+         que no se hacen, B13): se envía un enlace. El botón es «Restaurar contraseña» como en las notas (A20.3). El aviso
+         de enlace enviado y el de enlace caducado no están dibujados (B6). «Cuenta: {correo}» y el aviso con la sesión
+         de otra cuenta (auth_password_changed_other_account_message) tampoco (provisionales). -->
+    <string name="auth_recover_title">Recuperar contraseña</string>
+    <string name="auth_recover_email_title">Confirma tu correo</string>
+    <string name="auth_recover_email_message">Escribe tu correo y te enviaremos un enlace para cambiar tu contraseña.</string>
+    <string name="auth_recover_submit">Restaurar contraseña</string>
+    <string name="auth_recover_sent_title">Revisa tu correo</string>
+    <string name="auth_recover_sent_message">Si hay una cuenta con %1$s, te hemos enviado un enlace para cambiar tu contraseña.</string>
+    <string name="auth_new_password_title">Crea una nueva contraseña</string>
+    <string name="auth_new_password_message">Asegúrate de que sea diferente a las anteriores por seguridad.</string>
+    <string name="auth_new_password_account">Cuenta: %1$s</string>
+    <string name="auth_new_password">Nueva contraseña</string>
+    <string name="auth_new_password_placeholder">Escribe la nueva contraseña</string>
+    <string name="auth_new_password_confirm">Confirmar nueva contraseña</string>
+    <string name="auth_new_password_confirm_placeholder">Repite la nueva contraseña</string>
+    <string name="auth_link_expired_title">Enlace caducado</string>
+    <string name="auth_link_expired_message">El enlace para cambiar la contraseña ha caducado o ya se ha usado. Pide uno nuevo.</string>
+    <string name="auth_link_expired_action">Pedir otro enlace</string>
+    <string name="auth_password_changed_title">Contraseña cambiada</string>
+    <string name="auth_password_changed_message">¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.</string>
+    <string name="auth_password_changed_other_account_message">¡Listo! Ya has cambiado la contraseña de %1$s. La sesión abierta en este móvil no cambia.</string>
 </resources>

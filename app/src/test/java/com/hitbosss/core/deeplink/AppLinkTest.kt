@@ -101,6 +101,32 @@ class AppLinkTest {
         ).forEach { url -> assertEquals(url, AppLink.Ranking, parse(url)) }
     }
 
+    /** F3.5 (B13, GA-LINKS): el enlace del correo de Firebase, con la ruta que tenga la plantilla. */
+    @Test
+    fun `el enlace de recuperar contrasena de Firebase lleva su codigo`() {
+        assertEquals(
+            AppLink.ResetPassword("AbC-123_x"),
+            parse("https://hitbosss.app/__/auth/action?mode=resetPassword&oobCode=AbC-123_x&apiKey=k&lang=es"),
+        )
+        assertEquals(AppLink.ResetPassword("c0d3"), parse("https://hitbosss.app/?oobCode=c0d3&mode=resetPassword"))
+        assertEquals(AppLink.ResetPassword("c0d3"), parse("https://hitbosss.app/tester?mode=resetPassword&oobCode=c0d3"))
+        assertEquals(AppLink.ResetPassword("a+b/c="), parse("https://hitbosss.app/accion?mode=resetPassword&oobCode=a%2Bb%2Fc%3D"))
+    }
+
+    @Test
+    fun `otros enlaces de Firebase o sin codigo siguen las reglas de siempre`() {
+        assertEquals(AppLink.Ranking, parse("https://hitbosss.app/__/auth/action?mode=verifyEmail&oobCode=c0d3"))
+        assertEquals(AppLink.Ranking, parse("https://hitbosss.app/__/auth/action?mode=resetPassword"))
+        assertEquals(AppLink.Ranking, parse("https://hitbosss.app/__/auth/action?mode=resetPassword&oobCode="))
+        assertEquals(AppLink.Profile("tester"), parse("https://hitbosss.app/tester?oobCode=c0d3"))
+        assertNull(parse("https://hitbosss-app.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=c0d3"))
+    }
+
+    @Test
+    fun `el codigo no sale al imprimir el enlace`() {
+        assertEquals("ResetPassword", AppLink.ResetPassword("secreto").toString())
+    }
+
     @Test
     fun `los enlaces de la 3x abren los Hits guardados y el perfil por id`() {
         assertEquals(AppLink.SavedHits, parse("hitbosss://savedhits"))

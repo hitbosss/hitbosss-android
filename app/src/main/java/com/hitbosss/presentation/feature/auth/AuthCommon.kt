@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.hitbosss.R
+import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.isOffline
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -76,12 +77,20 @@ fun Throwable.toAuthMessage(context: Context): String = when ((this as? Firebase
 }
 
 /**
- * Mensajes de error específicos del flujo de recuperar contraseña.
- * 1:1 con iOS AuthRepositoryLive.sendPasswordReset.
+ * El Toast de un fallo de Firebase que no tiene sitio en el formulario (tabla de LOG-03.A; también en recuperar
+ * contraseña): sin conexión (LOG-02.B; «Reintentar» lo pone la pantalla), demasiados intentos (`err_too_many_requests`) o
+ * el genérico (`common_unexpected_error_msg`).
  */
-fun Throwable.toRecoverMessage(context: Context): String = when ((this as? FirebaseAuthException)?.errorCode) {
-    "ERROR_INVALID_EMAIL" -> context.getString(R.string.err_invalid_email)
-    "ERROR_USER_NOT_FOUND" -> context.getString(R.string.err_recover_no_account)
-    "ERROR_MISSING_EMAIL" -> context.getString(R.string.err_recover_missing_email)
-    else -> context.getString(R.string.err_recover_send_failed)
+fun Throwable.toAuthToastError(context: Context): UiError = when (toSignInFailure()) {
+    SignInFailure.Offline ->
+        UiError(context.getString(R.string.err_title_offline), context.getString(R.string.err_network), offline = true)
+    SignInFailure.TooManyRequests ->
+        UiError(context.getString(R.string.err_title_rate_limited), context.getString(R.string.err_too_many_requests))
+    SignInFailure.Credentials, SignInFailure.Other -> authGenericError(context)
 }
+
+/** El error genérico de las pantallas de acceso («Ha ocurrido un problema…»). */
+fun authGenericError(context: Context) = UiError(
+    context.getString(R.string.common_unexpected_error),
+    context.getString(R.string.common_unexpected_error_msg),
+)

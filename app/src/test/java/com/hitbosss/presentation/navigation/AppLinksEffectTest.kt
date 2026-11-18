@@ -63,6 +63,7 @@ class AppLinksEffectTest {
                     }
                     composable<Routes.Access> { Text("acceso") }
                     composable<Routes.SignIn> { Text("entrar") }
+                    composable<Routes.NewPassword> { Text("nueva contraseña") }
                     composable<Routes.CompleteProfile> { Text("ficha") }
                     composable<Routes.ForceUpdate> { Text("actualizar") }
                     navigation<Routes.RankingTab>(startDestination = Routes.RankingHome) {
@@ -118,7 +119,7 @@ class AppLinksEffectTest {
         bus.post(AppLink.LegacyProfile("u1"))
         showShell(launchTarget = Routes.Access())
         compose.waitForIdle()
-        onUi { nav.navigate(Routes.SignIn) }
+        onUi { nav.navigate(Routes.SignIn()) }
 
         assertEquals(listOf("Access", "SignIn"), screens())
         assertEquals(AppLink.LegacyProfile("u1"), bus.pending.value)
@@ -169,6 +170,25 @@ class AppLinksEffectTest {
         onUi { bus.post(AppLink.SavedHits) }
 
         assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "SavedHits"), screens())
+        assertNull(bus.pending.value)
+    }
+
+    /** F3.5: el enlace del correo de recuperar contraseña no pide sesión; espera al fundido del splash. */
+    @Test
+    fun `sin sesion el enlace de recuperar contrasena se abre en Acceso al acabar el fundido del splash`() {
+        bus.post(AppLink.ResetPassword("c0d3"))
+        compose.mainClock.autoAdvance = false
+        showShell(launchTarget = Routes.Access())
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(150)
+
+        assertEquals(listOf("Access"), screens())
+        assertEquals(AppLink.ResetPassword("c0d3"), bus.pending.value)
+
+        compose.mainClock.advanceTimeBy(1000)
+
+        assertEquals(listOf("Access", "NewPassword"), screens())
+        assertEquals("c0d3", nav.currentBackStackEntry!!.toRoute<Routes.NewPassword>().oobCode)
         assertNull(bus.pending.value)
     }
 

@@ -151,11 +151,16 @@ internal val mostUsedIcons: List<Pair<String, Int>> = listOf(
     "check_box_outline_blank" to HbIcons.CheckBoxOutlineBlank,
 )
 
-/** Variantes de contorno que el Figma no dibuja pero la tabla pide generar (P9), con el nombre de su acceso. */
+/**
+ * Variantes de contorno que el Figma no dibuja pero la tabla pide generar (P9) y el ojo de los campos de contraseña
+ * (ds-forms P16, sin dibujo), con el nombre de su acceso.
+ */
 internal val outlineOnlyIcons: List<Pair<String, Int>> = listOf(
     "Person" to HbIcons.Person,
     "Groups" to HbIcons.Groups,
     "Trophy" to HbIcons.Trophy,
     "Leaderboard" to HbIcons.Leaderboard,
     "Group" to HbIcons.Group,
+    "Visibility" to HbIcons.Visibility,
+    "VisibilityOff" to HbIcons.VisibilityOff,
 )

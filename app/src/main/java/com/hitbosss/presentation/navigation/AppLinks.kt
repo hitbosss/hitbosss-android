@@ -24,9 +24,11 @@ internal fun AppLinksEffect(navController: NavController, links: AppLinksViewMod
     val visibleEntries by navController.visibleEntries.collectAsState()
     val destination = entry?.destination
     val area = destination.sessionArea()
-    val inApp = destination.opensAppLinks() && visibleEntries.none { it.isLaunch() }
+    val splashGone = visibleEntries.none { it.isLaunch() }
+    val inApp = destination.opensAppLinks() && splashGone
+    val inAccess = area == SessionArea.Access && splashGone
     // En cada composición, para que el paso por la app no se pierda aunque dure un frame (salir de la sesión).
-    SideEffect { links.onLocationChanged(area, inApp) }
+    SideEffect { links.onLocationChanged(area, inApp, inAccess) }
 
     val link by links.toOpen.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(link) {
@@ -45,13 +47,17 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
 /**
  * Lleva a [link]. **Provisional (F2.4)**: el perfil por nombre y el Hit van a la pestaña Ranking hasta que existan sus
  * pantallas (perfil ajeno por `GET /v2/users/by-username/{username}`, F6.3; Ver Hit, F4.4; el enlace de Hit está por
- * confirmar, [AppLink.Hit]).
+ * confirmar, [AppLink.Hit]). El de recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un
+ * enlace nuevo sustituye a la que ya estuviera abierta.
  */
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
         is AppLink.Profile, is AppLink.Hit, AppLink.Ranking -> openRanking()
         is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
         AppLink.SavedHits -> navigate(Routes.SavedHits) { launchSingleTop = true }
+        is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
+            popUpTo<Routes.NewPassword> { inclusive = true }
+        }
     }
 }
 

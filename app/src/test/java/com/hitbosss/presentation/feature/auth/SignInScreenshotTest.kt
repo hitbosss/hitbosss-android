@@ -19,7 +19,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.HbFontScale
 import com.hitbosss.presentation.designsystem.components.HbToastType
@@ -36,8 +38,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Iniciar sesión (Login/Flujo 02, y264): vacío (LOG-02.2, x1030), foco en el correo (02.3, x1540), relleno (02.4,
  * x2050), entrando (02.A, x3070), sin conexión con el Toast en el shell (02.B, x3580) y el error de credenciales
- * (LOG-03.A, Flujo 03 x520), 390 × 844 con los insets del Figma Android (barra de estado de 40 y zona de gestos de 16),
- * en claro y en oscuro. Con los datos de ejemplo del Figma. También con la letra al 200 %.
+ * (LOG-03.A, Flujo 03 x520) y «Contraseña cambiada» encima (LOG-08.10, Flujo 08 x5110), 390 × 844 con los insets del
+ * Figma Android (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro. Con los datos de ejemplo del Figma.
+ * También con la letra al 200 %.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,7 +49,9 @@ class SignInScreenshotTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun capture(before: () -> Unit = {}, content: @Composable () -> Unit) {
+    /** [screen]: la pantalla entera, para los diálogos (viven en otra ventana). */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun capture(before: () -> Unit = {}, screen: Boolean = false, content: @Composable () -> Unit) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent { HbTheme { HbWindow { content() } } }
         compose.runOnUiThread {
@@ -60,10 +65,13 @@ class SignInScreenshotTest {
         }
         compose.waitForIdle()
         before()
-        compose.onRoot().captureRoboImage()
+        if (screen) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
     private fun signIn(state: SignInUiState) = capture { SignInScreen(state, onAction = {}) }
+
+    private fun passwordChanged() =
+        capture(screen = true) { SignInScreen(SignInUiState(passwordChanged = true), onAction = {}) }
 
     /**
      * 02.3: el campo del correo con el foco (borde de 2) mientras se escribe (el cursor queda al final); el reloj se para
@@ -134,6 +142,13 @@ class SignInScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun credentialsErrorDark() = signIn(CREDENTIALS_ERROR)
+
+    /** LOG-08.10 (Flujo 08 x5110): «Contraseña cambiada» encima del formulario vacío (otra ventana: pantalla entera). */
+    @Test @Config(qualifiers = LIGHT)
+    fun passwordChangedLight() = passwordChanged()
+
+    @Test @Config(qualifiers = DARK)
+    fun passwordChangedDark() = passwordChanged()
 
     @Test @Config(qualifiers = LIGHT)
     fun credentialsErrorLargeFont() = capture { HbFontScale(2f) { SignInScreen(CREDENTIALS_ERROR, onAction = {}) } }

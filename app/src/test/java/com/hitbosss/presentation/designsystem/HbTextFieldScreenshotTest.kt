@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ import org.robolectric.annotation.GraphicsMode
  *   estados en X 25, cada 116 desde Y 57.
  * - Correo y contraseña de `Login/Flujo 02` (LOG-02.2): X 1030 Y 360 W 390 H 200.
  * - Combinaciones sin dibujo propio (sin ayuda, sin etiqueta, contraseña, texto largo, error sin ayuda) y letra al 200 %.
+ * - La contraseña con el ojo (`password = true`; ds-forms P16, sin dibujo), oculta y visible, en claro y en oscuro.
  * La hoja oscura se revisa contra los tokens (el Figma solo la dibuja en la sección 04).
  */
 @RunWith(AndroidJUnit4::class)
@@ -71,6 +74,20 @@ class HbTextFieldScreenshotTest {
 
     @Test @Config(qualifiers = TALL)
     fun largeFontLight() = capture(390, 760) { HbFontScale(2f) { Content() } }
+
+    /** Contraseña con el ojo (sin dibujo, ds-forms P16): oculta y, tras tocar su ojo, visible. */
+    @Test @Config(qualifiers = LIGHT)
+    fun passwordLight() = capturePassword()
+
+    @Test @Config(qualifiers = DARK)
+    fun passwordDark() = capturePassword()
+
+    private fun capturePassword() {
+        compose.setContent { HbSheet(390.dp, 212.dp) { Password() } }
+        compose.onAllNodesWithContentDescription("Mostrar contraseña")[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SHEET).captureRoboImage()
+    }
 
     private companion object {
         const val LIGHT = "es-rES-w720dp-h844dp-xxhdpi"
@@ -123,7 +140,16 @@ private fun Login() {
         HbTextField("", {}, Modifier.width(FIELD_WIDTH), label = "Correo electrónico", placeholder = "tucorreo@email.com")
     }
     At(16, 108) {
-        HbTextField("", {}, Modifier.width(FIELD_WIDTH), label = "Contraseña", placeholder = "Tu contraseña")
+        HbTextField("", {}, Modifier.width(FIELD_WIDTH), label = "Contraseña", placeholder = "Tu contraseña", password = true)
+    }
+}
+
+/** Dos contraseñas con el ojo: la primera oculta y la segunda visible (la prueba toca su ojo). */
+@Composable
+private fun Password() {
+    Column(Modifier.padding(HbSpacing.md), verticalArrangement = Arrangement.spacedBy(HbSpacing.lg)) {
+        HbTextField("Contraseña12", {}, Modifier.width(FIELD_WIDTH), label = "Contraseña", password = true)
+        HbTextField("Contraseña12", {}, Modifier.width(FIELD_WIDTH), label = "Repite la contraseña", password = true)
     }
 }
 

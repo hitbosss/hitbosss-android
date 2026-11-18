@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.auth
 import android.content.Context
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
@@ -76,6 +77,8 @@ class SignInViewModelTest {
         }
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
+        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
+        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
         override fun signOut() = error("no usado")
     }
 
@@ -90,7 +93,8 @@ class SignInViewModelTest {
     private val auth = FakeAuth(Result.success(user))
     private val login = FakeLogin(listOf(inApi(true)))
 
-    private fun viewModel() = SignInViewModel(auth, ResolvePostLoginUseCase(login), context)
+    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+        SignInViewModel(auth, ResolvePostLoginUseCase(login), context, savedState)
 
     private fun SignInViewModel.fill(email: String = "correodeprueba@gmail.com", password: String = "Contraseña12") {
         onAction(SignInAction.EmailChanged(email))
@@ -470,8 +474,55 @@ class SignInViewModelTest {
             vm.onAction(SignInAction.ForgotPassword)
             vm.onAction(SignInAction.CreateAccount)
 
-            assertEquals(SignInEvent.OpenRecoverPassword, awaitItem())
+            assertEquals(SignInEvent.OpenRecoverPassword(email = ""), awaitItem())
             assertEquals(SignInEvent.OpenSignUp, awaitItem())
         }
+    }
+
+    /** LOG-08.2, propuesta de login.md: «Confirma tu correo» empieza con el correo escrito aquí. */
+    @Test
+    fun `olvidado lleva el correo escrito`() = runTest {
+        val vm = viewModel()
+        vm.onAction(SignInAction.EmailChanged("  correodeprueba@gmail.com "))
+
+        vm.events.test {
+            vm.onAction(SignInAction.ForgotPassword)
+
+            assertEquals(SignInEvent.OpenRecoverPassword("correodeprueba@gmail.com"), awaitItem())
+        }
+    }
+
+    // Contraseña cambiada (LOG-08.10)
+
+    @Test
+    fun `al llegar de cambiar la contrasena sale el aviso y aceptar lo quita para siempre`() {
+        val savedState = SavedStateHandle(mapOf(SignInViewModel.PASSWORD_CHANGED_ARG to true))
+        val vm = viewModel(savedState)
+        assertTrue(vm.state.value.passwordChanged)
+
+        vm.onAction(SignInAction.DismissPasswordChanged)
+
+        assertFalse(vm.state.value.passwordChanged)
+        // Al recrear la pantalla (proceso muerto o giro) ya no vuelve a salir.
+        assertFalse(viewModel(savedState).state.value.passwordChanged)
+    }
+
+    @Test
+    fun `sin venir de cambiar la contrasena no hay aviso`() {
+        assertFalse(viewModel().state.value.passwordChanged)
+        assertEquals("", viewModel().state.value.email)
+    }
+
+    /** Propuesta de LOG-08.10 en login.md: tras cambiarla, el correo de la cuenta ya está escrito. */
+    @Test
+    fun `al llegar de cambiar la contrasena el correo de la cuenta ya esta escrito`() {
+        val savedState = SavedStateHandle(
+            mapOf(SignInViewModel.PASSWORD_CHANGED_ARG to true, SignInViewModel.EMAIL_ARG to "correodeprueba@gmail.com"),
+        )
+
+        val state = viewModel(savedState).state.value
+
+        assertEquals("correodeprueba@gmail.com", state.email)
+        assertFalse(state.canSubmit)
     }
 }

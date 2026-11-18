@@ -26,6 +26,17 @@ sealed interface AppLink {
     /** Cualquier otro enlace de la app (ruta desconocida): abre Ranking. */
     data object Ranking : AppLink
 
+    /**
+     * El enlace del correo de recuperar contraseña de Firebase (`?mode=resetPassword&oobCode=…`, en cualquier ruta de
+     * `hitbosss.app`): «Crea una nueva contraseña» (login.md LOG-08.8, B13). Solo llega a la app cuando la plantilla del
+     * correo de Firebase apunta a `hitbosss.app` y está publicado `assetlinks.json` (puerta GA-LINKS); si no, el enlace
+     * abre la página de Firebase, como en la 3.x. A diferencia del resto, no pide sesión: se abre también en Acceso.
+     */
+    data class ResetPassword(val oobCode: String) : AppLink {
+        /** Sin el código: cambia la contraseña de la cuenta y no debe acabar en ningún log. */
+        override fun toString() = "ResetPassword"
+    }
+
     /** 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Hasta F6. */
     data class LegacyProfile(val userId: String) : AppLink
 
@@ -36,6 +47,11 @@ sealed interface AppLink {
         const val WEB_HOST = "hitbosss.app"
         private const val LEGACY_SCHEME = "hitbosss"
         private const val HIT_PATH = "hit"
+
+        /** Parámetros de los enlaces de acción de Firebase Auth (correo de recuperar contraseña). */
+        private const val MODE_PARAM = "mode"
+        private const val MODE_RESET_PASSWORD = "resetPassword"
+        private const val OOB_CODE_PARAM = "oobCode"
 
         /** Tope de un nombre en el enlace (los de la app tienen 16 como mucho); más largo no es un perfil. */
         private const val MAX_USERNAME_LENGTH = 64
@@ -57,10 +73,16 @@ sealed interface AppLink {
             val scheme = uri.scheme ?: return null
             return when {
                 scheme.equals("https", ignoreCase = true) && uri.host.equals(WEB_HOST, ignoreCase = true) ->
-                    web(uri.pathSegments)
+                    resetPassword(uri) ?: web(uri.pathSegments)
                 scheme.equals(LEGACY_SCHEME, ignoreCase = true) -> legacy(uri.host, uri.pathSegments)
                 else -> null
             }
+        }
+
+        /** El enlace de recuperar contraseña de Firebase, sea cual sea la ruta; `null` si no lo es o no trae el código. */
+        private fun resetPassword(uri: Uri): ResetPassword? {
+            if (uri.getQueryParameter(MODE_PARAM) != MODE_RESET_PASSWORD) return null
+            return uri.getQueryParameter(OOB_CODE_PARAM)?.takeIf { it.isNotBlank() }?.let(::ResetPassword)
         }
 
         /** Segmentos ya descodificados, sin vacíos (barra final) ni query. */

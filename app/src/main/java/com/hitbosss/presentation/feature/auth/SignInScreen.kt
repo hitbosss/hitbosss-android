@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -47,6 +46,8 @@ import com.hitbosss.data.auth.GoogleAuthClient
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
@@ -67,6 +68,7 @@ import kotlinx.coroutines.launch
  *
  * @param onOpenApp dentro (LOG-02.5): a Ranking.
  * @param onOpenCompleteProfile cuenta Firebase sin ficha.
+ * @param onRecoverPassword «¿Has olvidado tu contraseña?» (LOG-08.2), con el correo escrito.
  * @param onCreateAccount «Crear cuenta» del pie (LOG-05.2, sustituye a esta pantalla en la pila).
  */
 @Composable
@@ -74,7 +76,7 @@ fun SignInRoute(
     onBack: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenCompleteProfile: () -> Unit,
-    onRecoverPassword: () -> Unit,
+    onRecoverPassword: (email: String) -> Unit,
     onCreateAccount: () -> Unit,
     viewModel: SignInViewModel = hiltViewModel(),
 ) {
@@ -97,7 +99,7 @@ fun SignInRoute(
                 when (event) {
                     SignInEvent.OpenApp -> openApp()
                     SignInEvent.OpenCompleteProfile -> openCompleteProfile()
-                    SignInEvent.OpenRecoverPassword -> recoverPassword()
+                    is SignInEvent.OpenRecoverPassword -> recoverPassword(event.email)
                     SignInEvent.OpenSignUp -> createAccount()
                     SignInEvent.RequestGoogleToken -> scope.launch {
                         val token = googleClient.getGoogleIdToken(context.getString(R.string.default_web_client_id))
@@ -125,9 +127,11 @@ fun SignInRoute(
  * abajo (encima del teclado), «Iniciar sesión» y el pie «¿No tienes cuenta? Crear cuenta». Sigue el tema del sistema
  * (el Figma solo la dibuja en claro).
  *
- * Sin ojo de mostrar la contraseña: ni LOG-02 ni la ficha del Text Field lo dibujan (ds-forms.md). Mientras entra
- * (LOG-02.A) solo cambia el botón, como en el dibujo; el resto no responde ([SignInViewModel]). Los Toast de la app
- * salen 30 por encima del botón (LOG-02.B: el ancla queda 20 por encima del botón y el Toast va a 10 del ancla).
+ * La contraseña lleva el ojo de mostrarla u ocultarla (`HbTextField(password = true)`; el Figma no lo dibuja).
+ * Mientras entra (LOG-02.A) solo cambia el botón, como en el dibujo; el resto no responde ([SignInViewModel]). Los
+ * Toast de la app salen 30 por encima del botón (LOG-02.B: el ancla queda 20 por encima del botón y el Toast va a 10
+ * del ancla). Al llegar de cambiar la contraseña, el aviso «Contraseña cambiada» (LOG-08.10, Dialog del DS con un solo
+ * botón).
  */
 @Composable
 fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifier: Modifier = Modifier) {
@@ -171,6 +175,17 @@ fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifie
             Spacer(Modifier.height(HbSpacing.xs2))
         }
     }
+    if (state.passwordChanged) {
+        HbDialog(
+            type = HbDialogType.Default,
+            title = stringResource(R.string.auth_password_changed_title),
+            message = stringResource(R.string.auth_password_changed_message),
+            confirmText = stringResource(R.string.common_accept),
+            onConfirm = { onAction(SignInAction.DismissPasswordChanged) },
+            onDismissRequest = { onAction(SignInAction.DismissPasswordChanged) },
+            dismissText = null,
+        )
+    }
 }
 
 /**
@@ -212,7 +227,7 @@ private fun SignInForm(state: SignInUiState, onAction: (SignInAction) -> Unit, m
                     onAction(SignInAction.Submit)
                 },
             ),
-            visualTransformation = PasswordVisualTransformation(),
+            password = true,
         )
         // LOG-03.A: con el error bajo la contraseña, el enlace queda a 12 del mensaje (el resto baja 24, medido).
         Spacer(Modifier.height((if (state.credentialsError) HbSpacing.sm else HbSpacing.md) - LINK_TOUCH_INSET))

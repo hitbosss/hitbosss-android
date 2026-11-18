@@ -21,9 +21,22 @@ object Routes {
      * sin la marca.
      */
     @Serializable data class Access(val offline: Boolean = false)
-    @Serializable data object SignIn
+
+    /**
+     * Iniciar sesión (LOG-02). [passwordChanged]: llega de cambiar la contraseña, con el aviso de LOG-08.10 encima y
+     * [email], el de la cuenta, ya escrito.
+     */
+    @Serializable data class SignIn(val passwordChanged: Boolean = false, val email: String = "")
     @Serializable data object SignUp
-    @Serializable data object RecoverPassword
+
+    /** «Confirma tu correo» (LOG-08.2), con el correo que se había escrito en Iniciar sesión. */
+    @Serializable data class RecoverPassword(val email: String = "")
+
+    /** «Crea una nueva contraseña» (LOG-08.8): se abre con el enlace del correo de Firebase ([oobCode]; GA-LINKS). */
+    @Serializable data class NewPassword(val oobCode: String) {
+        /** Sin el código: cambia la contraseña de la cuenta y no debe acabar en ningún log. */
+        override fun toString() = "NewPassword"
+    }
     @Serializable data object CompleteProfile
 
     // Pestañas (B1): un grafo anidado por pestaña con su pantalla raíz. Cambiar de pestaña guarda la pila de la que se

@@ -59,13 +59,6 @@
     <string name="legal_terms">Términos y condiciones</string>
     <string name="legal_and"> y </string>
 
-    <!-- Recuperar contraseña -->
-    <string name="recover_title">Confirma tu correo</string>
-    <string name="recover_desc">Introduce tu correo electrónico para recibir un código de verificación y restablecer tu contraseña.</string>
-    <string name="recover_button">Restablecer contraseña</string>
-    <string name="recover_sent_title">Correo enviado</string>
-    <string name="recover_sent_message">Te hemos enviado un enlace para restablecer tu contraseña.</string>
-
     <!-- Errores de autenticación -->
     <string name="err_user_not_found">Usuario no encontrado</string>
     <string name="err_wrong_password">Contraseña incorrecta</string>
@@ -77,9 +70,6 @@
     <!-- Toast «Sin conexión» del DS (Login/Flujo 02, LOG-02.B): frase corta para el aviso con «Reintentar». -->
     <string name="err_offline_toast">Sin conexión. Revisa tu red e inténtalo de nuevo</string>
     <string name="err_too_many_requests">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
-    <string name="err_recover_no_account">No existe ninguna cuenta con este correo</string>
-    <string name="err_recover_missing_email">Debes ingresar un correo</string>
-    <string name="err_recover_send_failed">No hemos podido enviar el correo, inténtalo más tarde</string>
 
     <!-- Ranking -->
     <string name="ranking_search">Buscar</string>

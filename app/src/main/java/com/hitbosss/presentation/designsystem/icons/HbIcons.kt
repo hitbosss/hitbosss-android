@@ -90,6 +90,10 @@ object HbIcons {
     @DrawableRes val WarningFill = R.drawable.ic_ms_warning_fill
     @DrawableRes val LightbulbFill = R.drawable.ic_ms_lightbulb_fill
     @DrawableRes val VisibilityFill = R.drawable.ic_ms_visibility_fill
+
+    /** El ojo de los campos de contraseña (`HbTextField(password = true)`); sin dibujo en el Figma (ds-forms P16). */
+    @DrawableRes val Visibility = R.drawable.ic_ms_visibility_o48
+    @DrawableRes val VisibilityOff = R.drawable.ic_ms_visibility_off_o48
     @DrawableRes val CakeFill = R.drawable.ic_ms_cake_fill
     @DrawableRes val MilitaryTechFill = R.drawable.ic_ms_military_tech_fill
     @DrawableRes val Verified = R.drawable.ic_ms_verified_o48

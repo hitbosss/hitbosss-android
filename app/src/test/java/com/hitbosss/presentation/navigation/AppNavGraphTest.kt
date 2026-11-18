@@ -12,6 +12,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.auth.AccessViewModel
+import com.hitbosss.presentation.feature.auth.NewPasswordViewModel
+import com.hitbosss.presentation.feature.auth.RecoverPasswordViewModel
+import com.hitbosss.presentation.feature.auth.SignInViewModel
+import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
+import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
 import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -151,7 +156,7 @@ class AppNavGraphTest {
         nav.leaveMainTo(Routes.Access())
         assertEquals(listOf("Access"), screens())
 
-        nav.navigate(Routes.SignIn)
+        nav.navigate(Routes.SignIn())
         nav.leaveMainTo(Routes.Access())
         assertEquals(listOf("Access"), screens())
     }
@@ -264,7 +269,10 @@ class AppNavGraphTest {
     @Test
     fun `los enlaces solo se abren en la app, no en el splash, Acceso, la ficha ni la actualizacion`() {
         assertFalse(nav.currentDestination.opensAppLinks()) // Launch
-        listOf(Routes.Access(), Routes.SignIn, Routes.SignUp, Routes.RecoverPassword, Routes.CompleteProfile, Routes.ForceUpdate)
+        listOf(
+            Routes.Access(), Routes.SignIn(), Routes.SignUp, Routes.RecoverPassword(), Routes.NewPassword("codigo"),
+            Routes.CompleteProfile, Routes.ForceUpdate,
+        )
             .forEach { route ->
                 nav.navigate(route)
                 assertFalse("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
@@ -276,6 +284,82 @@ class AppNavGraphTest {
         }
         nav.navigateToTab(HbMainTab.Progress)
         assertTrue(nav.currentDestination.opensAppLinks())
+    }
+
+    // Recuperar contraseña (F3.5)
+
+    /** Lo que hace el splash sin sesión: Acceso, y Launch sale de la pila. */
+    private fun toAccess() {
+        nav.navigate(Routes.Access()) { popUpTo<Routes.Launch> { inclusive = true } }
+    }
+
+    @Test
+    fun `olvidado lleva el correo a confirma tu correo con el nombre que lee su ViewModel`() {
+        toAccess()
+        nav.navigate(Routes.SignIn())
+        nav.navigate(Routes.RecoverPassword("correodeprueba@gmail.com"))
+
+        val entry = nav.currentBackStackEntry!!
+        assertEquals("correodeprueba@gmail.com", entry.arguments!!.getString(RecoverPasswordViewModel.EMAIL_ARG))
+        assertEquals(SessionArea.Access, entry.destination.sessionArea())
+        assertEquals(listOf("Access", "SignIn", "RecoverPassword"), screens())
+    }
+
+    @Test
+    fun `el enlace del correo abre crea una nueva contrasena en Acceso y uno nuevo la sustituye`() {
+        toAccess()
+        nav.navigate(Routes.SignIn())
+
+        nav.openAppLink(AppLink.ResetPassword("c0d3"))
+        val entry = nav.currentBackStackEntry!!
+        assertEquals("c0d3", entry.arguments!!.getString(NewPasswordViewModel.OOB_CODE_ARG))
+        assertEquals(SessionArea.Access, entry.destination.sessionArea())
+        assertEquals(listOf("Access", "SignIn", "NewPassword"), screens())
+
+        nav.openAppLink(AppLink.ResetPassword("otro"))
+        assertEquals(listOf("Access", "SignIn", "NewPassword"), screens())
+        val route = nav.currentBackStackEntry!!.toRoute<Routes.NewPassword>()
+        assertEquals("otro", route.oobCode)
+        assertEquals("el código no sale al imprimir la ruta", "NewPassword", route.toString())
+
+        nav.popBackStack()
+        assertCurrent(Routes.SignIn::class)
+    }
+
+    @Test
+    fun `cambiada la contrasena queda iniciar sesion con el aviso y Acceso debajo, tambien desde la app`() {
+        toAccess()
+        nav.navigate(Routes.SignIn())
+        nav.openAppLink(AppLink.ResetPassword("c0d3"))
+
+        nav.openSignInAfterPasswordChange("correodeprueba@gmail.com")
+
+        assertEquals(listOf("Access", "SignIn"), screens())
+        val signIn = nav.currentBackStackEntry!!.arguments!!
+        assertTrue(signIn.getBoolean(SignInViewModel.PASSWORD_CHANGED_ARG))
+        assertEquals("correodeprueba@gmail.com", signIn.getString(SignInViewModel.EMAIL_ARG))
+
+        setUp()
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.openAppLink(AppLink.ResetPassword("c0d3"))
+        assertEquals(listOf("RankingHome", "ProfileHome", "NewPassword"), screens())
+
+        nav.openSignInAfterPasswordChange("correodeprueba@gmail.com")
+
+        assertEquals(listOf("Access", "SignIn"), screens())
+        assertEquals(SessionArea.Access, nav.currentDestination.sessionArea())
+    }
+
+    @Test
+    fun `pedir otro enlace cambia crea una nueva contrasena por confirma tu correo`() {
+        toAccess()
+        nav.openAppLink(AppLink.ResetPassword("c0d3"))
+
+        nav.openRecoverPasswordForNewLink()
+
+        assertEquals(listOf("Access", "RecoverPassword"), screens())
+        assertEquals("", nav.currentBackStackEntry!!.toRoute<Routes.RecoverPassword>().email)
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.hitbosss.presentation.feature.auth
 
 import android.content.Context
-import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
@@ -29,12 +29,15 @@ import javax.inject.Inject
  *   cualquiera de los dos campos.
  * @param submitting LOG-02.A: entrando (Firebase y `GET /login`, o el selector de Google abierto): el botón pasa a
  *   «Entrando…» deshabilitado y lo demás no hace nada hasta que acabe.
+ * @param passwordChanged LOG-08.10: el aviso «Contraseña cambiada» encima del formulario, al llegar de cambiarla (con el
+ *   correo de la cuenta ya escrito, propuesta de login.md).
  */
 data class SignInUiState(
     val email: String = "",
     val password: String = "",
     val credentialsError: Boolean = false,
     val submitting: Boolean = false,
+    val passwordChanged: Boolean = false,
 ) {
     /**
      * B45: el botón solo se activa con el formulario válido, que al iniciar sesión es tener correo y contraseña escritos.
@@ -61,6 +64,9 @@ sealed interface SignInAction {
     data object ForgotPassword : SignInAction
     data object CreateAccount : SignInAction
 
+    /** «Aceptar» del aviso «Contraseña cambiada» (LOG-08.10), o cerrarlo con atrás o tocando fuera. */
+    data object DismissPasswordChanged : SignInAction
+
     /** «Reintentar» del Toast de error. */
     data class Retry(val what: SignInRetry) : SignInAction
 
@@ -85,7 +91,8 @@ sealed interface SignInEvent {
     /** Cuenta Firebase sin ficha (`/login` con `isUserInApi = false`). */
     data object OpenCompleteProfile : SignInEvent
 
-    data object OpenRecoverPassword : SignInEvent
+    /** «Confirma tu correo» (LOG-08.2) con el correo escrito (propuesta de login.md). */
+    data class OpenRecoverPassword(val email: String) : SignInEvent
     data object OpenSignUp : SignInEvent
 
     /** Abrir el selector de cuentas de Google (Credential Manager, en la `Route`: necesita la actividad). */
@@ -110,9 +117,15 @@ class SignInViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val resolvePostLogin: ResolvePostLoginUseCase,
     @ApplicationContext private val context: Context,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(SignInUiState())
+    private val _state = MutableStateFlow(
+        SignInUiState(
+            email = savedStateHandle[EMAIL_ARG] ?: "",
+            passwordChanged = savedStateHandle[PASSWORD_CHANGED_ARG] ?: false,
+        ),
+    )
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
 
     private val _events = Channel<SignInEvent>(Channel.BUFFERED)
@@ -141,9 +154,15 @@ class SignInViewModel @Inject constructor(
             SignInAction.Submit -> if (_state.value.canSubmit) signIn(Attempt.Email)
             SignInAction.Google -> if (!busy) requestGoogle()
             is SignInAction.GoogleToken -> onGoogleToken(action.result)
-            SignInAction.ForgotPassword -> if (!busy) _events.trySend(SignInEvent.OpenRecoverPassword)
+            SignInAction.ForgotPassword ->
+                if (!busy) _events.trySend(SignInEvent.OpenRecoverPassword(_state.value.email.trim()))
             SignInAction.CreateAccount -> if (!busy) _events.trySend(SignInEvent.OpenSignUp)
             is SignInAction.Retry -> if (!busy) retry(action.what)
+            SignInAction.DismissPasswordChanged -> {
+                // Para que no vuelva a salir al recrear la pantalla.
+                savedStateHandle[PASSWORD_CHANGED_ARG] = false
+                _state.update { it.copy(passwordChanged = false) }
+            }
             SignInAction.Back -> Unit
         }
     }
@@ -207,13 +226,8 @@ class SignInViewModel @Inject constructor(
                 } else {
                     fail(genericError(), retry = null)
                 }
-            SignInFailure.Offline -> fail(
-                UiError(string(R.string.err_title_offline), string(R.string.err_network), offline = true),
-                retry = SignInRetry.SignIn,
-            )
-            SignInFailure.TooManyRequests ->
-                fail(UiError(string(R.string.err_title_rate_limited), string(R.string.err_too_many_requests)), retry = null)
-            SignInFailure.Other -> fail(genericError(), retry = null)
+            SignInFailure.Offline -> fail(error.toAuthToastError(context), retry = SignInRetry.SignIn)
+            SignInFailure.TooManyRequests, SignInFailure.Other -> fail(error.toAuthToastError(context), retry = null)
         }
     }
 
@@ -236,8 +250,11 @@ class SignInViewModel @Inject constructor(
         _events.trySend(SignInEvent.ShowError(error, retry))
     }
 
-    private fun genericError() =
-        UiError(string(R.string.common_unexpected_error), string(R.string.common_unexpected_error_msg))
+    private fun genericError() = authGenericError(context)
 
-    private fun string(@StringRes id: Int) = context.getString(id)
+    companion object {
+        /** Nombres de las propiedades de [com.hitbosss.presentation.navigation.Routes.SignIn] (test en AppNavGraphTest). */
+        internal const val PASSWORD_CHANGED_ARG = "passwordChanged"
+        internal const val EMAIL_ARG = "email"
+    }
 }

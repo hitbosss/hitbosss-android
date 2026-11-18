@@ -105,6 +105,7 @@ private val catalogIcons: List<Pair<String, Int>> = listOf(
     "Gavel" to HbIcons.Gavel, "CalculateFill" to HbIcons.CalculateFill, "ForumFill" to HbIcons.ForumFill,
     "HelpFill" to HbIcons.HelpFill, "PersonAddFill" to HbIcons.PersonAddFill, "WarningFill" to HbIcons.WarningFill,
     "LightbulbFill" to HbIcons.LightbulbFill, "VisibilityFill" to HbIcons.VisibilityFill,
+    "Visibility" to HbIcons.Visibility, "VisibilityOff" to HbIcons.VisibilityOff,
     "CakeFill" to HbIcons.CakeFill, "MilitaryTechFill" to HbIcons.MilitaryTechFill, "Verified" to HbIcons.Verified,
     "FlagFill" to HbIcons.FlagFill, "ChatBubbleFill" to HbIcons.ChatBubbleFill, "WeightFill" to HbIcons.WeightFill,
     "CalendarTodayFill" to HbIcons.CalendarTodayFill, "FitnessCenter" to HbIcons.FitnessCenter,

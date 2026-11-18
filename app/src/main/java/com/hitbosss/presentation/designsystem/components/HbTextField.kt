@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -74,6 +75,10 @@ private enum class HbFieldState { Default, Focused, Error, Disabled }
  * @param trailingIcon `painterResource(HbIcons.X)` (p. ej. `SendFill` en el comentario), 24 dp a 12 del borde.
  * @param onTrailingIconClick si no es `null`, el icono es un botón de 48 dp con [trailingIconContentDescription].
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
+ * @param password campo de contraseña: puntos y, como icono final, el ojo de mostrarla u ocultarla (`visibility` /
+ *   `visibility_off` de contorno; «Mostrar contraseña» / «Ocultar contraseña»). El Figma no lo dibuja (ds-forms P16):
+ *   provisional. Mostrarla no cambia lo escrito ni el cursor y no se guarda (al recrear la pantalla vuelve a ocultarse).
+ *   No admite [trailingIcon] ni [visualTransformation] propios.
  */
 @Composable
 fun HbTextField(
@@ -93,10 +98,36 @@ fun HbTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource? = null,
+    password: Boolean = false,
 ) {
     require(label != null || accessibilityLabel != null) { "Sin etiqueta visible hace falta accessibilityLabel" }
     require(onTrailingIconClick == null || (trailingIcon != null && trailingIconContentDescription != null)) {
         "Un icono final que actúa necesita icono y trailingIconContentDescription"
+    }
+    require(!password || (trailingIcon == null && visualTransformation == VisualTransformation.None)) {
+        "Un campo de contraseña pone su propio ojo y sus puntos"
+    }
+    if (password) {
+        var shown by remember { mutableStateOf(false) }
+        HbTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            label = label,
+            placeholder = placeholder,
+            helperText = helperText,
+            errorText = errorText,
+            enabled = enabled,
+            trailingIcon = painterResource(if (shown) HbIcons.VisibilityOff else HbIcons.Visibility),
+            trailingIconContentDescription = stringResource(if (shown) R.string.ds_password_hide else R.string.ds_password_show),
+            onTrailingIconClick = { shown = !shown },
+            accessibilityLabel = accessibilityLabel,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+            interactionSource = interactionSource,
+        )
+        return
     }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
