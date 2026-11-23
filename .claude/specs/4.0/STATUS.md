@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: cierre F4 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1331,3 +1331,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F4.4 done: Ver Hit (v2 `getHit`, tarjeta con reproductor Media3 que se libera al salir, nivel con umbral por género del dueño vía `getUser`), Comprobar peso, denuncia v2 con hoja genérica, enlace de Hit y filas del Ranking abren Ver Hit; fuera `HitVideoDialog`/`VideoPlayer` 3.x; `openapi-v2` regenerado (321e951). 1520 tests, 20 capturas, Figma OK. |
 | 2026-11-23 | F4.5 done: visor de la foto de un competidor desde la fila del Ranking (RNK-08.2), anillo por puesto. 1533 tests, 4 capturas, Figma OK. |
 | 2026-11-23 | F4.fix-1..3 (e2e F4): comentario opcional con «Otro motivo» (Q28, José), el carrusel ya no cambia de ejercicio al cerrar la búsqueda (foco en la página vecina), «Actual» con skeleton y tope de 10 s. Revisor: APROBADO. 1547 tests. |
+| 2026-11-23 | Cierre F4: e2e completo (paso 22b enviado a mano, fila en `report`), docs de cierre, tag `a4-f4-done`. |

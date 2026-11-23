@@ -56,6 +56,12 @@ género, fecha, altura y peso con `ProfileSetupWheel`, `CompetitorCard`; guardad
 «¡Ficha completa!»), piezas comunes `AuthFormParts`/`AuthValidation`/`PasswordRulesField`. `feature/whatsnew/`:
 «Novedades» sobre el Ranking (una vez por versión, solo a quien actualiza; `WhatsNewRepository`).
 
+4.0 (F4) en `feature/ranking/`: `RankingScreen`/`RankingViewModel` (ventana `RankingWindow`, paginado manual, `nearJob`
+para «Actual» con `RankingLocationService`), `RankingHeader` + `RankingCarousel` (`HorizontalPager`), `RankingExercisesSheet`,
+`RankingFilterSheets` (orden, género, nivel, lugar), `RankingListEntries` (franjas `stickyHeader` desde `LevelTable`, niveles
+libres). `feature/hit/`: `HitDetailScreen`/`ViewModel`, `HitCard`, `HitPlayer` (Media3), `CheckWeightSheet`, `report/ReportReasonSheet`
+(motivo + comentario ≤ 1000); datos `Hit` + `HitV2Mapper` sobre el v2.
+
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).

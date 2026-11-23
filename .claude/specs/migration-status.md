@@ -50,6 +50,12 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   «¡Ficha completa!», y «Novedades» de la actualización. Fuera de la 3.x: Welcome, CompleteProfile, WheelPicker,
   LegalFooter. Arreglados fallos de la 3.x publicada (hoja legal vacía, errores de Firebase que no llegaban, `/login`
   sin `isUserInApi` → ficha). Pendiente de backend: el alta no guarda `measurement_system` (STATUS, GA-G2).
+- **F4 Ranking y Ver Hit** (`a4-f4-done`): Ranking 4.0 sobre el API v2 (ventana paginada, fila «Tú», franjas de nivel
+  con la tabla local en kg/lbs/HitPoints y niveles libres), carrusel de ejercicios + hoja «Todos los ejercicios»,
+  filtros (orden, género, nivel múltiple), lugar con «Actual» (ubicación con tope de 10 s y `PATCH personal-info`),
+  búsqueda con debounce, Ver Hit (vídeo Media3, «Comprobar peso», denuncia con motivo y comentario), visor de la foto
+  del competidor. Fuera de la 3.x: Ranking, `HitVideoDialog`, `VideoPlayer`, `reportHit` v1. Pendiente: perfil del
+  competidor (F6.3), Q31, G9 (umbral de género en `HitDetail`).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
