@@ -105,8 +105,6 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
-import com.hitbosss.presentation.feature.hit.UploadHitFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -115,16 +113,13 @@ import kotlinx.coroutines.launch
 /**
  * Ranking conectado a su ViewModel: Toast de los errores con la lista en pantalla, Ver Hit al tocar una fila
  * ([onOpenHit]), el permiso de ubicación de «Actual»
- * (aproximada basta, RNK-04.10; si ya está concedido no se pregunta) y, hasta F5.3, la hoja «Subir hit» de la 3.x que
- * abre el FAB del shell ([uploadHitRequests]) con el ejercicio del ranking.
+ * (aproximada basta, RNK-04.10; si ya está concedido no se pregunta) y el ejercicio con el que el FAB del shell abre
+ * Subir Hit ([onUploadExerciseChange]: el del ranking; en el sumatorio, el primero del deporte).
  */
 @Composable
 fun RankingRoute(
-    uploadHitRequests: Flow<Unit>,
-    onRecordHit: (exercise: String, weight: Double) -> Unit,
-    onSavedHits: () -> Unit,
-    onTutorial: (apiKey: String) -> Unit,
     onOpenHit: (hitId: Int) -> Unit,
+    onUploadExerciseChange: (ExerciseId) -> Unit,
     viewModel: RankingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,15 +151,8 @@ fun RankingRoute(
     val query = state.query
     val uploadExercise = query.exercise.takeUnless { it == ExerciseId.Official }
         ?: ExerciseId.forSport(query.sport).first()
-    UploadHitFlow(
-        requests = uploadHitRequests,
-        sport = query.sport,
-        isOfficial = query.exercise == ExerciseId.Official,
-        exerciseKey = uploadExercise.apiName,
-        onRecordHit = onRecordHit,
-        onTutorial = onTutorial,
-        onSavedHits = onSavedHits,
-    )
+    val currentOnUploadExerciseChange by rememberUpdatedState(onUploadExerciseChange)
+    LaunchedEffect(uploadExercise) { currentOnUploadExerciseChange(uploadExercise) }
 }
 
 /** Ubicación aproximada o precisa ya concedida. */

@@ -9,7 +9,11 @@ import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.testing.OpenApiFixtures
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
@@ -209,6 +213,33 @@ class UserRepositoryImplTest {
 
         assertEquals(null, repository().getUserGender("u1").getOrThrow())
         assertEquals("USER_NOT_FOUND", repository().getUserGender("u2").exceptionOrNull()?.toApiError()?.errorCode)
+    }
+
+    // GET /v2/users/{id} (getUser): peso corporal y récords para Subir Hit.
+
+    @Test
+    fun `getUser pide el perfil en la unidad pedida con peso corporal y records`() = runBlocking {
+        respond(OpenApiFixtures.read("getUser.200.laser.json"))
+
+        val user = repository().getUser("p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A", MeasureSystem.Metric).getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/v2/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A?unit=metric", request.path)
+        assertEquals(Weight(82.3, WeightUnit.Kg), user.weight)
+        assertEquals(Weight(152.5, WeightUnit.Kg), user.bestIn(ExerciseId.Squat)?.total)
+    }
+
+    @Test
+    fun `getUser con errores del API llega como fallo con su errorCode`() = runBlocking {
+        respond(OpenApiFixtures.read("getUser.400.UNIT_INVALID.json"), code = 400)
+        respond(OpenApiFixtures.read("getUser.404.USER_NOT_FOUND.json"), code = 404)
+        respond(OpenApiFixtures.read("getUser.429.RATE_LIMITED.json"), code = 429)
+
+        val codes = List(3) { repository().getUser("u1").exceptionOrNull()?.toApiError()?.errorCode }
+
+        assertEquals(listOf("UNIT_INVALID", "USER_NOT_FOUND", "RATE_LIMITED"), codes)
+        assertEquals("/api/v2/users/u1", server.takeRequest().path)
     }
 
     private companion object {

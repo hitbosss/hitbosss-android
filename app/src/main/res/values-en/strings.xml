@@ -186,16 +186,8 @@
     <string name="hit_rot1">🔥 Preparing your HIT for the ranking...</string>
     <string name="hit_rot2">🏆 Your mark enters the competition...</string>
     <string name="hit_rot3">💪 Your sporting career keeps growing in HitBosss...</string>
-    <string name="hit_register">Register your HIT</string>
-    <string name="hit_total_weight">Total weight to be lifted</string>
-    <string name="hit_important">Important</string>
-    <string name="hit_important_desc">The weight must include the bar and the plates. Check the rules to avoid a sanction.</string>
     <string name="hit_saved_list">Saved HITS</string>
     <string name="saved_hit_view">See HIT</string>
-    <string name="hit_none_pending">Unuploaded videos</string>
-    <string name="hit_see_tutorial">See tutorial</string>
-    <string name="hit_how_record">How to record your HIT</string>
-    <string name="hit_record">Record HIT</string>
     <string name="saved_hits_desc">HITS that weren\'t uploaded are saved here. Try again whenever you want.</string>
     <string name="saved_hits_empty">No saved HITS yet</string>
     <string name="hit_delete_confirm_title">Delete this HIT?</string>
@@ -221,12 +213,6 @@
     <string name="record_perms_title">Permissions required</string>
     <string name="record_perms_msg">To use the camera and microphone, grant the permissions.</string>
     <string name="record_grant">Grant</string>
-    <string name="hit_pl_exercises">Squat, Bench Press and Deadlift (or Sumo)</string>
-    <string name="hit_cf_exercises">Snatch, Clean and Clean &amp; Jerk</string>
-    <string name="hit_not_exercise_title">%1$s is not an exercise</string>
-    <string name="hit_official_explain_1">You can\'t upload a hit directly to %1$s, because it is calculated by adding up your scores in %2$s.</string>
-    <string name="hit_official_improve_lead">To improve your position,</string>
-    <string name="hit_official_improve_rest"> upload a new hit that beats the previous one in any of those exercises.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No active session</string>

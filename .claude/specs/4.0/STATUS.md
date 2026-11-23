@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.3 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.4 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -55,7 +55,7 @@
 | F5.2a | Llamadas de subida y `UploadPipeline` | F5.1, F0.3 | done | v2 `createHit` (oneOf por `status`), `renewUploadUrl`, `completeHit`, `deleteHit(onlyPending)`; `core/upload/UploadPipeline` (run/cancel → `UploadOutcome`), `S3PutBody`, `Media3VideoExporter` (sin test JVM: probar en emulador en F5.2b/F5.5). Fallos pasajeros = Retry en su paso; Failed solo lo no recuperable. 2 vueltas de revisión |
 | F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | done | WorkManager 2.10 + hilt-work: `UploadWorker` (DATA_SYNC, `setForeground` en try/catch, solo en estados de subida), `UploadScheduler` (KEEP/REPLACE, red, expedited con fallback, backoff 30 s; cancelar = `pipeline.cancel()` y luego `cancelUniqueWork`), `FakeS3Interceptor` solo con DEV_HOOKS (no está en release/internal). Fuera `HitUploadManager`/`HitUploadService`; `LegacyUploadBridge` temporal: las pantallas 3.x suben ya por la 4.0. 2 vueltas de revisión |
 | F5.2c | Notificación de subida | F5.2b | done | `UploadNotifications` (plantilla del sistema, 5 estados, `uploadNoticeContent` pura; canales `hit_upload_v3` silencioso y `hit_upload_alerts` alto), `UploadCancelReceiver` (por `UploadScheduler.cancel`), tope `MAX_NETWORK_RETRIES = 5` con cuenta propia `PendingHit.networkRetries` (provisional, José). Probado en emulador: `Media3VideoExporter` OK en dispositivo y fin en «No se pudo subir tu Hit». Sin Live Update (B30). 2 vueltas de revisión |
-| F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | todo | |
+| F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | done | `feature/upload/`: Subir Hit (ejercicio, Discos + Barra, «Peso total» en vivo con nivel y tag C1–C6 contra `bests[]` de `getUser`, `last-load`, redondeo, ayuda, aviso de pendientes, B40). FAB → `Routes.UploadHit(exercise)`; fuera `LegacyUploadHitRequests`, `HitUploadSheet/ViewModel`; el permiso de notificaciones ya no se pide al arrancar. 22 capturas, Figma OK |
 | F5.4 | Grabación en dos pasos | F5.3 | todo | |
 | F5.5 | Revisar Hit y publicar | F5.4, F5.2c | todo | |
 | F5.6 | Subida en curso, Hit publicado y errores | F5.5 | todo | |
@@ -151,6 +151,7 @@ Inventario de las 496 imágenes raster de los 280 PDF de Scope. A sangre en xxhd
 Salen bien del PDF (no van a la puerta): la tarjeta de la calculadora (1536×864), las fotos de Subir Hit (1024–1376
 px), toda la marca (vectorial) y las 201 banderas que hay (vectores de `Ranking Card/País.pdf`, F1.9; las que faltan,
 punto 10).
+- F5.3 (placeholders sacados del PDF del Flujo 10): `drawable-nodpi/im_upload_total_weight.jpg` (foto de la tarjeta «Peso total», 1376×768, vale), `im_upload_plates.webp` (discos, fondo blanco quitado a mano) e `im_upload_bar.webp` (barra). Para discos y barra hacen falta PNG con transparencia.
 
 ## Para diseño (GA-DESIGN)
 
@@ -314,6 +315,7 @@ punto 10).
 - F4.4 — textos genéricos sin dibujo: Hit pendiente propio, error del vídeo (bloque compacto con «Reintentar») y «No encontrado» (`err_title_not_found`/`err_not_found`, Dialog y atrás). Sin autoplay (play como en el Figma). **Q28 de `profile.md` (comentario de la denuncia) — José (2026-11-23): sí**, al elegir «Otro motivo» aparece una caja de texto opcional para el comentario (Hit y perfil); el repositorio ya acepta `comment`. Se hace en el cierre de F4 (F4.fix-1) en `ReportReasonSheet`, que reutiliza F6.3.
 - F4.fix-1 (Q28) — campo «Comentario (opcional)» de una línea (la ficha 2.01 no tiene multilínea) bajo «Otro motivo», con «n/1000». F4.fix-3 — «Actual» leyendo la ubicación: la lista en skeleton (RNK-01.2) hasta 10 s.
 - F5.2c (provisional, a confirmar por José): tope de 5 reintentos con red (≈ 8 min con el backoff) antes de «No se pudo subir tu Hit»; sin red no cuenta. «Hit publicado» en el canal silencioso; 0 % en vez de barra indeterminada antes del PUT; nombres de canal «Subida de Hits» / «Avisos de la subida de Hits» (no están en el Figma).
+- F5.3 (provisional): libras con redondeo a 5 lb y barra de 45 lb (P13/B39); ayuda en libras con ejemplo 2 × (45 + 35 + 25 + 10) + 45 = 275; «Guardar como registro» siempre activo (P15, lo decide F5.8); cabecera con × hecha en la pantalla (`HbHeader` no tiene esa variante); la tarjeta mide 190 sin tag (A1) y crece a 220 al llegar el tag; con Discos vacíos (también con foco) no hay nivel ni tag; C5 del Figma (190 frente a 172,5) no cambia de nivel con los umbrales reales (P6).
 
 ## Inglés por revisar (GA-COPY)
 
@@ -442,6 +444,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F4.5 — `ranking_photo_rank` («#%1$d in %2$s»).
 - F4.fix-1 — `report_comment_label` («Comment (optional)»), `report_comment_placeholder` («Write a comment…»).
 - F5.2c — `strings_upload.xml`: `upload_notif_uploading` «Uploading your Hit · %s», `upload_notif_waiting_network`, `upload_notif_published_position` «Hit published · Rank #%s», `upload_notif_published`, `upload_notif_cancelled_title/text`, `upload_notif_failed_title/text`, `upload_notif_view_hit`, `upload_notif_view`, `upload_notif_channel_progress`, `upload_notif_channel_alerts`.
+- F5.3 — `strings_upload.xml`: `upload_title`, `upload_how_to_record`, `upload_total_weight`, `upload_weight_breakdown`, `upload_plates`, `upload_bar`, `upload_plates_required`, `upload_tag_beats/equals/below/first/level_up/level_down`, `upload_pending_prefix` (plural), `upload_pending_link`, `upload_record_hit`, `upload_save_as_record`, `upload_record_help`, `upload_exercise_sheet_title`, `upload_help_*`, `upload_bodyweight_add`. «récord» = «best», «registro» = «record».
 
 ## Contradicciones del Figma resueltas
 
@@ -616,6 +619,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.2b: `onStopped` es `final` en `CoroutineWorker` 2.10; la parada llega como `CancellationException` y el worker anota `lastError = "stopped (<stopReason>)"`. `01-architecture.md` §5 dice «onStopped guarda el estado»: falta alinearlo.
 - F5.2c (Notificación de subida · Android): en Android 12+ con Material You la barra y la acción salen con el color dinámico del sistema (`setColor` solo tiñe el icono; `setColorized` pintaría la tarjeta entera); la barra de «sin conexión» no sale gris (ds-forms Preguntas 12); el icono de error va relleno en su círculo; el título no va en negrita. Aceptado.
 - F5.2c: ds-forms pide un mismo id con `STOP_FOREGROUND_DETACH`; WorkManager quita la del servicio (2001) al acabar cada trabajo, así que los estados finales y «Esperando conexión» van con id 2002 y tag = `clientHitId`. Se ve una sola a la vez.
+- F5.3: UPL-09.2 sin las tres filas Streethit (B3): la hoja es más baja (−12 dp sobre la primera fila). `HbExerciseOptionRow` = `HbOptionRow` existente.
 
 ## Hallazgos
 
@@ -1303,6 +1307,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.2c: el tope cuenta cualquier Retry con `isOnline` = true (también un `IOException` antes de que el observador vea el corte, o servidor caído): como mucho pasa antes a Failed, sin perder nada. Entre reintentos con red no se enseña notificación. Sin red al publicar (el trabajo no arranca) no hay notificación hasta que vuelve: lo cubre la app en F5.6.
 - F5.2c: queda en el emulador un Hit en `failed` en `files/pending/` y el pendiente 168 en el API local (lo limpia el barrido de 14 días). UPL-NOT.3/4 (publicado, cancelada) sin captura de emulador por §3.2: GA-PRE.
 - F5.2c: lint baja a **73 errores** (quita el de `stopReason`): nueva línea base.
+- F5.3 → F5.4/F5.7/F5.8: destinos provisionales en `UploadGraph.kt`: «Grabar Hit» → `RecordHit` 3.x solo con el total (el desglose se pierde hasta F5.4); «Hits pendientes» → «HITS guardados» 3.x (lee el almacén 3.x ya migrado: puede salir vacía con el aviso «N», hasta F5.7); «Guardar como registro» no hace nada (F5.8); «Cómo grabar tu Hit» → guía del ejercicio de Ajustes (P22); el aviso de peso corporal cierra Subir Hit y abre Progreso.
+- F5.3: unidad desde `personalInformation` v1 (el perfil v2 no la trae; respaldo: la de un peso del perfil v2, luego kg); `getLastLoad`/`getUser` van sin `unit`. B40: si `getUser` falla o no ha llegado, se deja grabar (el servidor dará `USER_BODYWEIGHT_REQUIRED` al publicar). El aviso de pendientes cuenta Draft/NeedsAction/Failed/Cancelled de la cuenta.
+- F5.3: `HitGraph`: al subir un Hit por el flujo 3.x se quita también Subir Hit de la pila. El permiso de notificaciones lo sigue pidiendo `EditVideoScreen` (3.x) hasta F5.5 (B54). Paridad del nivel en lbs en el umbral (~0,01 kg, nota F4.1b) sigue pendiente.
 
 ## Registro
 
@@ -1361,3 +1368,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F5.2a done: llamadas de subida v2 y `UploadPipeline` (export → create → PUT S3 → complete; cancelar; retoma por estado). 1603 tests, sin UI. |
 | 2026-11-23 | F5.2b done: subida en segundo plano con WorkManager, servicio en primer plano y S3 falso con DEV_HOOKS; las pantallas 3.x suben ya por la 4.0. 1623 tests, `:app:assemble` verde, sin UI nueva. |
 | 2026-11-23 | F5.2c done: notificación de subida (5 estados, Cancelar/Ver/Ver Hit, dos canales) y tope de reintentos con red. 1645 tests, lint 73 (base 74), probado en emulador. |
+| 2026-11-23 | F5.3 done: pantalla Subir Hit (ejercicio y peso con total, nivel y comparación en vivo). 1705 tests, 22 capturas, Figma OK, lint 73. |

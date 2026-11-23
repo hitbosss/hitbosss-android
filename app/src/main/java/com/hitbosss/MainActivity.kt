@@ -1,15 +1,10 @@
 package com.hitbosss
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.ui.Modifier
 import com.hitbosss.core.deeplink.AppLink
@@ -38,11 +33,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var deepLinks: DeepLinkBus
 
-    // Android 13+: sin POST_NOTIFICATIONS concedido, la notificación del foreground service de subida NO se
-    // muestra en ningún sitio (ni en la pantalla de bloqueo). Se pide al arrancar.
-    private val notificationsPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* si deniega, no bloquea nada */ }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -52,7 +42,6 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) deepLinks.post(AppLink.from(intent))
         // Dev login (A25): solo en un arranque nuevo, no al recrear la actividad.
         if (BuildConfig.DEV_HOOKS && savedInstanceState == null) DevLogin.handle(this, intent)
-        requestNotificationsPermission()
         enableEdgeToEdge()
         setContent {
             HbTheme {
@@ -61,14 +50,6 @@ class MainActivity : ComponentActivity() {
                     AppNavHost()
                 }
             }
-        }
-    }
-
-    private fun requestNotificationsPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationsPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 

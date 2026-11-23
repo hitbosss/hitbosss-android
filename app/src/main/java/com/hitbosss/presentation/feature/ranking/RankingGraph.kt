@@ -4,25 +4,24 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
-import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import com.hitbosss.presentation.feature.whatsnew.WhatsNewRoute
 import com.hitbosss.presentation.navigation.Routes
 
 /**
- * Pestaña Ranking (la de inicio), con las novedades de la actualización encima (LOG-09, [WhatsNewRoute]). [uploadHit]:
- * hasta F5.3, el FAB del shell abre la hoja «Subir hit» de la 3.x con el ejercicio del ranking.
+ * Pestaña Ranking (la de inicio), con las novedades de la actualización encima (LOG-09, [WhatsNewRoute]). El ejercicio
+ * que se ve queda en la entrada ([RANKING_UPLOAD_EXERCISE]): con él abre Subir Hit el FAB del shell (UPL-09.1).
  */
-fun NavGraphBuilder.rankingGraph(navController: NavController, uploadHit: LegacyUploadHitRequests) {
+fun NavGraphBuilder.rankingGraph(navController: NavController) {
     navigation<Routes.RankingTab>(startDestination = Routes.RankingHome) {
         composable<Routes.RankingHome> { entry ->
             RankingRoute(
-                uploadHitRequests = uploadHit.requests,
-                onRecordHit = { exercise, weight -> navController.navigate(Routes.RecordHit(exercise, weight)) },
-                onSavedHits = { navController.navigate(Routes.SavedHits) },
-                onTutorial = { apiKey -> navController.navigate(Routes.ExerciseTutorial(apiKey)) },
                 onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+                onUploadExerciseChange = { exercise -> entry.savedStateHandle[RANKING_UPLOAD_EXERCISE] = exercise.apiName },
             )
             WhatsNewRoute(entry)
         }
     }
 }
+
+/** Clave del `SavedStateHandle` de la entrada de Ranking con el ejercicio (`apiName`) para Subir Hit. */
+internal const val RANKING_UPLOAD_EXERCISE = "uploadExercise"

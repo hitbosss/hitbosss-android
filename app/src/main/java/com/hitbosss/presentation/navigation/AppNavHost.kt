@@ -11,11 +11,12 @@ import androidx.navigation.compose.rememberNavController
 import com.hitbosss.presentation.feature.auth.authGraph
 import com.hitbosss.presentation.feature.hit.hitGraph
 import com.hitbosss.presentation.feature.launch.launchGraph
-import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
 import com.hitbosss.presentation.feature.metrics.metricsGraph
 import com.hitbosss.presentation.feature.profile.profileGraph
 import com.hitbosss.presentation.feature.ranking.rankingGraph
 import com.hitbosss.presentation.feature.settings.settingsGraph
+import com.hitbosss.presentation.feature.upload.openUploadHit
+import com.hitbosss.presentation.feature.upload.uploadGraph
 
 /**
  * Grafo de la app: el shell ([AppShell]: barra, FAB, Toast) con un grafo por área (A6). Arranca en Launch, que decide
@@ -28,28 +29,27 @@ fun AppNavHost(
     session: SessionViewModel = hiltViewModel(),
     links: AppLinksViewModel = hiltViewModel(),
 ) {
-    // Hasta F5.3, el FAB abre la hoja de subida de la 3.x desde el Ranking.
-    val uploadHit = remember { LegacyUploadHitRequests() }
     val toastHostState = remember { SnackbarHostState() }
     AppLinksEffect(navController, links)
     SessionExpiryEffect(navController, session, toastHostState)
     AppShell(
         navController = navController,
         startDestination = Routes.Launch,
-        onUploadHit = uploadHit::request,
+        onUploadHit = navController::openUploadHit,
         toastHostState = toastHostState,
     ) {
-        appGraph(navController, uploadHit)
+        appGraph(navController)
     }
 }
 
 /** Los grafos de las áreas (A6: uno por área, en su paquete). */
-internal fun NavGraphBuilder.appGraph(navController: NavController, uploadHit: LegacyUploadHitRequests) {
+internal fun NavGraphBuilder.appGraph(navController: NavController) {
     launchGraph(navController)
     authGraph(navController)
-    rankingGraph(navController, uploadHit)
+    rankingGraph(navController)
     metricsGraph(navController)
     profileGraph(navController)
     hitGraph(navController)
+    uploadGraph(navController)
     settingsGraph(navController)
 }

@@ -12,4 +12,37 @@
     <string name="upload_notif_view">View</string>
     <string name="upload_notif_channel_progress">Hit uploads</string>
     <string name="upload_notif_channel_alerts">Hit upload alerts</string>
+
+    <!-- Upload Hit (upload.md UPL-09.1, 09.2, 10.1–10.5, 10.A1, 10.A2, 14.1). -->
+    <string name="upload_title">Upload Hit</string>
+    <string name="upload_how_to_record">How to record your Hit</string>
+    <string name="upload_total_weight">Total weight</string>
+    <string name="upload_weight_breakdown">Weight breakdown</string>
+    <string name="upload_plates">Plates</string>
+    <string name="upload_bar">Bar</string>
+    <string name="upload_plates_required">Add the weight of the plates</string>
+    <string name="upload_tag_beats">You beat your best · +%1$s</string>
+    <string name="upload_tag_equals">You match your best</string>
+    <string name="upload_tag_below">Below your best · −%1$s</string>
+    <string name="upload_tag_first">Your first Hit</string>
+    <string name="upload_tag_level_up">Level up · +%1$s</string>
+    <string name="upload_tag_level_down">Level down · −%1$s</string>
+    <plurals name="upload_pending_prefix">
+        <item quantity="one">You have %1$d Hit not uploaded in</item>
+        <item quantity="other">You have %1$d Hits not uploaded in</item>
+    </plurals>
+    <string name="upload_pending_link">Pending Hits</string>
+    <string name="upload_record_hit">Record Hit</string>
+    <string name="upload_save_as_record">Save as a record</string>
+    <string name="upload_record_help">A record adds to your metrics. To enter the ranking, upload a Hit (record + video).</string>
+    <string name="upload_exercise_sheet_title">Choose the exercise</string>
+    <string name="upload_help_title">How the weight is calculated</string>
+    <string name="upload_help_plates_text">Add up all the plates, on both sides of the bar.</string>
+    <string name="upload_help_bar_text">You\'ll find the bar\'s weight on its end.</string>
+    <string name="upload_help_example">Example</string>
+    <string name="upload_help_example_plates">Plates · 2 × (%1$s)</string>
+    <string name="upload_help_total">Hit total</string>
+    <string name="upload_help_rounding">The total is rounded to %1$s.</string>
+    <string name="upload_help_ok">Got it</string>
+    <string name="upload_bodyweight_add">Add weight</string>
 </resources>

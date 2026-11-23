@@ -8,6 +8,9 @@ import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.data.remote.HitbosssApi
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Weight
@@ -20,6 +23,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,5 +122,45 @@ class HitRepositoryImplTest {
         val codes = errors.map { repository().reportHit(812, ReportReason.Spam).exceptionOrNull()?.toApiError()?.errorCode }
 
         assertEquals(listOf("RANK_SELF_REPORT", "RANK_REPORT_REASON_INVALID", "RANK_COMMENT_INVALID", "HIT_NOT_FOUND"), codes)
+    }
+
+    // GET /v2/me/last-load/{exercise} (getLastLoad)
+
+    @Test
+    fun `getLastLoad pide el ejercicio con la unidad y devuelve el desglose`() = runBlocking {
+        enqueue("getLastLoad.200.lastLoad.json")
+
+        val load = repository().getLastLoad(ExerciseId.SumoDeadlift, MeasureSystem.Metric).getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/v2/me/last-load/sumoDeadlift?unit=metric", request.path)
+        assertEquals("Bearer token-falso", request.getHeader("Authorization"))
+        assertEquals(
+            listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(132.5, WeightUnit.Kg))),
+            load,
+        )
+    }
+
+    @Test
+    fun `getLastLoad sin HITs en el ejercicio es null y sin unit no manda la query`() = runBlocking {
+        enqueue("getLastLoad.200.noHits.json")
+
+        assertNull(repository().getLastLoad(ExerciseId.Squat).getOrThrow())
+        assertEquals("/api/v2/me/last-load/squat", server.takeRequest().path)
+    }
+
+    @Test
+    fun `getLastLoad con errores del API llega como fallo con su errorCode`() = runBlocking {
+        val errors = listOf(
+            "getLastLoad.400.RANK_EXERCISE_NOT_ALLOWED.json" to 400,
+            "getLastLoad.400.UNIT_INVALID.json" to 400,
+            "getLastLoad.429.RATE_LIMITED.json" to 429,
+        )
+        errors.forEach { (fixture, code) -> enqueue(fixture, code) }
+
+        val codes = errors.map { repository().getLastLoad(ExerciseId.Squat).exceptionOrNull()?.toApiError()?.errorCode }
+
+        assertEquals(listOf("RANK_EXERCISE_NOT_ALLOWED", "UNIT_INVALID", "RATE_LIMITED"), codes)
     }
 }

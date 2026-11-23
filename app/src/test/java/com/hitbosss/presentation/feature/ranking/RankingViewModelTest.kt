@@ -26,6 +26,7 @@ import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
+import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
@@ -179,6 +180,7 @@ class RankingViewModelTest {
 
         override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
         override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
         override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
         override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")

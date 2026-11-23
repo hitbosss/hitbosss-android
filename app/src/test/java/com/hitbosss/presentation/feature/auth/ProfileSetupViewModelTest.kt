@@ -13,6 +13,7 @@ import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Height
 import com.hitbosss.domain.model.HeightUnit
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.model.WhatsNew
 import com.hitbosss.domain.repository.AuthRepository
@@ -146,6 +147,7 @@ class ProfileSetupViewModelTest {
         override suspend fun getUserProfile(userId: String) = error("no usado")
         override suspend fun getPersonalInfo(userId: String) = error("no usado")
         override suspend fun getUserGender(userId: String) = error("no usado")
+        override suspend fun getUser(userId: String, unit: MeasureSystem?) = error("no usado")
         override suspend fun deleteAccount(userId: String) = error("no usado")
         override suspend fun reportUser(userId: String, comment: String?) = error("no usado")
     }

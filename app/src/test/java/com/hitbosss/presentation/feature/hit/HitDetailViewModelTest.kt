@@ -24,6 +24,7 @@ import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
+import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.HitRepository
@@ -92,6 +93,7 @@ class HitDetailViewModelTest {
 
         override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
             Result<UploadHitResult> = error("no usado")
+        override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
         override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no usado")
         override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
@@ -107,6 +109,7 @@ class HitDetailViewModelTest {
             return gender
         }
 
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
         override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")

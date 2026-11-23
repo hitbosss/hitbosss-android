@@ -19,4 +19,44 @@
     <!-- Nombres de los canales en los ajustes del sistema (no están en el Figma). -->
     <string name="upload_notif_channel_progress">Subida de Hits</string>
     <string name="upload_notif_channel_alerts">Avisos de la subida de Hits</string>
+
+    <!-- Subir Hit (upload.md UPL-09.1, 09.2, 10.1–10.5, 10.A1, 10.A2, 14.1). Literales del Figma. -->
+    <string name="upload_title">Subir Hit</string>
+    <string name="upload_how_to_record">Cómo grabar tu Hit</string>
+    <string name="upload_total_weight">Peso total</string>
+    <string name="upload_weight_breakdown">Desglose del peso</string>
+    <string name="upload_plates">Discos</string>
+    <string name="upload_bar">Barra</string>
+    <string name="upload_plus" translatable="false">+</string>
+    <string name="upload_plates_required">Añade el peso de los discos</string>
+    <!-- Tags de la tarjeta Peso total (C1–C6). %1$s = diferencia con su unidad («7,5 kg»); el signo menos es U+2212. -->
+    <string name="upload_tag_beats">Superas tu récord · +%1$s</string>
+    <string name="upload_tag_equals">Igualas tu récord</string>
+    <string name="upload_tag_below">No superas tu récord · −%1$s</string>
+    <string name="upload_tag_first">Tu primer Hit</string>
+    <string name="upload_tag_level_up">Subes de nivel · +%1$s</string>
+    <string name="upload_tag_level_down">Bajas de nivel · −%1$s</string>
+    <!-- «Tienes 2 Hits sin subir en» + enlace «Hits pendientes» (el singular no está dibujado). -->
+    <plurals name="upload_pending_prefix">
+        <item quantity="one">Tienes %1$d Hit sin subir en</item>
+        <item quantity="other">Tienes %1$d Hits sin subir en</item>
+    </plurals>
+    <string name="upload_pending_link">Hits pendientes</string>
+    <string name="upload_record_hit">Grabar Hit</string>
+    <string name="upload_save_as_record">Guardar como registro</string>
+    <string name="upload_record_help">Un registro suma a tus métricas. Para entrar en el ranking, sube un Hit (registro + vídeo).</string>
+    <string name="upload_exercise_sheet_title">Elige el ejercicio</string>
+    <!-- Hoja «Cómo se calcula el peso» (UPL-10.A2). -->
+    <string name="upload_help_title">Cómo se calcula el peso</string>
+    <string name="upload_help_plates_text">Suma de todos los discos, de los dos lados de la barra.</string>
+    <string name="upload_help_bar_text">Encuentra el peso de la barra en su extremo.</string>
+    <string name="upload_help_example">Ejemplo</string>
+    <!-- %1$s = discos de un lado («25 + 20 + 10 + 5»). -->
+    <string name="upload_help_example_plates">Discos · 2 × (%1$s)</string>
+    <string name="upload_help_total">Total del Hit</string>
+    <!-- %1$s = paso del redondeo con su unidad («2,5 KG»). -->
+    <string name="upload_help_rounding">El total se redondea a %1$s.</string>
+    <string name="upload_help_ok">Entendido</string>
+    <!-- Aviso de B40 (sin peso corporal): título y texto son los de USER_BODYWEIGHT_REQUIRED (err_*). -->
+    <string name="upload_bodyweight_add">Añadir peso</string>
 </resources>

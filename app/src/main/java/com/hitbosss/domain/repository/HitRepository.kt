@@ -1,6 +1,8 @@
 package com.hitbosss.domain.repository
 
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.ReportReason
@@ -25,6 +27,12 @@ interface HitRepository {
      * pendiente de otro), `RATE_LIMITED`…
      */
     suspend fun getHit(hitId: Int, unit: MeasureSystem? = null): Result<HitDetail>
+
+    /**
+     * Desglose del último HIT publicado del usuario de la sesión en [exercise] (`GET /v2/me/last-load/{exercise}`), en
+     * [unit] (`null` = el sistema del usuario): los valores iniciales de Subir Hit. `null` si no tiene ninguno.
+     */
+    suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem? = null): Result<List<LoadPart>?>
 
     /**
      * Denuncia un HIT ajeno (`POST /v2/hits/{id}/report`) con su motivo y, si hay, un comentario (≤ 1000; en blanco no

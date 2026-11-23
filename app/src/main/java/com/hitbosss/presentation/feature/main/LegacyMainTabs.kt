@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,8 +33,6 @@ import com.hitbosss.presentation.feature.metrics.MetricsViewModel
 import com.hitbosss.presentation.feature.profile.ProfileViewModel
 import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Contenido de una pestaña de la 3.x en el shell de la 4.0 (lo que hacía el `MainScreen` viejo; se va cuando F6 y F7
@@ -90,18 +87,4 @@ private fun LegacyUploadBanner() {
         color = Primary500,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     )
-}
-
-/**
- * Hasta F5.3 (la pantalla «Subir Hit» nueva), el FAB del shell abre la hoja «Subir hit» de la 3.x desde el Ranking, que
- * es el que sabe el ejercicio elegido: el FAB pide ([request]) y el Ranking escucha ([requests]).
- */
-@Stable
-class LegacyUploadHitRequests {
-    private val _requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val requests: SharedFlow<Unit> = _requests
-
-    fun request() {
-        _requests.tryEmit(Unit)
-    }
 }

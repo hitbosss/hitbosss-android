@@ -22,8 +22,8 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 /**
  * Novedades sobre el Ranking ([entry], la entrada de la raíz de la pestaña): sale cuando el Ranking está en primer plano
  * (`RESUMED`: ya sin el splash ni su fundido, sin otra pantalla encima y sin un diálogo del sistema delante, como el
- * permiso de notificaciones del primer arranque). Si el usuario sale del Ranking sin cerrarla (un enlace, la sesión
- * caducada), no cuenta como vista: vuelve a salir la próxima vez que esté en el Ranking.
+ * permiso de ubicación). Si el usuario sale del Ranking sin cerrarla (un enlace, la sesión caducada), no cuenta como
+ * vista: vuelve a salir la próxima vez que esté en el Ranking.
  */
 @Composable
 fun WhatsNewRoute(entry: LifecycleOwner, viewModel: WhatsNewViewModel = hiltViewModel()) {

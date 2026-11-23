@@ -188,16 +188,8 @@
     <string name="hit_rot1">🔥 Preparando tu HIT para el ranking…</string>
     <string name="hit_rot2">🏆 Tu marca entra en competición…</string>
     <string name="hit_rot3">💪 Tu trayectoria deportiva sigue creciendo en HitBosss…</string>
-    <string name="hit_register">Registra tu HIT</string>
-    <string name="hit_total_weight">Peso total a levantar</string>
-    <string name="hit_important">Importante</string>
-    <string name="hit_important_desc">Incluye el peso de la barra más el de los discos. Revisa las normas para evitar penalizaciones.</string>
     <string name="hit_saved_list">HITS guardados</string>
     <string name="saved_hit_view">Ver HIT</string>
-    <string name="hit_none_pending">Vídeos sin subir</string>
-    <string name="hit_see_tutorial">Ver tutorial</string>
-    <string name="hit_how_record">Cómo grabar tu HIT</string>
-    <string name="hit_record">Grabar hit</string>
     <string name="saved_hits_desc">Aquí se guardan los HITs que no se subieron. Vuelve a intentarlo cuando quieras.</string>
     <string name="saved_hits_empty">Aún no tienes HITS guardados</string>
     <string name="hit_delete_confirm_title">¿Borrar HIT?</string>
@@ -223,12 +215,6 @@
     <string name="record_perms_title">Permisos necesarios</string>
     <string name="record_perms_msg">Para usar la cámara y el micrófono, concede los permisos.</string>
     <string name="record_grant">Conceder</string>
-    <string name="hit_pl_exercises">Sentadilla, Press Banca y Peso Muerto (o Sumo)</string>
-    <string name="hit_cf_exercises">Snatch, Clean y Clean &amp; Jerk</string>
-    <string name="hit_not_exercise_title">%1$s no es un ejercicio</string>
-    <string name="hit_official_explain_1">No puedes subir un hit directamente a %1$s, porque se calcula sumando tus marcas en %2$s.</string>
-    <string name="hit_official_improve_lead">Para mejorar tu posición,</string>
-    <string name="hit_official_improve_rest"> sube un nuevo hit que supere el anterior en cualquiera de esos ejercicios.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No hay sesión activa</string>

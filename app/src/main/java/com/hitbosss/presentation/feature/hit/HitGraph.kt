@@ -28,8 +28,13 @@ fun NavGraphBuilder.hitGraph(navController: NavController) {
         LegacyScreen {
             EditVideoScreen(
                 onClose = { navController.popBackStack() },
+                // Un Hit nuevo vuelve al Ranking (UPL-09.7): se quita también Subir Hit si se llegó desde allí.
                 onUploaded = {
-                    if (isEdit) navController.popBackStack() else navController.popBackStack<Routes.RecordHit>(inclusive = true)
+                    when {
+                        isEdit -> navController.popBackStack()
+                        !navController.popBackStack<Routes.UploadHit>(inclusive = true) ->
+                            navController.popBackStack<Routes.RecordHit>(inclusive = true)
+                    }
                 },
             )
         }

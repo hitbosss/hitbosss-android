@@ -7,8 +7,10 @@ import com.hitbosss.data.remote.dto.ReportRequestDto
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
 import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.UserProfile
+import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.UserRepository
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -28,6 +30,9 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun getUserGender(userId: String): Result<Gender?> =
         runCatching { Gender.fromApi(apiV2.getUser(userId).gender) }
+
+    override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> =
+        runCatching { apiV2.getUser(userId, unit?.apiName).toDomain() }
 
     override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> =
         runCatching {

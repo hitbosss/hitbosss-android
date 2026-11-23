@@ -54,6 +54,12 @@ object Routes {
     /** Perfil de otro competidor. */
     @Serializable data class UserProfile(val userId: String)
 
+    /**
+     * Subir Hit (upload.md UPL-09.1), a pantalla completa desde el FAB de Ranking. [exercise]: `apiName` del ejercicio
+     * con el que se abre (el del Ranking).
+     */
+    @Serializable data class UploadHit(val exercise: String)
+
     // Subida de la 3.x (feature/hit). El peso va como texto (los ViewModels lo leen así y lo convierten).
     @Serializable data class RecordHit(val exercise: String, val weight: String) {
         constructor(exercise: String, weight: Double) : this(exercise, weight.toString())

@@ -1,0 +1,471 @@
+package com.hitbosss.presentation.feature.upload
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.hitbosss.core.upload.PendingHit
+import com.hitbosss.core.upload.PendingHitState
+import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Measurement
+import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.ReportReason
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserBest
+import com.hitbosss.domain.model.UserProfile
+import com.hitbosss.domain.model.UserRef
+import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.HitRepository
+import com.hitbosss.domain.repository.UploadHitResult
+import com.hitbosss.domain.repository.UserRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+
+/**
+ * Subir Hit (UPL-09.1, UPL-10): valores iniciales de `last-load` (y B39 sin Hit), unidad del usuario, total, nivel y
+ * tag con cada tecla, redondeo al salir del campo, error de discos, comprobación del peso corporal (B40), cambio de
+ * ejercicio y aviso de Hits sin subir. En español (separador «,»).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "es-rES")
+class UploadHitViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val kg = WeightUnit.Kg
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+        File(context.filesDir, "pending").deleteRecursively()
+    }
+
+    private class FakeHits : HitRepository {
+        val lastLoads = mutableMapOf<ExerciseId, Result<List<LoadPart>?>>()
+        val requested = mutableListOf<ExerciseId>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> {
+            requested += exercise
+            gate?.await()
+            return lastLoads[exercise] ?: Result.success(null)
+        }
+
+        override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
+        override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
+        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
+            Result<UploadHitResult> = error("no usado")
+        override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
+        override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no usado")
+        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
+        override suspend fun editHit(hitId: Int, performedAt: Double, videoFile: File?, onProgress: ((Float) -> Unit)?):
+            Result<Unit> = error("no usado")
+    }
+
+    private class FakeUsers(
+        var system: String = "metric",
+        var user: Result<UserSummary> = Result.success(summary()),
+    ) : UserRepository {
+        val userCalls = mutableListOf<String>()
+
+        override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> =
+            Result.success(PersonalInfo(gender = "male", weight = Measurement(82.3, "kg"), measurementSystem = system))
+
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
+            userCalls += userId
+            return user
+        }
+
+        override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
+        override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
+        override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
+        override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
+        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
+        override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?):
+            Result<Unit> = error("no usado")
+    }
+
+    private class Session(private val uid: String?) : AuthRepository {
+        override fun currentUser() = uid?.let { AuthUser(it, null, null, null) }
+        override suspend fun signInWithEmailPassword(email: String, password: String) = error("no")
+        override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no")
+        override suspend fun sendPasswordReset(email: String) = error("no")
+        override suspend fun verifyPasswordResetCode(code: String) = error("no")
+        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no")
+        override suspend fun signInWithGoogle(googleIdToken: String) = error("no")
+        override fun signOut() = Unit
+    }
+
+    private val store = PendingHitStore(context)
+
+    private fun viewModel(
+        hits: FakeHits = FakeHits(),
+        users: FakeUsers = FakeUsers(),
+        exercise: String? = "squat",
+    ) = UploadHitViewModel(
+        SavedStateHandle(mapOf(UploadHitViewModel.EXERCISE to exercise)),
+        users,
+        hits,
+        Session(UID),
+        store,
+        context,
+    )
+
+    private fun load(bar: Double, plates: Double, unit: WeightUnit = kg) =
+        Result.success(listOf(LoadPart(LoadType.Bar, Weight(bar, unit)), LoadPart(LoadType.Plates, Weight(plates, unit))))
+
+    private fun UploadHitViewModel.type(field: WeightField, text: String) = onAction(UploadHitAction.ChangeWeight(field, text))
+
+    private fun UploadHitViewModel.blur(field: WeightField) {
+        onAction(UploadHitAction.FocusChanged(field, focused = true))
+        onAction(UploadHitAction.FocusChanged(field, focused = false))
+    }
+
+    @Test
+    fun `abre con el ultimo Hit del ejercicio del Ranking, 160 + 20 = 180 kg Elite que supera tu record`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        val s = vm.state.value
+        assertEquals(listOf(ExerciseId.Squat), hits.requested)
+        assertEquals("160", s.plates)
+        assertEquals("20", s.bar)
+        assertEquals(Weight(180.0, kg), s.total)
+        assertEquals(Level.Elite, s.level)
+        assertEquals(WeightComparison.Beats(Weight(7.5, kg)), s.comparison)
+        assertFalse(s.platesError)
+        assertTrue(s.canRecord)
+    }
+
+    @Test
+    fun `sin Hit previo, barra 20 y discos vacios con el error y Grabar desactivado (B39)`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        val s = vm.state.value
+        assertEquals("", s.plates)
+        assertEquals("20", s.bar)
+        assertEquals(Weight(20.0, kg), s.total)
+        assertTrue(s.platesError)
+        assertFalse(s.canRecord)
+        // Error de discos: sin nivel ni tag (UPL-10.A1).
+        assertNull(s.level)
+        assertNull(s.comparison)
+    }
+
+    @Test
+    fun `en libras sin Hit previo la barra es de 45 lb y se redondea a 5 lb`() = runTest(dispatcher) {
+        val users = FakeUsers(system = "imperial", user = Result.success(summary(unit = WeightUnit.Lbs, record = null)))
+        val vm = viewModel(users = users)
+        advanceUntilIdle()
+
+        assertEquals(WeightUnit.Lbs, vm.state.value.unit)
+        assertEquals("45", vm.state.value.bar)
+        vm.type(WeightField.Plates, "317")
+        vm.blur(WeightField.Plates)
+        assertEquals("315", vm.state.value.plates)
+        assertEquals(Weight(360.0, WeightUnit.Lbs), vm.state.value.total)
+        // 360 lb = 163,29 kg: Avanzado (140–169 kg) en sentadilla de hombre; sin récord, «Tu primer Hit».
+        assertEquals(Level.Advanced, vm.state.value.level)
+        assertEquals(WeightComparison.FirstHit, vm.state.value.comparison)
+    }
+
+    @Test
+    fun `el total, el nivel y el tag cambian con cada tecla, sin esperar al redondeo`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = true))
+
+        vm.type(WeightField.Plates, "1")
+        assertEquals(Weight(21.0, kg), vm.state.value.total)
+        assertEquals(Level.Beginner, vm.state.value.level)
+        assertEquals(WeightComparison.LevelDown(Weight(151.5, kg)), vm.state.value.comparison)
+        // Mientras se escribe en Discos no se marca el error, pero con los discos vacíos no hay nivel ni tag (solo la
+        // barra daría «Principiante · Bajas de nivel»).
+        vm.type(WeightField.Plates, "")
+        assertFalse(vm.state.value.platesError)
+        assertNull(vm.state.value.level)
+        assertNull(vm.state.value.comparison)
+        vm.type(WeightField.Plates, "0")
+        assertFalse(vm.state.value.platesError)
+        assertNull(vm.state.value.level)
+        assertNull(vm.state.value.comparison)
+        vm.type(WeightField.Plates, "17")
+        vm.type(WeightField.Plates, "170")
+        assertEquals(Weight(190.0, kg), vm.state.value.total)
+        assertEquals(WeightComparison.Beats(Weight(17.5, kg)), vm.state.value.comparison)
+        vm.type(WeightField.Plates, "152,5")
+        assertEquals(WeightComparison.Equals, vm.state.value.comparison)
+        vm.type(WeightField.Plates, "150")
+        assertEquals(WeightComparison.Below(Weight(2.5, kg)), vm.state.value.comparison)
+        vm.type(WeightField.Plates, "140")
+        // 160 kg: por debajo del mínimo de Élite (170) → «Bajas de nivel» con el nivel nuevo arriba (C6).
+        assertEquals(Level.Advanced, vm.state.value.level)
+        assertEquals(WeightComparison.LevelDown(Weight(12.5, kg)), vm.state.value.comparison)
+    }
+
+    @Test
+    fun `subes de nivel desde un record de otro nivel (C5)`() = runTest(dispatcher) {
+        val users = FakeUsers(user = Result.success(summary(record = Weight(160.0, kg))))
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 152.5) }
+        val vm = viewModel(hits, users)
+        advanceUntilIdle()
+
+        assertEquals(Level.Elite, vm.state.value.level)
+        assertEquals(WeightComparison.LevelUp(Weight(12.5, kg)), vm.state.value.comparison)
+    }
+
+    @Test
+    fun `al salir del campo se redondea a 2,5 kg y se acepta la coma o el punto`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = true))
+        vm.type(WeightField.Plates, "171.3")
+        assertEquals("171.3", vm.state.value.plates)
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = false))
+        assertEquals("172,5", vm.state.value.plates)
+
+        vm.blur(WeightField.Bar)
+        assertEquals("20", vm.state.value.bar)
+        vm.type(WeightField.Bar, "16,2")
+        vm.blur(WeightField.Bar)
+        assertEquals("15", vm.state.value.bar)
+        assertEquals(Weight(187.5, kg), vm.state.value.total)
+        // Lo que no vale no entra (segundo separador).
+        vm.type(WeightField.Bar, "1,5,")
+        assertEquals("15", vm.state.value.bar)
+    }
+
+    @Test
+    fun `discos vacios o a 0 al salir del campo marca el error y desactiva Grabar (UPL-10 A1)`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = true))
+        vm.type(WeightField.Plates, "0")
+        assertFalse(vm.state.value.platesError)
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = false))
+
+        assertTrue(vm.state.value.platesError)
+        assertFalse(vm.state.value.canRecord)
+        assertNull(vm.state.value.comparison)
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `Grabar redondea y pasa a grabar con el total y el desglose`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+        vm.type(WeightField.Plates, "161")
+
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            assertEquals(
+                UploadHitEvent.Record(
+                    ExerciseId.Squat,
+                    Weight(180.0, kg),
+                    listOf(LoadPart(LoadType.Bar, Weight(20.0, kg)), LoadPart(LoadType.Plates, Weight(160.0, kg))),
+                ),
+                awaitItem(),
+            )
+        }
+        assertEquals("160", vm.state.value.plates)
+    }
+
+    @Test
+    fun `sin peso corporal no se graba y el aviso lleva a completarlo (B40)`() = runTest(dispatcher) {
+        val users = FakeUsers(user = Result.success(summary(bodyWeight = null)))
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits, users)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            expectNoEvents()
+            assertTrue(vm.state.value.bodyWeightRequired)
+            vm.onAction(UploadHitAction.DismissBodyWeight)
+            assertFalse(vm.state.value.bodyWeightRequired)
+            vm.onAction(UploadHitAction.Record)
+            vm.onAction(UploadHitAction.AddBodyWeight)
+            assertEquals(UploadHitEvent.AddBodyWeight, awaitItem())
+        }
+        assertFalse(vm.state.value.bodyWeightRequired)
+    }
+
+    @Test
+    fun `si no se puede leer el perfil no hay nivel ni tag y se deja grabar`() = runTest(dispatcher) {
+        val users = FakeUsers(user = Result.failure(IOException("sin red")))
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits, users)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.level)
+        assertNull(vm.state.value.comparison)
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            assertTrue(awaitItem() is UploadHitEvent.Record)
+        }
+    }
+
+    @Test
+    fun `si falla last-load se queda con los valores por defecto`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = Result.failure(IOException("sin red")) }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        assertEquals("20", vm.state.value.bar)
+        assertEquals("", vm.state.value.plates)
+    }
+
+    @Test
+    fun `cambiar de ejercicio pide su ultimo Hit y recalcula con su record`() = runTest(dispatcher) {
+        val hits = FakeHits().apply {
+            lastLoads[ExerciseId.Squat] = load(20.0, 160.0)
+            lastLoads[ExerciseId.Deadlift] = load(20.0, 200.0)
+        }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.OpenExercises)
+        assertEquals(UploadHitSheet.Exercise, vm.state.value.sheet)
+        vm.onAction(UploadHitAction.SelectExercise(ExerciseId.Deadlift))
+        assertNull(vm.state.value.sheet)
+        advanceUntilIdle()
+
+        assertEquals(listOf(ExerciseId.Squat, ExerciseId.Deadlift), hits.requested)
+        assertEquals(ExerciseId.Deadlift, vm.state.value.exercise)
+        assertEquals("200", vm.state.value.plates)
+        // Sin récord en peso muerto en el perfil de ejemplo: primer Hit.
+        assertEquals(WeightComparison.FirstHit, vm.state.value.comparison)
+        // El mismo ejercicio no vuelve a pedir nada.
+        vm.onAction(UploadHitAction.SelectExercise(ExerciseId.Deadlift))
+        advanceUntilIdle()
+        assertEquals(2, hits.requested.size)
+    }
+
+    @Test
+    fun `lo escrito antes de que llegue last-load no se pisa`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val hits = FakeHits().apply {
+            lastLoads[ExerciseId.Squat] = load(20.0, 160.0)
+            this.gate = gate
+        }
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.type(WeightField.Plates, "100")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("100", vm.state.value.plates)
+    }
+
+    @Test
+    fun `desde el sumatorio o sin ejercicio abre con Sentadilla`() = runTest(dispatcher) {
+        assertEquals(ExerciseId.Squat, viewModel(exercise = "official").state.value.exercise)
+        assertEquals(ExerciseId.Squat, viewModel(exercise = null).state.value.exercise)
+        assertEquals(ExerciseId.Snatch, viewModel(exercise = "snatch").state.value.exercise)
+        assertEquals(Sport.Crossfit, viewModel(exercise = "snatch").state.value.sport)
+    }
+
+    @Test
+    fun `cuenta los Hits sin subir de tu cuenta (fallidos, cancelados, por revisar o sin enviar)`() = runTest(dispatcher) {
+        listOf(
+            "a" to PendingHitState.Failed,
+            "b" to PendingHitState.Cancelled,
+            "c" to PendingHitState.Draft,
+            "d" to PendingHitState.NeedsAction,
+            "e" to PendingHitState.Uploading,
+            "f" to PendingHitState.Published,
+        ).forEach { (id, state) -> store.save(pending(id, UID, state)) }
+        store.save(pending("g", "otro-uid", PendingHitState.Failed))
+
+        val vm = viewModel()
+
+        assertEquals(4, vm.state.first { it.pendingCount > 0 }.pendingCount)
+    }
+
+    @Test
+    fun `las hojas se abren y se cierran`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(UploadHitAction.OpenWeightHelp)
+        assertEquals(UploadHitSheet.WeightHelp, vm.state.value.sheet)
+        vm.onAction(UploadHitAction.CloseSheet)
+        assertNull(vm.state.value.sheet)
+    }
+
+    private fun pending(id: String, uid: String, state: PendingHitState) = PendingHit(
+        clientHitId = id,
+        uid = uid,
+        sport = "powerlifting",
+        exercise = "squat",
+        unit = "metric",
+        performedAt = 1_700_000_000,
+        state = state,
+        createdAt = 1_700_000_000,
+    )
+
+    private companion object {
+        const val UID = "u-marcos"
+
+        /** Perfil de ejemplo: hombre, 82,3 kg, récord en sentadilla de 172,5 kg (el del Figma). */
+        fun summary(
+            unit: WeightUnit = WeightUnit.Kg,
+            bodyWeight: Weight? = Weight(82.3, unit),
+            record: Weight? = Weight(172.5, unit),
+        ) = UserSummary(
+            ref = UserRef(UID, "marcos_vidal", null, "ES"),
+            gender = Gender.Male,
+            weight = bodyWeight,
+            age = 27,
+            bests = listOfNotNull(
+                record?.let { UserBest(Sport.Powerlifting, ExerciseId.Squat, 812, it, 101.4, 9, Level.Elite, Level.Advanced) },
+            ),
+            isOwn = true,
+        )
+    }
+}

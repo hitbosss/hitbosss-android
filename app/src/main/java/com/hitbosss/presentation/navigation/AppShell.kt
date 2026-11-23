@@ -36,9 +36,10 @@ import kotlin.math.sign
  *
  * Transiciones (las de la 3.x; el Figma no las define, Q6 de ds-navigation-feedback): entre pestañas, barrido
  * horizontal de 280 ms hacia el lado de la pestaña elegida; el resto, la de «push» de 300 ms (entra por la derecha y la
- * de debajo se aparta un cuarto). Al salir del splash (Launch), la pantalla nueva aparece con un fundido de 220 ms
- * (`motion/duration/fast`, propuesta de login.md) sobre el splash, que se queda entero debajo hasta el final (sin que
- * se vea el fondo del shell entre los dos); la barra y el FAB llegan después, cuando el splash ya no está.
+ * de debajo se aparta un cuarto); Subir Hit entra desde abajo sobre la pantalla quieta (su grafo). Al salir del
+ * splash (Launch), la pantalla nueva aparece con un fundido de 220 ms (`motion/duration/fast`, propuesta de login.md)
+ * sobre el splash, que se queda entero debajo hasta el final (sin que se vea el fondo del shell entre los dos); la
+ * barra y el FAB llegan después, cuando el splash ya no está.
  */
 @Composable
 internal fun AppShell(
@@ -73,9 +74,16 @@ internal fun AppShell(
                     if (initialState.isLaunch()) launchEnter else tabDirection()?.let(::tabEnter) ?: pushEnter
                 },
                 exitTransition = {
-                    if (initialState.isLaunch()) ExitTransition.None else tabDirection()?.let(::tabExit) ?: pushExit
+                    when {
+                        initialState.isLaunch() -> ExitTransition.None
+                        // Subir Hit sube por encima: la de debajo se queda quieta hasta que la tapa.
+                        targetState.isModal() -> ExitTransition.KeepUntilTransitionsFinished
+                        else -> tabDirection()?.let(::tabExit) ?: pushExit
+                    }
                 },
-                popEnterTransition = { tabDirection()?.let(::tabEnter) ?: popEnter },
+                popEnterTransition = {
+                    if (initialState.isModal()) EnterTransition.None else tabDirection()?.let(::tabEnter) ?: popEnter
+                },
                 popExitTransition = { tabDirection()?.let(::tabExit) ?: popExit },
                 builder = builder,
             )
@@ -89,6 +97,9 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): In
     val to = targetState.destination.mainTab() ?: return null
     return (to.ordinal - from.ordinal).sign.takeIf { it != 0 }
 }
+
+/** Pantalla modal que entra desde abajo con su propia transición (Subir Hit, UPL-09.1). */
+private fun NavBackStackEntry.isModal(): Boolean = destination.hasRoute(Routes.UploadHit::class)
 
 /** ¿Es el splash? (también lo usan los enlaces, [AppLinksEffect]: no se abren mientras se vea). */
 internal fun NavBackStackEntry.isLaunch(): Boolean = destination.hasRoute(Routes.Launch::class)

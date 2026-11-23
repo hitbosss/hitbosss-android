@@ -2,6 +2,7 @@ package com.hitbosss.data.remote
 
 import com.hitbosss.data.remote.dto.v2.CreateHitRequestDto
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
+import com.hitbosss.data.remote.dto.v2.LastLoadResponseDto
 import com.hitbosss.data.remote.dto.v2.RankingResponseDto
 import com.hitbosss.data.remote.dto.v2.RankingSummaryDto
 import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
@@ -122,4 +123,12 @@ interface HitbosssApiV2 {
     /** GET users/{id} → perfil (resumen). Errores: `USER_NOT_FOUND` (404), `UNIT_INVALID` (400). */
     @GET("users/{id}")
     suspend fun getUser(@Path("id") userId: String, @Query("unit") unit: String? = null): UserProfileDto
+
+    /**
+     * GET me/last-load/{exercise}?unit → `{load}`: el desglose del último HIT publicado del usuario de la sesión en ese
+     * ejercicio (los ocultos cuentan; los pendientes y los de grupo o evento no), o `{load: null}` si no hay ninguno.
+     * Errores: `RANK_EXERCISE_NOT_ALLOWED`, `UNIT_INVALID` (400).
+     */
+    @GET("me/last-load/{exercise}")
+    suspend fun getLastLoad(@Path("exercise") exercise: String, @Query("unit") unit: String? = null): LastLoadResponseDto
 }

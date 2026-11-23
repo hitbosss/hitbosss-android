@@ -1,0 +1,79 @@
+package com.hitbosss.data.mapper
+
+import com.hitbosss.core.di.NetworkModule
+import com.hitbosss.data.remote.dto.v2.LastLoadResponseDto
+import com.hitbosss.data.remote.dto.v2.UserProfileDto
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserBest
+import com.hitbosss.domain.model.UserRef
+import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.testing.OpenApiFixtures
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** `getUser` y `getLastLoad`: DTOs + mapper contra los ejemplos del OpenAPI, con el `Json` de la app. */
+class UserV2ContractTest {
+
+    private val json = NetworkModule.provideJson()
+
+    private fun user(body: String) = json.decodeFromString<UserProfileDto>(body).toDomain()
+
+    private fun lastLoad(body: String) = json.decodeFromString<LastLoadResponseDto>(body).toDomain()
+
+    private val kg = WeightUnit.Kg
+
+    @Test
+    fun `perfil de laser con peso corporal y sus tres records`() {
+        assertEquals(
+            UserSummary(
+                ref = UserRef(
+                    id = "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
+                    username = "laser",
+                    profilePic = "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
+                    countryCode = "ES",
+                ),
+                gender = Gender.Male,
+                weight = Weight(82.3, kg),
+                age = 27,
+                bests = listOf(
+                    UserBest(Sport.Powerlifting, ExerciseId.Squat, 812, Weight(152.5, kg), 101.37, 16, Level.Advanced, Level.Advanced),
+                    UserBest(Sport.Powerlifting, ExerciseId.BenchPress, 805, Weight(105.0, kg), 70.04, 22, Level.Intermediate, Level.Intermediate),
+                    UserBest(Sport.Powerlifting, ExerciseId.Deadlift, 808, Weight(190.0, kg), 126.73, 9, Level.Elite, Level.Elite),
+                ),
+                isOwn = false,
+            ),
+            user(OpenApiFixtures.read("getUser.200.laser.json")),
+        )
+    }
+
+    @Test
+    fun `sin peso, sin records y con un record de un ejercicio que la app no conoce`() {
+        val body = OpenApiFixtures.read("getUser.200.laser.json")
+            .replace(Regex("\"weight\": \\{[^}]*\\}"), "\"weight\": null")
+            .replace("\"exercise\": \"benchpress\"", "\"exercise\": \"pullUp\"")
+        val withoutWeight = user(body)
+        assertNull(withoutWeight.weight)
+        assertEquals(listOf(ExerciseId.Squat, ExerciseId.Deadlift), withoutWeight.bests.map { it.exercise })
+        assertNull(withoutWeight.bestIn(ExerciseId.BenchPress))
+
+        val minimal = user("""{"id":"u1","username":"marcos","profilePic":null,"countryCode":null,"gender":"female","weight":null,"height":null,"age":null,"socialNetworks":[],"bests":[],"isOwn":true}""")
+        assertEquals(UserSummary(UserRef("u1", "marcos", null, null), Gender.Female, null, null, emptyList(), isOwn = true), minimal)
+    }
+
+    @Test
+    fun `last-load con desglose y sin HITs`() {
+        assertEquals(
+            listOf(LoadPart(LoadType.Bar, Weight(20.0, kg)), LoadPart(LoadType.Plates, Weight(132.5, kg))),
+            lastLoad(OpenApiFixtures.read("getLastLoad.200.lastLoad.json")),
+        )
+        assertNull(lastLoad(OpenApiFixtures.read("getLastLoad.200.noHits.json")))
+    }
+}

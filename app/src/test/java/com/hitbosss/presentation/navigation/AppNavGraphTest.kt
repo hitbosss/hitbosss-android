@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.navigation
 
+import androidx.lifecycle.ViewModelStore
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
 import androidx.navigation.compose.ComposeNavigator
@@ -19,7 +20,8 @@ import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
 import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
 import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
 import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
-import com.hitbosss.presentation.feature.main.LegacyUploadHitRequests
+import com.hitbosss.presentation.feature.ranking.RANKING_UPLOAD_EXERCISE
+import com.hitbosss.presentation.feature.upload.openUploadHit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertFalse
@@ -45,7 +47,9 @@ class AppNavGraphTest {
         nav = TestNavHostController(ApplicationProvider.getApplicationContext())
         nav.navigatorProvider.addNavigator(ComposeNavigator())
         nav.navigatorProvider.addNavigator(DialogNavigator())
-        nav.graph = nav.createGraph(startDestination = Routes.Launch) { appGraph(nav, LegacyUploadHitRequests()) }
+        // El `SavedStateHandle` de una entrada (Subir Hit lee el de Ranking) necesita el ViewModelStore del NavHost.
+        nav.setViewModelStore(ViewModelStore())
+        nav.graph = nav.createGraph(startDestination = Routes.Launch) { appGraph(nav) }
     }
 
     /** Lo que hace Launch con sesión: entra en las pestañas y se quita de la pila. */
@@ -421,5 +425,29 @@ class AppNavGraphTest {
         nav.popBackStack<Routes.RecordHit>(inclusive = true)
 
         assertCurrent(Routes.RankingHome::class)
+    }
+
+    @Test
+    fun `el FAB abre Subir Hit a pantalla completa con el ejercicio del Ranking`() {
+        enterApp()
+        nav.getBackStackEntry<Routes.RankingHome>().savedStateHandle[RANKING_UPLOAD_EXERCISE] = "benchpress"
+
+        nav.openUploadHit()
+        nav.openUploadHit()
+
+        assertEquals(listOf("RankingHome", "UploadHit"), screens())
+        assertEquals("benchpress", nav.currentBackStackEntry!!.toRoute<Routes.UploadHit>().exercise)
+        assertNull(nav.currentDestination!!.mainTab())
+        nav.popBackStack()
+        assertCurrent(Routes.RankingHome::class)
+    }
+
+    @Test
+    fun `sin ejercicio guardado por el Ranking, Subir Hit abre con Sentadilla`() {
+        enterApp()
+
+        nav.openUploadHit()
+
+        assertEquals("squat", nav.currentBackStackEntry!!.toRoute<Routes.UploadHit>().exercise)
     }
 }
