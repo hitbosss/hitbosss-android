@@ -13,6 +13,7 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LevelRange
+import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.Sport
@@ -140,6 +141,22 @@ internal fun AgeGroup.noteRes(): Int = when (this) {
     AgeGroup.Masters -> R.string.ranking_age_masters_note
 }
 
+/** Nombre de la opción de la hoja «Localización» (RNK-04.10) y del chip activo: «Global», «Nacional», «Actual». */
+@StringRes
+internal fun Place.labelRes(): Int = when (this) {
+    Place.World -> R.string.ranking_place_world
+    Place.National -> R.string.ranking_place_national
+    Place.Near -> R.string.ranking_place_near
+}
+
+/** Nombre del país [countryCode] en el idioma de la app («España»); `null` si no es un código ISO conocido. */
+@Composable
+internal fun countryName(countryCode: String?): String? {
+    val code = countryCode?.trim()?.uppercase()?.takeIf { it.length == 2 } ?: return null
+    val locale = hbResourceLocale()
+    return Locale("", code).getDisplayCountry(locale).takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+}
+
 /** Niveles en el orden de su hoja (RNK-04.6): de Élite a Principiante. */
 internal val LEVELS_IN_SHEET: List<Level> = Level.entries.reversed()
 
@@ -156,7 +173,7 @@ internal fun RankingFilterChip.labelRes(): Int = when (this) {
 /**
  * Texto del chip (RNK-04 «Chip activo»): con su filtro por defecto, su nombre («Orden»); activo, la opción elegida
  * («HitPoints», «Mujer», «Avanzado», «Masters»). Con varias en Nivel o Edad (no dibujado, Q26): la primera en el orden
- * de la hoja y cuántas más («Avanzado +1»). Lugar, en F4.3b.
+ * de la hoja y cuántas más («Avanzado +1»). Lugar: «Nacional» o «Actual» (este, no dibujado: Q28).
  */
 @Composable
 internal fun RankingFilters.chipText(chip: RankingFilterChip): String {
@@ -165,7 +182,7 @@ internal fun RankingFilters.chipText(chip: RankingFilterChip): String {
         RankingFilterChip.Gender -> listOfNotNull(gender?.labelRes())
         RankingFilterChip.Level -> LEVELS_IN_SHEET.filter { it in levels }.map { it.nameRes() }
         RankingFilterChip.Age -> AgeGroup.entries.filter { it in ages }.map { it.labelRes() }
-        RankingFilterChip.Place -> emptyList()
+        RankingFilterChip.Place -> listOfNotNull(place.takeIf { it != Place.World }?.labelRes())
     }
     return when (chosen.size) {
         0 -> stringResource(chip.labelRes())
@@ -176,13 +193,14 @@ internal fun RankingFilters.chipText(chip: RankingFilterChip): String {
 
 /**
  * Filtros activos de «Sin resultados» (RNK-04.12): sus opciones en el orden de los chips, sin el orden, unidas por
- * « · » («Mujer · Élite · Masters»). Lugar, en F4.3b.
+ * « · » («Mujer · Élite · Masters»), con el lugar al final («Nacional», «Actual»).
  */
 @Composable
 internal fun RankingFilters.activeFiltersText(): String {
     val labels = listOfNotNull(gender?.labelRes()) +
         LEVELS_IN_SHEET.filter { it in levels }.map { it.nameRes() } +
-        AgeGroup.entries.filter { it in ages }.map { it.labelRes() }
+        AgeGroup.entries.filter { it in ages }.map { it.labelRes() } +
+        listOfNotNull(place.takeIf { it != Place.World }?.labelRes())
     return labels.map { stringResource(it) }
         .reduceOrNull { joined, next -> stringResource(R.string.ranking_dot_join, joined, next) }
         .orEmpty()

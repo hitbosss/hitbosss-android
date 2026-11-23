@@ -49,4 +49,15 @@
     <string name="ranking_age_masters_note">From 40 years old</string>
     <string name="ranking_no_results_title">No results</string>
     <string name="ranking_no_results_message">No Hit matches %1$s. Try removing a filter.</string>
+    <!-- RNK-04.10: «Location» sheet. -->
+    <string name="ranking_place_title">Location</string>
+    <string name="ranking_place_world">Global</string>
+    <string name="ranking_place_national">National</string>
+    <string name="ranking_place_national_no_country">Add your country to your profile</string>
+    <string name="ranking_place_near">Current</string>
+    <string name="ranking_place_near_note">Your location · 50 km radius</string>
+    <!-- RNK-05.5: search. -->
+    <string name="ranking_search_placeholder">Search competitor</string>
+    <string name="ranking_search_close">Close search</string>
+    <string name="ranking_search_no_results_message">No competitor matches “%1$s”. Try another name.</string>
 </resources>

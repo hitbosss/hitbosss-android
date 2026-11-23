@@ -22,6 +22,7 @@ import com.hitbosss.core.network.UiError
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
@@ -53,8 +54,9 @@ import org.robolectric.annotation.GraphicsMode
  * Powerhit · Sumatorio (x520), 02.3 Press banca (x1540; Q14), 02.4 Peso muerto (= 03.3; x2050); Flujo 03: 03.2 la hoja
  * (x1030); Flujo 04: 04.1 la fila de chips desplazada (x520), las hojas Ordenar por (04.2, x1030), Género (04.4,
  * x2050), Nivel (04.6, x3070; con Ambos y con Hombre) y Edad (04.8, x4090), los resultados HitPoints (04.3, x1540),
- * Mujer con la franja Élite (04.5, x2560), Avanzado (04.7, x3580) y Masters (04.9, x4600) y Sin resultados (04.12,
- * x6640); Flujo 05: 05.1 barra compacta (x520), 05.3 y 05.4 la
+ * Mujer con la franja Élite (04.5, x2560), Avanzado (04.7, x3580) y Masters (04.9, x4600), la hoja Localización (04.10,
+ * x5110; y sin país en el perfil, no dibujada), Nacional (04.11, x5620) y Sin resultados (04.12, x6640); Flujo 05: 05.1
+ * barra compacta (x520), 05.5 la búsqueda abierta (x2560; y sin coincidencias, no dibujada), 05.3 y 05.4 la
  * lista desplazada (x1540, x2050) y la franja Avanzado empujando a Élite (05.2, sin dibujo: Q13); Flujo 06: 06.2 la
  * lista en tu fila con la barra compacta (x1030). Las fotos de las filas son la sintética de los tests; las del hero,
  * las del Figma.
@@ -299,6 +301,46 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun noResultsDark() = capture(noResults(), collapsed = true)
 
+    // 04.10: la fila de chips al final (Edad y Lugar).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun placeSheetLight() = capture(placeSheet(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    @Test @Config(qualifiers = DARK)
+    fun placeSheetDark() = capture(placeSheet(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    // 04.10 sin país en el perfil (B49; no dibujado).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun placeSheetNoCountryLight() = capture(placeSheetNoCountry(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    @Test @Config(qualifiers = DARK)
+    fun placeSheetNoCountryDark() = capture(placeSheetNoCountry(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    // 04.11
+
+    @Test @Config(qualifiers = LIGHT)
+    fun nationalLight() = capture(national(), filtersScrollDp = Int.MAX_VALUE)
+
+    @Test @Config(qualifiers = DARK)
+    fun nationalDark() = capture(national(), filtersScrollDp = Int.MAX_VALUE)
+
+    // 05.5: el campo de búsqueda con el foco bajo la barra compacta.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun searchLight() = capture(search(), collapsed = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun searchDark() = capture(search(), collapsed = true)
+
+    // 05.5 sin coincidencias (Q30; no dibujado).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun searchNoResultsLight() = capture(searchNoResults(), collapsed = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun searchNoResultsDark() = capture(searchNoResults(), collapsed = true)
+
     // 05.1
 
     @Test @Config(qualifiers = LIGHT)
@@ -525,6 +567,45 @@ class RankingScreenshotTest {
             ),
             content = RankingContent.Empty,
             competitorCounts = COUNTS,
+        )
+
+        /** RNK-04.10: Global (por defecto) con 18.492 y España con 2.104 (Flujo 04 r1c5). */
+        fun placeSheet() = initial().copy(
+            sheet = RankingSheet.Place,
+            placeCounts = mapOf(Place.World to 18492, Place.National to 2104),
+            myCountry = "ES",
+            myCountryLoaded = true,
+        )
+
+        /** RNK-04.10 con el perfil sin país: Nacional deshabilitado con su aviso (B49). */
+        fun placeSheetNoCountry(): RankingUiState {
+            val state = initial()
+            val window = state.window!!.copy(me = null)
+            return state.copy(
+                content = RankingContent.Rows(window),
+                sheet = RankingSheet.Place,
+                placeCounts = mapOf(Place.World to 18492),
+                myCountry = null,
+                myCountryLoaded = true,
+            )
+        }
+
+        /** RNK-04.11: Nacional (España) con las filas de Flujo 04 r0c6 (Q9: el dibujo mezcla países; manda el API). */
+        fun national(): RankingUiState {
+            val state = initial()
+            return state.copy(query = state.query.copy(place = Place.National), myCountry = "ES", myCountryLoaded = true)
+        }
+
+        /** RNK-05.5: búsqueda abierta sin texto, con la lista arriba (Flujo 05 r0c2). */
+        fun search() = initial(rows = 20).copy(searchOpen = true)
+
+        /** RNK-05.5 sin coincidencias («zzz»). */
+        fun searchNoResults() = RankingUiState(
+            query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, q = "zzz"),
+            content = RankingContent.Empty,
+            competitorCounts = COUNTS,
+            searchOpen = true,
+            searchText = "zzz",
         )
 
         fun error(offline: Boolean) = RankingUiState(

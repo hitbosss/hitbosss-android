@@ -7,11 +7,15 @@ import app.cash.turbine.test
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.domain.model.AgeGroup
+import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Page
+import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
@@ -19,14 +23,18 @@ import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.SportRanking
+import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.RankingRepository
+import com.hitbosss.domain.repository.UserRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -44,12 +52,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import retrofit2.Response
+import java.io.File
 import java.io.IOException
 
 /**
- * Ranking (RNK-01, RNK-06): primera carga, estados, «Ver» (fila cargada o página de tu puesto), recarga sin perder los
- * filtros, páginas por scroll y errores. Repositorio falso con una tabla de 130 competidores (o vacía) que responde por
- * `offset`; cada llamada puede quedarse esperando para probar cancelaciones.
+ * Ranking (RNK-01, RNK-04, RNK-05.5, RNK-06): primera carga, estados, «Ver» (fila cargada o página de tu puesto), recarga
+ * sin perder los filtros, páginas por scroll, errores, filtros, Localización (permiso, ubicación, Nacional sin país) y
+ * búsqueda con *debounce*. Repositorio falso con una tabla de 130 competidores (o vacía) que responde por `offset` (y
+ * filtra por `q` como el servidor); cada llamada puede quedarse esperando para probar cancelaciones.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -72,6 +82,12 @@ class RankingViewModelTest {
         var failure: Throwable? = null
         var gate: CompletableDeferred<Unit>? = null
 
+        /** Fallo solo para algunas queries (p. ej. `place=near` sin ubicación guardada). */
+        var failureFor: (RankingQuery) -> Throwable? = { null }
+
+        /** Una espera por cada `q` (búsquedas en camino). */
+        val searchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
         override suspend fun getRanking(sport: String, unit: String?): Result<SportRanking> = error("v1")
 
         override suspend fun getRankingPage(
@@ -84,9 +100,13 @@ class RankingViewModelTest {
             // Como el repositorio real: runCatching también atrapa la cancelación.
             return runCatching {
                 gate?.await()
+                query.q?.let { searchGates[it]?.await() }
                 failure?.let { throw it }
-                val items = (offset until minOf(offset + limit, total)).map { row(it + 1) }
-                RankingPage(Page(items, total, offset, limit), me?.let(::row))
+                failureFor(query)?.let { throw it }
+                // Con `q`, solo las filas cuyo nombre lo contiene; conservan su puesto y `me` no cambia (P6).
+                val matching = (1..total).filter { query.q == null || "user_$it".contains(query.q!!.lowercase()) }
+                val items = matching.drop(offset).take(limit).map(::row)
+                RankingPage(Page(items, matching.size, offset, limit), me?.let(::row))
             }
         }
 
@@ -98,6 +118,8 @@ class RankingViewModelTest {
             summaryCalls += query
             return runCatching {
                 summaryFailure?.let { throw it }
+                // Nacional (España en el Figma): 2.104 en Sentadilla.
+                if (query.place == Place.National) return@runCatching listOf(RankingSummaryItem(ExerciseId.Squat, 2104))
                 when (query.sport) {
                     Sport.Powerlifting -> listOf(
                         RankingSummaryItem(ExerciseId.Squat, total),
@@ -117,10 +139,68 @@ class RankingViewModelTest {
         }
     }
 
+    private class FakeAuth : AuthRepository {
+        var user: AuthUser? = AuthUser(uid = "me", email = null, displayName = null, photoUrl = null)
+        override fun currentUser(): AuthUser? = user
+        override fun signOut() = Unit
+        override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun sendPasswordReset(email: String) = error("no usado")
+        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
+        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
+        override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
+    }
+
+    /** Perfil propio (país) y el PATCH de personal-info con la ubicación. */
+    private class FakeUsers : UserRepository {
+        var country: String? = "ES"
+        var profileCalls = 0
+        val updates = mutableListOf<Pair<String, Map<String, String>>>()
+        var updateAnswer: Result<Unit> = Result.success(Unit)
+
+        override suspend fun getUserProfile(userId: String): Result<UserProfile> {
+            profileCalls++
+            return Result.success(
+                UserProfile(userId, "", "MARCOS_VIDAL", null, null, null, country, null, emptyList(), emptyList()),
+            )
+        }
+
+        override suspend fun updateProfile(
+            userId: String,
+            fields: Map<String, String>,
+            profilePic: File?,
+            coverPic: File?,
+        ): Result<Unit> {
+            check(profilePic == null && coverPic == null) { "La ubicación no sube fotos" }
+            updates += userId to fields
+            return updateAnswer
+        }
+
+        override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
+        override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
+        override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
+        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
+    }
+
+    /** Ubicación del dispositivo ([location] `null` = no se pudo leer). */
+    private inner class FakeLocation : RankingLocationService(context) {
+        var location: GeoPoint? = GeoPoint(40.4168, -3.7038)
+        var reads = 0
+        var delayMs = 0L
+        override suspend fun currentLocation(): GeoPoint? {
+            reads++
+            kotlinx.coroutines.delay(delayMs)
+            return location
+        }
+    }
+
     private val ranking = FakeRanking()
     private val refresh = RefreshCoordinator()
+    private val auth = FakeAuth()
+    private val users = FakeUsers()
+    private val location = FakeLocation()
 
-    private fun viewModel() = RankingViewModel(ranking, refresh, context)
+    private fun viewModel() = RankingViewModel(ranking, refresh, context, users, auth, location)
 
     private fun httpError(code: Int, errorCode: String) = HttpException(
         Response.error<Any>(
@@ -551,7 +631,7 @@ class RankingViewModelTest {
     // Hojas de filtro (RNK-04, B49)
 
     @Test
-    fun `cada chip abre su hoja y el de lugar todavia no`() = runTest(dispatcher) {
+    fun `cada chip abre su hoja sin pedir otro ranking`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
 
@@ -560,6 +640,7 @@ class RankingViewModelTest {
             RankingFilterChip.Gender to RankingSheet.Gender,
             RankingFilterChip.Level to RankingSheet.Level,
             RankingFilterChip.Age to RankingSheet.Age,
+            RankingFilterChip.Place to RankingSheet.Place,
         )
         sheets.forEach { (chip, sheet) ->
             vm.onAction(RankingAction.OpenFilter(chip))
@@ -567,8 +648,6 @@ class RankingViewModelTest {
             vm.onAction(RankingAction.DismissSheet)
             assertNull(vm.state.value.sheet)
         }
-        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
-        assertNull(vm.state.value.sheet)
         advanceUntilIdle()
         assertEquals(1, ranking.calls.size)
     }
@@ -737,6 +816,344 @@ class RankingViewModelTest {
         advanceUntilIdle()
         assertEquals(RankingContent.Empty, vm.state.value.content)
         assertTrue(vm.state.value.hasActiveFilters)
+    }
+
+    // Localización (RNK-04.10, RNK-04.11)
+
+    @Test
+    fun `la hoja de lugar trae los competidores de global y nacional con el resto de filtros y el pais`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)))
+        advanceUntilIdle()
+        val before = ranking.summaryCalls.size
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+        advanceUntilIdle()
+
+        assertEquals(RankingSheet.Place, vm.state.value.sheet)
+        val placeCalls = ranking.summaryCalls.drop(before)
+        assertEquals(listOf(Place.World, Place.National), placeCalls.map { it.place })
+        assertTrue(placeCalls.all { it.gender == Gender.Female && it.q == null })
+        assertEquals(mapOf(Place.World to 130, Place.National to 2104), vm.state.value.placeCounts)
+        assertEquals("ES", vm.state.value.countryCode)
+        assertTrue(vm.state.value.nationalAvailable)
+
+        // Reabrir con los mismos filtros no vuelve a pedir nada.
+        vm.onAction(RankingAction.DismissSheet)
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+        advanceUntilIdle()
+        assertEquals(before + 2, ranking.summaryCalls.size)
+        assertEquals(1, users.profileCalls)
+    }
+
+    @Test
+    fun `nacional sin pais en el perfil queda deshabilitado`() = runTest(dispatcher) {
+        users.country = null
+        ranking.me = null
+        val vm = viewModel()
+        advanceUntilIdle()
+        // Mientras no se sabe, se puede elegir.
+        assertTrue(vm.state.value.nationalAvailable)
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.myCountryLoaded)
+        assertNull(vm.state.value.countryCode)
+        assertFalse(vm.state.value.nationalAvailable)
+    }
+
+    @Test
+    fun `elegir nacional cierra la hoja y pide place national desde el puesto 1`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(place = Place.National)))
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.sheet)
+        assertEquals(Place.National, ranking.calls.last().query.place)
+        assertEquals(0, ranking.calls.last().offset)
+        assertTrue(vm.state.value.isActive(RankingFilterChip.Place))
+    }
+
+    @Test
+    fun `actual pide permiso y con permiso guarda la ubicacion y pide near`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+
+        vm.events.test {
+            vm.onAction(RankingAction.SelectNear)
+            assertEquals(RankingEvent.RequestLocationPermission, awaitItem())
+        }
+        assertNull(vm.state.value.sheet)
+        assertEquals(Place.World, vm.state.value.query.place)
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(listOf("me" to mapOf("latitude" to "40.4168", "longitude" to "-3.7038")), users.updates)
+        assertEquals(Place.Near, ranking.calls.last().query.place)
+        assertEquals(Place.Near, vm.state.value.query.place)
+        assertTrue(vm.state.value.content is RankingContent.Rows)
+    }
+
+    @Test
+    fun `cambiar de filtro mientras se lee la ubicacion cancela actual`() = runTest(dispatcher) {
+        location.delayMs = 1_000
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)))
+        advanceUntilIdle()
+
+        assertTrue(users.updates.isEmpty())
+        assertEquals(Place.World, vm.state.value.query.place)
+        assertEquals(Gender.Female, vm.state.value.query.gender)
+    }
+
+    @Test
+    fun `permiso denegado avisa y se queda el lugar anterior`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(place = Place.National)))
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        vm.onAction(RankingAction.SelectNear)
+        vm.onAction(RankingAction.LocationPermissionResult(granted = false))
+        advanceUntilIdle()
+
+        assertEquals(RankingDialog.LocationPermissionDenied, vm.state.value.dialog)
+        assertEquals(Place.National, vm.state.value.query.place)
+        assertEquals(0, location.reads)
+        assertTrue(users.updates.isEmpty())
+        assertEquals(calls, ranking.calls.size)
+
+        vm.onAction(RankingAction.DismissDialog)
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `sin poder leer la ubicacion no guarda nada y pide near con la guardada`() = runTest(dispatcher) {
+        location.location = null
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(1, location.reads)
+        assertTrue(users.updates.isEmpty())
+        assertEquals(Place.Near, ranking.calls.last().query.place)
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `near sin ubicacion guardada avisa y vuelve al lugar anterior`() = runTest(dispatcher) {
+        location.location = null
+        ranking.failureFor = { query ->
+            if (query.place == Place.Near) httpError(409, "RANK_NEAR_NO_LOCATION") else null
+        }
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(place = Place.National, gender = Gender.Male)))
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(RankingDialog.NearNoLocation, vm.state.value.dialog)
+        assertEquals(RankingFilters(place = Place.National, gender = Gender.Male), vm.state.value.filters)
+        assertEquals(Place.National, ranking.calls.last().query.place)
+        assertTrue(vm.state.value.content is RankingContent.Rows)
+    }
+
+    @Test
+    fun `si falla guardar la ubicacion avisa con reintentar y no cambia el lugar`() = runTest(dispatcher) {
+        users.updateAnswer = Result.failure(IOException("sin red"))
+        val vm = viewModel()
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        vm.events.test {
+            vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+            advanceUntilIdle()
+            val event = awaitItem() as RankingEvent.ShowError
+            assertTrue(event.error.offline)
+            assertEquals(RankingAction.LocationPermissionResult(granted = true), event.retry)
+        }
+        assertEquals(Place.World, vm.state.value.query.place)
+        assertEquals(calls, ranking.calls.size)
+    }
+
+    @Test
+    fun `elegir actual otra vez guarda la ubicacion nueva y recarga`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        location.location = GeoPoint(41.3874, 2.1686)
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(2, users.updates.size)
+        assertEquals("41.3874", users.updates.last().second["latitude"])
+        assertEquals(calls + 1, ranking.calls.size)
+        assertEquals(Place.Near, ranking.calls.last().query.place)
+    }
+
+    // Búsqueda (RNK-05.5)
+
+    @Test
+    fun `buscar espera 400 ms sin escribir y pide desde el puesto 1 con q`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        vm.onAction(RankingAction.OpenSearch)
+        assertTrue(vm.state.value.searchOpen)
+        vm.onAction(RankingAction.SearchChanged("us"))
+        advanceTimeBy(200)
+        vm.onAction(RankingAction.SearchChanged("user_1 "))
+        assertEquals("user_1 ", vm.state.value.searchText)
+        advanceTimeBy(SEARCH_DEBOUNCE_MS - 1)
+        runCurrent()
+        assertEquals(calls, ranking.calls.size)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(calls + 1, ranking.calls.size)
+        assertEquals("user_1", ranking.calls.last().query.q)
+        assertEquals(0, ranking.calls.last().offset)
+        advanceUntilIdle()
+        // user_1, user_10…user_19, user_100…user_130: conservan su puesto.
+        assertEquals(42, vm.state.value.window?.total)
+        assertEquals(1, vm.state.value.window?.rows?.first()?.position)
+        assertEquals(10, vm.state.value.window?.rows?.get(1)?.position)
+    }
+
+    @Test
+    fun `una busqueda nueva cancela la anterior y no pinta su resultado`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val slow = CompletableDeferred<Unit>()
+        ranking.searchGates["user_1"] = slow
+
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("user_1"))
+        advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
+        runCurrent()
+        assertEquals("user_1", ranking.calls.last().query.q)
+
+        vm.onAction(RankingAction.SearchChanged("user_12"))
+        advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
+        runCurrent()
+        slow.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("user_12", vm.state.value.query.q)
+        // user_12 y user_120…user_129.
+        assertEquals(11, vm.state.value.window?.total)
+    }
+
+    @Test
+    fun `borrar el texto quita q sin esperar y cerrar la busqueda la quita y recarga`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("user_2"))
+        advanceUntilIdle()
+        assertEquals("user_2", vm.state.value.query.q)
+
+        vm.onAction(RankingAction.SearchChanged(""))
+        runCurrent()
+        assertNull(vm.state.value.query.q)
+        assertNull(ranking.calls.last().query.q)
+        assertTrue(vm.state.value.searchOpen)
+
+        vm.onAction(RankingAction.SearchChanged("user_3"))
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenSearch)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.searchOpen)
+        assertEquals("", vm.state.value.searchText)
+        assertNull(vm.state.value.query.q)
+        assertNull(ranking.calls.last().query.q)
+        assertEquals(130, vm.state.value.window?.total)
+    }
+
+    @Test
+    fun `cerrar la busqueda antes del debounce no busca`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("user_4"))
+        vm.onAction(RankingAction.CloseSearch)
+        advanceUntilIdle()
+
+        assertEquals(calls, ranking.calls.size)
+        assertFalse(vm.state.value.searchOpen)
+    }
+
+    @Test
+    fun `sin coincidencias es sin resultados de la busqueda`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("zzz"))
+        advanceUntilIdle()
+
+        assertEquals(RankingContent.Empty, vm.state.value.content)
+        assertTrue(vm.state.value.searching)
+        assertFalse(vm.state.value.hasActiveFilters)
+    }
+
+    @Test
+    fun `cambiar de ejercicio o de filtros conserva la busqueda`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("user_5"))
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift)))
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)))
+        advanceUntilIdle()
+
+        val last = ranking.calls.last().query
+        assertEquals("user_5", last.q)
+        assertEquals(ExerciseId.Deadlift, last.exercise)
+        assertEquals(Gender.Female, last.gender)
+        assertTrue(vm.state.value.searchOpen)
+    }
+
+    @Test
+    fun `ver con tu fila fuera de los resultados quita la busqueda y va a tu pagina`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.OpenSearch)
+        vm.onAction(RankingAction.SearchChanged("user_12"))
+        advanceUntilIdle()
+        assertEquals(16, vm.state.value.me?.position)
+
+        vm.onAction(RankingAction.SeeMyPosition)
+        advanceUntilIdle()
+
+        assertNull(ranking.calls.last().query.q)
+        assertEquals(0, ranking.calls.last().offset)
+        assertFalse(vm.state.value.searchOpen)
+        assertEquals("", vm.state.value.searchText)
+        assertEquals(RankingScrollRequest(index = 15, animate = false), vm.state.value.scrollRequest)
     }
 
     private companion object {

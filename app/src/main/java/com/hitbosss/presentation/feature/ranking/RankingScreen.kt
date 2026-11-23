@@ -1,6 +1,12 @@
 package com.hitbosss.presentation.feature.ranking
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -56,21 +63,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbChip
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbFabSize
+import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbRankingCard
 import com.hitbosss.presentation.designsystem.components.HbRankingCardType
 import com.hitbosss.presentation.designsystem.components.HbSectionHeader
@@ -82,6 +94,7 @@ import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbYourPosition
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.icons.HbFlags
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -96,8 +109,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Ranking conectado a su ViewModel: Toast de los errores con la lista en pantalla y, hasta F5.3, la hoja «Subir hit» de
- * la 3.x que abre el FAB del shell ([uploadHitRequests]) con el ejercicio del ranking.
+ * Ranking conectado a su ViewModel: Toast de los errores con la lista en pantalla, el permiso de ubicación de «Actual»
+ * (aproximada basta, RNK-04.10; si ya está concedido no se pregunta) y, hasta F5.3, la hoja «Subir hit» de la 3.x que
+ * abre el FAB del shell ([uploadHitRequests]) con el ejercicio del ranking.
  */
 @Composable
 fun RankingRoute(
@@ -110,12 +124,22 @@ fun RankingRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.onAction(RankingAction.LocationPermissionResult(granted))
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is RankingEvent.ShowError -> scope.launch {
                     errors.show(event.error, onRetry = event.retry?.let { retry -> { viewModel.onAction(retry) } })
                 }
+                RankingEvent.RequestLocationPermission ->
+                    if (context.hasLocationPermission()) {
+                        viewModel.onAction(RankingAction.LocationPermissionResult(granted = true))
+                    } else {
+                        locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
             }
         }
     }
@@ -135,6 +159,12 @@ fun RankingRoute(
     )
 }
 
+/** Ubicación aproximada o precisa ya concedida. */
+private fun Context.hasLocationPermission(): Boolean =
+    listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).any {
+        ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+    }
+
 /**
  * Ranking (ranking.md RNK-01.1–01.6, RNK-02, RNK-03, RNK-04, RNK-05, RNK-06.1–06.2), pasiva. De arriba abajo: Header
  * Large «Ranking» con la lupa y el carrusel de ejercicios, que se cierran en la barra compacta al hacer scroll
@@ -146,6 +176,10 @@ fun RankingRoute(
  *
  * Un ranking nuevo (otro ejercicio, filtros) vuelve la lista arriba y abre la cabecera; «Ver» la cierra. El FAB y la
  * barra son del shell.
+ *
+ * Búsqueda (RNK-05.5): la lupa (de la Large o de la Compact) cierra la cabecera y abre el campo bajo la barra compacta,
+ * que se queda cerrada mientras se busca (desde la Large no está dibujado, Q30); atrás la cierra. Avisos de
+ * Localización ([RankingUiState.dialog]) con el Dialog del DS.
  *
  * @param listState de la lista; «Ver» la lleva a tu fila con [RankingUiState.scrollRequest].
  * @param headerState colapso de la cabecera.
@@ -167,10 +201,16 @@ fun RankingScreen(
     LaunchedEffect(state.query) {
         if (state.query != shownQuery) {
             shownQuery = state.query
-            headerState.expand()
+            if (!state.searchOpen) headerState.expand()
             listState.scrollToItem(0)
         }
     }
+    LaunchedEffect(state.searchOpen) {
+        if (state.searchOpen) headerState.collapse()
+    }
+    BackHandler(enabled = state.searchOpen) { onAction(RankingAction.CloseSearch) }
+    // Con la búsqueda abierta la cabecera no se abre al bajar la lista.
+    val collapse = if (state.searchOpen) Modifier else Modifier.nestedScroll(headerState.nestedScrollConnection)
     Column(modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) {
         RankingTopBar(state, headerState, onAction)
         RankingFilterRow(state, filtersScrollState, onAction)
@@ -179,7 +219,7 @@ fun RankingScreen(
             when (val content = state.content) {
                 RankingContent.Loading -> RankingListSkeleton()
                 else -> RankingRefreshable(state.refreshing, onRefresh = { onAction(RankingAction.Refresh) }) {
-                    Box(Modifier.fillMaxSize().nestedScroll(headerState.nestedScrollConnection)) {
+                    Box(Modifier.fillMaxSize().then(collapse)) {
                         when (content) {
                             is RankingContent.Error -> HbErrorState(
                                 error = content.error,
@@ -188,7 +228,10 @@ fun RankingScreen(
                                     if (content.error.offline) R.string.ranking_offline_message else R.string.ranking_error_message,
                                 ),
                             )
-                            RankingContent.Empty -> RankingEmpty(state.filters.takeIf { state.hasActiveFilters })
+                            RankingContent.Empty -> RankingEmpty(
+                                filters = state.filters.takeIf { state.hasActiveFilters },
+                                search = state.query.q?.takeIf { state.searching },
+                            )
                             is RankingContent.Rows -> RankingRows(state, content.window, listState, headerState, onAction)
                             RankingContent.Loading -> Unit
                         }
@@ -202,6 +245,25 @@ fun RankingScreen(
         null -> Unit
         else -> RankingFilterSheet(state, onAction)
     }
+    state.dialog?.let { dialog -> RankingDialogView(dialog, onDismiss = { onAction(RankingAction.DismissDialog) }) }
+}
+
+/** Avisos de «Actual» (RNK-04.10): permiso denegado (textos de la 3.x) y sin ubicación guardada (contrato v2). */
+@Composable
+private fun RankingDialogView(dialog: RankingDialog, onDismiss: () -> Unit) {
+    val (title, message) = when (dialog) {
+        RankingDialog.LocationPermissionDenied -> R.string.loc_perm_title to R.string.loc_perm_msg
+        RankingDialog.NearNoLocation -> R.string.err_title_near_no_location to R.string.err_near_no_location
+    }
+    HbDialog(
+        type = HbDialogType.Default,
+        title = stringResource(title),
+        message = stringResource(message),
+        confirmText = stringResource(R.string.common_accept),
+        onConfirm = onDismiss,
+        onDismissRequest = onDismiss,
+        dismissText = null,
+    )
 }
 
 /**
@@ -219,12 +281,17 @@ private fun RankingFilterRow(state: RankingUiState, scrollState: ScrollState, on
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
     ) {
         RankingFilterChip.entries.forEach { chip ->
+            // Lugar = Nacional: la bandera del país del usuario en lugar del pin (RNK-04.11).
+            val flag = state.countryCode?.takeIf {
+                chip == RankingFilterChip.Place && state.query.place == Place.National && HbFlags.forCode(it) != null
+            }
             HbChip(
                 text = state.filters.chipText(chip),
                 onClick = { onAction(RankingAction.OpenFilter(chip)) },
                 selected = state.isActive(chip),
                 leadingIcon = painterResource(chip.iconRes()),
                 dropdown = true,
+                leadingContent = flag?.let { code -> { HbFlag(code) } },
             )
         }
     }
@@ -273,10 +340,10 @@ private fun RankingListSkeleton() {
 /**
  * `total == 0`, centrado y desplazable: sin filtros, RNK-01.3 «Todavía no hay Hits» sin botón (la acción es el FAB);
  * con [filters] activos, RNK-04.12 «Sin resultados» con sus opciones («Mujer · Élite · Masters»), sin botón (se
- * quitan desde los chips).
+ * quitan desde los chips); con [search], «Sin resultados» con lo buscado (otro cuerpo, no dibujado: Q30).
  */
 @Composable
-private fun RankingEmpty(filters: RankingFilters?) {
+private fun RankingEmpty(filters: RankingFilters?, search: String?) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -287,7 +354,14 @@ private fun RankingEmpty(filters: RankingFilters?) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (filters == null) {
+            if (search != null) {
+                HbEmptyState(
+                    type = HbEmptyStateType.NoResults,
+                    title = stringResource(R.string.ranking_no_results_title),
+                    message = stringResource(R.string.ranking_search_no_results_message, search),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else if (filters == null) {
                 HbEmptyState(
                     type = HbEmptyStateType.Empty,
                     title = stringResource(R.string.ranking_empty_title),

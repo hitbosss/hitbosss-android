@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
@@ -28,6 +30,7 @@ import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
@@ -48,7 +51,9 @@ import org.robolectric.annotation.Config
  * Interacción del Ranking (pantalla pasiva): «Ver» pide tu puesto; la petición de scroll lleva la lista a tu fila y avisa
  * al terminar; el scroll avisa de las filas visibles (para pedir páginas); los chips piden su hoja; el carrusel cambia
  * de ejercicio; «Ver todos», la hoja y el título de la barra compacta; franjas solo con un género; hojas de filtro
- * (una opción cierra y aplica, varias marcan sin cerrar), texto de los chips activos y «Sin resultados».
+ * (una opción cierra y aplica, varias marcan sin cerrar), texto de los chips activos y «Sin resultados»; hoja
+ * Localización (contadores, Nacional sin país, «Actual»), avisos de ubicación y búsqueda. Atrás con la búsqueda abierta
+ * y el permiso del sistema no se prueban aquí (e2e de F4).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -321,6 +326,139 @@ class RankingScreenTest {
         compose.setContent { HbTheme { RankingScreen(RankingUiState(content = RankingContent.Empty), onAction = {}) } }
 
         compose.onNodeWithText("TODAVÍA NO HAY HITS").assertIsDisplayed()
+    }
+
+    @Test
+    fun `la hoja de lugar trae los contadores y el pais y elegir nacional la cierra y aplica`() {
+        val state = rows().copy(
+            sheet = RankingSheet.Place,
+            placeCounts = mapOf(Place.World to 18492, Place.National to 2104),
+            myCountry = "ES",
+            myCountryLoaded = true,
+        )
+        compose.setContent { HbTheme { RankingScreen(state, onAction = { actions += it }) } }
+
+        val inSheet = hasAnyAncestor(hasTestTag(RANKING_FILTER_SHEET_TAG))
+        compose.onNode(hasText("18.492 COMPETIDORES") and inSheet).assertExists()
+        compose.onNode(hasText("ESPAÑA · 2.104 COMPETIDORES") and inSheet).assertExists()
+        compose.onNode(hasText("TU UBICACIÓN · RADIO DE 50 KM") and inSheet).assertExists()
+
+        compose.onNode(hasText("NACIONAL") and inSheet).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(RankingAction.ChangeFilters(RankingFilters(place = Place.National)), actions.last())
+    }
+
+    @Test
+    fun `actual cierra la hoja y pide la ubicacion`() {
+        compose.setContent { HbTheme { RankingScreen(rows().copy(sheet = RankingSheet.Place), onAction = { actions += it }) } }
+
+        compose.onNodeWithText("ACTUAL").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(RankingAction.SelectNear, actions.last())
+    }
+
+    @Test
+    fun `sin pais en el perfil nacional esta deshabilitado con su aviso`() {
+        val state = RankingUiState(
+            content = RankingContent.Rows(window(me = null)),
+            sheet = RankingSheet.Place,
+            myCountry = null,
+            myCountryLoaded = true,
+        )
+        compose.setContent { HbTheme { RankingScreen(state, onAction = { actions += it }) } }
+
+        compose.onNode(hasText("NACIONAL") and hasAnyAncestor(hasTestTag(RANKING_FILTER_SHEET_TAG))).assertIsNotEnabled()
+        compose.onNodeWithText("AÑADE TU PAÍS EN TU PERFIL").assertExists()
+    }
+
+    @Test
+    fun `los chips de lugar dicen nacional o actual y sin resultados lo nombra`() {
+        var state by mutableStateOf(rows(RankingQuery(Sport.Powerlifting, ExerciseId.Squat, place = Place.National)))
+        compose.setContent { HbTheme { RankingScreen(state, onAction = {}) } }
+        compose.onNodeWithText("NACIONAL").assertExists()
+        compose.onNodeWithText("LUGAR").assertDoesNotExist()
+
+        state = RankingUiState(
+            query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, gender = Gender.Female, place = Place.Near),
+            content = RankingContent.Empty,
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("ACTUAL").assertExists()
+        compose.onNodeWithText("Ningún Hit coincide con Mujer · Actual. Prueba a quitar algún filtro.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `los avisos de ubicacion se cierran con aceptar`() {
+        var state by mutableStateOf(rows().copy(dialog = RankingDialog.LocationPermissionDenied))
+        compose.setContent {
+            HbTheme {
+                RankingScreen(state, onAction = { action ->
+                    actions += action
+                    if (action == RankingAction.DismissDialog) state = state.copy(dialog = null)
+                })
+            }
+        }
+        compose.onNodeWithText("PERMISO DE UBICACIÓN NECESARIO").assertExists()
+
+        compose.onNodeWithText("ACEPTAR").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(RankingAction.DismissDialog, actions.last())
+
+        state = state.copy(dialog = RankingDialog.NearNoLocation)
+        compose.waitForIdle()
+        compose.onNodeWithText("GUARDA TU UBICACIÓN").assertExists()
+        compose.onNodeWithText("Para ver quién levanta cerca de ti, guarda tu ubicación.").assertExists()
+    }
+
+    @Test
+    fun `la lupa abre la busqueda bajo la barra compacta y escribir la pide`() {
+        var state by mutableStateOf(rows())
+        compose.setContent {
+            HbTheme {
+                RankingScreen(state, onAction = { action ->
+                    actions += action
+                    when (action) {
+                        RankingAction.OpenSearch -> state = state.copy(searchOpen = !state.searchOpen)
+                        is RankingAction.SearchChanged -> state = state.copy(searchText = action.text)
+                        else -> Unit
+                    }
+                })
+            }
+        }
+        compose.onNodeWithTag(RANKING_SEARCH_TAG).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Buscar competidor").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(RANKING_COMPACT_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(RANKING_SEARCH_TAG).assertIsDisplayed()
+        compose.onNodeWithText("Buscar competidor").assertIsDisplayed()
+        compose.onNodeWithTag(RANKING_SEARCH_TAG).performTextInput("raf")
+        assertEquals(RankingAction.SearchChanged("raf"), actions.last { it !is RankingAction.ListScrolled })
+
+        // La lupa de la barra compacta la cierra.
+        compose.onNodeWithContentDescription("Cerrar búsqueda").performClick()
+        compose.waitForIdle()
+        assertEquals(RankingAction.OpenSearch, actions.last { it !is RankingAction.ListScrolled })
+        compose.onNodeWithTag(RANKING_SEARCH_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `sin coincidencias de la busqueda es sin resultados con lo buscado`() {
+        val query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, q = "zzz")
+        compose.setContent {
+            HbTheme {
+                RankingScreen(
+                    RankingUiState(query = query, content = RankingContent.Empty, searchOpen = true, searchText = "zzz"),
+                    onAction = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("SIN RESULTADOS").assertIsDisplayed()
+        compose.onNodeWithText("Ningún competidor coincide con «zzz». Prueba con otro nombre.").assertIsDisplayed()
     }
 
     private companion object {

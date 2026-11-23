@@ -2,21 +2,30 @@ package com.hitbosss.presentation.feature.ranking
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.location.Location
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
+import javax.inject.Inject
 import kotlin.coroutines.resume
 
+/** Coordenadas del usuario de la sesión (solo las suyas: la app no guarda ni pinta las de otros, §3.5). */
+data class GeoPoint(val latitude: Double, val longitude: Double)
+
 /**
- * Lectura puntual de la ubicación del usuario (equivalente al CLLocationManager.location de iOS),
- * para el filtro de ranking "Current". El permiso se comprueba/solicita en la pantalla antes de llamar.
+ * Lectura puntual de la ubicación del usuario para «Actual» del Ranking (RNK-04.10): precisión equilibrada (basta la
+ * aproximada; el servidor la redondea). El permiso lo pide la pantalla antes; sin permiso o sin ubicación, `null`.
+ * Abierta para sustituirla en los tests.
  */
-@SuppressLint("MissingPermission")
-suspend fun getCurrentLocation(context: Context): Location? =
-    suspendCancellableCoroutine { cont ->
-        LocationServices.getFusedLocationProviderClient(context)
-            .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-            .addOnSuccessListener { location -> cont.resume(location) } // puede ser null
-            .addOnFailureListener { cont.resume(null) }
+open class RankingLocationService @Inject constructor(@ApplicationContext private val context: Context) {
+
+    @SuppressLint("MissingPermission")
+    open suspend fun currentLocation(): GeoPoint? = suspendCancellableCoroutine { cont ->
+        runCatching {
+            LocationServices.getFusedLocationProviderClient(context)
+                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                .addOnSuccessListener { location -> cont.resume(location?.let { GeoPoint(it.latitude, it.longitude) }) }
+                .addOnFailureListener { cont.resume(null) }
+        }.onFailure { cont.resume(null) } // SecurityException si el permiso se retiró entre medias.
     }
+}

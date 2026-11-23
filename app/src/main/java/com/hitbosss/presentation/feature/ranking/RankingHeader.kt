@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -23,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -42,9 +45,11 @@ import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderAction
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbHero
+import com.hitbosss.presentation.designsystem.components.HbSearchField
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import kotlin.math.roundToInt
 
 /**
@@ -116,12 +121,17 @@ fun rememberRankingHeaderState(collapsed: Boolean = false): RankingHeaderState =
  * Parte de arriba del Ranking: Header Large «Ranking» con la lupa y el carrusel de ejercicios (RNK-01.1, RNK-02), que
  * suben juntos al hacer scroll ([headerState]); cerrada del todo, la barra compacta (Header Compact, RNK-05.1) aparece
  * con un fundido de 150 ms (propuesta de ranking.md) encima de lo que queda y tapa sus toques y su lectura.
+ *
+ * Con la búsqueda abierta (RNK-05.5) la Compact lleva debajo el Search Field del DS con el foco (en oscuro, como toda
+ * la Compact: la ficha manda en el aspecto, A20; el dibujo de la pantalla es otra cápsula) y la lupa la cierra.
  */
 @Composable
 internal fun RankingTopBar(state: RankingUiState, headerState: RankingHeaderState, onAction: (RankingAction) -> Unit) {
     val search = HbHeaderAction(
         icon = painterResource(HbIcons.Search),
-        contentDescription = stringResource(R.string.ranking_search_action),
+        contentDescription = stringResource(
+            if (state.searchOpen) R.string.ranking_search_close else R.string.ranking_search_action,
+        ),
         onClick = { onAction(RankingAction.OpenSearch) },
     )
     val collapsed = headerState.isCollapsed
@@ -160,9 +170,34 @@ internal fun RankingTopBar(state: RankingUiState, headerState: RankingHeaderStat
                     ?: ranking,
                 onTitleClick = { onAction(RankingAction.SeeAllExercises) },
                 actions = listOf(search),
+                bottomContent = if (state.searchOpen) {
+                    { RankingSearchField(state.searchText, onAction) }
+                } else {
+                    null
+                },
             )
         }
     }
+}
+
+/**
+ * Campo de búsqueda bajo la barra compacta (RNK-05.5): 8 por encima y 32 por debajo (la barra crece hasta ≈196 con la
+ * barra de estado, como el Figma), con el foco al abrirse. Solo competidores (H4, B49).
+ */
+@Composable
+private fun RankingSearchField(text: String, onAction: (RankingAction) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    HbSearchField(
+        query = text,
+        onQueryChange = { onAction(RankingAction.SearchChanged(it)) },
+        placeholder = stringResource(R.string.ranking_search_placeholder),
+        modifier = Modifier
+            .padding(horizontal = HbSpacing.screenHorizontal)
+            .padding(top = HbSpacing.xs, bottom = HbSpacing.xl2)
+            .focusRequester(focus)
+            .testTag(RANKING_SEARCH_TAG),
+    )
 }
 
 /** La barra de estado queda sobre el hero (oscuro) cuando la cabecera ha subido más que la Header Large. */
@@ -228,3 +263,4 @@ private const val FADE_MS = 150
 /** Carrusel y barra compacta (tests de interacción). */
 internal const val RANKING_CAROUSEL_TAG = "ranking_carousel"
 internal const val RANKING_COMPACT_TAG = "ranking_compact"
+internal const val RANKING_SEARCH_TAG = "ranking_search"

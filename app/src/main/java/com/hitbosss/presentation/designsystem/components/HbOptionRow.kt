@@ -52,6 +52,8 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  *
  * @param label en frase («Sentadilla»); se pinta en mayúsculas, igual que [note] («Powerhit»).
  * @param multiple la opción se marca y desmarca sin desmarcar las demás (rol Checkbox en vez de RadioButton).
+ * @param enabled `false`: no se puede elegir y la etiqueta va en `content/disabled`; la nota sigue legible porque explica
+ *   por qué (la ficha no dibuja este estado: «Nacional» sin país en el Ranking, B49).
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
  */
 @Composable
@@ -63,12 +65,17 @@ fun HbOptionRow(
     note: String? = null,
     multiple: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    enabled: Boolean = true,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val c = HbTheme.colors
     val shape = RoundedCornerShape(HbRadius.sm)
-    val labelColor = if (selected) c.contentInverse else c.contentPrimary
+    val labelColor = when {
+        selected -> c.contentInverse
+        enabled -> c.contentPrimary
+        else -> c.contentDisabled
+    }
     Row(
         modifier = modifier
             // Con foco se pinta encima de las opciones vecinas: pegadas, la siguiente taparía el borde del anillo.
@@ -81,6 +88,7 @@ fun HbOptionRow(
                 if (multiple) {
                     Modifier.toggleable(
                         value = selected,
+                        enabled = enabled,
                         interactionSource = source,
                         indication = hbRipple(labelColor),
                         role = Role.Checkbox,
@@ -89,6 +97,7 @@ fun HbOptionRow(
                 } else {
                     Modifier.selectable(
                         selected = selected,
+                        enabled = enabled,
                         interactionSource = source,
                         indication = hbRipple(labelColor),
                         role = Role.RadioButton,

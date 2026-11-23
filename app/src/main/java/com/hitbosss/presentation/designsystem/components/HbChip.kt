@@ -56,6 +56,8 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  *
  * @param text en frase («Orden»); se pinta en mayúsculas.
  * @param leadingIcon `painterResource(HbIcons.X)`, a 14 dp (p. ej. `SwapVert` en «Orden»).
+ * @param leadingContent sustituye al icono inicial sin teñirlo («Icon start swap» de la ficha): p. ej. la bandera
+ *   ([HbFlag]) de Lugar = Nacional en el Ranking (RNK-04.11). Gana a [leadingIcon].
  * @param dropdown pinta la flecha `keyboard_arrow_down` de 16 dp: el chip abre un selector.
  * @param interactionSource para observar o simular pulsado y foco (capturas); si es `null`, uno propio.
  */
@@ -69,6 +71,7 @@ fun HbChip(
     leadingIcon: Painter? = null,
     dropdown: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -96,8 +99,12 @@ fun HbChip(
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leadingIcon?.let {
-            Icon(painter = it, contentDescription = null, modifier = Modifier.size(CHIP_ICON), tint = colors.icon)
+        if (leadingContent != null) {
+            leadingContent()
+        } else {
+            leadingIcon?.let {
+                Icon(painter = it, contentDescription = null, modifier = Modifier.size(CHIP_ICON), tint = colors.icon)
+            }
         }
         HbText(text = text, style = HbTheme.type.labelMSemiBold, color = colors.label, maxLines = 1)
         if (dropdown) {

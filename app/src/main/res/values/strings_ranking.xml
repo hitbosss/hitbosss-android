@@ -62,4 +62,17 @@
     <!-- RNK-04.12: «Sin resultados»; %1$s = los filtros activos unidos por « · » («Mujer · Élite · Masters»). -->
     <string name="ranking_no_results_title">Sin resultados</string>
     <string name="ranking_no_results_message">Ningún Hit coincide con %1$s. Prueba a quitar algún filtro.</string>
+    <!-- RNK-04.10: hoja «Localización» (chip «Lugar»); «Nacional» lleva el país del perfil y sus competidores
+         («España · 2.104 competidores»). Sin país en el perfil, Nacional deshabilitado con este aviso (B49; no dibujado). -->
+    <string name="ranking_place_title">Localización</string>
+    <string name="ranking_place_world">Global</string>
+    <string name="ranking_place_national">Nacional</string>
+    <string name="ranking_place_national_no_country">Añade tu país en tu perfil</string>
+    <string name="ranking_place_near">Actual</string>
+    <string name="ranking_place_near_note">Tu ubicación · radio de 50 km</string>
+    <!-- RNK-05.5: búsqueda bajo la barra compacta, solo competidores (H4: sin «o círculo»). Sin coincidencias, «Sin
+         resultados» con otro cuerpo (no dibujado, Q30); %1$s = lo buscado. -->
+    <string name="ranking_search_placeholder">Buscar competidor</string>
+    <string name="ranking_search_close">Cerrar búsqueda</string>
+    <string name="ranking_search_no_results_message">Ningún competidor coincide con «%1$s». Prueba con otro nombre.</string>
 </resources>

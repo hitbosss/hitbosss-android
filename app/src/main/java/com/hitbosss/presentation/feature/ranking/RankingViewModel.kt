@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
@@ -18,13 +19,16 @@ import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.RankingRepository
+import com.hitbosss.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +96,18 @@ enum class RankingSheet {
 
     /** «Categoría de edad» (RNK-04.8): varias, se aplican al cerrar la hoja. */
     Age,
+
+    /** «Localización» (RNK-04.10): una opción, se cierra al elegir; «Actual» pasa antes por el permiso. */
+    Place,
+}
+
+/** Aviso (Dialog del DS) sobre el Ranking. */
+enum class RankingDialog {
+    /** Permiso de ubicación denegado al elegir «Actual» (RNK-04.10, paso 3): se mantiene el lugar anterior. */
+    LocationPermissionDenied,
+
+    /** `RANK_NEAR_NO_LOCATION` (paso 4): «Actual» sin ubicación guardada; se vuelve al lugar anterior. */
+    NearNoLocation,
 }
 
 /** Página en camino por el scroll. */
@@ -113,6 +129,12 @@ data class RankingScrollRequest(val index: Int, val animate: Boolean)
  * @param loadingPage página siguiente o anterior en camino (spinner al final de la lista con [RankingPageDirection.Next]).
  * @param sheet hoja abierta.
  * @param draft lo marcado en la hoja de Nivel o de Edad abierta, que se aplica al cerrarla (B49); `null` sin ella.
+ * @param searchOpen campo de búsqueda abierto bajo la barra compacta (RNK-05.5).
+ * @param searchText lo escrito; llega a [RankingQuery.q] tras el *debounce* (A21).
+ * @param placeCounts competidores del ejercicio activo en Global y Nacional con el resto de filtros (hoja Localización,
+ *   H3); falta mientras no ha llegado.
+ * @param myCountry país del perfil propio (Nacional, RNK-04.11); `null` si no tiene o aún no se sabe ([myCountryLoaded]).
+ * @param dialog aviso abierto.
  */
 data class RankingUiState(
     val query: RankingQuery = RankingQuery(RankingCarousel.default.sport, RankingCarousel.default.exercise),
@@ -123,6 +145,12 @@ data class RankingUiState(
     val scrollRequest: RankingScrollRequest? = null,
     val sheet: RankingSheet? = null,
     val draft: RankingFilters? = null,
+    val searchOpen: Boolean = false,
+    val searchText: String = "",
+    val placeCounts: Map<Place, Int> = emptyMap(),
+    val myCountry: String? = null,
+    val myCountryLoaded: Boolean = false,
+    val dialog: RankingDialog? = null,
 ) {
     /** Ranking activo (página del carrusel). */
     val exercise: RankingExercise get() = query.rankingExercise
@@ -143,6 +171,15 @@ data class RankingUiState(
 
     /** «Tu posición»: solo con filas y si compites con estos filtros (B46). */
     val me: RankingRow? get() = window?.me
+
+    /** Hay una búsqueda aplicada (`q`): «Sin resultados» habla de ella (RNK-05.5). */
+    val searching: Boolean get() = !query.q.isNullOrBlank()
+
+    /** País del usuario para Nacional: el del perfil o, mientras no llega, el de su fila. */
+    val countryCode: String? get() = myCountry ?: me?.user?.countryCode?.takeIf { it.isNotBlank() }
+
+    /** «Nacional» se puede elegir salvo que el perfil no tenga país (B49: deshabilitado con aviso). */
+    val nationalAvailable: Boolean get() = !myCountryLoaded || countryCode != null
 
     /** Chip activo (negro): su filtro no es el valor por defecto. */
     fun isActive(chip: RankingFilterChip): Boolean = when (chip) {
@@ -180,7 +217,7 @@ sealed interface RankingAction {
      */
     data class ChangeFilters(val filters: RankingFilters) : RankingAction
 
-    /** Chip tocado: abre su hoja (Lugar, en F4.3b). */
+    /** Chip tocado: abre su hoja. */
     data class OpenFilter(val chip: RankingFilterChip) : RankingAction
 
     /** Opción de la hoja de Nivel: marca o desmarca [level]; `null` = «Todos los niveles». Se aplica al cerrar. */
@@ -189,8 +226,23 @@ sealed interface RankingAction {
     /** Opción de la hoja de Edad: marca o desmarca [age]; `null` = «Todas las edades». Se aplica al cerrar. */
     data class ToggleAge(val age: AgeGroup?) : RankingAction
 
-    /** Lupa del header (RNK-05.5, F4.3b). */
+    /** Lupa del header (RNK-05.5): abre el campo de búsqueda o, si ya está abierto, lo cierra (como [CloseSearch]). */
     data object OpenSearch : RankingAction
+
+    /** Atrás con la búsqueda abierta: la cierra, borra `q` y recarga. */
+    data object CloseSearch : RankingAction
+
+    /** Texto del campo de búsqueda; se aplica tras 400 ms sin escribir (A21). */
+    data class SearchChanged(val text: String) : RankingAction
+
+    /** «Actual» en la hoja Localización: cierra la hoja y pide el permiso de ubicación ([RankingEvent]). */
+    data object SelectNear : RankingAction
+
+    /** Respuesta al permiso de ubicación (o ya concedido): con él, guarda la ubicación y pide `place=near`. */
+    data class LocationPermissionResult(val granted: Boolean) : RankingAction
+
+    /** Cierra el aviso. */
+    data object DismissDialog : RankingAction
 
     /** «Ver todos» del hero o título de la barra compacta: abre «Todos los ejercicios» (RNK-03.2). */
     data object SeeAllExercises : RankingAction
@@ -212,6 +264,9 @@ sealed interface RankingAction {
 sealed interface RankingEvent {
     /** Toast de error con la lista ya en pantalla (RNK-01.5 «con datos guardados»); [retry] para «Reintentar». */
     data class ShowError(val error: UiError, val retry: RankingAction?) : RankingEvent
+
+    /** Pedir el permiso de ubicación (aproximada basta) y responder con [RankingAction.LocationPermissionResult]. */
+    data object RequestLocationPermission : RankingEvent
 }
 
 /**
@@ -236,12 +291,24 @@ sealed interface RankingEvent {
  * - **Hojas de filtro** (RNK-04, B49): Orden y Género se cierran al elegir; Nivel y Edad guardan lo marcado en
  *   [RankingUiState.draft] y lo aplican al cerrar la hoja. Todos los filtros van juntos en la misma petición (AND) y
  *   cada cambio es un ranking nuevo desde el puesto 1.
+ * - **Localización** (RNK-04.10, H3, H12, H13, B49): al abrir la hoja, competidores de Global y Nacional con el resto de
+ *   filtros (`/summary` por lugar, 2 peticiones; se guardan mientras no cambien los filtros) y, una vez, el país del
+ *   perfil (sin país, Nacional deshabilitado). «Actual»: permiso de ubicación → se lee la ubicación y se guarda en el
+ *   perfil (v1 `PATCH personal-info`; el servidor la redondea) cada vez que se elige → `place=near`. Permiso denegado:
+ *   aviso y se queda el lugar anterior. Sin poder leer la ubicación se pide igual (vale la guardada antes); si el
+ *   servidor responde `RANK_NEAR_NO_LOCATION`, aviso y vuelta al lugar anterior. Si falla guardar, Toast y nada más.
+ * - **Búsqueda** (RNK-05.5, A21, H19): lo escrito llega a `q` tras 400 ms sin escribir (cada búsqueda nueva cancela la
+ *   petición anterior al lanzarse); borrar el texto quita `q` sin esperar. Cerrar el campo borra `q` y recarga. Cambiar
+ *   de ejercicio o de filtros conserva la búsqueda.
  */
 @HiltViewModel
 class RankingViewModel @Inject constructor(
     private val repository: RankingRepository,
     refreshCoordinator: RefreshCoordinator,
     @ApplicationContext private val context: Context,
+    private val userRepository: UserRepository,
+    private val authRepository: AuthRepository,
+    private val locationService: RankingLocationService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RankingUiState())
@@ -253,6 +320,16 @@ class RankingViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var pageJob: Job? = null
     private var summaryJob: Job? = null
+    private var searchJob: Job? = null
+    private var placeCountsJob: Job? = null
+    private var countryJob: Job? = null
+    private var nearJob: Job? = null
+
+    /** Filtros (sin lugar ni búsqueda) de los que son [RankingUiState.placeCounts]. */
+    private var placeCountsQuery: RankingQuery? = null
+
+    /** Lugar al que se vuelve si «Actual» no tiene ubicación guardada. */
+    private var placeBeforeNear: Place = Place.World
 
     /** Una página por scroll falló: no se pide otra sola hasta «Reintentar» o una carga nueva. */
     private var pagingBlocked = false
@@ -293,8 +370,19 @@ class RankingViewModel @Inject constructor(
                 _state.update { it.copy(sheet = null, draft = null) }
                 if (draft != null) changeFilters(draft)
             }
-            // Se cablean en sus tareas: búsqueda (F4.3b) y Ver Hit (F4.4). Hasta entonces, tocar no hace nada.
-            RankingAction.OpenSearch, is RankingAction.OpenHit -> Unit
+            RankingAction.OpenSearch ->
+                if (_state.value.searchOpen) closeSearch() else _state.update { it.copy(searchOpen = true) }
+            RankingAction.CloseSearch -> closeSearch()
+            is RankingAction.SearchChanged -> onSearchChanged(action.text)
+            RankingAction.SelectNear -> {
+                _state.update { it.copy(sheet = null, draft = null) }
+                _events.trySend(RankingEvent.RequestLocationPermission)
+            }
+            is RankingAction.LocationPermissionResult ->
+                if (action.granted) useCurrentLocation() else _state.update { it.copy(dialog = RankingDialog.LocationPermissionDenied) }
+            RankingAction.DismissDialog -> _state.update { it.copy(dialog = null) }
+            // Ver Hit, en F4.4. Hasta entonces, tocar no hace nada.
+            is RankingAction.OpenHit -> Unit
         }
     }
 
@@ -332,14 +420,18 @@ class RankingViewModel @Inject constructor(
             RankingFilterChip.Gender -> RankingSheet.Gender
             RankingFilterChip.Level -> RankingSheet.Level
             RankingFilterChip.Age -> RankingSheet.Age
-            // Hoja «Localización» en F4.3b.
-            RankingFilterChip.Place -> return
+            RankingFilterChip.Place -> RankingSheet.Place
+        }
+        if (sheet == RankingSheet.Place) {
+            loadMyCountry()
+            loadPlaceCounts()
         }
         val multiple = sheet == RankingSheet.Level || sheet == RankingSheet.Age
         _state.update { it.copy(sheet = sheet, draft = if (multiple) it.filters else null) }
     }
 
     private fun changeFilters(filters: RankingFilters) {
+        nearJob?.cancel() // Lo que elige el usuario manda sobre un «Actual» a medias.
         val query = _state.value.query.copy(
             order = filters.order,
             gender = filters.gender,
@@ -351,13 +443,17 @@ class RankingViewModel @Inject constructor(
     }
 
     private fun selectExercise(exercise: RankingExercise) {
+        nearJob?.cancel()
         _state.update { it.copy(sheet = null) }
         changeQuery(_state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise))
     }
 
-    /** Ranking nuevo con puestos nuevos: se descarta la lista y se pide desde el puesto 1 («Paginación…»). */
-    private fun changeQuery(query: RankingQuery) {
-        if (query == _state.value.query) return
+    /**
+     * Ranking nuevo con puestos nuevos: se descarta la lista y se pide desde el puesto 1 («Paginación…»). Con [force],
+     * aunque la query no cambie (otra vez «Actual» con la ubicación recién guardada).
+     */
+    private fun changeQuery(query: RankingQuery, force: Boolean = false) {
+        if (query == _state.value.query && !force) return
         _state.update { it.copy(query = query, content = RankingContent.Loading, refreshing = false) }
         replaceWindow(offset = 0) { result ->
             result.fold(
@@ -375,7 +471,10 @@ class RankingViewModel @Inject constructor(
             _state.update { it.copy(scrollRequest = RankingScrollRequest(index, animate = true)) }
             return
         }
-        if (!state.query.q.isNullOrBlank()) _state.update { it.copy(query = it.query.copy(q = null)) }
+        if (!state.query.q.isNullOrBlank()) {
+            searchJob?.cancel()
+            _state.update { it.copy(query = it.query.copy(q = null), searchOpen = false, searchText = "") }
+        }
         replaceWindow(offset = RankingPaging.pageOffsetOf(me.position)) { result ->
             result.fold(
                 onSuccess = { page ->
@@ -440,12 +539,96 @@ class RankingViewModel @Inject constructor(
     }
 
     private fun onReloadFailed(throwable: Throwable, kind: Reload) {
-        val error = throwable.toUiError(context)
+        val apiError = throwable.toApiError()
+        if (apiError?.errorCode == NEAR_NO_LOCATION && _state.value.query.place == Place.Near) {
+            _state.update { it.copy(dialog = RankingDialog.NearNoLocation) }
+            changeFilters(_state.value.filters.copy(place = placeBeforeNear))
+            return
+        }
+        val error = throwable.toUiError(context, apiError)
         if (_state.value.window != null) {
             // Con la lista en pantalla se queda (RNK-01.5 «con datos guardados»).
             if (kind == Reload.Refresh) _events.trySend(RankingEvent.ShowError(error, RankingAction.Refresh))
         } else if (kind != Reload.Silent || _state.value.content !is RankingContent.Empty) {
             _state.update { it.copy(content = RankingContent.Error(error)) }
+        }
+    }
+
+    private fun onSearchChanged(text: String) {
+        _state.update { it.copy(searchText = text) }
+        searchJob?.cancel()
+        val q = text.trim().takeIf { it.isNotEmpty() }
+        if (q == null) {
+            changeQuery(_state.value.query.copy(q = null))
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            changeQuery(_state.value.query.copy(q = q))
+        }
+    }
+
+    private fun closeSearch() {
+        searchJob?.cancel()
+        _state.update { it.copy(searchOpen = false, searchText = "") }
+        changeQuery(_state.value.query.copy(q = null))
+    }
+
+    /** País del perfil propio, una vez (Nacional: nombre, bandera y si se puede elegir). Si falla, se queda sin saber. */
+    private fun loadMyCountry() {
+        if (_state.value.myCountryLoaded || countryJob?.isActive == true) return
+        val uid = authRepository.currentUser()?.uid ?: return
+        countryJob = viewModelScope.launch {
+            userRepository.getUserProfile(uid).onSuccess { profile ->
+                val country = profile.countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+                _state.update { it.copy(myCountry = country, myCountryLoaded = true) }
+            }
+        }
+    }
+
+    /** Competidores de Global y Nacional para la hoja Localización (H3), si no los hay ya para estos filtros. */
+    private fun loadPlaceCounts() {
+        val base = _state.value.query.copy(place = Place.World, q = null)
+        if (base == placeCountsQuery && (placeCountsJob?.isActive == true || _state.value.placeCounts.isNotEmpty())) return
+        placeCountsQuery = base
+        placeCountsJob?.cancel()
+        _state.update { it.copy(placeCounts = emptyMap()) }
+        val places = listOfNotNull(Place.World, Place.National.takeIf { _state.value.nationalAvailable })
+        placeCountsJob = viewModelScope.launch {
+            val results = places.map { place -> async { place to repository.getRankingSummary(base.copy(place = place)) } }
+                .awaitAll()
+            ensureActive()
+            val counts = results.mapNotNull { (place, result) ->
+                result.getOrNull()?.let { items -> place to (items.firstOrNull { it.exercise == base.exercise }?.total ?: 0) }
+            }.toMap()
+            _state.update { it.copy(placeCounts = counts) }
+        }
+    }
+
+    /**
+     * «Actual» con permiso: lee la ubicación, la guarda en el perfil y pide el ranking de cerca. Sin ubicación (no se
+     * pudo leer) se pide igual: el servidor usa la guardada o responde `RANK_NEAR_NO_LOCATION` ([onReloadFailed]).
+     */
+    private fun useCurrentLocation() {
+        nearJob?.cancel()
+        nearJob = viewModelScope.launch {
+            val location = locationService.currentLocation()
+            val uid = authRepository.currentUser()?.uid
+            if (location != null && uid != null) {
+                val fields = mapOf("latitude" to location.latitude.toString(), "longitude" to location.longitude.toString())
+                val saved = userRepository.updateProfile(uid, fields, null, null)
+                ensureActive()
+                saved.exceptionOrNull()?.let { error ->
+                    _events.trySend(
+                        RankingEvent.ShowError(error.toUiError(context), RankingAction.LocationPermissionResult(granted = true)),
+                    )
+                    return@launch
+                }
+            }
+            val filters = _state.value.filters
+            if (filters.place != Place.Near) placeBeforeNear = filters.place
+            val query = _state.value.query.copy(place = Place.Near)
+            changeQuery(query, force = true)
         }
     }
 
@@ -494,3 +677,9 @@ class RankingViewModel @Inject constructor(
         }
     }
 }
+
+/** Espera sin escribir antes de buscar (A21; límite de 50 peticiones/min, H19). */
+internal const val SEARCH_DEBOUNCE_MS = 400L
+
+/** «Actual» sin ubicación guardada (409). */
+private const val NEAR_NO_LOCATION = "RANK_NEAR_NO_LOCATION"
