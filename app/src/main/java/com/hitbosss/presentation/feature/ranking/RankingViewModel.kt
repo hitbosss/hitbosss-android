@@ -22,6 +22,8 @@ import com.hitbosss.domain.repository.RankingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,12 @@ data class RankingFilters(
 /** Chip de la fila de filtros, en el orden del Figma. */
 enum class RankingFilterChip { Order, Gender, Level, Age, Place }
 
+/** Hoja abierta sobre el Ranking (las de los filtros llegan en F4.3a). */
+enum class RankingSheet {
+    /** «Todos los ejercicios» (RNK-03.2). */
+    Exercises,
+}
+
 /** Página en camino por el scroll. */
 enum class RankingPageDirection { Next, Previous }
 
@@ -73,19 +81,27 @@ data class RankingScrollRequest(val index: Int, val animate: Boolean)
  * Lo que pinta el Ranking.
  *
  * @param query lo que se pide al servidor (deporte, ejercicio, orden, filtros y búsqueda).
- * @param competitors «{n} competidores» del hero: el `total` de la última página sin búsqueda; `null` mientras no ha
- *   llegado ninguna (hero en skeleton).
+ * @param competitorCounts «{n} competidores» de cada ranking del carrusel y de «Todos los ejercicios»: competidores
+ *   **sin filtros** (Q24), de `/summary`; falta mientras no ha llegado (sin cifra; hero en skeleton si además carga).
  * @param refreshing pull-to-refresh en curso.
  * @param loadingPage página siguiente o anterior en camino (spinner al final de la lista con [RankingPageDirection.Next]).
+ * @param sheet hoja abierta.
  */
 data class RankingUiState(
-    val query: RankingQuery = RankingQuery(sport = Sport.Powerlifting, exercise = ExerciseId.Squat),
+    val query: RankingQuery = RankingQuery(RankingCarousel.default.sport, RankingCarousel.default.exercise),
     val content: RankingContent = RankingContent.Loading,
-    val competitors: Int? = null,
+    val competitorCounts: Map<RankingExercise, Int> = emptyMap(),
     val refreshing: Boolean = false,
     val loadingPage: RankingPageDirection? = null,
     val scrollRequest: RankingScrollRequest? = null,
+    val sheet: RankingSheet? = null,
 ) {
+    /** Ranking activo (página del carrusel). */
+    val exercise: RankingExercise get() = query.rankingExercise
+
+    /** Competidores del ranking activo, sin filtros; `null` mientras no se sabe. */
+    val competitors: Int? get() = competitorCounts[exercise]
+
     val filters: RankingFilters
         get() = RankingFilters(query.order, query.gender, query.levels, query.ages, query.place)
 
@@ -133,8 +149,14 @@ sealed interface RankingAction {
     /** Lupa del header (RNK-05.5, F4.3b). */
     data object OpenSearch : RankingAction
 
-    /** «Ver todos» del hero (RNK-03.2, F4.2b). */
+    /** «Ver todos» del hero o título de la barra compacta: abre «Todos los ejercicios» (RNK-03.2). */
     data object SeeAllExercises : RankingAction
+
+    /** Página del carrusel asentada u opción de «Todos los ejercicios» (RNK-02, RNK-03.3). */
+    data class SelectExercise(val exercise: RankingExercise) : RankingAction
+
+    /** La hoja abierta se ha cerrado sin elegir («Cerrar», velo, deslizar o atrás). */
+    data object DismissSheet : RankingAction
 
     /** Fila tocada: Ver Hit (RNK-07.1, F4.4). */
     data class OpenHit(val row: RankingRow) : RankingAction
@@ -158,7 +180,13 @@ sealed interface RankingEvent {
  *   se vuelve a pedir sola hasta que se toque (límite de 50 peticiones/min, H19).
  * - **«Ver»**: si tu fila está cargada, se va a ella; si no, se sustituye la ventana por la página de tu puesto
  *   ([RankingPaging.pageOffsetOf]) y la lista crece hacia arriba y hacia abajo. Con una búsqueda activa y tu fila
- *   fuera de los resultados, se quita la búsqueda (los offsets con `q` no son puestos; no dibujado).
+ *   fuera de los resultados, se quita la búsqueda (los offsets con `q` no son puestos; no dibujado). Mientras la
+ *   pantalla no ha llevado la lista a tu fila, el scroll no pide páginas (llegaría la ventana nueva con la lista aún
+ *   arriba y pediría la anterior sin que nadie suba).
+ * - **Competidores** (hero, barra compacta y «Todos los ejercicios»): `/summary` de los dos deportes **sin filtros**
+ *   (Q24: el Figma mantiene la cifra en todos los estados filtrados), al entrar y en cada recarga; una página del
+ *   ranking sin filtros ni búsqueda trae la misma cifra y la actualiza.
+ * - **Cambiar de ejercicio** (carrusel u hoja): ranking nuevo desde el puesto 1 con los mismos filtros (Q34).
  */
 @HiltViewModel
 class RankingViewModel @Inject constructor(
@@ -175,6 +203,7 @@ class RankingViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var pageJob: Job? = null
+    private var summaryJob: Job? = null
 
     /** Una página por scroll falló: no se pide otra sola hasta «Reintentar» o una carga nueva. */
     private var pagingBlocked = false
@@ -196,10 +225,12 @@ class RankingViewModel @Inject constructor(
             RankingAction.SeeMyPosition -> seeMyPosition()
             RankingAction.ScrollHandled -> _state.update { it.copy(scrollRequest = null) }
             is RankingAction.ChangeFilters -> changeFilters(action.filters)
-            // Se cablean en sus tareas: hojas de filtro (F4.3a), búsqueda (F4.3b), «Todos los ejercicios» (F4.2b) y
-            // Ver Hit (F4.4). Hasta entonces, tocar no hace nada (tasks/F4.md).
-            is RankingAction.OpenFilter, RankingAction.OpenSearch, RankingAction.SeeAllExercises,
-            is RankingAction.OpenHit -> Unit
+            RankingAction.SeeAllExercises -> _state.update { it.copy(sheet = RankingSheet.Exercises) }
+            is RankingAction.SelectExercise -> selectExercise(action.exercise)
+            RankingAction.DismissSheet -> _state.update { it.copy(sheet = null) }
+            // Se cablean en sus tareas: hojas de filtro (F4.3a), búsqueda (F4.3b) y Ver Hit (F4.4). Hasta entonces,
+            // tocar no hace nada (tasks/F4.md).
+            is RankingAction.OpenFilter, RankingAction.OpenSearch, is RankingAction.OpenHit -> Unit
         }
     }
 
@@ -215,6 +246,7 @@ class RankingViewModel @Inject constructor(
     }
 
     private fun reload(kind: Reload) {
+        loadCompetitors()
         val hadRows = _state.value.window != null
         _state.update {
             it.copy(
@@ -238,8 +270,17 @@ class RankingViewModel @Inject constructor(
             ages = filters.ages,
             place = filters.place,
         )
+        changeQuery(query)
+    }
+
+    private fun selectExercise(exercise: RankingExercise) {
+        _state.update { it.copy(sheet = null) }
+        changeQuery(_state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise))
+    }
+
+    /** Ranking nuevo con puestos nuevos: se descarta la lista y se pide desde el puesto 1 («Paginación…»). */
+    private fun changeQuery(query: RankingQuery) {
         if (query == _state.value.query) return
-        // Ranking nuevo con puestos nuevos: se descarta la lista («Paginación y carga incremental»).
         _state.update { it.copy(query = query, content = RankingContent.Loading, refreshing = false) }
         replaceWindow(offset = 0) { result ->
             result.fold(
@@ -292,12 +333,30 @@ class RankingViewModel @Inject constructor(
         }
     }
 
+    /** Competidores sin filtros de cada ranking: `/summary` de cada deporte (H19: 2 peticiones por recarga). */
+    private fun loadCompetitors() {
+        summaryJob?.cancel()
+        summaryJob = viewModelScope.launch {
+            val counts = Sport.entries.map { sport ->
+                async { sport to repository.getRankingSummary(RankingQuery(sport, ExerciseId.Official)) }
+            }.awaitAll()
+            ensureActive()
+            val loaded = counts.flatMap { (sport, result) ->
+                result.getOrNull().orEmpty().map { RankingExercise(sport, it.exercise) to it.total }
+            }
+            // Si falla, se queda la cifra que hubiera (o ninguna): el hero no muestra error.
+            _state.update { it.copy(competitorCounts = it.competitorCounts + loaded) }
+        }
+    }
+
     private fun showPage(page: RankingPage) {
         val window = RankingWindow.of(page)
         _state.update {
+            // Sin filtros ni búsqueda, el `total` de la página es la cifra del hero (y llega aunque falle /summary).
+            val unfiltered = it.filters == RankingFilters() && it.query.q.isNullOrBlank()
             it.copy(
                 content = if (window.total == 0) RankingContent.Empty else RankingContent.Rows(window),
-                competitors = if (it.query.q.isNullOrBlank()) window.total else it.competitors,
+                competitorCounts = if (unfiltered) it.competitorCounts + (it.exercise to window.total) else it.competitorCounts,
                 scrollRequest = null,
             )
         }
@@ -315,6 +374,8 @@ class RankingViewModel @Inject constructor(
 
     private fun onScrolled(first: Int, last: Int) {
         if (pagingBlocked || loadJob?.isActive == true || pageJob?.isActive == true) return
+        // Con «Ver» a medias las filas visibles son las de antes del salto (Hallazgos F4.2a).
+        if (_state.value.scrollRequest != null) return
         val window = _state.value.window ?: return
         when {
             window.shouldLoadNext(last) -> loadPage(RankingPageDirection.Next)

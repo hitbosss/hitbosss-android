@@ -20,4 +20,18 @@
     <string name="ranking_empty_message">Nadie ha subido un Hit en este ejercicio. Graba el tuyo y abre el ranking.</string>
     <string name="ranking_offline_message">Error de conexión: no hemos podido cargar el ranking. Revisa tu internet.</string>
     <string name="ranking_error_message">No hemos podido cargar el ranking. Inténtalo de nuevo en unos segundos.</string>
+    <!-- Hero del sumatorio («874 competidores · 3 ejercicios») y overline de la barra compacta («Ranking · 1.412
+         competidores»): dos textos unidos con «·». -->
+    <string name="ranking_dot_join">%1$s · %2$s</string>
+    <plurals name="ranking_official_lifts">
+        <item quantity="one">%d ejercicio</item>
+        <item quantity="other">%d ejercicios</item>
+    </plurals>
+    <!-- RNK-03.2: hoja «Todos los ejercicios»; la opción del sumatorio es «Powerhit · Sumatorio». -->
+    <string name="ranking_exercises_title">Todos los ejercicios</string>
+    <string name="ranking_exercises_total">%1$s · Sumatorio</string>
+    <!-- Rango de una franja de nivel (RNK-04.5, RNK-01.4): «Desde 120 kg», «90–119 kg», «Hasta 34 kg». -->
+    <string name="ranking_level_from">Desde %1$s %2$s</string>
+    <string name="ranking_level_between">%1$s–%2$s %3$s</string>
+    <string name="ranking_level_up_to">Hasta %1$s %2$s</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.ranking
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -10,14 +11,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,11 +29,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -39,17 +45,19 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
-import com.hitbosss.core.format.formatCount
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
@@ -62,15 +70,14 @@ import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbFabSize
-import com.hitbosss.presentation.designsystem.components.HbHeader
-import com.hitbosss.presentation.designsystem.components.HbHeaderAction
-import com.hitbosss.presentation.designsystem.components.HbHeaderType
-import com.hitbosss.presentation.designsystem.components.HbHero
 import com.hitbosss.presentation.designsystem.components.HbRankingCard
 import com.hitbosss.presentation.designsystem.components.HbRankingCardType
+import com.hitbosss.presentation.designsystem.components.HbSectionHeader
+import com.hitbosss.presentation.designsystem.components.HbSectionHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.components.HbSpinner
+import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbYourPosition
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
@@ -83,6 +90,7 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.hit.UploadHitFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -127,78 +135,66 @@ fun RankingRoute(
 }
 
 /**
- * Ranking (ranking.md RNK-01.1–01.6, RNK-06.1–06.2), pasiva. De arriba abajo: Header Large «Ranking» con la lupa, hero
- * del ejercicio, fila de chips deslizable, divisor y, debajo, el contenido: skeleton (RNK-01.2), «Todavía no hay Hits»
- * (01.3), sin conexión (01.5), error (01.6) o «Tu posición» (si hay `me`, B46) y la lista en un contenedor con borde
- * (Ranking Cards contiguas, sin cabeceras de nivel en el ranking mixto). Pull-to-refresh salvo mientras carga.
+ * Ranking (ranking.md RNK-01.1–01.6, RNK-02, RNK-03, RNK-05, RNK-06.1–06.2), pasiva. De arriba abajo: Header Large
+ * «Ranking» con la lupa y el carrusel de ejercicios, que se cierran en la barra compacta al hacer scroll
+ * ([RankingTopBar]); fila de chips deslizable, divisor y, debajo, el contenido: skeleton (RNK-01.2), «Todavía no hay
+ * Hits» (01.3), sin conexión (01.5), error (01.6) o «Tu posición» (si hay `me`, B46; fija con la barra compacta) y la
+ * lista en un contenedor con borde (Ranking Cards contiguas; con Hombre o Mujer, franjas de nivel pegajosas y niveles
+ * libres: [rankingListEntries]). Pull-to-refresh salvo mientras carga. Con [RankingUiState.sheet], la hoja «Todos los
+ * ejercicios».
  *
- * La cabecera no se colapsa todavía (barra compacta y franjas de nivel: F4.2b). El FAB y la barra son del shell.
+ * Un ranking nuevo (otro ejercicio, filtros) vuelve la lista arriba y abre la cabecera; «Ver» la cierra. El FAB y la
+ * barra son del shell.
  *
  * @param listState de la lista; «Ver» la lleva a tu fila con [RankingUiState.scrollRequest].
+ * @param headerState colapso de la cabecera.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RankingScreen(
     state: RankingUiState,
     onAction: (RankingAction) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    headerState: RankingHeaderState = rememberRankingHeaderState(),
 ) {
-    HbSystemBars()
+    HbSystemBars(style = if (headerState.isStatusBarOverHero()) HbStatusBarStyle.Light else HbStatusBarStyle.Default)
+    // Ranking nuevo desde el puesto 1: lista arriba y cabecera abierta (no al entrar ni al volver a la pantalla).
+    var shownQuery by remember { mutableStateOf(state.query) }
+    LaunchedEffect(state.query) {
+        if (state.query != shownQuery) {
+            shownQuery = state.query
+            headerState.expand()
+            listState.scrollToItem(0)
+        }
+    }
     Column(modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) {
-        HbHeader(
-            title = stringResource(R.string.ranking_title),
-            type = HbHeaderType.Large,
-            actions = listOf(
-                HbHeaderAction(
-                    icon = painterResource(HbIcons.Search),
-                    contentDescription = stringResource(R.string.ranking_search_action),
-                    onClick = { onAction(RankingAction.OpenSearch) },
-                ),
-            ),
-        )
-        RankingHero(state, onAction)
+        RankingTopBar(state, headerState, onAction)
         RankingFilterRow(state, onAction)
         HbDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val content = state.content) {
                 RankingContent.Loading -> RankingListSkeleton()
                 else -> RankingRefreshable(state.refreshing, onRefresh = { onAction(RankingAction.Refresh) }) {
-                    when (content) {
-                        is RankingContent.Error -> HbErrorState(
-                            error = content.error,
-                            onRetry = { onAction(RankingAction.Retry) },
-                            message = stringResource(
-                                if (content.error.offline) R.string.ranking_offline_message else R.string.ranking_error_message,
-                            ),
-                        )
-                        RankingContent.Empty -> RankingEmpty()
-                        is RankingContent.Rows -> RankingRows(state, content.window, listState, onAction)
-                        RankingContent.Loading -> Unit
+                    Box(Modifier.fillMaxSize().nestedScroll(headerState.nestedScrollConnection)) {
+                        when (content) {
+                            is RankingContent.Error -> HbErrorState(
+                                error = content.error,
+                                onRetry = { onAction(RankingAction.Retry) },
+                                message = stringResource(
+                                    if (content.error.offline) R.string.ranking_offline_message else R.string.ranking_error_message,
+                                ),
+                            )
+                            RankingContent.Empty -> RankingEmpty()
+                            is RankingContent.Rows -> RankingRows(state, content.window, listState, headerState, onAction)
+                            RankingContent.Loading -> Unit
+                        }
                     }
                 }
             }
         }
     }
-}
-
-/** Hero del ejercicio activo (una página; el carrusel es de F4.2b). Skeleton hasta que llega la primera página. */
-@Composable
-private fun RankingHero(state: RankingUiState, onAction: (RankingAction) -> Unit) {
-    val competitors = state.competitors
-    if (competitors == null && state.content == RankingContent.Loading) {
-        HbSkeleton(HbSkeletonType.Hero)
-        return
-    }
-    val query = state.query
-    HbHero(
-        overline = stringResource(heroOverlineRes(query.sport, query.exercise)),
-        title = stringResource(heroTitleRes(query.sport, query.exercise)),
-        // Sin ninguna página recibida (error al entrar) no hay cifra: la línea queda vacía.
-        subtitle = competitors?.let {
-            pluralStringResource(R.plurals.ranking_competitors, it, formatCount(it, hbResourceLocale()))
-        }.orEmpty(),
-        onSeeAll = { onAction(RankingAction.SeeAllExercises) },
-    )
+    if (state.sheet == RankingSheet.Exercises) RankingExercisesSheet(state, onAction)
 }
 
 /**
@@ -298,40 +294,55 @@ private fun RankingEmpty() {
 }
 
 /**
- * «Tu posición» (si hay `me`) y la lista. Las filas van dentro de un contenedor de 358 con borde y radio `radius/sm`
- * que se desplaza con ellas; tu fila es Mine (también tras «Ver», RNK-06.2). Clave = usuario (la ventana no repite
- * usuarios; al añadir páginas delante la lista no salta). Al final, sitio para el FAB y, cargando la página siguiente,
- * el Spinner del DS.
+ * «Tu posición» (si hay `me`; fija, con su divisor, con la barra compacta) y la lista: 16 de aire arriba (un hueco
+ * que se desplaza con la lista, no un padding: así, tras «Ver», no asoma la fila anterior) y las filas dentro de un
+ * contenedor de 358 con borde y radio `radius/sm` que se desplaza con ellas; tu fila es Mine (también tras «Ver»,
+ * RNK-06.2). Con franjas, cada una es un `stickyHeader` que se pega bajo la zona fija y empuja a la anterior (RNK-05.2).
+ * Clave de fila = usuario (la ventana no repite usuarios; al añadir páginas delante la lista no salta). Al final, sitio
+ * para el FAB y, cargando la página siguiente, el Spinner del DS.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RankingRows(
     state: RankingUiState,
     window: RankingWindow,
     listState: LazyListState,
+    headerState: RankingHeaderState,
     onAction: (RankingAction) -> Unit,
 ) {
     val locale = hbResourceLocale()
     val order = state.query.order
     val me = window.me
+    val entries = remember(window, state.query) { rankingListEntries(window, state.query) }
+    val currentEntries by rememberUpdatedState(entries)
     val currentOnAction by rememberUpdatedState(onAction)
+    val levelHeaderPx = with(LocalDensity.current) { LEVEL_HEADER_HEIGHT.roundToPx() }
 
-    // Páginas por scroll: la ventana decide si toca pedir (RankingWindow.shouldLoadNext/Previous).
+    // Páginas por scroll: la ventana decide si toca pedir (RankingWindow.shouldLoadNext/Previous), con índices de fila.
     LaunchedEffect(listState) {
         snapshotFlow {
-            val rows = listState.layoutInfo.visibleItemsInfo.filter { it.contentType == ROW_TYPE }
-            Triple(rows.firstOrNull()?.index, rows.lastOrNull()?.index, listState.layoutInfo.totalItemsCount)
+            val rows = listState.layoutInfo.visibleItemsInfo
+                .filter { it.contentType == ROW_TYPE }
+                .mapNotNull { (currentEntries.getOrNull(it.index - LEADING_ITEMS)?.item as? RankingListItem.Row)?.windowIndex }
+            Triple(rows.minOrNull(), rows.maxOrNull(), listState.layoutInfo.totalItemsCount)
         }
             .distinctUntilChanged()
             .collect { (first, last, _) ->
                 if (first != null && last != null) currentOnAction(RankingAction.ListScrolled(first, last))
             }
     }
-    // «Ver»: cuando la fila ya está en la lista (tras cargar su página, al siguiente pase de layout).
+    // «Ver»: cuando la fila ya está en la lista (tras cargar su página, al siguiente pase de layout). Con franjas, la
+    // del nivel queda pegada arriba: la fila va justo debajo.
     val request = state.scrollRequest
     LaunchedEffect(request, listState) {
         if (request == null) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > request.index }
-        if (request.animate) listState.animateScrollToItem(request.index) else listState.scrollToItem(request.index)
+        val index = snapshotFlow {
+            currentEntries.indexOfFirst { (it.item as? RankingListItem.Row)?.windowIndex == request.index }
+                .takeIf { it >= 0 && listState.layoutInfo.totalItemsCount > it + LEADING_ITEMS }
+        }.filterNotNull().first() + LEADING_ITEMS
+        val offset = if (state.query.gender != null) -levelHeaderPx else 0
+        headerState.collapse()
+        if (request.animate) listState.animateScrollToItem(index, offset) else listState.scrollToItem(index, offset)
         currentOnAction(RankingAction.ScrollHandled)
     }
 
@@ -347,7 +358,7 @@ private fun RankingRows(
                 primaryUnit = figures.primaryUnit,
                 secondaryValue = figures.secondaryValue,
                 secondaryUnit = figures.secondaryUnit,
-                pinned = false,
+                pinned = headerState.isCollapsed,
                 onSeeClick = { onAction(RankingAction.SeeMyPosition) },
             )
         }
@@ -358,34 +369,51 @@ private fun RankingRows(
             contentPadding = PaddingValues(
                 start = HbSpacing.screenHorizontal,
                 end = HbSpacing.screenHorizontal,
-                top = HbSpacing.md,
                 // Sin tapar la última fila con el FAB (16 + 56 + 16 sobre la barra).
                 bottom = HbFabSize.L.side + HbSpacing.md * 2,
             ),
         ) {
-            itemsIndexed(window.rows, key = { _, row -> row.user.id }, contentType = { _, _ -> ROW_TYPE }) { index, row ->
-                val figures = row.figures(order, locale)
-                HbRankingCard(
-                    position = row.position,
-                    username = row.user.username,
-                    profilePicUrl = row.user.profilePic,
-                    countryCode = row.user.countryCode,
-                    primaryValue = figures.primaryValue,
-                    primaryUnit = figures.primaryUnit,
-                    secondaryValue = figures.secondaryValue,
-                    secondaryUnit = figures.secondaryUnit,
-                    onClick = { onAction(RankingAction.OpenHit(row)) },
-                    modifier = Modifier.listSegment(
-                        first = index == 0,
-                        last = index == window.rows.lastIndex,
-                        color = outline,
-                    ),
-                    type = if (row.user.id == me?.user?.id) {
-                        HbRankingCardType.Mine
-                    } else {
-                        HbRankingCardType.fromPosition(row.position)
-                    },
-                )
+            item(key = TOP_GAP_KEY, contentType = GAP_TYPE) { Spacer(Modifier.height(HbSpacing.md)) }
+            entries.forEach { entry ->
+                val segment = Modifier.listSegment(entry.first, entry.last, outline, entry.dashed)
+                when (val item = entry.item) {
+                    is RankingListItem.LevelHeader -> stickyHeader(
+                        key = "level-${item.range.level}-${item.firstUserId}",
+                        contentType = HEADER_TYPE,
+                    ) {
+                        HbSectionHeader(
+                            title = stringResource(item.range.level.nameRes()),
+                            type = HbSectionHeaderType.Band,
+                            meta = item.range.text(item.unit),
+                            // Encima de las filas que pasan por debajo (F1.6a).
+                            modifier = Modifier.zIndex(2f).then(segment),
+                        )
+                    }
+                    is RankingListItem.FreeLevel -> item(key = "free-${item.range.level}", contentType = FREE_TYPE) {
+                        RankingFreeLevel(item, divider = !entry.last, modifier = segment)
+                    }
+                    is RankingListItem.Row -> item(key = item.row.user.id, contentType = ROW_TYPE) {
+                        val row = item.row
+                        val figures = row.figures(order, locale)
+                        HbRankingCard(
+                            position = row.position,
+                            username = row.user.username,
+                            profilePicUrl = row.user.profilePic,
+                            countryCode = row.user.countryCode,
+                            primaryValue = figures.primaryValue,
+                            primaryUnit = figures.primaryUnit,
+                            secondaryValue = figures.secondaryValue,
+                            secondaryUnit = figures.secondaryUnit,
+                            onClick = { onAction(RankingAction.OpenHit(row)) },
+                            modifier = segment,
+                            type = if (row.user.id == me?.user?.id) {
+                                HbRankingCardType.Mine
+                            } else {
+                                HbRankingCardType.fromPosition(row.position)
+                            },
+                        )
+                    }
+                }
             }
             if (state.loadingPage == RankingPageDirection.Next) {
                 item(key = LOADING_NEXT_KEY) {
@@ -399,11 +427,28 @@ private fun RankingRows(
 }
 
 /**
- * Tramo del contenedor de la lista (borde 1 `border/default`, radio `radius/sm`) que le toca a una fila: arriba las
- * esquinas en la primera, abajo en la última y solo los lados en las demás. Se dibuja el rectángulo redondeado entero
- * desplazado fuera de la fila y se recorta a ella, para que el contenedor se desplace con las filas.
+ * Nivel sin nadie (RNK-01.4): la franja sin fondo y atenuada (el Figma pinta nombre y rango a ≈55 % de sus colores,
+ * #7C7C7C y #AEAEAE sobre blanco) con su separador, dentro del bloque discontinuo.
  */
-private fun Modifier.listSegment(first: Boolean, last: Boolean, color: Color): Modifier {
+@Composable
+private fun RankingFreeLevel(item: RankingListItem.FreeLevel, divider: Boolean, modifier: Modifier) {
+    Column(modifier) {
+        HbSectionHeader(
+            title = stringResource(item.range.level.nameRes()),
+            meta = item.range.text(item.unit),
+            modifier = Modifier.alpha(FREE_LEVEL_ALPHA),
+        )
+        if (divider) HbDivider()
+    }
+}
+
+/**
+ * Tramo del contenedor de la lista (borde 1 `border/default`, radio `radius/sm`; discontinuo en el bloque de niveles
+ * libres) que le toca a un elemento: arriba las esquinas en el primero, abajo en el último y solo los lados en los
+ * demás. Se dibuja el rectángulo redondeado entero desplazado fuera del elemento y se recorta a él, para que el
+ * contenedor se desplace con las filas.
+ */
+private fun Modifier.listSegment(first: Boolean, last: Boolean, color: Color, dashed: Boolean = false): Modifier {
     val radius = HbRadius.sm
     val shape = RoundedCornerShape(
         topStart = if (first) radius else 0.dp,
@@ -422,7 +467,14 @@ private fun Modifier.listSegment(first: Boolean, last: Boolean, color: Color): M
             topLeft = Offset(stroke / 2, top + stroke / 2),
             size = Size(size.width - stroke, bottom - top - stroke),
             cornerRadius = CornerRadius(corner - stroke / 2),
-            style = Stroke(stroke),
+            style = Stroke(
+                width = stroke,
+                pathEffect = if (dashed) {
+                    PathEffect.dashPathEffect(floatArrayOf(DASH_ON.toPx(), DASH_OFF.toPx()), phase = -top)
+                } else {
+                    null
+                },
+            ),
         )
     }
 }
@@ -436,7 +488,22 @@ private val CHIP_ROW_VERTICAL = HbSpacing.sm - (HbSpacing.xl4 - CHIP_HEIGHT) / 2
 /** Filas skeleton de RNK-01.2 («≥ 6 filas»). */
 private const val SKELETON_ROWS = 6
 private const val ROW_TYPE = "row"
+private const val HEADER_TYPE = "level"
+private const val FREE_TYPE = "free-level"
+private const val GAP_TYPE = "gap"
+private const val TOP_GAP_KEY = "top-gap"
 private const val LOADING_NEXT_KEY = "loading-next"
+
+/** Elementos de la lista antes de las entradas ([rankingListEntries]): el hueco de arriba. */
+private const val LEADING_ITEMS = 1
+
+/** Alto de la franja de nivel ([HbSectionHeader], ficha 5.02). */
+private val LEVEL_HEADER_HEIGHT = 40.dp
+
+/** Niveles libres (RNK-01.4): opacidad medida y trazo del borde discontinuo (≈5 de trazo y 3 de hueco). */
+private const val FREE_LEVEL_ALPHA = 0.55f
+private val DASH_ON = 5.dp
+private val DASH_OFF = 3.dp
 
 /** Lista del ranking (tests de interacción). */
 internal const val RANKING_LIST_TAG = "ranking_list"
@@ -461,7 +528,10 @@ private fun RankingScreenPreview() {
     val window = RankingWindow(rows, start = 0, end = rows.size, total = 1412, limit = 50, me = rows[1])
     HbTheme {
         RankingScreen(
-            state = RankingUiState(content = RankingContent.Rows(window), competitors = 1412),
+            state = RankingUiState(
+                content = RankingContent.Rows(window),
+                competitorCounts = mapOf(RankingCarousel.default to 1412),
+            ),
             onAction = {},
         )
     }

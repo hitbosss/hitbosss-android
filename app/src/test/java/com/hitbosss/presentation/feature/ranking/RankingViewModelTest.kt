@@ -88,7 +88,31 @@ class RankingViewModelTest {
             }
         }
 
-        override suspend fun getRankingSummary(query: RankingQuery): Result<List<RankingSummaryItem>> = error("no")
+        val summaryCalls = mutableListOf<RankingQuery>()
+        var summaryFailure: Throwable? = null
+
+        /** Competidores por ejercicio (los del Figma); Sentadilla = [total], como el servidor sin filtros. */
+        override suspend fun getRankingSummary(query: RankingQuery): Result<List<RankingSummaryItem>> {
+            summaryCalls += query
+            return runCatching {
+                summaryFailure?.let { throw it }
+                when (query.sport) {
+                    Sport.Powerlifting -> listOf(
+                        RankingSummaryItem(ExerciseId.Squat, total),
+                        RankingSummaryItem(ExerciseId.BenchPress, 1248),
+                        RankingSummaryItem(ExerciseId.Deadlift, 1586),
+                        RankingSummaryItem(ExerciseId.SumoDeadlift, 982),
+                        RankingSummaryItem(ExerciseId.Official, 874),
+                    )
+                    Sport.Crossfit -> listOf(
+                        RankingSummaryItem(ExerciseId.Snatch, 744),
+                        RankingSummaryItem(ExerciseId.Clean, 801),
+                        RankingSummaryItem(ExerciseId.CleanAndJerk, 769),
+                        RankingSummaryItem(ExerciseId.Official, 612),
+                    )
+                }
+            }
+        }
     }
 
     private val ranking = FakeRanking()
@@ -374,6 +398,7 @@ class RankingViewModelTest {
         advanceUntilIdle()
         vm.onAction(RankingAction.SeeMyPosition)
         advanceUntilIdle()
+        vm.onAction(RankingAction.ScrollHandled)
 
         vm.onAction(RankingAction.ListScrolled(firstVisibleIndex = 5, lastVisibleIndex = 12))
         advanceUntilIdle()
@@ -383,6 +408,142 @@ class RankingViewModelTest {
         assertEquals(0, window.start)
         assertEquals(100, window.rows.size)
         assertEquals(1, window.rows.first().position)
+    }
+
+    @Test
+    fun `con ver a medias el scroll no pide la pagina anterior`() = runTest(dispatcher) {
+        ranking.me = 73
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.SeeMyPosition)
+        advanceUntilIdle()
+        assertEquals(22, vm.state.value.scrollRequest?.index)
+
+        // La ventana nueva llega con la lista aún arriba (Hallazgos F4.2a).
+        vm.onAction(RankingAction.ListScrolled(firstVisibleIndex = 0, lastVisibleIndex = 6))
+        advanceUntilIdle()
+        assertEquals(listOf(0, 50), ranking.calls.map { it.offset })
+
+        vm.onAction(RankingAction.ScrollHandled)
+        vm.onAction(RankingAction.ListScrolled(firstVisibleIndex = 0, lastVisibleIndex = 6))
+        advanceUntilIdle()
+        assertEquals(listOf(0, 50, 0), ranking.calls.map { it.offset })
+    }
+
+    // Competidores (Q24)
+
+    @Test
+    fun `al entrar pide los competidores sin filtros de los dos deportes`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(
+            setOf(RankingQuery(Sport.Powerlifting, ExerciseId.Official), RankingQuery(Sport.Crossfit, ExerciseId.Official)),
+            ranking.summaryCalls.toSet(),
+        )
+        val counts = vm.state.value.competitorCounts
+        assertEquals(1248, counts[RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress)])
+        assertEquals(612, counts[RankingExercise(Sport.Crossfit, ExerciseId.Official)])
+        assertEquals(9, counts.size)
+    }
+
+    @Test
+    fun `los filtros no cambian la cifra de competidores`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        ranking.total = 40
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)))
+        advanceUntilIdle()
+
+        assertEquals(40, vm.state.value.window!!.total)
+        assertEquals(130, vm.state.value.competitors)
+        assertEquals(2, ranking.summaryCalls.size)
+    }
+
+    @Test
+    fun `si falla summary la cifra sale de la pagina sin filtros`() = runTest(dispatcher) {
+        ranking.summaryFailure = IOException("sin red")
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(130, vm.state.value.competitors)
+        assertNull(vm.state.value.competitorCounts[RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress)])
+    }
+
+    @Test
+    fun `pull to refresh vuelve a pedir los competidores`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.Refresh)
+        advanceUntilIdle()
+
+        assertEquals(4, ranking.summaryCalls.size)
+    }
+
+    // Ejercicios (RNK-02, RNK-03)
+
+    @Test
+    fun `cambiar de ejercicio pide su ranking desde el puesto 1 con los mismos filtros`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Male)))
+        advanceUntilIdle()
+
+        val deadlift = RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift)
+        vm.onAction(RankingAction.SelectExercise(deadlift))
+        assertEquals(RankingContent.Loading, vm.state.value.content)
+        advanceUntilIdle()
+
+        val call = ranking.calls.last()
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Deadlift, gender = Gender.Male), call.query)
+        assertEquals(0, call.offset)
+        assertEquals(deadlift, vm.state.value.exercise)
+        assertEquals(1586, vm.state.value.competitors)
+        assertTrue(vm.state.value.content is RankingContent.Rows)
+    }
+
+    @Test
+    fun `el sumatorio de crosshit pide official de crossfit`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Crossfit, ExerciseId.Official)))
+        advanceUntilIdle()
+
+        assertEquals(RankingQuery(Sport.Crossfit, ExerciseId.Official), ranking.calls.last().query)
+    }
+
+    @Test
+    fun `ver todos abre la hoja y elegir el mismo ejercicio solo la cierra`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SeeAllExercises)
+        assertEquals(RankingSheet.Exercises, vm.state.value.sheet)
+        vm.onAction(RankingAction.SelectExercise(RankingCarousel.default))
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.sheet)
+        assertEquals(1, ranking.calls.size)
+    }
+
+    @Test
+    fun `elegir otro ejercicio en la hoja la cierra y cerrar sin elegir no pide nada`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SeeAllExercises)
+        vm.onAction(RankingAction.DismissSheet)
+        assertNull(vm.state.value.sheet)
+        assertEquals(1, ranking.calls.size)
+
+        vm.onAction(RankingAction.SeeAllExercises)
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.SumoDeadlift)))
+        advanceUntilIdle()
+        assertNull(vm.state.value.sheet)
+        assertEquals(ExerciseId.SumoDeadlift, ranking.calls.last().query.exercise)
     }
 
     private companion object {

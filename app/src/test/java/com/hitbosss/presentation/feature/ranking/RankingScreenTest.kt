@@ -3,17 +3,31 @@ package com.hitbosss.presentation.feature.ranking
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
+import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
@@ -27,7 +41,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Interacción del Ranking (pantalla pasiva): «Ver» pide tu puesto; la petición de scroll lleva la lista a tu fila y avisa
- * al terminar; el scroll avisa de las filas visibles (para pedir páginas); los chips piden su hoja.
+ * al terminar; el scroll avisa de las filas visibles (para pedir páginas); los chips piden su hoja; el carrusel cambia
+ * de ejercicio; «Ver todos», la hoja y el título de la barra compacta; franjas solo con un género.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -38,13 +53,13 @@ class RankingScreenTest {
 
     private val actions = mutableListOf<RankingAction>()
 
-    private fun row(position: Int) = RankingRow(
+    private fun row(position: Int, level: Level? = null) = RankingRow(
         position = position,
         user = UserRef("u$position", "USER_$position", null, "ES"),
         total = Weight(300.0 - position, WeightUnit.Kg),
         hitPoints = 100.0,
-        levelWeight = null,
-        levelHitPoints = null,
+        levelWeight = level,
+        levelHitPoints = level,
         hitId = position,
         hits = emptyList(),
     )
@@ -111,6 +126,79 @@ class RankingScreenTest {
         compose.onNodeWithText("GÉNERO").performClick()
 
         assertEquals(RankingAction.OpenFilter(RankingFilterChip.Gender), actions.last())
+    }
+
+    private fun rows(query: RankingQuery = RankingQuery(Sport.Powerlifting, ExerciseId.Squat)) = RankingUiState(
+        query = query,
+        content = RankingContent.Rows(window()),
+        competitorCounts = mapOf(RankingCarousel.default to 130),
+    )
+
+    @Test
+    fun `ver todos del hero abre la hoja`() {
+        compose.setContent { HbTheme { RankingScreen(rows(), onAction = { actions += it }) } }
+
+        // El carrusel compone también las páginas vecinas, recortadas (sin área): la de la pantalla es la que se ve.
+        val buttons = compose.onAllNodesWithText("VER TODOS")
+        val shown = buttons.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.width > 0f }
+        buttons[shown].performClick()
+
+        assertTrue(RankingAction.SeeAllExercises in actions)
+    }
+
+    @Test
+    fun `deslizar el carrusel cambia al ejercicio siguiente`() {
+        compose.setContent { HbTheme { RankingScreen(rows(), onAction = { actions += it }) } }
+
+        compose.onNodeWithTag(RANKING_CAROUSEL_TAG).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+
+        assertEquals(
+            listOf(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress))),
+            actions.filterIsInstance<RankingAction.SelectExercise>(),
+        )
+    }
+
+    @Test
+    fun `elegir en la hoja cierra y pide ese ejercicio`() {
+        compose.setContent {
+            HbTheme { RankingScreen(rows().copy(sheet = RankingSheet.Exercises), onAction = { actions += it }) }
+        }
+
+        // El toque inyectado no llega a la ventana de la hoja en Robolectric: se usa la acción de TalkBack.
+        compose.onNodeWithText("PESO MUERTO").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertTrue(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift)) in actions)
+    }
+
+    @Test
+    fun `al subir la lista se cierra la cabecera y el titulo de la barra compacta abre la hoja`() {
+        compose.setContent { HbTheme { RankingScreen(rows(), onAction = { actions += it }) } }
+        compose.onNodeWithTag(RANKING_COMPACT_TAG).assertDoesNotExist()
+
+        compose.onNodeWithTag(RANKING_LIST_TAG).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        val title = hasText("SENTADILLA") and hasAnyAncestor(hasTestTag(RANKING_COMPACT_TAG))
+        compose.onNode(title).assertIsDisplayed().performClick()
+        assertEquals(RankingAction.SeeAllExercises, actions.last())
+    }
+
+    @Test
+    fun `las franjas de nivel solo salen con un genero elegido`() {
+        val levels = (1..50).map { row(it, if (it <= 3) Level.Elite else Level.Advanced) }
+        var state by mutableStateOf(
+            RankingUiState(content = RankingContent.Rows(RankingWindow(levels, 0, 50, 130, 50, null))),
+        )
+        compose.setContent { HbTheme { RankingScreen(state, onAction = {}) } }
+        compose.onNodeWithText("ÉLITE").assertDoesNotExist()
+
+        state = state.copy(query = state.query.copy(gender = Gender.Female))
+        compose.waitForIdle()
+
+        compose.onNodeWithText("ÉLITE").assertIsDisplayed()
+        compose.onNodeWithText("DESDE 120 KG").assertIsDisplayed()
     }
 
     private companion object {

@@ -17,4 +17,14 @@
     <string name="ranking_empty_message">Nobody has uploaded a Hit for this exercise yet. Record yours and open the ranking.</string>
     <string name="ranking_offline_message">Connection error: we couldn\'t load the ranking. Check your internet.</string>
     <string name="ranking_error_message">We couldn\'t load the ranking. Try again in a few seconds.</string>
+    <string name="ranking_dot_join">%1$s · %2$s</string>
+    <plurals name="ranking_official_lifts">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <string name="ranking_exercises_title">All exercises</string>
+    <string name="ranking_exercises_total">%1$s · Total</string>
+    <string name="ranking_level_from">From %1$s %2$s</string>
+    <string name="ranking_level_between">%1$s–%2$s %3$s</string>
+    <string name="ranking_level_up_to">Up to %1$s %2$s</string>
 </resources>

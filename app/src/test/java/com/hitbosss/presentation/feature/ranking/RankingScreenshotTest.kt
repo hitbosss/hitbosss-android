@@ -1,8 +1,11 @@
 package com.hitbosss.presentation.feature.ranking
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
@@ -13,8 +16,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.core.network.UiError
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
@@ -38,11 +43,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Ranking (Ranking/Flujo 01 y 06, marcos de 390 × 844) dentro del shell (barra y FAB), con los insets del Figma Android
+ * Ranking (Ranking/Flujos 01–06, marcos de 390 × 844) dentro del shell (barra y FAB), con los insets del Figma Android
  * (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con los datos de ejemplo del Figma:
- * 01.1 pantalla inicial (x520), 01.2 cargando (x1030), 01.3 vacío (x1540), 01.4 un único Hit con Hombre (x2560; sin la
- * barra compacta ni las franjas, F4.2b), 01.5 sin conexión (x3070), 01.6 error (x3580); Flujo 06: 06.1 = 01.1 (toque en
- * «Ver») y 06.2 la lista en tu fila (x1030; sin la barra compacta, F4.2b). Las fotos son la sintética de los tests.
+ * 01.1 pantalla inicial (= 02.2, 03.1, 06.1; x520), 01.2 cargando (x1030), 01.3 vacío (x1540), 01.4 un único Hit con
+ * Hombre, barra compacta y niveles libres (x2560), 01.5 sin conexión (x3070), 01.6 error (x3580); Flujo 02: 02.1
+ * Powerhit · Sumatorio (x520), 02.3 Press banca (x1540; Q14), 02.4 Peso muerto (= 03.3; x2050); Flujo 03: 03.2 la hoja
+ * (x1030); Flujo 04: 04.5 Mujer con la franja Élite (x2560); Flujo 05: 05.1 barra compacta (x520), 05.3 y 05.4 la
+ * lista desplazada (x1540, x2050) y la franja Avanzado empujando a Élite (05.2, sin dibujo: Q13); Flujo 06: 06.2 la
+ * lista en tu fila con la barra compacta (x1030). Las fotos de las filas son la sintética de los tests; las del hero,
+ * las del Figma.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +66,13 @@ class RankingScreenshotTest {
     @After
     fun resetCoil() = Coil.reset()
 
-    private fun capture(state: RankingUiState) {
+    private fun capture(
+        state: RankingUiState,
+        collapsed: Boolean = false,
+        firstItem: Int = 0,
+        firstItemOffsetDp: Int = 0,
+        sheet: Boolean = false,
+    ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -69,7 +84,15 @@ class RankingScreenshotTest {
                         onUploadHit = {},
                         toastHostState = remember { SnackbarHostState() },
                     ) {
-                        RankingScreen(state = state, onAction = {})
+                        RankingScreen(
+                            state = state,
+                            onAction = {},
+                            listState = rememberLazyListState(
+                                firstItem,
+                                with(LocalDensity.current) { firstItemOffsetDp.dp.roundToPx() },
+                            ),
+                            headerState = rememberRankingHeaderState(collapsed),
+                        )
                     }
                 }
             }
@@ -85,7 +108,7 @@ class RankingScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage()
+        if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
     // 01.1 (= 06.1)
@@ -107,18 +130,18 @@ class RankingScreenshotTest {
     // 01.3
 
     @Test @Config(qualifiers = LIGHT)
-    fun emptyLight() = capture(RankingUiState(content = RankingContent.Empty, competitors = 0))
+    fun emptyLight() = capture(empty())
 
     @Test @Config(qualifiers = DARK)
-    fun emptyDark() = capture(RankingUiState(content = RankingContent.Empty, competitors = 0))
+    fun emptyDark() = capture(empty())
 
     // 01.4
 
     @Test @Config(qualifiers = LIGHT)
-    fun singleHitLight() = capture(singleHit())
+    fun singleHitLight() = capture(singleHit(), collapsed = true)
 
     @Test @Config(qualifiers = DARK)
-    fun singleHitDark() = capture(singleHit())
+    fun singleHitDark() = capture(singleHit(), collapsed = true)
 
     // 01.5
 
@@ -144,6 +167,78 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun myRowDark() = capture(myRow())
 
+    // 02.1
+
+    @Test @Config(qualifiers = LIGHT)
+    fun powerhitTotalLight() = capture(powerhitTotal())
+
+    @Test @Config(qualifiers = DARK)
+    fun powerhitTotalDark() = capture(powerhitTotal())
+
+    // 02.3
+
+    @Test @Config(qualifiers = LIGHT)
+    fun benchLight() = capture(initial(ExerciseId.BenchPress))
+
+    @Test @Config(qualifiers = DARK)
+    fun benchDark() = capture(initial(ExerciseId.BenchPress))
+
+    // 02.4 (= 03.3)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun deadliftLight() = capture(initial(ExerciseId.Deadlift))
+
+    @Test @Config(qualifiers = DARK)
+    fun deadliftDark() = capture(initial(ExerciseId.Deadlift))
+
+    // 03.2
+
+    @Test @Config(qualifiers = LIGHT)
+    fun exercisesSheetLight() = capture(initial().copy(sheet = RankingSheet.Exercises), sheet = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun exercisesSheetDark() = capture(initial().copy(sheet = RankingSheet.Exercises), sheet = true)
+
+    // 04.5
+
+    @Test @Config(qualifiers = LIGHT)
+    fun womenLight() = capture(women())
+
+    @Test @Config(qualifiers = DARK)
+    fun womenDark() = capture(women())
+
+    // 05.1
+
+    @Test @Config(qualifiers = LIGHT)
+    fun compactLight() = capture(initial(rows = 20), collapsed = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun compactDark() = capture(initial(rows = 20), collapsed = true)
+
+    // 05.3: la fila 8 arriba (el hueco de arriba y 7 filas de 65 por encima).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun scrolledLight() = capture(initial(rows = 20), collapsed = true, firstItem = 8)
+
+    @Test @Config(qualifiers = DARK)
+    fun scrolledDark() = capture(initial(rows = 20), collapsed = true, firstItem = 8)
+
+    // 05.4: la fila 13 arriba.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun scrolledFurtherLight() = capture(initial(rows = 20), collapsed = true, firstItem = 13)
+
+    @Test @Config(qualifiers = DARK)
+    fun scrolledFurtherDark() = capture(initial(rows = 20), collapsed = true, firstItem = 13)
+
+    // 05.2: franjas con Mujer; la de Avanzado (a 20 de arriba) empuja a la de Élite.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun levelPushLight() = capture(women(), collapsed = true, firstItem = 6, firstItemOffsetDp = 45)
+
+    @Test @Config(qualifiers = DARK)
+    fun levelPushDark() = capture(women(), collapsed = true, firstItem = 6, firstItemOffsetDp = 45)
+
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
@@ -160,60 +255,135 @@ class RankingScreenshotTest {
 
         val ME = row(16, "MARCOS_VIDAL", "ES", 104.0, 76.9)
 
-        fun row(position: Int, name: String, country: String, kg: Double, hp: Double, photo: Boolean = true) =
-            RankingRow(
-                position = position,
-                user = UserRef(name.lowercase(), name, HbTestImages.PHOTO.takeIf { photo }, country),
-                total = Weight(kg, WeightUnit.Kg),
-                hitPoints = hp,
-                levelWeight = null,
-                levelHitPoints = null,
-                hitId = position,
-                hits = emptyList(),
-            )
+        /** Competidores de cada ranking (Flujo 03 r0c1). */
+        val COUNTS = mapOf(
+            RankingExercise(Sport.Powerlifting, ExerciseId.Official) to 874,
+            RankingExercise(Sport.Powerlifting, ExerciseId.Squat) to 1412,
+            RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress) to 1248,
+            RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift) to 1586,
+            RankingExercise(Sport.Powerlifting, ExerciseId.SumoDeadlift) to 982,
+            RankingExercise(Sport.Crossfit, ExerciseId.Official) to 612,
+            RankingExercise(Sport.Crossfit, ExerciseId.Snatch) to 744,
+            RankingExercise(Sport.Crossfit, ExerciseId.Clean) to 801,
+            RankingExercise(Sport.Crossfit, ExerciseId.CleanAndJerk) to 769,
+        )
 
-        fun initial(): RankingUiState {
-            val rows = FIGMA_ROWS.mapIndexed { i, (name, country, figures) ->
-                row(i + 1, name, country, figures.first, figures.second)
+        /** Las filas de Flujo 05 después de las seis de Flujo 01 (r0c0–r0c2). */
+        val MORE_ROWS = listOf(
+            Triple("THEO_MARCHAND", "FR", 172.5 to 112.4),
+            Triple("NICO_FERRARI", "IT", 165.0 to 109.3),
+            Triple("PABLO_GIL", "MX", 160.0 to 105.7),
+            Triple("LUCIA_MORA", "AR", 155.0 to 102.1),
+            Triple("DANI_ROCA", "ES", 150.0 to 99.4),
+            Triple("RAUL_CANO", "CO", 142.5 to 96.8),
+            Triple("TIAGO_ALVES", "PT", 137.5 to 93.6),
+            Triple("DIEGO_MORAN", "CL", 128.0 to 87.2),
+            Triple("HUGO_LEROY", "BE", 115.0 to 81.5),
+            Triple("MARCOS_VIDAL", "ES", 104.0 to 76.9),
+            Triple("MATTEO_RUSSO", "CH", 96.0 to 73.8),
+            Triple("ALBA_SERRA", "ES", 82.5 to 66.4),
+            Triple("OLA_WISNIEWSKA", "PL", 70.0 to 60.2),
+            Triple("MARC_TORRES", "ES", 62.5 to 50.2),
+        )
+
+        fun row(
+            position: Int,
+            name: String,
+            country: String,
+            kg: Double,
+            hp: Double,
+            photo: Boolean = true,
+            level: Level? = null,
+        ) = RankingRow(
+            position = position,
+            user = UserRef(name.lowercase(), name, HbTestImages.PHOTO.takeIf { photo }, country),
+            total = Weight(kg, WeightUnit.Kg),
+            hitPoints = hp,
+            levelWeight = level,
+            levelHitPoints = level,
+            hitId = position,
+            hits = emptyList(),
+        )
+
+        /** RNK-01.1 / RNK-02: las filas del Figma (sin foto PABLO_GIL y DANI_ROCA, como en Flujo 05). */
+        fun initial(exercise: ExerciseId = ExerciseId.Squat, rows: Int = 6): RankingUiState {
+            val list = (FIGMA_ROWS + MORE_ROWS).take(rows).mapIndexed { i, (name, country, figures) ->
+                row(i + 1, name, country, figures.first, figures.second, photo = name != "PABLO_GIL" && name != "DANI_ROCA")
             }
-            val window = RankingWindow(rows, start = 0, end = 50, total = 1412, limit = 50, me = ME)
-            return RankingUiState(content = RankingContent.Rows(window), competitors = 1412)
+            val window = RankingWindow(list, start = 0, end = 50, total = 1412, limit = 50, me = ME)
+            return RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, exercise),
+                content = RankingContent.Rows(window),
+                competitorCounts = COUNTS,
+            )
         }
 
+        /** RNK-02.1: el sumatorio suma los tres levantamientos (Flujo 02 r0c0). */
+        fun powerhitTotal(): RankingUiState {
+            val figures = listOf(577.5 to 142.3, 205.0 to 135.8, 197.5 to 129.6, 190.0 to 124.1, 185.0 to 120.5)
+            val list = FIGMA_ROWS.zip(figures).mapIndexed { i, (r, f) -> row(i + 1, r.first, r.second, f.first, f.second) }
+            val window = RankingWindow(list, start = 0, end = 50, total = 874, limit = 50, me = ME)
+            return RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, ExerciseId.Official),
+                content = RankingContent.Rows(window),
+                competitorCounts = COUNTS,
+            )
+        }
+
+        fun empty() = RankingUiState(
+            content = RankingContent.Empty,
+            competitorCounts = COUNTS + (RankingCarousel.default to 0),
+        )
+
         fun singleHit(): RankingUiState {
-            val rows = listOf(row(1, "ELI_BROOKS", "US", 55.0, 52.1))
+            val rows = listOf(row(1, "ELI_BROOKS", "US", 55.0, 52.1, level = Level.Beginner))
             val window = RankingWindow(rows, start = 0, end = 1, total = 1, limit = 50, me = null)
             return RankingUiState(
                 query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, gender = Gender.Male),
                 content = RankingContent.Rows(window),
-                competitors = 1412,
+                competitorCounts = COUNTS,
+            )
+        }
+
+        /** RNK-04.5: mujeres de Sentadilla (Élite desde 120 kg; las 5 primeras de Flujo 04 r0c2–r0c3) y Avanzado. */
+        fun women(): RankingUiState {
+            val elite = listOf(
+                Triple("ALBA_SERRA", "ES", 137.5 to 128.4),
+                Triple("ANA_RIVAS", "SE", 132.5 to 124.6),
+                Triple("GIA_MORETTI", "PL", 130.0 to 121.9),
+                Triple("OLA_WISNIEWSKA", "GB", 127.5 to 119.3),
+                Triple("LUCIA_MORA", "AR", 122.5 to 115.2),
+            )
+            val advanced = listOf(
+                Triple("NORA_LIND", "SE", 117.5 to 111.0),
+                Triple("EMMA_ROSSI", "IT", 112.5 to 106.4),
+                Triple("SARA_VEGA", "ES", 105.0 to 99.8),
+                Triple("LEA_MARTIN", "FR", 100.0 to 95.1),
+                Triple("IRIS_COSTA", "PT", 95.0 to 90.3),
+                Triple("MAYA_NOVAK", "PL", 92.5 to 88.0),
+                Triple("ZOE_HART", "GB", 92.5 to 87.6),
+                Triple("INES_PRATS", "ES", 91.0 to 86.9),
+                Triple("KAJA_BERG", "SE", 90.0 to 86.1),
+            )
+            val rows = (elite.map { it to Level.Elite } + advanced.map { it to Level.Advanced })
+                .mapIndexed { i, (r, level) -> row(i + 1, r.first, r.second, r.third.first, r.third.second, level = level) }
+            val window = RankingWindow(rows, start = 0, end = 50, total = 312, limit = 50, me = ME)
+            return RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, gender = Gender.Female),
+                content = RankingContent.Rows(window),
+                competitorCounts = COUNTS,
             )
         }
 
         fun error(offline: Boolean) = RankingUiState(
             content = RankingContent.Error(UiError(title = "", message = "", offline = offline)),
-            competitors = 1412,
+            competitorCounts = COUNTS,
         )
 
         /** RNK-06.2: tu fila (#16) entre la 13 y la 18 y la lista llevada a la 13. */
         fun myRow(): RankingUiState {
-            val figma = listOf(
-                Triple("TIAGO_ALVES", "PT", 137.5 to 93.6),
-                Triple("DIEGO_MORAN", "CL", 128.0 to 87.2),
-                Triple("HUGO_LEROY", "BE", 115.0 to 81.5),
-                Triple("MARCOS_VIDAL", "ES", 104.0 to 76.9),
-                Triple("MATTEO_RUSSO", "CH", 96.0 to 73.8),
-                Triple("ALBA_SERRA", "ES", 82.5 to 66.4),
-                Triple("MARC_TORRES", "ES", 62.5 to 50.2),
-            )
-            val first = (1..12).map { row(it, "USER_$it", "ES", 300.0 - it, 200.0 - it) }
-            val rows = first + figma.mapIndexed { i, (name, country, f) -> row(13 + i, name, country, f.first, f.second) }
-            val window = RankingWindow(rows, start = 0, end = 50, total = 1412, limit = 50, me = ME)
-            return RankingUiState(
-                content = RankingContent.Rows(window),
-                competitors = 1412,
-                scrollRequest = RankingScrollRequest(index = 12, animate = false),
-            )
+            val state = initial(rows = 20)
+            return state.copy(scrollRequest = RankingScrollRequest(index = 12, animate = false))
         }
     }
 }

@@ -1,0 +1,45 @@
+package com.hitbosss.presentation.feature.ranking
+
+import androidx.annotation.DrawableRes
+import com.hitbosss.R
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.RankingQuery
+import com.hitbosss.domain.model.Sport
+
+/** Un ranking del carrusel: un ejercicio de un deporte o su sumatorio ([ExerciseId.Official]). */
+data class RankingExercise(val sport: Sport, val exercise: ExerciseId)
+
+/** El ranking que pide [this]. */
+val RankingQuery.rankingExercise: RankingExercise get() = RankingExercise(sport, exercise)
+
+/**
+ * Páginas del carrusel del hero y opciones de «Todos los ejercicios» (ranking.md RNK-02, RNK-03.2), en el orden del
+ * Figma sin StreetHIT (B3): cada disciplina con su sumatorio delante y sus ejercicios en el orden del API.
+ */
+object RankingCarousel {
+    val pages: List<RankingExercise> = Sport.entries.flatMap { sport ->
+        listOf(RankingExercise(sport, ExerciseId.Official)) +
+            ExerciseId.forSport(sport).map { RankingExercise(sport, it) }
+    }
+
+    /** Sentadilla: la página al abrir la app (RNK-02.2), con el sumatorio a su izquierda. */
+    val default: RankingExercise = RankingExercise(Sport.Powerlifting, ExerciseId.Squat)
+
+    fun indexOf(exercise: RankingExercise): Int = pages.indexOf(exercise).coerceAtLeast(0)
+}
+
+/** Levantamientos que suma un sumatorio (`OFFICIAL_SLOTS` del API: tres en cada deporte), «· 3 ejercicios». */
+internal const val OFFICIAL_LIFTS = 3
+
+/**
+ * Foto local del hero (ranking.md RNK-01.1: «Nombre y foto del hero: locales»). El Figma solo trae cuatro (H16,
+ * GA-ASSETS); las demás páginas van sin foto (fondo `bg/canvas` oscuro del Hero) hasta tenerlas.
+ */
+@DrawableRes
+internal fun RankingExercise.heroPhoto(): Int? = when (exercise) {
+    ExerciseId.Official -> R.drawable.im_hero_powerhit.takeIf { sport == Sport.Powerlifting }
+    ExerciseId.Squat -> R.drawable.im_hero_squat
+    ExerciseId.BenchPress -> R.drawable.im_hero_bench
+    ExerciseId.Deadlift -> R.drawable.im_hero_deadlift
+    ExerciseId.SumoDeadlift, ExerciseId.Snatch, ExerciseId.Clean, ExerciseId.CleanAndJerk -> null
+}
