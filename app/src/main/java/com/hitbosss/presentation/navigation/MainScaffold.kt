@@ -47,7 +47,6 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  *
  * @param selectedTab pestaña activa; `null` = sin barra (pantallas a pantalla completa).
  * @param showUploadHit muestra el FAB «Subir Hit» (B1: solo en Ranking).
- * @param uploadHitModifier va al FAB.
  * @param containerColor lo que se ve detrás de las pantallas (en los fundidos de las transiciones).
  */
 @Composable
@@ -58,7 +57,6 @@ fun MainScaffold(
     onUploadHit: () -> Unit,
     toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    uploadHitModifier: Modifier = Modifier,
     containerColor: Color = HbTheme.colors.bgCanvas,
     content: @Composable () -> Unit,
 ) {
@@ -92,7 +90,7 @@ fun MainScaffold(
                     )
                 }
             },
-            floatingActionButton = { if (showUploadHit) HbFab(onClick = onUploadHit, modifier = uploadHitModifier) },
+            floatingActionButton = { if (showUploadHit) HbFab(onClick = onUploadHit) },
             floatingActionButtonPosition = FabPosition.End,
             containerColor = containerColor,
             contentColor = HbTheme.colors.contentPrimary,

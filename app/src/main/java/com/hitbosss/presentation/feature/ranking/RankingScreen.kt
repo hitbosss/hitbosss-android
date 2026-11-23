@@ -241,7 +241,7 @@ fun RankingScreen(
                                 ),
                             )
                             RankingContent.Empty -> RankingEmpty(
-                                filters = state.filters.takeIf { state.hasActiveFilters },
+                                filters = state.filters.takeIf { it.filtering },
                                 search = state.query.q?.takeIf { state.searching },
                             )
                             is RankingContent.Rows -> RankingRows(state, content.window, listState, headerState, onAction)

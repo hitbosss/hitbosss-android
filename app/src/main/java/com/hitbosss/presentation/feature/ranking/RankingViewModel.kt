@@ -172,9 +172,6 @@ data class RankingUiState(
     /** Lo que marca la hoja abierta: el borrador de Nivel o Edad o, si no, los filtros aplicados. */
     val sheetFilters: RankingFilters get() = draft ?: filters
 
-    /** `total == 0` con algún filtro es «Sin resultados» (RNK-04.12); sin filtros, «Todavía no hay Hits» (RNK-01.3). */
-    val hasActiveFilters: Boolean get() = filters.filtering
-
     /** «Tu posición»: solo con filas y si compites con estos filtros (B46). */
     val me: RankingRow? get() = window?.me
 

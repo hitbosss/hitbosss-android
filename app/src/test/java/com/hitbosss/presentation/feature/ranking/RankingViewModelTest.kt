@@ -812,12 +812,12 @@ class RankingViewModelTest {
         vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints)))
         advanceUntilIdle()
         assertEquals(RankingContent.Empty, vm.state.value.content)
-        assertFalse(vm.state.value.hasActiveFilters)
+        assertFalse(vm.state.value.filters.filtering)
 
         vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints, ages = setOf(AgeGroup.Masters))))
         advanceUntilIdle()
         assertEquals(RankingContent.Empty, vm.state.value.content)
-        assertTrue(vm.state.value.hasActiveFilters)
+        assertTrue(vm.state.value.filters.filtering)
     }
 
     // Localización (RNK-04.10, RNK-04.11)
@@ -1155,7 +1155,7 @@ class RankingViewModelTest {
 
         assertEquals(RankingContent.Empty, vm.state.value.content)
         assertTrue(vm.state.value.searching)
-        assertFalse(vm.state.value.hasActiveFilters)
+        assertFalse(vm.state.value.filters.filtering)
     }
 
     @Test
