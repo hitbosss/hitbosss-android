@@ -9,6 +9,8 @@ import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.testing.OpenApiFixtures
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -56,13 +58,15 @@ class UserRepositoryImplTest {
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
         )
+        val json = NetworkModule.provideJson()
         val api = Retrofit.Builder()
             .baseUrl(server.url("/api/"))
             .client(client)
-            .addConverterFactory(NetworkModule.provideJson().asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(HitbosssApi::class.java)
-        return UserRepositoryImpl(api)
+        val apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = server.url("/api/").toString(), json = json, client = client)
+        return UserRepositoryImpl(api, apiV2)
     }
 
     private fun respond(body: String, code: Int = 200) {
@@ -182,6 +186,29 @@ class UserRepositoryImplTest {
 
         assertEquals("INTERNAL", internal.exceptionOrNull()?.toApiError()?.errorCode)
         assertEquals("PAYLOAD_TOO_LARGE", tooLarge.exceptionOrNull()?.toApiError()?.errorCode)
+    }
+
+    // GET /v2/users/{id} (getUser): solo el género, para los umbrales de nivel de Ver Hit.
+
+    @Test
+    fun `el genero de un usuario sale de GET v2 users id`() = runBlocking {
+        respond(OpenApiFixtures.read("getUser.200.laser.json"))
+
+        val gender = repository().getUserGender("p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/v2/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A", request.path)
+        assertEquals(Gender.Male, gender)
+    }
+
+    @Test
+    fun `un genero que la app no conoce es null y un usuario que no existe es un fallo con su errorCode`() = runBlocking {
+        respond(OpenApiFixtures.read("getUser.200.laser.json").replace("\"male\"", "\"other\""))
+        respond(OpenApiFixtures.read("getUser.404.USER_NOT_FOUND.json"), code = 404)
+
+        assertEquals(null, repository().getUserGender("u1").getOrThrow())
+        assertEquals("USER_NOT_FOUND", repository().getUserGender("u2").exceptionOrNull()?.toApiError()?.errorCode)
     }
 
     private companion object {

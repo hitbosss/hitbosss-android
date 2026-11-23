@@ -75,6 +75,9 @@ object Routes {
 
     @Serializable data object SavedHits
 
+    /** Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss.app/hit/<id>` y los Hits de la 3.x. */
+    @Serializable data class HitDetail(val hitId: Int)
+
     // Ajustes (feature/settings)
     @Serializable data object Settings
     @Serializable data object EditProfile

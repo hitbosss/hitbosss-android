@@ -1,0 +1,48 @@
+package com.hitbosss.data.mapper
+
+import com.hitbosss.data.remote.dto.v2.HitDetailDto
+import com.hitbosss.data.remote.dto.v2.HitUserDto
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.HitStatus
+import com.hitbosss.domain.model.HitUser
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.Segments
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserRef
+import kotlinx.serialization.SerializationException
+
+// HIT v2 → dominio. Nada se recalcula (puesto, total, HitPoints y niveles son los del servidor).
+
+/**
+ * Un HIT que la app no sabe pintar (estado, deporte o ejercicio desconocidos, total en otra unidad) falla con
+ * [SerializationException]: el repositorio lo devuelve como error genérico. Un nivel desconocido queda en `null`, una
+ * entrada del desglose con unidad desconocida se quita y, si faltaran los segmentos (el servidor dice que nunca),
+ * `{0, 0, 0}` (vídeo desde el principio y sin etiqueta del pesaje, B50).
+ */
+fun HitDetailDto.toDomain(): HitDetail = HitDetail(
+    hitId = hitId,
+    status = HitStatus.fromApi(status) ?: unknown("status", status),
+    user = user.toDomain(),
+    sport = Sport.fromApi(sport) ?: unknown("sport", sport),
+    exercise = ExerciseId.fromApi(exercise)?.takeIf { it != ExerciseId.Official } ?: unknown("exercise", exercise),
+    position = position?.takeIf { it >= 1 },
+    previousPosition = previousPosition?.takeIf { it >= 1 },
+    improvement = improvement?.toDomain(),
+    total = total.toDomain() ?: unknown("total.unit", total.unit),
+    load = load.mapNotNull { it.toDomain() },
+    hitPoints = hitPoints,
+    levelWeight = Level.fromApi(levelWeight),
+    levelHitPoints = Level.fromApi(levelHitPoints),
+    videoUrl = videoUrl?.takeIf { it.isNotBlank() },
+    segments = segments?.toDomain() ?: Segments(0.0, 0.0, 0.0),
+    performedAt = performedAt ?: 0L,
+    publishedAt = publishedAt,
+    isOwn = isOwn,
+    isHidden = isHidden,
+)
+
+private fun HitUserDto.toDomain() = HitUser(UserRef(id, username, profilePic, countryCode), hitsCount ?: 0)
+
+private fun unknown(field: String, value: String?): Nothing =
+    throw SerializationException("HitDetail: unknown $field '$value'")

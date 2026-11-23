@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hoja de denuncia (profile.md PRF-09.2 y PRF-09.3; ranking.md RNK-07.1 la reutiliza para un Hit, H14).
+         Literales del Figma; «Denunciar Hit» no está dibujado (Q18). Las mayúsculas las pone el estilo. -->
+    <string name="report_hit_title">Denunciar Hit</string>
+    <string name="report_intro">Selecciona el motivo. Revisaremos tu denuncia y actuaremos si incumple las normas.</string>
+    <string name="report_reason_inappropriate">Contenido inapropiado</string>
+    <string name="report_reason_inappropriate_note">Imágenes o textos no aptos</string>
+    <string name="report_reason_spam">Spam o engaño</string>
+    <string name="report_reason_spam_note">Publicidad o información engañosa</string>
+    <string name="report_reason_offensive">Acoso o lenguaje ofensivo</string>
+    <string name="report_reason_offensive_note">Insultos, amenazas o discriminación</string>
+    <string name="report_reason_other">Otro motivo</string>
+    <string name="report_reason_other_note">Cuéntanos qué ocurre</string>
+    <string name="report_send">Enviar denuncia</string>
+    <string name="report_sent">Denuncia enviada. Gracias por avisarnos.</string>
+</resources>

@@ -166,7 +166,7 @@ fun SavedHitsScreen(
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             ) {
                 Box(Modifier.fillMaxSize().background(Secondary800)) {
-                    com.hitbosss.presentation.feature.ranking.VideoPlayer(url = uri, seekSeconds = 0.0, isActive = true)
+                    VideoPlayer(url = uri)
                     Box(
                         Modifier.statusBarsPadding().padding(16.dp).align(Alignment.TopEnd).size(32.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape).background(Gray100)

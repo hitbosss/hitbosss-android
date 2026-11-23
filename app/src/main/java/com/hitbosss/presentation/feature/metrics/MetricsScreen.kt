@@ -122,6 +122,7 @@ private enum class MetricsTab { Physical, Strength }
 fun MetricsScreen(
     onOpenDetail: (String) -> Unit = {},
     onOpenUserProfile: (String) -> Unit = {},
+    onOpenHit: (hitId: Int) -> Unit = {},
     viewModel: MetricsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,7 +137,11 @@ fun MetricsScreen(
         )
         when (tab) {
             MetricsTab.Physical -> PhysicalContent(state, viewModel, onOpenDetail)
-            MetricsTab.Strength -> StrengthContent(onOpenDetail = onOpenDetail, onOpenUserProfile = onOpenUserProfile)
+            MetricsTab.Strength -> StrengthContent(
+                onOpenDetail = onOpenDetail,
+                onOpenUserProfile = onOpenUserProfile,
+                onOpenHit = onOpenHit,
+            )
         }
     }
 

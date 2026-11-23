@@ -1,0 +1,345 @@
+package com.hitbosss.presentation.feature.hit
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.hitbosss.R
+import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.HitStatus
+import com.hitbosss.domain.model.HitUser
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.LevelRange
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.ReportReason
+import com.hitbosss.domain.model.Segments
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserProfile
+import com.hitbosss.domain.model.UserRef
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.HitRepository
+import com.hitbosss.domain.repository.UploadHitResult
+import com.hitbosss.domain.repository.UserRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.File
+import java.io.IOException
+
+/**
+ * Ver Hit (RNK-07.1, RNK-07.2, H14): carga de un HIT publicado, pendiente propio y oculto propio, `HIT_NOT_FOUND` y otros
+ * errores, el umbral de su nivel con el género del dueño, Comprobar peso y la denuncia (motivo, envío, errores y que
+ * en lo propio no se ofrece).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class HitDetailViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private class FakeHits(var hit: Result<HitDetail>) : HitRepository {
+        val gets = mutableListOf<Int>()
+        val reports = mutableListOf<Pair<Int, ReportReason>>()
+        var report: Result<Unit> = Result.success(Unit)
+        var reportGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> {
+            gets += hitId
+            return hit
+        }
+
+        override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> {
+            reports += hitId to reason
+            reportGate?.await()
+            return report
+        }
+
+        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
+            Result<UploadHitResult> = error("no usado")
+        override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
+        override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no usado")
+        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
+        override suspend fun editHit(hitId: Int, performedAt: Double, videoFile: File?, onProgress: ((Float) -> Unit)?):
+            Result<Unit> = error("no usado")
+    }
+
+    private class FakeUsers(var gender: Result<Gender?> = Result.success(Gender.Male)) : UserRepository {
+        val genderCalls = mutableListOf<String>()
+
+        override suspend fun getUserGender(userId: String): Result<Gender?> {
+            genderCalls += userId
+            return gender
+        }
+
+        override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
+        override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
+        override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
+        override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
+        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
+        override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?):
+            Result<Unit> = error("no usado")
+    }
+
+    private fun hit(
+        isOwn: Boolean = false,
+        status: HitStatus = HitStatus.Published,
+        isHidden: Boolean = false,
+        levelWeight: Level? = Level.Advanced,
+        total: Weight = Weight(152.5, WeightUnit.Kg),
+    ) = HitDetail(
+        hitId = 812,
+        status = status,
+        user = HitUser(UserRef("u-marcos", "marcos_vidal", null, "ES"), hitsCount = 4),
+        sport = Sport.Powerlifting,
+        exercise = ExerciseId.Squat,
+        position = if (status == HitStatus.Published) 16 else null,
+        previousPosition = null,
+        improvement = null,
+        total = total,
+        load = listOf(LoadPart(LoadType.Bar, Weight(20.0, total.unit)), LoadPart(LoadType.Plates, Weight(132.5, total.unit))),
+        hitPoints = if (status == HitStatus.Published) 90.2 else null,
+        levelWeight = if (status == HitStatus.Published) levelWeight else null,
+        levelHitPoints = if (status == HitStatus.Published) levelWeight else null,
+        videoUrl = if (status == HitStatus.Published) "https://cdn.test/v.mp4" else null,
+        segments = Segments(2.0, 8.0, 11.0),
+        performedAt = 1_700_000_000,
+        publishedAt = if (status == HitStatus.Published) 1_700_000_400 else null,
+        isOwn = isOwn,
+        isHidden = isHidden,
+    )
+
+    private fun httpError(code: Int, errorCode: String) = HttpException(
+        Response.error<Any>(code, """{"error":"x","errorCode":"$errorCode"}""".toResponseBody("application/json".toMediaType())),
+    )
+
+    private fun viewModel(hits: FakeHits, users: FakeUsers = FakeUsers()) =
+        HitDetailViewModel(SavedStateHandle(mapOf("hitId" to 812)), hits, users, context)
+
+    private val HitDetailViewModel.loaded get() = state.value.content as HitDetailContent.Loaded
+
+    @Test
+    fun `carga el HIT de la ruta y el umbral de su nivel con el genero del dueño`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val users = FakeUsers(Result.success(Gender.Male))
+        val vm = viewModel(hits, users)
+        assertEquals(HitDetailContent.Loading, vm.state.value.content)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(812), hits.gets)
+        assertEquals(listOf("u-marcos"), users.genderCalls)
+        assertEquals(hit(), vm.loaded.hit)
+        // Sentadilla hombre: Avanzado = 140–169 kg («Desde 140 kg» en el pie).
+        assertEquals(LevelRange(Level.Advanced, 140, 169), vm.loaded.levelRange)
+    }
+
+    @Test
+    fun `el umbral sale del genero del dueño, en la unidad del total, y sin genero con los de hombre`() = runTest(dispatcher) {
+        val female = viewModel(FakeHits(Result.success(hit())), FakeUsers(Result.success(Gender.Female)))
+        val noGender = viewModel(FakeHits(Result.success(hit(levelWeight = Level.Elite))), FakeUsers(Result.success(null)))
+        val lbs = viewModel(FakeHits(Result.success(hit(total = Weight(336.2, WeightUnit.Lbs)))), FakeUsers(Result.success(Gender.Male)))
+        advanceUntilIdle()
+
+        // Mujer: Avanzado = 90–119 kg.
+        assertEquals(LevelRange(Level.Advanced, 90, 119), female.loaded.levelRange)
+        assertEquals(LevelRange(Level.Elite, 170, null), noGender.loaded.levelRange)
+        // En lbs: floor(139 × 2,20462) + 1 = 307; floor(169 × 2,20462) = 372.
+        assertEquals(LevelRange(Level.Advanced, 307, 372), lbs.loaded.levelRange)
+    }
+
+    @Test
+    fun `si no se puede leer el genero, el HIT se pinta igual sin umbral`() = runTest(dispatcher) {
+        val vm = viewModel(FakeHits(Result.success(hit())), FakeUsers(Result.failure(IOException("sin red"))))
+        advanceUntilIdle()
+
+        assertEquals(hit(), vm.loaded.hit)
+        assertNull(vm.loaded.levelRange)
+    }
+
+    @Test
+    fun `HIT pendiente propio se pinta con lo que hay, sin pedir el genero ni ofrecer denunciar`() = runTest(dispatcher) {
+        val users = FakeUsers()
+        val vm = viewModel(FakeHits(Result.success(hit(isOwn = true, status = HitStatus.Pending))), users)
+        advanceUntilIdle()
+
+        assertEquals(HitStatus.Pending, vm.loaded.hit.status)
+        assertNull(vm.loaded.hit.videoUrl)
+        assertNull(vm.loaded.levelRange)
+        assertTrue(users.genderCalls.isEmpty())
+        vm.onAction(HitDetailAction.OpenReport)
+        assertNull(vm.state.value.sheet)
+        vm.onAction(HitDetailAction.OpenCheckWeight)
+        assertEquals(HitDetailSheet.CheckWeight, vm.state.value.sheet)
+    }
+
+    @Test
+    fun `HIT oculto propio se pinta y no se puede denunciar`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit(isOwn = true, isHidden = true)))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        assertTrue(vm.loaded.hit.isHidden)
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+        vm.onAction(HitDetailAction.SendReport)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.sheet)
+        assertTrue(hits.reports.isEmpty())
+    }
+
+    @Test
+    fun `HIT_NOT_FOUND avisa y al cerrar el aviso vuelve atras`() = runTest(dispatcher) {
+        val vm = viewModel(FakeHits(Result.failure(httpError(404, "HIT_NOT_FOUND"))))
+        vm.events.test {
+            advanceUntilIdle()
+            assertTrue(vm.state.value.notFound)
+
+            vm.onAction(HitDetailAction.DismissNotFound)
+
+            assertEquals(HitDetailEvent.Close, awaitItem())
+            assertFalse(vm.state.value.notFound)
+        }
+    }
+
+    @Test
+    fun `otro error deja el estado de error y Reintentar vuelve a cargar`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.failure(IOException("sin red")))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        val error = (vm.state.value.content as HitDetailContent.Error).error
+        assertTrue(error.offline)
+        assertFalse(vm.state.value.notFound)
+
+        hits.hit = Result.success(hit())
+        vm.onAction(HitDetailAction.Retry)
+        assertEquals(HitDetailContent.Loading, vm.state.value.content)
+        advanceUntilIdle()
+        assertEquals(listOf(812, 812), hits.gets)
+        assertEquals(hit(), vm.loaded.hit)
+    }
+
+    @Test
+    fun `Comprobar peso abre y cierra su hoja`() = runTest(dispatcher) {
+        val vm = viewModel(FakeHits(Result.success(hit())))
+        vm.onAction(HitDetailAction.OpenCheckWeight)
+        assertNull(vm.state.value.sheet) // aún cargando
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.OpenCheckWeight)
+        assertEquals(HitDetailSheet.CheckWeight, vm.state.value.sheet)
+        vm.onAction(HitDetailAction.CloseSheet)
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `denunciar un HIT ajeno manda el motivo elegido, cierra la hoja y avisa`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(HitDetailAction.OpenReport)
+            assertEquals(HitDetailSheet.Report, vm.state.value.sheet)
+            assertNull(vm.state.value.report.reason)
+            // Sin motivo no se envía.
+            vm.onAction(HitDetailAction.SendReport)
+            advanceUntilIdle()
+            assertTrue(hits.reports.isEmpty())
+
+            hits.reportGate = CompletableDeferred()
+            vm.onAction(HitDetailAction.SelectReason(ReportReason.OffensiveLanguage))
+            vm.onAction(HitDetailAction.SendReport)
+            runCurrent()
+            assertTrue(vm.state.value.report.sending)
+            // Mientras se envía no cambia el motivo ni se envía otra vez.
+            vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+            vm.onAction(HitDetailAction.SendReport)
+            hits.reportGate!!.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(812 to ReportReason.OffensiveLanguage), hits.reports)
+            assertEquals(HitDetailEvent.ReportSent, awaitItem())
+            assertNull(vm.state.value.sheet)
+            assertEquals(HitReportState(), vm.state.value.report)
+        }
+    }
+
+    @Test
+    fun `un error al denunciar deja la hoja abierta con el motivo y avisa con su texto`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(HitDetailAction.OpenReport)
+            vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+            hits.report = Result.failure(httpError(400, "RANK_COMMENT_INVALID"))
+            vm.onAction(HitDetailAction.SendReport)
+            advanceUntilIdle()
+
+            val event = awaitItem() as HitDetailEvent.ShowError
+            assertEquals(context.getString(R.string.err_comment_invalid), event.error.message)
+            assertEquals(HitDetailSheet.Report, vm.state.value.sheet)
+            assertEquals(HitReportState(reason = ReportReason.Spam, sending = false), vm.state.value.report)
+
+            hits.report = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+            vm.onAction(HitDetailAction.SendReport)
+            advanceUntilIdle()
+            assertEquals(context.getString(R.string.err_not_found), (awaitItem() as HitDetailEvent.ShowError).error.message)
+
+            hits.report = Result.failure(IOException("sin red"))
+            vm.onAction(HitDetailAction.SendReport)
+            advanceUntilIdle()
+            assertTrue((awaitItem() as HitDetailEvent.ShowError).error.offline)
+        }
+    }
+
+    @Test
+    fun `reabrir la denuncia empieza sin motivo`() = runTest(dispatcher) {
+        val vm = viewModel(FakeHits(Result.success(hit())))
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.CloseSheet)
+        vm.onAction(HitDetailAction.OpenReport)
+
+        assertNull(vm.state.value.report.reason)
+    }
+}

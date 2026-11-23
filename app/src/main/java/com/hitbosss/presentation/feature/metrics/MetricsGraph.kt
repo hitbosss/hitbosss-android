@@ -18,6 +18,7 @@ fun NavGraphBuilder.metricsGraph(navController: NavController) {
                 MetricsScreen(
                     onOpenDetail = { type -> navController.navigate(Routes.MetricDetail(type)) },
                     onOpenUserProfile = { userId -> navController.navigate(Routes.UserProfile(userId)) },
+                    onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
                 )
             }
         }
@@ -30,7 +31,10 @@ fun NavGraphBuilder.metricsGraph(navController: NavController) {
             if (type in listOf("weight", "fat", "muscle")) {
                 MetricDetailScreen(onBack = { navController.popBackStack() })
             } else {
-                StrengthDetailScreen(onBack = { navController.popBackStack() })
+                StrengthDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+                )
             }
         }
     }

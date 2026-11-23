@@ -73,9 +73,6 @@ import com.hitbosss.presentation.designsystem.components.ErrorConnectionView
 import com.hitbosss.presentation.designsystem.components.HitPopup
 import com.hitbosss.presentation.designsystem.components.LineChart
 import com.hitbosss.domain.model.StrengthMark
-import com.hitbosss.presentation.feature.hit.HitVideoData
-import com.hitbosss.presentation.feature.hit.HitVideoDialog
-import com.hitbosss.presentation.feature.hit.formatPointsText
 import com.hitbosss.presentation.designsystem.components.placeholderPainter
 import com.hitbosss.presentation.designsystem.theme.Error500
 import com.hitbosss.presentation.designsystem.theme.Gray100
@@ -98,7 +95,6 @@ import com.hitbosss.presentation.feature.ranking.countryFlag
 import com.hitbosss.presentation.feature.ranking.titleRes
 import java.time.LocalDate
 import java.time.ZoneId
-import com.hitbosss.presentation.designsystem.components.formatEpochDate
 
 /** Un punto de la gráfica de fuerza (valor ya en unidad del usuario). */
 private data class StrengthPoint(val performedAt: Long, val value: Double)
@@ -109,6 +105,7 @@ private data class StrengthPoint(val performedAt: Long, val value: Double)
 fun StrengthContent(
     onOpenDetail: (String) -> Unit = {},
     onOpenUserProfile: (String) -> Unit = {},
+    onOpenHit: (hitId: Int) -> Unit = {},
     viewModel: StrengthMetricsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -124,9 +121,7 @@ fun StrengthContent(
     val rival = ownEntry?.let { own -> entries.firstOrNull { it.rank == own.rank - 1 } }
     val ownBest = bestMarkFor(state, state.selected)
 
-    val exTitle = stringResource(state.selected.titleRes())
     val unitLabel = state.weightUnit
-    var viewerHit by remember { mutableStateOf<HitVideoData?>(null) }
 
     when {
         state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Primary500) }
@@ -172,29 +167,14 @@ fun StrengthContent(
                     marks = state.marks,
                     unitLabel = unitLabel,
                     onEditTraining = { editTraining = it },
-                    // Al pulsar un HIT (rombo) se abre el vídeo, con datos autocontenidos del propio punto.
-                    onHitTap = { m ->
-                        m.videoUrl?.let { url ->
-                            viewerHit = HitVideoData(
-                                videoUrl = url,
-                                seekSeconds = m.videoSecond ?: 0.0,
-                                exerciseTitle = exTitle,
-                                dateText = formatEpochDate(m.performedAt, "dd/MM/yy"),
-                                weightText = "${formatNum(m.weightKg)} ${unitLabel.uppercase()}",
-                                levelWeight = m.levelWeight,
-                                rankText = "",   // sin rank: solo el mejor HIT está en el ranking
-                                pointsText = formatPointsText(m.wilksScore),
-                                hitId = m.hitId,
-                            )
-                        }
-                    },
+                    // Al pulsar un HIT (rombo) se abre Ver Hit (F4.4).
+                    onHitTap = { m -> m.hitId?.let(onOpenHit) },
                     // media de comunidad = miMejor − ventaja (del servidor); robusto y escalable, no depende de las rankings en cliente.
                     communityAvg = state.stats?.communityAdvantageKg?.let { adv -> ownBest?.let { it - adv } },
                     goal = null,
                     onAddTraining = { showAddTraining = true },
                     onOpenDetail = { onOpenDetail(state.selected.apiKey) },
                 )
-                viewerHit?.let { HitVideoDialog(hits = listOf(it)) { viewerHit = null } }
 
                 Spacer(Modifier.height(24.dp))
             }

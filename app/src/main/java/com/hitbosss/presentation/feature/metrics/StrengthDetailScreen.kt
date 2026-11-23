@@ -22,9 +22,6 @@ import androidx.compose.material3.Text
 import com.hitbosss.domain.model.RankingCategory
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
-import com.hitbosss.presentation.feature.hit.HitVideoData
-import com.hitbosss.presentation.feature.hit.HitVideoDialog
-import com.hitbosss.presentation.feature.hit.formatPointsText
 import com.hitbosss.presentation.feature.ranking.titleRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +69,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
-import com.hitbosss.presentation.designsystem.components.formatEpochDate
 
 /** (performedAt Unix seg, valor en unidad del usuario). */
 private typealias Mark = Pair<Long, Double>
@@ -121,6 +117,7 @@ class StrengthDetailViewModel @Inject constructor(
 @Composable
 fun StrengthDetailScreen(
     onBack: () -> Unit,
+    onOpenHit: (hitId: Int) -> Unit = {},
     viewModel: StrengthDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,8 +133,6 @@ fun StrengthDetailScreen(
     val hits = hitMarks.map { it.performedAt to it.weightKg }
 
     var showInfo by remember { mutableStateOf(false) }
-    var viewerHit by remember { mutableStateOf<HitVideoData?>(null) }
-    val exTitle = RankingCategory.entries.firstOrNull { it.apiKey == viewModel.exercise }?.titleRes()?.let { stringResource(it) } ?: ""
 
     Column(Modifier.fillMaxSize().background(Gray100)) {
         HitTopBar(title = stringResource(R.string.metrics_evolution), onBack = onBack)
@@ -191,24 +186,10 @@ fun StrengthDetailScreen(
                             xLabels = labels,
                             modifier = Modifier.fillMaxSize(),
                             goalLine = state.goal,
-                            // Tocar un HIT (rombo) abre su vídeo, con datos autocontenidos del propio punto.
+                            // Tocar un HIT (rombo) abre Ver Hit (F4.4).
                             tapSeriesIndex = hitSeriesIndex.takeIf { it >= 0 },
                             onSelect = if (hits.isNotEmpty()) {
-                                { i -> i?.let { hitMarks.getOrNull(it) }?.let { m ->
-                                    m.videoUrl?.let { url ->
-                                        viewerHit = HitVideoData(
-                                            videoUrl = url,
-                                            seekSeconds = m.videoSecond ?: 0.0,
-                                            exerciseTitle = exTitle,
-                                            dateText = formatEpochDate(m.performedAt, "dd/MM/yy"),
-                                            weightText = "${formatNum(m.weightKg)} ${unit.uppercase()}",
-                                            levelWeight = m.levelWeight,
-                                            rankText = "",
-                                            pointsText = formatPointsText(m.wilksScore),
-                                            hitId = m.hitId,
-                                        )
-                                    }
-                                } }
+                                { i -> i?.let { hitMarks.getOrNull(it) }?.hitId?.let(onOpenHit) }
                             } else null,
                         )
                     }
@@ -232,7 +213,6 @@ fun StrengthDetailScreen(
             onDismissRequest = { showInfo = false },
         )
     }
-    viewerHit?.let { HitVideoDialog(hits = listOf(it)) { viewerHit = null } }
 }
 
 /** Replica el marker de la gráfica: círculo hueco (entreno) / rombo relleno (HIT). */

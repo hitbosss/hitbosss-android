@@ -145,6 +145,7 @@ class ProfileSetupViewModelTest {
         }
         override suspend fun getUserProfile(userId: String) = error("no usado")
         override suspend fun getPersonalInfo(userId: String) = error("no usado")
+        override suspend fun getUserGender(userId: String) = error("no usado")
         override suspend fun deleteAccount(userId: String) = error("no usado")
         override suspend fun reportUser(userId: String, comment: String?) = error("no usado")
     }

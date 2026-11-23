@@ -256,9 +256,16 @@ sealed interface RankingAction {
      */
     data object DismissSheet : RankingAction
 
-    /** Fila tocada: Ver Hit (RNK-07.1, F4.4). */
+    /** Fila tocada: Ver Hit (RNK-07.1) de su Hit ([openHitId]). */
     data class OpenHit(val row: RankingRow) : RankingAction
 }
+
+/**
+ * El Hit que abre una fila (B48): en un ejercicio, el que cuenta; en `official` (sin `hitId`), el primero de los que
+ * suman (H15). `null` si la fila no trae ninguno (no abre nada).
+ */
+internal val RankingRow.openHitId: Int?
+    get() = hitId ?: hits.firstOrNull()?.hitId
 
 /** Un solo uso. */
 sealed interface RankingEvent {
@@ -267,6 +274,9 @@ sealed interface RankingEvent {
 
     /** Pedir el permiso de ubicación (aproximada basta) y responder con [RankingAction.LocationPermissionResult]. */
     data object RequestLocationPermission : RankingEvent
+
+    /** Abrir Ver Hit (RNK-07.1). */
+    data class OpenHit(val hitId: Int) : RankingEvent
 }
 
 /**
@@ -381,8 +391,7 @@ class RankingViewModel @Inject constructor(
             is RankingAction.LocationPermissionResult ->
                 if (action.granted) useCurrentLocation() else _state.update { it.copy(dialog = RankingDialog.LocationPermissionDenied) }
             RankingAction.DismissDialog -> _state.update { it.copy(dialog = null) }
-            // Ver Hit, en F4.4. Hasta entonces, tocar no hace nada.
-            is RankingAction.OpenHit -> Unit
+            is RankingAction.OpenHit -> action.row.openHitId?.let { _events.trySend(RankingEvent.OpenHit(it)) }
         }
     }
 

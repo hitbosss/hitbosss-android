@@ -1,0 +1,173 @@
+package com.hitbosss.presentation.feature.hit
+
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil.Coil
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.hitbosss.core.network.UiError
+import com.hitbosss.domain.model.HitStatus
+import com.hitbosss.domain.model.ReportReason
+import com.hitbosss.domain.model.Segments
+import com.hitbosss.presentation.designsystem.hbTestImageLoader
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.navigation.MainScaffold
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Ver Hit (Ranking/Flujo 07, marcos de 390 × 844) en el shell, sin barra de pestañas, con los insets del Figma Android
+ * (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con los datos del Figma y un fotograma fijo del
+ * vídeo ([StillHitVideo]): 07.1 Ver Hit (x520; parado, con la barra a un tercio), 07.2 Comprobar peso (x1030), tu Hit
+ * (06.3: sin «Denunciar»), un Hit antiguo sin segmentos (`{0, 0, 0}`: Comprobar peso sin etiqueta del tramo, B50) y los
+ * estados sin dibujo (B6): cargando, error, pendiente propio (sin vídeo), la hoja de denuncia y «no existe».
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HitDetailScreenshotTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun setUpCoil() = Coil.setImageLoader(hbTestImageLoader(ApplicationProvider.getApplicationContext()))
+
+    @After
+    fun resetCoil() = Coil.reset()
+
+    private fun capture(state: HitDetailUiState, video: () -> StillHitVideo = { StillHitVideo(progress = 0.33f) }) {
+        val sheet = state.sheet != null || state.notFound
+        compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
+        compose.setContent {
+            HbTheme {
+                HbWindow {
+                    MainScaffold(
+                        selectedTab = null,
+                        onSelectTab = {},
+                        showUploadHit = false,
+                        onUploadHit = {},
+                        toastHostState = remember { SnackbarHostState() },
+                    ) {
+                        HitDetailScreen(
+                            state = state,
+                            onAction = {},
+                            onBack = {},
+                            video = { _, start, _ -> remember(start) { video() } },
+                        )
+                    }
+                }
+            }
+        }
+        compose.runOnUiThread {
+            val decor = compose.activity.window.decorView
+            val density = decor.resources.displayMetrics.density
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (40 * density).toInt(), 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (16 * density).toInt()))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(decor, insets)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
+    }
+
+    // 07.1
+
+    @Test @Config(qualifiers = LIGHT)
+    fun hitLight() = capture(loaded())
+
+    @Test @Config(qualifiers = DARK)
+    fun hitDark() = capture(loaded())
+
+    // 07.1 reproduciendo (sin play)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun playingLight() = capture(loaded()) { StillHitVideo(playing = true, progress = 0.6f) }
+
+    // 06.3: tu Hit, sin «Denunciar»
+
+    @Test @Config(qualifiers = LIGHT)
+    fun ownHitLight() = capture(loaded(figmaHit(isOwn = true)))
+
+    // 07.2
+
+    @Test @Config(qualifiers = LIGHT)
+    fun checkWeightLight() = capture(loaded(sheet = HitDetailSheet.CheckWeight))
+
+    @Test @Config(qualifiers = DARK)
+    fun checkWeightDark() = capture(loaded(sheet = HitDetailSheet.CheckWeight))
+
+    // Hit antiguo sin segmentos: Ver Hit desde 0 y Comprobar peso sin etiqueta del tramo (B50)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun oldHitLight() = capture(loaded(figmaHit(segments = NO_SEGMENTS)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun oldHitCheckWeightLight() = capture(loaded(figmaHit(segments = NO_SEGMENTS), sheet = HitDetailSheet.CheckWeight))
+
+    @Test @Config(qualifiers = DARK)
+    fun oldHitCheckWeightDark() = capture(loaded(figmaHit(segments = NO_SEGMENTS), sheet = HitDetailSheet.CheckWeight))
+
+    // Sin dibujo (B6)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun loadingLight() = capture(HitDetailUiState())
+
+    @Test @Config(qualifiers = DARK)
+    fun loadingDark() = capture(HitDetailUiState())
+
+    @Test @Config(qualifiers = LIGHT)
+    fun errorLight() = capture(HitDetailUiState(content = HitDetailContent.Error(OFFLINE)))
+
+    @Test @Config(qualifiers = DARK)
+    fun errorDark() = capture(HitDetailUiState(content = HitDetailContent.Error(OFFLINE)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun pendingLight() = capture(loaded(figmaHit(isOwn = true, status = HitStatus.Pending)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun videoLoadingLight() = capture(loaded()) { StillHitVideo(isLoading = true) }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun videoErrorLight() = capture(loaded()) { StillHitVideo(failed = true) }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun reportLight() = capture(loaded(sheet = HitDetailSheet.Report))
+
+    @Test @Config(qualifiers = DARK)
+    fun reportDark() = capture(loaded(sheet = HitDetailSheet.Report))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun reportSelectedLight() =
+        capture(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.InappropriateContent)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun notFoundLight() = capture(HitDetailUiState(notFound = true))
+
+    private companion object {
+        const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
+        const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
+        val NO_SEGMENTS = Segments(0.0, 0.0, 0.0)
+        val OFFLINE = UiError(
+            title = "Sin conexión",
+            message = "Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.",
+            offline = true,
+        )
+    }
+}

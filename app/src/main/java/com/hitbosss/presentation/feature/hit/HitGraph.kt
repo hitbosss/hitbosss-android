@@ -7,7 +7,9 @@ import androidx.navigation.toRoute
 import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 
-/** Subida de la 3.x: grabar, revisar el vídeo y HITs guardados (sus ViewModels leen los argumentos de la ruta). */
+/**
+ * Subida de la 3.x (grabar, revisar el vídeo y HITs guardados; sus ViewModels leen los argumentos de la ruta) y Ver Hit.
+ */
 fun NavGraphBuilder.hitGraph(navController: NavController) {
     composable<Routes.RecordHit> { entry ->
         val route = entry.toRoute<Routes.RecordHit>()
@@ -35,5 +37,10 @@ fun NavGraphBuilder.hitGraph(navController: NavController) {
 
     composable<Routes.SavedHits> {
         LegacyScreen { SavedHitsScreen(onBack = { navController.popBackStack() }) }
+    }
+
+    // Ver Hit (RNK-07.1): a pantalla completa, sin barra; su ViewModel lee `hitId` de la ruta.
+    composable<Routes.HitDetail> {
+        HitDetailRoute(onBack = { navController.popBackStack() })
     }
 }

@@ -1,0 +1,168 @@
+package com.hitbosss.presentation.feature.hit
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.domain.model.HitStatus
+import com.hitbosss.domain.model.ReportReason
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * Ver Hit pasiva: qué acción manda cada toque (Peso, Denunciar, play, atrás, «no existe»), que «Denunciar» no está en
+ * tu Hit, que el vídeo arranca donde toca (Ver Hit en `liftStart` y en bucle; Comprobar peso desde 0 sin bucle, B55),
+ * que abrir una hoja pausa el vídeo de la tarjeta y la hoja de denuncia (botón deshabilitado sin motivo, B45).
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+class HitDetailScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val actions = mutableListOf<HitDetailAction>()
+    private val videos = mutableListOf<Triple<String, Double, Boolean>>()
+    private val main = StillHitVideo()
+    private var backs = 0
+
+    private fun show(initial: HitDetailUiState): (HitDetailUiState) -> Unit {
+        var state by mutableStateOf(initial)
+        compose.setContent {
+            HbTheme {
+                CompositionLocalProvider(LocalHbToastHostState provides remember { SnackbarHostState() }) {
+                    HitDetailScreen(
+                        state = state,
+                        onAction = { actions += it },
+                        onBack = { backs++ },
+                        video = { url, start, loop ->
+                            remember(url, start, loop) {
+                                videos += Triple(url, start, loop)
+                                if (loop) main else StillHitVideo()
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        return { state = it }
+    }
+
+    @Test
+    fun `Peso abre Comprobar peso y Denunciar la denuncia en un Hit ajeno`() {
+        show(loaded())
+
+        compose.onNodeWithTag("hit_action_weight").performClick()
+        compose.onNodeWithTag("hit_action_report").performClick()
+        compose.onNodeWithTag("hit_back").performClick()
+        compose.onNodeWithTag("hit_view_profile").performClick()
+
+        assertEquals(listOf(HitDetailAction.OpenCheckWeight, HitDetailAction.OpenReport, HitDetailAction.OpenProfile), actions)
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `en tu Hit no se ofrece Denunciar`() {
+        show(loaded(figmaHit(isOwn = true)))
+
+        compose.onNodeWithTag("hit_action_weight").assertExists()
+        compose.onNodeWithTag("hit_action_report").assertDoesNotExist()
+    }
+
+    @Test
+    fun `el video de Ver Hit empieza en liftStart en bucle y el play lo arranca`() {
+        show(loaded())
+
+        assertEquals(listOf(Triple("https://cdn.test/v.mp4", 11.0, true)), videos)
+        compose.onNodeWithTag("hit_play").performClick()
+        assertEquals(1, main.toggles)
+        // Reproduciendo, sin botón de play.
+        compose.onNodeWithTag("hit_play").assertDoesNotExist()
+    }
+
+    @Test
+    fun `un Hit pendiente sin video no crea reproductor ni pinta play`() {
+        show(loaded(figmaHit(isOwn = true, status = HitStatus.Pending)))
+
+        assertTrue(videos.isEmpty())
+        compose.onNodeWithTag("hit_play").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Comprobar peso reproduce el video entero desde 0 sin bucle y pausa el de la tarjeta`() {
+        val update = show(loaded())
+        main.toggle()
+
+        update(loaded(sheet = HitDetailSheet.CheckWeight))
+        compose.waitForIdle()
+
+        assertEquals(Triple("https://cdn.test/v.mp4", 0.0, false), videos.last())
+        assertEquals(1, main.pauses)
+        compose.onNodeWithText("0:02 – 0:08").assertExists()
+    }
+
+    @Test
+    fun `un Hit antiguo sin segmentos no lleva etiqueta del tramo`() {
+        show(loaded(figmaHit(segments = com.hitbosss.domain.model.Segments(0.0, 0.0, 0.0)), sheet = HitDetailSheet.CheckWeight))
+        compose.waitForIdle()
+
+        assertEquals(listOf(0.0, 0.0), videos.map { it.second })
+        compose.onNodeWithText("0:00 – 0:00").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Peso total", substring = true).assertExists()
+    }
+
+    @Test
+    fun `la denuncia no se envia sin motivo y manda el motivo tocado`() {
+        val update = show(loaded(sheet = HitDetailSheet.Report))
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("report_send").assertIsNotEnabled()
+        compose.onNodeWithTag("report_reason_spam").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(HitDetailAction.SelectReason(ReportReason.Spam), actions.last())
+
+        update(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Spam)))
+        compose.waitForIdle()
+        compose.onNodeWithTag("report_send").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(HitDetailAction.SendReport, actions.last())
+    }
+
+    @Test
+    fun `el aviso de no existe se cierra con Aceptar`() {
+        show(HitDetailUiState(notFound = true))
+
+        compose.onNodeWithText("ACEPTAR").performClick()
+
+        assertEquals(listOf<HitDetailAction>(HitDetailAction.DismissNotFound), actions)
+    }
+
+    @Test
+    fun `Reintentar en el error vuelve a cargar`() {
+        show(
+            HitDetailUiState(
+                content = HitDetailContent.Error(com.hitbosss.core.network.UiError("Algo ha fallado", "Inténtalo de nuevo")),
+            ),
+        )
+
+        compose.onNodeWithText("REINTENTAR").performClick()
+
+        assertEquals(listOf<HitDetailAction>(HitDetailAction.Retry), actions)
+    }
+}

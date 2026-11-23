@@ -13,6 +13,7 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.OfficialHit
 import com.hitbosss.domain.model.Page
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.Place
@@ -177,6 +178,7 @@ class RankingViewModelTest {
         }
 
         override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
+        override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
         override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
         override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
@@ -1154,6 +1156,27 @@ class RankingViewModelTest {
         assertFalse(vm.state.value.searchOpen)
         assertEquals("", vm.state.value.searchText)
         assertEquals(RankingScrollRequest(index = 15, animate = false), vm.state.value.scrollRequest)
+    }
+
+    @Test
+    fun `tocar una fila abre su Hit, en official el primero de los que suman y sin Hit nada`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(RankingAction.OpenHit(row(3)))
+            assertEquals(RankingEvent.OpenHit(3), awaitItem())
+
+            val official = row(1).copy(
+                hitId = null,
+                hits = listOf(OfficialHit(ExerciseId.Squat, 701), OfficialHit(ExerciseId.BenchPress, 702)),
+            )
+            vm.onAction(RankingAction.OpenHit(official))
+            assertEquals(RankingEvent.OpenHit(701), awaitItem())
+
+            vm.onAction(RankingAction.OpenHit(row(2).copy(hitId = null)))
+            expectNoEvents()
+        }
     }
 
     private companion object {

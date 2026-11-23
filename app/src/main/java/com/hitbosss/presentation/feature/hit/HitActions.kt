@@ -33,22 +33,34 @@ import java.io.File
 import java.net.URL
 import javax.inject.Inject
 import kotlin.coroutines.resume
-import com.hitbosss.domain.repository.HitRepository
 
-/** Acciones del visor de un HIT: denunciar y exportar/compartir el vídeo con marca (como iOS). */
+/** Datos mínimos de un HIT para exportar su vídeo con la tarjeta quemada (Compartir de la 3.x). */
+data class HitVideoData(
+    val videoUrl: String,
+    val seekSeconds: Double,
+    val exerciseTitle: String,
+    val dateText: String,
+    val weightText: String,
+    val levelWeight: String?,
+    val rankText: String,
+    val pointsText: String = "",   // "X.XX POINTS" (wilks); vacío si no hay score
+    val hitId: Int? = null,
+)
+
+/** Formatea el wilks como "X.XX POINTS" (punto decimal, 1:1 con iOS), o "" si es null. */
+fun formatPointsText(score: Double?): String =
+    score?.let { String.format(java.util.Locale.US, "%.2f POINTS", it) } ?: ""
+
+/**
+ * Compartir un HIT de la 3.x: exportar el vídeo con marca (como iOS) y abrir la hoja de compartir. Sin pantalla que lo
+ * use desde F4.4 (Ver Hit oculta «Compartir» hasta F6.6, que rehace el export según ANI-SH y aprovecha de aquí
+ * `runTransform`, la descarga a caché, `shareFile` y el reintento sin efectos; profile.md). La denuncia pasó a Ver Hit.
+ */
 @HiltViewModel
-class HitActionsViewModel @Inject constructor(
-    private val hitRepository: HitRepository,
-) : ViewModel() {
+class HitActionsViewModel @Inject constructor() : ViewModel() {
 
     private val _exporting = MutableStateFlow(false)
     val exporting: StateFlow<Boolean> = _exporting.asStateFlow()
-
-    fun report(hitId: Int, comment: String, onDone: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            onDone(hitRepository.reportHit(hitId, comment).isSuccess)
-        }
-    }
 
     /**
      * Exporta el vídeo quemando la tarjeta de datos + outro de marca (1:1 con ExerciseVideoExporter

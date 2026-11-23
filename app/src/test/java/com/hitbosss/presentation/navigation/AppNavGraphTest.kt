@@ -207,8 +207,8 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `un enlace de perfil, de Hit o desconocido lleva de momento a Ranking y la otra pestaña conserva su pila`() {
-        listOf(AppLink.Profile("Marcos_82"), AppLink.Hit(7), AppLink.Ranking).forEach { link ->
+    fun `un enlace de perfil o desconocido lleva de momento a Ranking y la otra pestaña conserva su pila`() {
+        listOf(AppLink.Profile("Marcos_82"), AppLink.Ranking).forEach { link ->
             setUp()
             enterApp()
             nav.navigateToTab(HbMainTab.Profile)
@@ -240,7 +240,7 @@ class AppNavGraphTest {
         nav.navigate(Routes.EditVideo.newHit("squat", "100.0", "/v.mp4"))
 
         val editVideo = nav.currentBackStackEntry
-        listOf(AppLink.Profile("tester"), AppLink.Hit(7), AppLink.Ranking).forEach { link ->
+        listOf(AppLink.Profile("tester"), AppLink.Ranking).forEach { link ->
             nav.openAppLink(link)
             assertEquals("$link", listOf("RankingHome", "RecordHit", "EditVideo"), screens())
             assertEquals("/v.mp4", nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>().video)
@@ -254,6 +254,37 @@ class AppNavGraphTest {
         nav.openAppLink(AppLink.Profile("tester"))
         assertEquals(listOf("RankingHome", "UserProfile"), screens())
         assertEquals("u1", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
+    }
+
+    @Test
+    fun `un enlace de Hit abre Ver Hit encima de lo que haya, sin sacar nada ni repetirlo`() {
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
+        val settings = nav.currentBackStackEntry
+
+        nav.openAppLink(AppLink.Hit(7))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "HitDetail"), screens())
+        assertEquals(7, nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().hitId)
+        assertNull(nav.currentDestination!!.mainTab())
+
+        // El mismo Hit otra vez no se apila; otro sí.
+        nav.openAppLink(AppLink.Hit(7))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "HitDetail"), screens())
+        nav.openAppLink(AppLink.Hit(8))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "HitDetail", "HitDetail"), screens())
+
+        // Atrás vuelve a lo que había, la misma entrada.
+        nav.popBackStack()
+        nav.popBackStack()
+        assertSame(settings, nav.currentBackStackEntry)
+
+        // Con algo a medias encima de Ranking (grabar un Hit), tampoco se pierde.
+        setUp()
+        enterApp()
+        nav.navigate(Routes.RecordHit("squat", 100.0))
+        nav.openAppLink(AppLink.Hit(7))
+        assertEquals(listOf("RankingHome", "RecordHit", "HitDetail"), screens())
     }
 
     @Test

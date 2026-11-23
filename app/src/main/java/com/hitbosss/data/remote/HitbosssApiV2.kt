@@ -1,9 +1,15 @@
 package com.hitbosss.data.remote
 
+import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.RankingResponseDto
 import com.hitbosss.data.remote.dto.v2.RankingSummaryDto
+import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
+import com.hitbosss.data.remote.dto.v2.ReportResponseDto
+import com.hitbosss.data.remote.dto.v2.UserProfileDto
 import com.hitbosss.data.remote.dto.v2.UsernameAvailabilityDto
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -57,4 +63,24 @@ interface HitbosssApiV2 {
      */
     @GET("usernames/{username}/availability")
     suspend fun checkUsernameAvailability(@Path("username") username: String): UsernameAvailabilityDto
+
+    /**
+     * GET hits/{hitId} → el HIT (Ver Hit, Comprobar peso). El dueño ve también sus pendientes (`status: "pending"`, con
+     * nulos) y sus ocultos (`isHidden`); de otro, oculto, pendiente, cancelado o borrado → `HIT_NOT_FOUND` (404).
+     * `unit` `null` = el sistema de medida del usuario. Errores: `RANK_INVALID_HIT_ID`, `UNIT_INVALID` (400).
+     */
+    @GET("hits/{hitId}")
+    suspend fun getHit(@Path("hitId") hitId: Int, @Query("unit") unit: String?): HitDetailDto
+
+    /**
+     * POST hits/{hitId}/report `{reason, comment?}` → 201 `{reportId}`. Repetir se permite. Errores: `RANK_SELF_REPORT`
+     * (el propio: la app no ofrece la opción), `RANK_REPORT_REASON_INVALID`, `RANK_COMMENT_INVALID` (400),
+     * `HIT_NOT_FOUND` (404).
+     */
+    @POST("hits/{hitId}/report")
+    suspend fun reportHit(@Path("hitId") hitId: Int, @Body body: ReportRequestV2Dto): ReportResponseDto
+
+    /** GET users/{id} → perfil (resumen). Errores: `USER_NOT_FOUND` (404), `UNIT_INVALID` (400). */
+    @GET("users/{id}")
+    suspend fun getUser(@Path("id") userId: String, @Query("unit") unit: String? = null): UserProfileDto
 }

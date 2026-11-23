@@ -10,6 +10,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.toRoute
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 
@@ -45,20 +46,30 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
     sessionArea() == SessionArea.Session && this?.hasRoute(Routes.CompleteProfile::class) != true
 
 /**
- * Lleva a [link]. **Provisional (F2.4)**: el perfil por nombre y el Hit van a la pestaña Ranking hasta que existan sus
- * pantallas (perfil ajeno por `GET /v2/users/by-username/{username}`, F6.3; Ver Hit, F4.4; el enlace de Hit está por
- * confirmar, [AppLink.Hit]). El de recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un
- * enlace nuevo sustituye a la que ya estuviera abierta.
+ * Lleva a [link]. El Hit abre Ver Hit apilado encima de lo que haya, sin sacar nada (si ya está abierto ese mismo Hit,
+ * no se repite; el formato del enlace de Hit está por confirmar, [AppLink.Hit]). **Provisional (F2.4)**: el perfil por
+ * nombre va a la pestaña Ranking hasta que exista el perfil ajeno (`GET /v2/users/by-username/{username}`, F6.3). El de
+ * recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un enlace nuevo sustituye a la que ya
+ * estuviera abierta.
  */
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
-        is AppLink.Profile, is AppLink.Hit, AppLink.Ranking -> openRanking()
+        is AppLink.Hit -> openHit(link.hitId)
+        is AppLink.Profile, AppLink.Ranking -> openRanking()
         is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
         AppLink.SavedHits -> navigate(Routes.SavedHits) { launchSingleTop = true }
         is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
             popUpTo<Routes.NewPassword> { inclusive = true }
         }
     }
+}
+
+/** Ver Hit de [hitId] encima de lo que haya; si es el que ya se ve, nada. */
+private fun NavController.openHit(hitId: Int) {
+    val current = currentBackStackEntry
+    val showing = current?.destination?.hasRoute(Routes.HitDetail::class) == true &&
+        current.toRoute<Routes.HitDetail>().hitId == hitId
+    if (!showing) navigate(Routes.HitDetail(hitId))
 }
 
 /**

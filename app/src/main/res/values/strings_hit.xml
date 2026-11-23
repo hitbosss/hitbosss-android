@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ver Hit (ranking.md RNK-07.1). Literales del Figma; las mayúsculas las pone el estilo. -->
+    <plurals name="hit_detail_hits_uploaded">
+        <item quantity="one">%1$s Hit subido</item>
+        <item quantity="other">%1$s Hits subidos</item>
+    </plurals>
+    <string name="hit_detail_view_profile">Ver perfil</string>
+    <string name="hit_detail_position" translatable="false">#%1$s</string>
+    <string name="hit_detail_action_weight">Peso</string>
+    <string name="hit_detail_action_report">Denunciar</string>
+    <string name="hit_detail_lifted">Peso levantado</string>
+    <string name="hit_detail_hitpoints" translatable="false">HitPoints</string>
+    <!-- Solo para TalkBack (el botón y el toque sobre el vídeo). -->
+    <string name="hit_detail_play">Reproducir</string>
+    <string name="hit_detail_pause">Pausar</string>
+    <!-- Comprobar peso (RNK-07.2). El tramo del pesaje: «0:02 – 0:08». -->
+    <string name="hit_check_weight_title">Comprobar peso</string>
+    <string name="hit_check_weight_range" translatable="false">%1$s – %2$s</string>
+    <string name="hit_check_weight_plates">Peso discos</string>
+    <string name="hit_check_weight_bar">Peso barra</string>
+    <string name="hit_check_weight_total">Peso total</string>
+    <string name="hit_check_weight_note">Primeros segundos del mismo vídeo: los discos en la barra antes del levantamiento. Así cualquiera puede comprobar el peso.</string>
+</resources>

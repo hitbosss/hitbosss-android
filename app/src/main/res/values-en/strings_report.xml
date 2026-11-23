@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Report sheet (profile.md PRF-09.2 and PRF-09.3; reused for a Hit, ranking.md H14). -->
+    <string name="report_hit_title">Report Hit</string>
+    <string name="report_intro">Choose a reason. We\'ll review your report and take action if it breaks the rules.</string>
+    <string name="report_reason_inappropriate">Inappropriate content</string>
+    <string name="report_reason_inappropriate_note">Unsuitable images or text</string>
+    <string name="report_reason_spam">Spam or scam</string>
+    <string name="report_reason_spam_note">Advertising or misleading information</string>
+    <string name="report_reason_offensive">Harassment or offensive language</string>
+    <string name="report_reason_offensive_note">Insults, threats or discrimination</string>
+    <string name="report_reason_other">Other reason</string>
+    <string name="report_reason_other_note">Tell us what\'s going on</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Report sent. Thanks for letting us know.</string>
+</resources>

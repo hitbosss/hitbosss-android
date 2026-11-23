@@ -1,0 +1,255 @@
+package com.hitbosss.presentation.feature.hit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hitbosss.R
+import com.hitbosss.core.format.formatCount
+import com.hitbosss.domain.model.HitUser
+import com.hitbosss.presentation.designsystem.components.HbAvatar
+import com.hitbosss.presentation.designsystem.components.HbAvatarSize
+import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbButtonSize
+import com.hitbosss.presentation.designsystem.components.HbButtonType
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
+import com.hitbosss.presentation.designsystem.components.HbErrorState
+import com.hitbosss.presentation.designsystem.components.HbIconButton
+import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
+import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
+import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.hbShimmer
+import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.components.showHbToast
+import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbRadius
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.report.ReportReasonSheet
+import kotlinx.coroutines.launch
+
+/**
+ * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error) y atrás tras «no existe».
+ */
+@Composable
+fun HitDetailRoute(onBack: () -> Unit, viewModel: HitDetailViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val errors = rememberHbErrorToasts()
+    val toasts = LocalHbToastHostState.current
+    val sentMessage = stringResource(R.string.report_sent)
+    val scope = rememberCoroutineScope()
+    val currentOnBack by rememberUpdatedState(onBack)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                HitDetailEvent.Close -> currentOnBack()
+                is HitDetailEvent.ShowError -> scope.launch { errors.show(event.error) }
+                HitDetailEvent.ReportSent -> scope.launch { toasts.showHbToast(HbToastType.Success, sentMessage) }
+            }
+        }
+    }
+    HitDetailScreen(state = state, onAction = viewModel::onAction, onBack = onBack)
+}
+
+/**
+ * Ver Hit (ranking.md RNK-07.1; RNK-06.3 con tu Hit), pasiva: barra con atrás, avatar, nombre, «{n} Hits subidos» y «Ver
+ * perfil», y debajo la tarjeta del Hit ([HitCard]) centrada. Un solo Hit (deslizar a los otros es de la 4.1, B4): sin
+ * tarjetas vecinas ni indicador de página. Con [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la
+ * denuncia ([ReportReasonSheet]); abrir una pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando (skeleton
+ * de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
+ *
+ * @param video crea el reproductor de un vídeo ([rememberHitPlayer]); las capturas ponen un fotograma fijo.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HitDetailScreen(
+    state: HitDetailUiState,
+    onAction: (HitDetailAction) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo =
+        { url, start, loop -> rememberHitPlayer(url, start, loop) },
+) {
+    HbSystemBars(style = HbStatusBarStyle.Default)
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(HbTheme.colors.bgCanvas)
+            .statusBarsPadding(),
+    ) {
+        val loaded = state.content as? HitDetailContent.Loaded
+        HitTopBar(
+            user = loaded?.hit?.user,
+            onBack = onBack,
+            onOpenProfile = { onAction(HitDetailAction.OpenProfile) },
+        )
+        when (val content = state.content) {
+            HitDetailContent.Loading -> HitCardSkeleton()
+            is HitDetailContent.Error -> HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
+            is HitDetailContent.Loaded -> {
+                val hit = content.hit
+                // Ver Hit: del inicio del levantamiento al final, en bucle (B55; Hits antiguos sin segundo: desde 0, B50).
+                val player = hit.videoUrl?.let { video(it, hit.segments.liftStart, true) }
+                LaunchedEffect(player, state.sheet) {
+                    if (state.sheet != null) player?.pause()
+                }
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(bottom = HbSpacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    HitCard(
+                        hit = hit,
+                        levelRange = content.levelRange,
+                        video = player,
+                        onCheckWeight = { onAction(HitDetailAction.OpenCheckWeight) },
+                        onReport = { onAction(HitDetailAction.OpenReport) },
+                    )
+                }
+                when (state.sheet) {
+                    HitDetailSheet.CheckWeight -> CheckWeightSheet(
+                        hit = hit,
+                        // Comprobar peso: el vídeo publicado entero, de 0:00 al final (B55).
+                        video = hit.videoUrl?.let { video(it, 0.0, false) },
+                        onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
+                    )
+                    HitDetailSheet.Report -> ReportReasonSheet(
+                        title = stringResource(R.string.report_hit_title),
+                        selected = state.report.reason,
+                        sending = state.report.sending,
+                        onSelect = { onAction(HitDetailAction.SelectReason(it)) },
+                        onSend = { onAction(HitDetailAction.SendReport) },
+                        onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
+                    )
+                    null -> Unit
+                }
+            }
+        }
+    }
+    if (state.notFound) {
+        HbDialog(
+            type = HbDialogType.Default,
+            title = stringResource(R.string.err_title_not_found),
+            message = stringResource(R.string.err_not_found),
+            confirmText = stringResource(R.string.common_accept),
+            onConfirm = { onAction(HitDetailAction.DismissNotFound) },
+            onDismissRequest = { onAction(HitDetailAction.DismissNotFound) },
+            dismissText = null,
+        )
+    }
+}
+
+/**
+ * Barra de Ver Hit (RNK-07.1, 56 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
+ * (Title/M) y «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el dibujo mide Label/S) y «Ver perfil» (Button S Tertiary) a 16 del borde
+ * derecho. Sin [user] (cargando, error) solo la flecha.
+ */
+@Composable
+private fun HitTopBar(user: HitUser?, onBack: () -> Unit, onOpenProfile: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(TOP_BAR_HEIGHT)
+            .padding(end = HbSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(start = HbSpacing.xs2).size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
+            HbIconButton(
+                icon = painterResource(HbIcons.ArrowBack),
+                contentDescription = stringResource(R.string.ds_header_back),
+                onClick = onBack,
+                modifier = Modifier.testTag("hit_back"),
+            )
+        }
+        if (user == null) return@Row
+        HbAvatar(
+            username = user.ref.username,
+            photoUrl = user.ref.profilePic,
+            size = HbAvatarSize.M,
+            modifier = Modifier.padding(start = HbSpacing.xs2),
+        )
+        Column(Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs)) {
+            HbText(
+                user.ref.username,
+                HbTheme.type.titleM,
+                modifier = Modifier.semantics { heading() },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            HbText(
+                pluralStringResource(
+                    R.plurals.hit_detail_hits_uploaded,
+                    user.hitsCount,
+                    formatCount(user.hitsCount, hbResourceLocale()),
+                ),
+                HbTheme.type.labelS,
+                color = HbTheme.colors.contentSecondary,
+                maxLines = 1,
+            )
+        }
+        HbButton(
+            text = stringResource(R.string.hit_detail_view_profile),
+            onClick = onOpenProfile,
+            type = HbButtonType.Tertiary,
+            size = HbButtonSize.S,
+            modifier = Modifier.testTag("hit_view_profile"),
+        )
+    }
+}
+
+/** Cargando (sin dibujo, B6): el contorno de la tarjeta del Hit en Skeleton, con su brillo. */
+@Composable
+private fun HitCardSkeleton() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.hbShimmer(), verticalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
+            HbSkeletonBlock(HIT_CARD_WIDTH, HIT_CARD_VIDEO_HEIGHT, shape = RoundedCornerShape(HbRadius.md))
+            Spacer(Modifier.height(HbSpacing.xs))
+            HbSkeletonBlock(HIT_CARD_WIDTH / 2, SKELETON_LINE)
+            HbSkeletonBlock(HIT_CARD_WIDTH, SKELETON_FIGURE)
+        }
+    }
+}
+
+/** Barra superior (y 44–100 del Figma) y zona táctil del botón de atrás. */
+private val TOP_BAR_HEIGHT = 56.dp
+private val TOUCH_SIZE = 48.dp
+private val SKELETON_LINE = 16.dp
+private val SKELETON_FIGURE = 40.dp

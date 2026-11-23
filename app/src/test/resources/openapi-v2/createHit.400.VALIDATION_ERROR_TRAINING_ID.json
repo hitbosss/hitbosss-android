@@ -1,0 +1,9 @@
+{
+  "error": "Invalid request",
+  "code": 1000,
+  "errorCode": "VALIDATION_ERROR",
+  "requestId": "5b1e8c47",
+  "details": {
+    "field": "trainingId"
+  }
+}

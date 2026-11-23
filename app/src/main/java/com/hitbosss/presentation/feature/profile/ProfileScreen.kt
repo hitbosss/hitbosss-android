@@ -65,7 +65,6 @@ import com.hitbosss.domain.model.RankingCategory
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.presentation.feature.hit.HitVideoData
-import com.hitbosss.presentation.feature.hit.HitVideoDialog
 import com.hitbosss.presentation.designsystem.components.placeholderPainter
 import com.hitbosss.presentation.designsystem.theme.Error500
 import com.hitbosss.presentation.designsystem.theme.Gray100
@@ -96,6 +95,7 @@ fun ProfileScreen(
     onEditProfile: () -> Unit = {},
     onBack: () -> Unit = {},
     onEditHit: (EditHitNav) -> Unit = {},
+    onOpenHit: (hitId: Int) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -124,6 +124,7 @@ fun ProfileScreen(
         state.profile != null -> ProfileContent(
             state.profile!!, state.isOtherUser, state.rankings, state.isRefreshing, viewModel::refresh, onOpenSettings, onBack,
             onHitLongPress = if (!state.isOtherUser) ({ menuHit = it }) else null,
+            onOpenHit = onOpenHit,
             onOpenProfileMenu = if (state.isOtherUser) ({ showProfileMenu = true }) else null,
             onEditProfile = onEditProfile,
         )
@@ -293,11 +294,11 @@ private fun ProfileContent(
     onHitLongPress: ((Participation) -> Unit)? = null,
     onOpenProfileMenu: (() -> Unit)? = null,
     onEditProfile: () -> Unit = {},
+    onOpenHit: (hitId: Int) -> Unit = {},
 ) {
     var media by rememberSaveable { mutableStateOf(MediaTab.Marcas) }
-    // Visor de hits: lista a paginar + índice inicial (paginador con puntos, como iOS).
-    var viewer by remember { mutableStateOf<Pair<List<HitVideoData>, Int>?>(null) }
-    val openViewer: (List<HitVideoData>, Int) -> Unit = { list, idx -> viewer = list to idx }
+    // Tocar una marca o una miniatura abre Ver Hit (F4.4; un solo Hit, sin deslizar: B4).
+    val openViewer: (List<HitVideoData>, Int) -> Unit = { list, idx -> list.getOrNull(idx)?.hitId?.let(onOpenHit) }
 
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh) {
     LazyColumn(Modifier.fillMaxSize().background(Gray200)) {
@@ -344,9 +345,6 @@ private fun ProfileContent(
         }
     }
     }
-
-    // Visor del vídeo del HIT con paginador (al tocar una marca o una miniatura).
-    viewer?.let { (list, idx) -> HitVideoDialog(hits = list, initialPage = idx) { viewer = null } }
 }
 
 // MARK: - Cabecera

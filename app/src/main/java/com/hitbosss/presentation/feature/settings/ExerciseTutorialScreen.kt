@@ -45,7 +45,7 @@ import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import com.hitbosss.presentation.designsystem.theme.Secondary100
 import com.hitbosss.presentation.designsystem.theme.Success100
 import com.hitbosss.presentation.designsystem.theme.Warning100
-import com.hitbosss.presentation.feature.ranking.VideoPlayer
+import com.hitbosss.presentation.feature.hit.VideoPlayer
 
 /** Detalle de tutorial de un ejercicio (1:1 con ExerciseTutorialDetailView.swift). */
 @Composable
@@ -101,7 +101,7 @@ fun ExerciseTutorialScreen(
     // Reproductor a pantalla completa (superpuesto)
     if (showVideo && exercise.videoUrl != null) {
         Box(Modifier.fillMaxSize().background(Gray800)) {
-            VideoPlayer(url = exercise.videoUrl, seekSeconds = 0.0, isActive = true)
+            VideoPlayer(url = exercise.videoUrl)
             Box(
                 Modifier.statusBarsPadding().padding(16.dp).align(Alignment.TopEnd).size(32.dp).clip(CircleShape)
                     .background(Gray100).border(1.dp, Gray300, CircleShape).clickable { showVideo = false },

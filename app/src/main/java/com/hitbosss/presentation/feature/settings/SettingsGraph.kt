@@ -46,7 +46,12 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     composable<Routes.HiddenHits> {
-        LegacyScreen { HiddenHitsScreen(onBack = { navController.popBackStack() }) }
+        LegacyScreen {
+            HiddenHitsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+            )
+        }
     }
 
     composable<Routes.Tutorials> {

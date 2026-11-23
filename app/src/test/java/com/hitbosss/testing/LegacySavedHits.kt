@@ -2,6 +2,9 @@ package com.hitbosss.testing
 
 import android.content.Context
 import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UploadHitResult
 import java.io.File
@@ -56,7 +59,8 @@ class RecordingHitRepository : HitRepository {
         return Result.success(UploadHitResult(hitId = 1, videoUrl = "https://cdn.example/v.mp4"))
     }
 
-    override suspend fun reportHit(hitId: Int, comment: String?): Result<Unit> = error("no se usa")
+    override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> = error("no se usa")
+    override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no se usa")
     override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no se usa")
     override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no se usa")
     override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no se usa")

@@ -104,13 +104,6 @@ interface HitbosssApi {
         @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
     ): UploadHitResponseDto
 
-    /** POST /ranking/hit/{hitId}/report — denunciar un hit (body opcional {comment}). */
-    @POST("ranking/hit/{hitId}/report")
-    suspend fun reportHit(
-        @Path("hitId") hitId: Int,
-        @Body body: ReportRequestDto,
-    ): MessageResponseDto
-
     /** DELETE /ranking/hit/{hitId} — eliminar un hit propio. Requiere auth. */
     @DELETE("ranking/hit/{hitId}")
     suspend fun deleteHit(@Path("hitId") hitId: Int): MessageResponseDto

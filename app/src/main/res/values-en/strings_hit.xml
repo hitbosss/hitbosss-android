@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- See a Hit (ranking.md RNK-07.1). The style sets the capitals. -->
+    <plurals name="hit_detail_hits_uploaded">
+        <item quantity="one">%1$s Hit uploaded</item>
+        <item quantity="other">%1$s Hits uploaded</item>
+    </plurals>
+    <string name="hit_detail_view_profile">View profile</string>
+    <string name="hit_detail_action_weight">Weight</string>
+    <string name="hit_detail_action_report">Report</string>
+    <string name="hit_detail_lifted">Weight lifted</string>
+    <string name="hit_detail_play">Play</string>
+    <string name="hit_detail_pause">Pause</string>
+    <!-- Check the weight (RNK-07.2). -->
+    <string name="hit_check_weight_title">Check the weight</string>
+    <string name="hit_check_weight_plates">Plates weight</string>
+    <string name="hit_check_weight_bar">Bar weight</string>
+    <string name="hit_check_weight_total">Total weight</string>
+    <string name="hit_check_weight_note">The first seconds of the same video: the plates on the bar before the lift. This way anyone can check the weight.</string>
+</resources>

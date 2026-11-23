@@ -53,6 +53,10 @@ object HbIcons {
     @DrawableRes val VideocamFill = R.drawable.ic_ms_videocam_fill
     @DrawableRes val Cameraswitch = R.drawable.ic_ms_cameraswitch
     @DrawableRes val PlayArrow = R.drawable.ic_ms_play_arrow_o48
+    @DrawableRes val PlayArrowFill = R.drawable.ic_ms_play_arrow_fill
+
+    /** «Peso» de Ver Hit: disco con lupa (icono propio del Figma, relleno). */
+    @DrawableRes val WeightCheck = R.drawable.ic_hb_weight_check
     @DrawableRes val Upload = R.drawable.ic_ms_upload
 
     /** Contorno: el Figma solo dibuja [GroupsFill] (P9). */

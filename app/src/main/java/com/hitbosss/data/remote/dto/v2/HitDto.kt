@@ -1,0 +1,48 @@
+package com.hitbosss.data.remote.dto.v2
+
+import kotlinx.serialization.Serializable
+
+// HITs v2 (`getHit`, `reportHit`). Lo que el OpenAPI marca `nullable` (o puede faltar) va nullable con valor por
+// defecto; los enums del servidor, como `String` (el mapper los traduce).
+
+/** `HitUser`: `UserRef` + `hitsCount` (publicados, visibles, globales). */
+@Serializable
+data class HitUserDto(
+    val id: String,
+    val username: String,
+    val profilePic: String? = null,
+    val countryCode: String? = null,
+    val hitsCount: Int? = null,
+)
+
+/** `HitDetail`: publicado o, solo para el dueño, pendiente (con nulos). `segments` nunca es `null` en el servidor. */
+@Serializable
+data class HitDetailDto(
+    val hitId: Int,
+    val status: String? = null,
+    val user: HitUserDto,
+    val sport: String? = null,
+    val exercise: String? = null,
+    val position: Int? = null,
+    val previousPosition: Int? = null,
+    val improvement: WeightDto? = null,
+    val total: WeightDto,
+    val load: List<LoadItemDto> = emptyList(),
+    val hitPoints: Double? = null,
+    val levelWeight: String? = null,
+    val levelHitPoints: String? = null,
+    val videoUrl: String? = null,
+    val segments: SegmentsDto? = null,
+    val performedAt: Long? = null,
+    val publishedAt: Long? = null,
+    val isOwn: Boolean = false,
+    val isHidden: Boolean = false,
+)
+
+/** `ReportRequest`: motivo de la lista cerrada y comentario opcional (≤ 1000; sin comentario se omite la clave). */
+@Serializable
+data class ReportRequestV2Dto(val reason: String, val comment: String? = null)
+
+/** `ReportResponse`. */
+@Serializable
+data class ReportResponseDto(val reportId: Int? = null)

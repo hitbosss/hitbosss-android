@@ -22,6 +22,7 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
                             Routes.EditVideo.uploadedHit(e.exercise, e.weight, e.hitId, e.performedAt, e.localPath),
                         )
                     },
+                    onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
                 )
             }
         }
@@ -29,6 +30,11 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
 
     // El ViewModel lee `userId` de la ruta.
     composable<Routes.UserProfile> {
-        LegacyScreen { ProfileScreen(onBack = { navController.popBackStack() }) }
+        LegacyScreen {
+            ProfileScreen(
+                onBack = { navController.popBackStack() },
+                onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+            )
+        }
     }
 }

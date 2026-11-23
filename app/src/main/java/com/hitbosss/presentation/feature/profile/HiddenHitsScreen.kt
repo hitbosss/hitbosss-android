@@ -43,11 +43,11 @@ import com.hitbosss.presentation.designsystem.theme.Gray500
 import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import com.hitbosss.presentation.designsystem.theme.Secondary500
-import com.hitbosss.presentation.feature.hit.HitVideoDialog
 
 @Composable
 fun HiddenHitsScreen(
     onBack: () -> Unit,
+    onOpenHit: (hitId: Int) -> Unit = {},
     viewModel: HiddenHitsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -57,7 +57,6 @@ fun HiddenHitsScreen(
     var optionsFor by remember { mutableStateOf<Participation?>(null) }   // hit con menú abierto (long-press)
     var confirmRestore by remember { mutableStateOf<Participation?>(null) }
     var confirmDelete by remember { mutableStateOf<Participation?>(null) }
-    var viewer by remember { mutableStateOf<Pair<List<com.hitbosss.presentation.feature.hit.HitVideoData>, Int>?>(null) }
 
     val filtered = state.hits.filter {
         when (sport) {
@@ -108,7 +107,7 @@ fun HiddenHitsScreen(
                                 val globalIndex = rowIndex * 3 + colIndex
                                 Box(Modifier.weight(1f)) {
                                     HitThumb(hit, isBest = false, onLongPress = { optionsFor = hit }) {
-                                        viewer = videoList to globalIndex
+                                        videoList.getOrNull(globalIndex)?.hitId?.let(onOpenHit)
                                     }
                                 }
                             }
@@ -161,7 +160,6 @@ fun HiddenHitsScreen(
         )
     }
 
-    viewer?.let { (list, idx) -> HitVideoDialog(hits = list, initialPage = idx) { viewer = null } }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

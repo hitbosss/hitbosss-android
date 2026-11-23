@@ -2,9 +2,13 @@ package com.hitbosss.data.repository
 
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApi
+import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.data.remote.dto.HitVisibilityRequestDto
-import com.hitbosss.data.remote.dto.ReportRequestDto
+import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UploadHitResult
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +52,7 @@ private class CountingRequestBody(
 
 class HitRepositoryImpl @Inject constructor(
     private val api: HitbosssApi,
+    private val apiV2: HitbosssApiV2,
 ) : HitRepository {
 
     override suspend fun uploadHit(
@@ -71,8 +76,13 @@ class HitRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun reportHit(hitId: Int, comment: String?): Result<Unit> =
-        runCatching { api.reportHit(hitId, ReportRequestDto(comment?.takeIf { it.isNotBlank() })); Unit }
+    override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> =
+        runCatching { apiV2.getHit(hitId, unit?.apiName).toDomain() }
+
+    override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = runCatching {
+        apiV2.reportHit(hitId, ReportRequestV2Dto(reason.apiName, comment?.takeIf { it.isNotBlank() }))
+        Unit
+    }
 
     override suspend fun deleteHit(hitId: Int): Result<Unit> =
         runCatching { api.deleteHit(hitId); Unit }

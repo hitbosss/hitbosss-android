@@ -1,0 +1,6 @@
+{
+  "error": "User not found",
+  "code": 7002,
+  "errorCode": "USER_NOT_FOUND",
+  "requestId": "b3a7d40e"
+}

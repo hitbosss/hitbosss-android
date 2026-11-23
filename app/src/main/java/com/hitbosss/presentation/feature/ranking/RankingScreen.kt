@@ -109,7 +109,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Ranking conectado a su ViewModel: Toast de los errores con la lista en pantalla, el permiso de ubicación de «Actual»
+ * Ranking conectado a su ViewModel: Toast de los errores con la lista en pantalla, Ver Hit al tocar una fila
+ * ([onOpenHit]), el permiso de ubicación de «Actual»
  * (aproximada basta, RNK-04.10; si ya está concedido no se pregunta) y, hasta F5.3, la hoja «Subir hit» de la 3.x que
  * abre el FAB del shell ([uploadHitRequests]) con el ejercicio del ranking.
  */
@@ -119,6 +120,7 @@ fun RankingRoute(
     onRecordHit: (exercise: String, weight: Double) -> Unit,
     onSavedHits: () -> Unit,
     onTutorial: (apiKey: String) -> Unit,
+    onOpenHit: (hitId: Int) -> Unit,
     viewModel: RankingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -128,12 +130,14 @@ fun RankingRoute(
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.onAction(RankingAction.LocationPermissionResult(granted))
     }
+    val currentOnOpenHit by rememberUpdatedState(onOpenHit)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is RankingEvent.ShowError -> scope.launch {
                     errors.show(event.error, onRetry = event.retry?.let { retry -> { viewModel.onAction(retry) } })
                 }
+                is RankingEvent.OpenHit -> currentOnOpenHit(event.hitId)
                 RankingEvent.RequestLocationPermission ->
                     if (context.hasLocationPermission()) {
                         viewModel.onAction(RankingAction.LocationPermissionResult(granted = true))

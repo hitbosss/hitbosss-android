@@ -2,9 +2,11 @@ package com.hitbosss.data.repository
 
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApi
+import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.data.remote.dto.ReportRequestDto
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
 import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.repository.UserRepository
@@ -16,12 +18,16 @@ import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
     private val api: HitbosssApi,
+    private val apiV2: HitbosssApiV2,
 ) : UserRepository {
     override suspend fun getUserProfile(userId: String): Result<UserProfile> =
         runCatching { api.getUserProfile(userId).toDomain() }
 
     override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> =
         runCatching { api.getPersonalInfo(userId).toDomain() }
+
+    override suspend fun getUserGender(userId: String): Result<Gender?> =
+        runCatching { Gender.fromApi(apiV2.getUser(userId).gender) }
 
     override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> =
         runCatching {

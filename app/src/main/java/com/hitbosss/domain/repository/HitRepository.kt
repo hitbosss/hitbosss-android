@@ -1,6 +1,9 @@
 package com.hitbosss.domain.repository
 
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.ReportReason
 import java.io.File
 
 data class UploadHitResult(
@@ -16,8 +19,18 @@ interface HitRepository {
         onProgress: ((Float) -> Unit)? = null,
     ): Result<UploadHitResult>
 
-    /** Denuncia un hit (comment opcional). */
-    suspend fun reportHit(hitId: Int, comment: String?): Result<Unit>
+    /**
+     * Un HIT (`GET /v2/hits/{id}`): publicado o, si es tuyo, pendiente u oculto. [unit] `null` = el sistema de medida
+     * del usuario (lo resuelve el servidor, A19). Fallos con su `errorCode`: `HIT_NOT_FOUND` (borrado, oculto o
+     * pendiente de otro), `RATE_LIMITED`…
+     */
+    suspend fun getHit(hitId: Int, unit: MeasureSystem? = null): Result<HitDetail>
+
+    /**
+     * Denuncia un HIT ajeno (`POST /v2/hits/{id}/report`) con su motivo y, si hay, un comentario (≤ 1000; en blanco no
+     * se manda). Fallos: `RANK_SELF_REPORT` (el propio), `HIT_NOT_FOUND`, `RANK_COMMENT_INVALID`…
+     */
+    suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String? = null): Result<Unit>
 
     /** Elimina un hit propio. */
     suspend fun deleteHit(hitId: Int): Result<Unit>

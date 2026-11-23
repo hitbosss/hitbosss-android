@@ -1,6 +1,7 @@
 package com.hitbosss.domain.repository
 
 import com.hitbosss.domain.model.CreateUserData
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.UserProfile
 import java.io.File
@@ -8,6 +9,12 @@ import java.io.File
 interface UserRepository {
     suspend fun getUserProfile(userId: String): Result<UserProfile>
     suspend fun getPersonalInfo(userId: String): Result<PersonalInfo>
+
+    /**
+     * Género de un usuario (`GET /v2/users/{id}`), para los umbrales de nivel de sus HITs (Ver Hit): `null` si no lo
+     * tiene o no es uno que la app conozca (el servidor clasifica entonces con los umbrales de hombre).
+     */
+    suspend fun getUserGender(userId: String): Result<Gender?>
     suspend fun createUser(userId: String, data: CreateUserData): Result<Unit>
     suspend fun deleteAccount(userId: String): Result<Unit>
 

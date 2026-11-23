@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.hitbosss.presentation.feature.ranking.VideoPlayer
 import com.hitbosss.presentation.feature.settings.rememberTutorialData
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -285,7 +284,7 @@ private fun TutorialVideoDialog(url: String, onDismiss: () -> Unit) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(12.dp)).background(Color.Black),
             ) {
-                VideoPlayer(url = url, seekSeconds = 0.0, isActive = true)
+                VideoPlayer(url = url)
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(8.dp).size(36.dp)
                         .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.4f))

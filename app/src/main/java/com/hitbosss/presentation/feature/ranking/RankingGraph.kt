@@ -20,6 +20,7 @@ fun NavGraphBuilder.rankingGraph(navController: NavController, uploadHit: Legacy
                 onRecordHit = { exercise, weight -> navController.navigate(Routes.RecordHit(exercise, weight)) },
                 onSavedHits = { navController.navigate(Routes.SavedHits) },
                 onTutorial = { apiKey -> navController.navigate(Routes.ExerciseTutorial(apiKey)) },
+                onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
             )
             WhatsNewRoute(entry)
         }

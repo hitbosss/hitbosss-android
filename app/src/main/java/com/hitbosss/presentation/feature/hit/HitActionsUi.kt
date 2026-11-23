@@ -14,12 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,42 +36,14 @@ import androidx.compose.ui.window.Dialog
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.Gray300
 import com.hitbosss.presentation.designsystem.theme.Gray500
-import com.hitbosss.presentation.designsystem.theme.Gray600
 import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import com.hitbosss.presentation.designsystem.theme.Secondary800
 
-/** Botones flotantes (compartir + denunciar) abajo-derecha del visor, igual que iOS. */
-@Composable
-fun HitActionButtons(onShare: () -> Unit, onReport: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CircleAction(Icons.AutoMirrored.Filled.Send, "Compartir", onShare)
-        CircleAction(Icons.Filled.Flag, "Denunciar", onReport)
-    }
-}
-
-@Composable
-private fun CircleAction(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.size(44.dp).clip(CircleShape).background(Gray100).border(1.dp, Gray300, CircleShape)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = desc, tint = Gray600, modifier = Modifier.size(20.dp))
-    }
-}
-
-/** Diálogo de denuncia (igual que el Popup de iOS: triángulo + texto + campo 0/1000 + Cancelar/Aceptar). */
-@Composable
-fun ReportHitDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) = ReportDialog(
-    title = "¿Quieres denunciar este hit?",
-    message = "Si este hit infringe las normas de la comunidad, puedes enviarnos una denuncia. " +
-        "Revisaremos el contenido y tomaremos las medidas necesarias. Las denuncias son confidenciales.",
-    onConfirm = onConfirm,
-    onDismiss = onDismiss,
-)
-
-/** Diálogo de denuncia genérico (hit/perfil): icono + título + mensaje + campo 0/1000. */
+/**
+ * Diálogo de denuncia de la 3.x (icono + título + mensaje + campo 0/1000): lo usa el perfil de la 3.x para denunciar un
+ * usuario hasta F6.3 (hoja con motivo, PRF-09.2). La de un HIT es la hoja de Ver Hit (F4.4).
+ */
 @Composable
 fun ReportDialog(title: String, message: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
@@ -125,7 +94,7 @@ fun ReportDialog(title: String, message: String, onConfirm: (String) -> Unit, on
     }
 }
 
-/** Overlay mientras se exporta/descarga el vídeo para compartir. */
+/** Overlay mientras se exporta/descarga el vídeo para compartir (lo retoma F6.6). */
 @Composable
 fun ExportingOverlay() {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {

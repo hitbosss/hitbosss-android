@@ -1,0 +1,9 @@
+{
+  "error": "Invalid request",
+  "code": 1000,
+  "errorCode": "VALIDATION_ERROR",
+  "requestId": "c05a8f36",
+  "details": {
+    "field": "hidden"
+  }
+}
