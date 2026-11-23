@@ -30,6 +30,7 @@ import javax.inject.Singleton
 open class UploadScheduler @Inject constructor(
     private val workManager: WorkManager,
     private val pipeline: UploadPipeline,
+    private val store: PendingHitStore,
 ) {
     /** Publicar: encola la subida; si ya hay un trabajo de ese Hit (en curso o esperando), se deja (`KEEP`). */
     open fun enqueue(clientHitId: String) {
@@ -43,6 +44,8 @@ open class UploadScheduler @Inject constructor(
     suspend fun retry(clientHitId: String) {
         val running = workInfos(clientHitId).any { it.state == WorkInfo.State.RUNNING }
         if (running) return
+        // Reintento manual: la cuenta del tope de reintentos automáticos empieza de nuevo.
+        withContext(Dispatchers.IO) { store.update(clientHitId) { it.copy(networkRetries = 0) } }
         workManager.enqueueUniqueWork(workName(clientHitId), ExistingWorkPolicy.REPLACE, request(clientHitId)).await()
     }
 
@@ -54,6 +57,8 @@ open class UploadScheduler @Inject constructor(
     suspend fun cancel(clientHitId: String): UploadOutcome {
         val outcome = withContext(Dispatchers.IO) { pipeline.cancel(clientHitId) }
         workManager.cancelUniqueWork(workName(clientHitId)).await()
+        // Ya estaba publicado y no se pudo leer (`Retry`, queda en `Completing`): una pasada nueva lo recoge.
+        if (outcome is UploadOutcome.Retry) enqueue(clientHitId)
         return outcome
     }
 

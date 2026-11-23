@@ -54,7 +54,7 @@ class LegacyUploadBridgeTest {
     }
 
     private fun bridge(): LegacyUploadBridge {
-        val scheduler = object : UploadScheduler(workManager, UploadTestKit.pipeline(pending, "http://localhost:9/api/")) {
+        val scheduler = object : UploadScheduler(workManager, UploadTestKit.pipeline(pending, "http://localhost:9/api/"), pending) {
             override fun enqueue(clientHitId: String) {
                 if (enqueueFails) throw IllegalStateException("WorkManager no disponible")
                 enqueued += clientHitId

@@ -60,7 +60,7 @@ class SavedHitsScreenTest {
 
     private fun viewModel(store: SavedHitStore, pending: PendingHitStore): SavedHitsViewModel {
         // El API no se llega a usar (el trabajo no corre: el WorkManager de pruebas espera a las restricciones).
-        val scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(pending, "http://localhost:9/api/"))
+        val scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(pending, "http://localhost:9/api/"), pending)
         return SavedHitsViewModel(store, LegacyUploadBridge(pending, store, scheduler))
     }
 

@@ -71,7 +71,7 @@ class UploadSchedulerTest {
             WorkManagerTestInitHelper.ExecutorsMode.PRESERVE_EXECUTORS,
         )
         workManager = WorkManager.getInstance(context)
-        scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()))
+        scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store)
     }
 
     @After
@@ -129,6 +129,19 @@ class UploadSchedulerTest {
     }
 
     @Test
+    fun `reintentar a mano pone a cero la cuenta de reintentos con red`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Queued).copy(networkRetries = 4),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+
+        scheduler.retry(ID)
+
+        assertEquals(0, store.get(ID)!!.networkRetries)
+        assertEquals(1, infos().count { !it.state.isFinished })
+    }
+
+    @Test
     fun `reintentar no toca un trabajo que esta corriendo`() = runBlocking<Unit> {
         scheduler.enqueue(ID)
         val running = runIt()
@@ -169,6 +182,25 @@ class UploadSchedulerTest {
         assertTrue(scheduler.cancel(ID) is UploadOutcome.Cancelled)
         assertEquals(0, api.requestCount)
         assertEquals(PendingHitState.Cancelled, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `cancelar uno ya publicado que no se pudo leer lo vuelve a encolar para recogerlo`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Uploading, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(
+            MockResponse().setResponseCode(409).setHeader("Content-Type", "application/json")
+                .setBody(com.hitbosss.testing.OpenApiFixtures.read("deleteHit.409.RANK_HIT_NOT_PENDING.json")),
+        )
+        api.enqueue(MockResponse().setResponseCode(503))
+        scheduler.enqueue(ID)
+        val first = infos().single().id
+
+        val outcome = scheduler.cancel(ID)
+
+        assertTrue(outcome is UploadOutcome.Retry)
+        assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
+        val again = infos().single { it.id != first }
+        assertEquals(WorkInfo.State.ENQUEUED, again.state)
     }
 
     // ── Ayudas ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,6 +1,8 @@
 package com.hitbosss.core.upload
 
 import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
@@ -16,11 +18,14 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import com.google.common.util.concurrent.ListenableFuture
 import com.hitbosss.HitbosssApp
+import com.hitbosss.R
 import com.hitbosss.core.di.NetworkModule
+import com.hitbosss.core.network.ConnectivityObserver
 import com.hitbosss.testing.OpenApiFixtures
 import com.hitbosss.testing.UploadTestKit
 import com.hitbosss.testing.UploadTestKit.FINAL_BYTES
 import com.hitbosss.testing.UploadTestKit.ID
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -33,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutionException
@@ -87,7 +93,7 @@ class UploadWorkerTest {
         assertTrue(foregrounds.isNotEmpty())
         foregrounds.forEach {
             assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, it.foregroundServiceType)
-            assertEquals(UploadForegroundNotification.NOTIFICATION_ID, it.notificationId)
+            assertEquals(UploadNotifications.FOREGROUND_ID, it.notificationId)
         }
         assertTrue(foregrounds.size > 1)
         assertEquals(1f, progress.last())
@@ -161,11 +167,147 @@ class UploadWorkerTest {
     }
 
     @Test
+    fun `al publicar la notificacion pasa a Hit publicado con Ver Hit`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        enqueueApi(createdWithRealBucketUrl(), 201)
+        enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+
+        worker().doWork()
+
+        val notification = statusNotification()!!
+        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, notification.channelId)
+        assertTrue(notification.title().startsWith(context.getString(R.string.upload_notif_published)))
+        assertEquals(context.getString(R.string.upload_notif_view_hit), notification.actions.single().title)
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT == 0)
+    }
+
+    @Test
+    fun `un Retry sin red deja Esperando conexion fija con Cancelar`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setResponseCode(503))
+
+        assertEquals(ListenableWorker.Result.retry(), worker(online = false, runAttemptCount = 10).doWork())
+
+        val notification = statusNotification()!!
+        assertTrue(notification.text().startsWith(context.getString(R.string.upload_notif_waiting_network, "")))
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals(context.getString(R.string.common_cancel), notification.actions.single().title)
+        // Sin red no se agota el tope: sigue en su paso.
+        assertEquals(PendingHitState.Creating, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `parado por WorkManager al irse la red deja Esperando conexion`() {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
+        val worker = worker(online = false)
+
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        worker.stop(androidx.work.WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY)
+        runCatching { future.get(5, TimeUnit.SECONDS) }
+
+        // La notificación se pone al acabar de pararse (tras cancelar el futuro).
+        val until = System.currentTimeMillis() + 5_000
+        while (statusNotification() == null && System.currentTimeMillis() < until) Thread.sleep(10)
+        val notification = statusNotification()!!
+        assertTrue(notification.text().startsWith(context.getString(R.string.upload_notif_waiting_network, "")))
+        // Retoma por su paso al volver la red.
+        assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `un Retry con red reintenta sin notificacion de estado y suma uno a la cuenta propia`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Creating).copy(networkRetries = UploadWorker.MAX_NETWORK_RETRIES - 2),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+        api.enqueue(MockResponse().setResponseCode(503))
+
+        // `runAttemptCount` alto (cortes de red anteriores) no cuenta para el tope.
+        val result = worker(runAttemptCount = 20).doWork()
+
+        assertEquals(ListenableWorker.Result.retry(), result)
+        assertEquals(null, statusNotification())
+        assertEquals(PendingHitState.Creating, store.get(ID)!!.state)
+        assertEquals(UploadWorker.MAX_NETWORK_RETRIES - 1, store.get(ID)!!.networkRetries)
+    }
+
+    @Test
+    fun `Retry sin red y paradas por conectividad no gastan el tope`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        repeat(UploadWorker.MAX_NETWORK_RETRIES + 1) { attempt ->
+            api.enqueue(MockResponse().setResponseCode(503))
+            assertEquals(ListenableWorker.Result.retry(), worker(online = false, runAttemptCount = attempt).doWork())
+        }
+        stopByConnectivity(runAttemptCount = 7)
+        stopByConnectivity(runAttemptCount = 8)
+        api.enqueue(MockResponse().setResponseCode(503))
+
+        assertEquals(ListenableWorker.Result.retry(), worker(online = true, runAttemptCount = 9).doWork())
+        assertEquals(PendingHitState.Creating, store.get(ID)!!.state)
+        assertEquals(1, store.get(ID)!!.networkRetries)
+    }
+
+    @Test
+    fun `el tope salta tras 5 Retry con red, pasa a Failed y avisa No se pudo subir`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        repeat(UploadWorker.MAX_NETWORK_RETRIES - 1) { attempt ->
+            api.enqueue(MockResponse().setResponseCode(503))
+            assertEquals(ListenableWorker.Result.retry(), worker(runAttemptCount = attempt).doWork())
+        }
+        api.enqueue(MockResponse().setResponseCode(503))
+
+        val result = worker(runAttemptCount = UploadWorker.MAX_NETWORK_RETRIES - 1).doWork()
+
+        assertEquals(ListenableWorker.Result.failure(workDataOf(UploadWorker.KEY_OUTCOME to "failed")), result)
+        val hit = store.get(ID)!!
+        assertEquals(PendingHitState.Failed, hit.state)
+        assertEquals("HTTP 503", hit.lastError?.message)
+        assertTrue(store.videoFile(ID).exists())
+        val notification = statusNotification()!!
+        assertEquals(UploadNotifications.ALERTS_CHANNEL_ID, notification.channelId)
+        assertEquals(context.getString(R.string.upload_notif_failed_title), notification.title())
+    }
+
+    @Test
+    fun `sin servicio en primer plano, una parada por otro motivo quita la de Subiendo`() {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
+        val refusing = ForegroundUpdater { _, _, _ -> ImmediateFuture(ForegroundServiceStartNotAllowedException("fondo")) }
+        val worker = worker(online = true, foreground = refusing)
+
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        // Mientras sube sin servicio, «Subiendo» va como notificación de estado.
+        assertTrue(statusNotification()!!.text().startsWith(context.getString(R.string.upload_notif_uploading, "")))
+        worker.stop(androidx.work.WorkInfo.STOP_REASON_QUOTA)
+        runCatching { future.get(5, TimeUnit.SECONDS) }
+
+        val until = System.currentTimeMillis() + 5_000
+        while (statusNotification() != null && System.currentTimeMillis() < until) Thread.sleep(10)
+        assertEquals(null, statusNotification())
+        assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `NeedsAction avisa No se pudo subir en el canal de avisos`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        enqueueApi(OpenApiFixtures.read("createHit.409.USER_BODYWEIGHT_REQUIRED.json"), 409)
+
+        worker().doWork()
+
+        val notification = statusNotification()!!
+        assertEquals(UploadNotifications.ALERTS_CHANNEL_ID, notification.channelId)
+        assertEquals(context.getString(R.string.upload_notif_failed_title), notification.title())
+    }
+
+    @Test
     fun `getForegroundInfo da una notificacion en curso de tipo dataSync`() = runBlocking<Unit> {
         val info = worker().getForegroundInfo()
 
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, info.foregroundServiceType)
-        assertEquals(UploadForegroundNotification.CHANNEL_ID, info.notification.channelId)
+        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, info.notification.channelId)
         assertTrue(info.notification.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
     }
 
@@ -185,6 +327,8 @@ class UploadWorkerTest {
 
     private fun worker(
         id: String? = ID,
+        online: Boolean = true,
+        runAttemptCount: Int = 0,
         foreground: ForegroundUpdater = ForegroundUpdater { _, _, info ->
             foregrounds += info
             ImmediateFuture(null)
@@ -195,15 +339,48 @@ class UploadWorkerTest {
             .setInputData(id?.let { workDataOf(UploadWorker.KEY_CLIENT_HIT_ID to it) } ?: Data.EMPTY)
             .setWorkerFactory(object : WorkerFactory() {
                 override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
-                    UploadWorker(appContext, workerParameters, pipeline, store)
+                    UploadWorker(
+                        appContext,
+                        workerParameters,
+                        pipeline,
+                        store,
+                        UploadNotifications(appContext),
+                        ConnectivityObserver(MutableStateFlow(online)),
+                    )
             })
             .setForegroundUpdater(foreground)
+            .setRunAttemptCount(runAttemptCount)
             .setProgressUpdater(ProgressUpdater { _, _, data ->
                 progress += data.getFloat(UploadWorker.KEY_PROGRESS, -1f)
                 ImmediateFuture(null)
             })
             .build()
     }
+
+    /** Una pasada que WorkManager para por falta de red con el `complete` en vuelo. */
+    private fun stopByConnectivity(runAttemptCount: Int) {
+        store.update(ID) { it.copy(state = PendingHitState.Completing, hitId = 812) }
+        api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
+        val worker = worker(online = false, runAttemptCount = runAttemptCount)
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        worker.stop(androidx.work.WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY)
+        runCatching { future.get(5, TimeUnit.SECONDS) }
+        val until = System.currentTimeMillis() + 5_000
+        while (store.get(ID)?.lastError?.message?.startsWith("stopped") != true && System.currentTimeMillis() < until) {
+            Thread.sleep(10)
+        }
+        store.update(ID) { it.copy(state = PendingHitState.Creating) }
+    }
+
+    /** La notificación de estado del Hit (la de primer plano la gestiona WorkManager). */
+    private fun statusNotification(): Notification? =
+        shadowOf(context.getSystemService(NotificationManager::class.java))
+            .getNotification(ID, UploadNotifications.STATUS_ID)
+
+    private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+
+    private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
     private fun enqueueApi(body: String, code: Int = 200) {
         api.enqueue(MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body))

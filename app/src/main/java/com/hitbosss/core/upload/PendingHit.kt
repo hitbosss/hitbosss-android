@@ -41,6 +41,12 @@ data class PendingHit(
     val state: PendingHitState = PendingHitState.Draft,
     val lastError: PendingError? = null,
     val attempts: Int = 0,
+    /**
+     * Pasadas automáticas que acabaron en un fallo pasajero **con red** (5xx, 429, vídeo no recibido…). Los
+     * cortes de red no cuentan. Al llegar a `UploadWorker.MAX_NETWORK_RETRIES` el Hit pasa a `Failed`; el «Reintentar»
+     * manual ([UploadScheduler.retry]) la pone a 0.
+     */
+    val networkRetries: Int = 0,
     /** El HIT publicado tal como lo dio el servidor (puesto, mejora, HitPoints): lo pinta «Hit publicado». */
     val published: HitDetailDto? = null,
     /** Viene de un `SavedHit` de la 3.x: hay que revisar segmentos y peso antes de subir (B38). */

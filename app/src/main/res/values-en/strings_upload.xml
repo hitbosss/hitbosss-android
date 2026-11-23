@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upload_notif_uploading">Uploading your Hit · %1$s</string>
+    <string name="upload_notif_waiting_network">Waiting for connection · %1$s</string>
+    <string name="upload_notif_published_position">Hit published · Rank #%1$s</string>
+    <string name="upload_notif_published">Hit published</string>
+    <string name="upload_notif_cancelled_title">Upload canceled</string>
+    <string name="upload_notif_cancelled_text">Your Hit is in Pending Hits</string>
+    <string name="upload_notif_failed_title">Couldn\'t upload your Hit</string>
+    <string name="upload_notif_failed_text">You\'ll find it in Pending Hits</string>
+    <string name="upload_notif_view_hit">View Hit</string>
+    <string name="upload_notif_view">View</string>
+    <string name="upload_notif_channel_progress">Hit uploads</string>
+    <string name="upload_notif_channel_alerts">Hit upload alerts</string>
+</resources>

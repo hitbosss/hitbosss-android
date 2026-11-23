@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notificación de subida (upload.md UPL-NOT.1–5, ds-forms.md «Notificación de subida»). Literales del Figma. -->
+    <!-- «Sentadilla · 180 kg»: %1$s = ejercicio, %2$s = peso con su unidad. -->
+    <string name="upload_notif_hit_title" translatable="false">%1$s · %2$s</string>
+    <!-- %1$s = porcentaje del idioma («65 %»). -->
+    <string name="upload_notif_uploading">Subiendo tu Hit · %1$s</string>
+    <string name="upload_notif_waiting_network">Esperando conexión · %1$s</string>
+    <!-- %1$s = puesto con el separador de miles del idioma. -->
+    <string name="upload_notif_published_position">Hit publicado · Puesto #%1$s</string>
+    <!-- Sin puesto (el servidor no lo devolvió). -->
+    <string name="upload_notif_published">Hit publicado</string>
+    <string name="upload_notif_cancelled_title">Subida cancelada</string>
+    <string name="upload_notif_cancelled_text">Tu Hit está en Hits pendientes</string>
+    <string name="upload_notif_failed_title">No se pudo subir tu Hit</string>
+    <string name="upload_notif_failed_text">Lo tienes en Hits pendientes</string>
+    <string name="upload_notif_view_hit">Ver Hit</string>
+    <string name="upload_notif_view">Ver</string>
+    <!-- Nombres de los canales en los ajustes del sistema (no están en el Figma). -->
+    <string name="upload_notif_channel_progress">Subida de Hits</string>
+    <string name="upload_notif_channel_alerts">Avisos de la subida de Hits</string>
+</resources>

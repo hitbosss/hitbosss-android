@@ -66,6 +66,11 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- «Cancelar» de la notificación de subida (UPL-NOT): solo la app lo llama (PendingIntent explícito). -->
+        <receiver
+            android:name=".core.upload.UploadCancelReceiver"
+            android:exported="false" />
+
         <!-- WorkManager se inicializa bajo demanda con los workers de Hilt (HitbosssApp.workManagerConfiguration). -->
         <provider
             android:name="androidx.startup.InitializationProvider"
