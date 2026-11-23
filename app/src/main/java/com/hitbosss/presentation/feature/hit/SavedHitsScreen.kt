@@ -64,7 +64,7 @@ fun SavedHitsScreen(
     Column(Modifier.fillMaxSize().background(Gray100)) {
         HitTopBar(title = stringResource(R.string.hit_saved_list), onBack = onBack)
         if (state.isUploading) {
-            // iOS #649: sin overlay bloqueante; la subida corre en el HitUploadManager (notificación)
+            // Sin overlay bloqueante; la subida la hace el UploadWorker (notificación, F5.2b)
             // y aquí solo se ve una barra de progreso. Se puede salir de la pantalla sin cortar nada.
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -131,17 +131,6 @@ fun SavedHitsScreen(
             cancelText = stringResource(R.string.common_cancel),
             onCancel = viewModel::dismissDelete,
             onDismissRequest = viewModel::dismissDelete,
-        )
-    }
-
-    if (state.success) {
-        HitPopup(
-            title = stringResource(R.string.hit_success_title),
-            message = stringResource(R.string.hit_success_msg),
-            icon = painterResource(R.drawable.im_icon_success),
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = viewModel::dismissSuccess,
-            onDismissRequest = viewModel::dismissSuccess,
         )
     }
 

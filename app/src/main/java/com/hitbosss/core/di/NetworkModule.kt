@@ -1,6 +1,7 @@
 package com.hitbosss.core.di
 
 import com.hitbosss.BuildConfig
+import com.hitbosss.core.dev.FakeS3Interceptor
 import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.Environment
 import com.hitbosss.core.network.TokenAuthenticator
@@ -100,14 +101,25 @@ object NetworkModule {
      * `Authorization` además de la firma) ni cabeceras propias, **sin** [TokenAuthenticator] (un 401/403 de S3 es
      * de la firma, no de la sesión) y **sin** logging (la URL lleva la firma: no se loguea). Escritura de hasta
      * 5 min por operación de I/O para vídeos grandes en redes lentas.
+     *
+     * Con `DEV_HOOKS` (debug, lan, qaRelease) lleva el S3 falso ([FakeS3Interceptor], A25): el `PUT` responde 200 sin
+     * red. La comprobación va aquí, con la constante, para que R8 quite la rama y la clase en `release`.
      */
     @Provides
     @Singleton
     @Named("s3")
-    fun provideS3OkHttpClient(): OkHttpClient =
+    fun provideS3OkHttpClient(): OkHttpClient {
+        val builder = s3OkHttpClientBuilder()
+        if (BuildConfig.DEV_HOOKS) builder.addInterceptor(FakeS3Interceptor())
+        return builder.build()
+    }
+
+    /** El cliente S3 real, sin el S3 falso: lo usan los tests que hablan con un MockWebServer haciendo de S3. */
+    fun s3OkHttpClient(): OkHttpClient = s3OkHttpClientBuilder().build()
+
+    private fun s3OkHttpClientBuilder(): OkHttpClient.Builder =
         OkHttpClient.Builder()
             .connectTimeout(java.time.Duration.ofSeconds(15))
             .writeTimeout(java.time.Duration.ofMinutes(5))
             .readTimeout(java.time.Duration.ofSeconds(60))
-            .build()
 }

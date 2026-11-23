@@ -171,7 +171,7 @@ class TokenAuthenticatorTest {
 
     @Test
     fun `el cliente S3 no usa el authenticator`() {
-        val client = NetworkModule.provideS3OkHttpClient()
+        val client = NetworkModule.s3OkHttpClient()
         assertSame(Authenticator.NONE, client.authenticator)
 
         server.enqueue(MockResponse().setResponseCode(401))

@@ -112,7 +112,7 @@ fun EditVideoScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val videoPath = viewModel.videoPath
 
-    // iOS #649: al arrancar la subida (corre en el HitUploadManager con notificación) se sale de
+    // Al encolar la subida (la hace el UploadWorker con notificación, F5.2b) se sale de
     // la pantalla; el progreso se ve en el banner del MainScreen y en la notificación.
     LaunchedEffect(state.leftToUpload) { if (state.leftToUpload) onUploaded() }
 

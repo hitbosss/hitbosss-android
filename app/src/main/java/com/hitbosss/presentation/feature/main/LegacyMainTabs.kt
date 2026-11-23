@@ -79,15 +79,14 @@ fun LegacyMainTab(
 @Composable
 private fun LegacyUploadBanner() {
     val uploadVM: UploadBannerViewModel = hiltViewModel()
-    val uploadState by uploadVM.uploadState.collectAsStateWithLifecycle()
-    if (!uploadState.inProgress) return
+    val progress = uploadVM.progress.collectAsStateWithLifecycle().value ?: return
     Row(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp)) {
         Text(stringResource(R.string.upload_notif_title), style = HitbosssType.bodySmallRegular, color = Gray800)
         Spacer(Modifier.weight(1f))
-        Text("${(uploadState.progress * 100).toInt()}%", style = HitbosssType.bodySmallRegular, color = Gray800)
+        Text("${(progress * 100).toInt()}%", style = HitbosssType.bodySmallRegular, color = Gray800)
     }
     LinearProgressIndicator(
-        progress = { uploadState.progress },
+        progress = { progress },
         color = Primary500,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     )

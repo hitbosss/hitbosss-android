@@ -12,8 +12,11 @@ import com.hitbosss.R
  * Notificación custom de subida de HIT (RemoteViews) 1:1 con el diseño de Figma: fila ejercicio + peso,
  * fila icono/estado/%, barra de progreso rosa o verde, mensaje y acción. Un único builder para los 5
  * estados (subiendo, buscando conexión, subido, cancelado, error) para no duplicar el poblado de la vista.
+ *
+ * Sin uso desde F5.2b (se fue con `HitUploadManager`); la borra F5.2c con su layout y los drawables `np_*`.
  */
 object UploadNotification {
+    private const val BRAND_COLOR = 0xFFD41568.toInt() // Primary500 (3.x)
 
     enum class Bar { PinkProgress, Green, None }
 
@@ -61,9 +64,9 @@ object UploadNotification {
             setText(R.id.np_action, actionLabel)
             if (actionLabel != null && actionIntent != null) setOnClickPendingIntent(R.id.np_action, actionIntent)
         }
-        return NotificationCompat.Builder(context, HitUploadService.CHANNEL_ID)
+        return NotificationCompat.Builder(context, UploadForegroundNotification.CHANNEL_ID)
             .setSmallIcon(smallIcon)
-            .setColor(HitUploadManager.BRAND_COLOR)
+            .setColor(BRAND_COLOR)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(rv)
             .setCustomBigContentView(rv)

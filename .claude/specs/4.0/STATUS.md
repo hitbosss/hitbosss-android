@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.2b ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.2c ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -53,7 +53,7 @@
 | F4.fix-1..3 | Comentario en la denuncia (Q28), foco del carrusel al cerrar la búsqueda, espera de «Actual» (e2e F4) | F4.4, F4.3b | done | Revisor: APROBADO. Hallazgos del e2e F4 |
 | F5.1 | Almacén local y migración 3.x | F0.2 | done | `core/upload/`: `PendingHit` (meta.json) + `PendingHitStore` (`filesDir/pending/<id>/`, meta con temporal + fsync + `ATOMIC_MOVE`, vídeo movido con respaldo copia→rename→borrar) + `LegacySavedHitMigration` (una vez en `HitbosssApp.onCreate`; `performedAt` 3.x → `liftStart` sugerido; marca solo sin fallos y con el índice viejo legible) |
 | F5.2a | Llamadas de subida y `UploadPipeline` | F5.1, F0.3 | done | v2 `createHit` (oneOf por `status`), `renewUploadUrl`, `completeHit`, `deleteHit(onlyPending)`; `core/upload/UploadPipeline` (run/cancel → `UploadOutcome`), `S3PutBody`, `Media3VideoExporter` (sin test JVM: probar en emulador en F5.2b/F5.5). Fallos pasajeros = Retry en su paso; Failed solo lo no recuperable. 2 vueltas de revisión |
-| F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | todo | |
+| F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | done | WorkManager 2.10 + hilt-work: `UploadWorker` (DATA_SYNC, `setForeground` en try/catch, solo en estados de subida), `UploadScheduler` (KEEP/REPLACE, red, expedited con fallback, backoff 30 s; cancelar = `pipeline.cancel()` y luego `cancelUniqueWork`), `FakeS3Interceptor` solo con DEV_HOOKS (no está en release/internal). Fuera `HitUploadManager`/`HitUploadService`; `LegacyUploadBridge` temporal: las pantallas 3.x suben ya por la 4.0. 2 vueltas de revisión |
 | F5.2c | Notificación de subida | F5.2b | todo | Sin Live Update (B30) |
 | F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | todo | |
 | F5.4 | Grabación en dos pasos | F5.3 | todo | |
@@ -611,6 +611,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F4.4 — RNK-07.1/07.2: manda lo medido en el dibujo frente a `ranking.md` (etiquetas, «4 Hits subidos», disciplina y pie en Label/S; desglose Label/M; nota Body/S; cifras Display/XL 48) — corregir `ranking.md`. Ver Hit sin fecha (la tarea la pide; el Figma y la tabla de datos no). Sin «Compartir» hasta F6.6; sin tarjetas vecinas (B4/H8); username (H7). Comprobar peso: «132,5» (A19).
 - F5.1: `upload.md` («Modelo local») pide `filesDir/pending_hits/<id>.mp4` y estados `preparing`/`waiting_network`/`cancelled`; se sigue la tarea y `01-architecture.md` §5 (`filesDir/pending/<id>/{video.mp4, meta.json}` y Draft…Failed). Falta alinear `upload.md`.
 - F5.2a: respecto a `01-architecture.md` §5 / `upload.md`: (a) los fallos pasajeros (red, 5xx, 408, 429) se quedan en su paso con `lastError` y Retry, `Failed` solo para lo no recuperable (el diagrama pinta Failed también para lo reintentable); (b) estado nuevo `Cancelled` (la copia cancelada sigue en Hits pendientes, UPL-09.A4) y campo `published: HitDetailDto?` en `PendingHit`; (c) un 400 de S3 también renueva la URL (el diseño decía 4xx ≠ 403 → failed); (d) fallo del export → Failed sin reintento automático. Falta alinear `01-architecture.md` §5.
+- F5.2b: `onStopped` es `final` en `CoroutineWorker` 2.10; la parada llega como `CancellationException` y el worker anota `lastError = "stopped (<stopReason>)"`. `01-architecture.md` §5 dice «onStopped guarda el estado»: falta alinearlo.
 
 ## Hallazgos
 
@@ -1287,6 +1288,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.2a → F5.2b: al cancelar, llamar a `pipeline.cancel()` (marca Cancelled) ANTES de parar el trabajo de WorkManager; si se para primero, un `createHit` en vuelo acaba en `CancellationException`, el `hitId` no se guarda y el pendiente queda huérfano en el servidor hasta el barrido de 14 días.
 - F5.2a → F5.7/F5.8: tras preparar, `video.mp4` ya es el fichero recortado (la grabación original se sustituye, `upload.md` paso 3) y `trim = null`: no se puede volver a recortar desde el original. Un Hit en Failed por «signed size X != file Y» vuelve a fallar al reintentarlo mientras el pendiente del servidor siga vivo: el reintento manual debería cancelar antes el pendiente.
 - F5.2a → F5.5: el remux compatible con iOS está duplicado en `Media3VideoExporter` y en `EditVideoViewModel`/`RecordHitViewModel` (3.x); se borra el de la 3.x con F5.5. `PendingHit` (core) guarda un DTO de `data` (`HitDetailDto`).
+- F5.2b → F5.7/F9: nada reencola al arrancar ni al volver a entrar. Quedan a salvo en `pending/` pero sin trabajo: Hits con `enqueue` fallido (Queued), Skipped por otra cuenta o sin sesión, NeedsAction/Failed; y una carpeta `pending/<id>/` con vídeo y sin meta (si fallara también el `moveVideo` de vuelta) nadie la lista. F5.7 (o el arranque) debe reencolar Queued y recoger carpetas sin meta.
+- F5.2b → F5.6/F5.7: `Retry` no tiene tope de pasadas (backoff exponencial de WorkManager hasta 5 h). Decidir si pasa a Failed tras N intentos.
+- F5.2b → F5.6: tras publicar por el worker nadie llama a `RefreshCoordinator.onHitUploaded()` (lo hacía `HitUploadManager`): el ranking y el perfil no se refrescan solos. Cubrirlo con el evento «publicado».
+- F5.2b → F5.2c: sin notificaciones finales (publicado, error, cancelado) ni botón Cancelar en la de progreso (`UploadForegroundNotification` provisional, canal `hit_upload_v3`); el Cancelar debe ir por `UploadScheduler.cancel` (si para el trabajo antes de `pipeline.cancel` deja huérfano). `UploadNotification.kt` sin uso, la borra F5.2c. `Media3VideoExporter` sigue sin probar en dispositivo: probarlo en la subida del emulador de F5.2c.
+- F5.2b → F5.4/F5.5: `RecordHitViewModel` sigue subiendo por v1 multipart (`UploadHitUseCase`); el puente 3.x: cancelar en el editor justo tras `uploadNew` puede dejar una entrada en «HITS guardados» sin vídeo (ventana que ya existía), y si `legacy.delete` lanza tras `create` el Hit queda Queued sin encolar. Se van con el puente.
+- F5.2b: `staging` no pasa por R8: la clase `FakeS3Interceptor` va en el APK, pero con `DEV_HOOKS=false` nunca se usa (A25 lo da por bueno).
 
 ## Registro
 
@@ -1343,3 +1350,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | Cierre F4: e2e completo (paso 22b enviado a mano, fila en `report`), docs de cierre, tag `a4-f4-done`. |
 | 2026-11-23 | F5.1 done: almacén local de Hits pendientes y migración única de los guardados 3.x (vídeo movido, nunca copiado y borrado). 1566 tests, sin UI. |
 | 2026-11-23 | F5.2a done: llamadas de subida v2 y `UploadPipeline` (export → create → PUT S3 → complete; cancelar; retoma por estado). 1603 tests, sin UI. |
+| 2026-11-23 | F5.2b done: subida en segundo plano con WorkManager, servicio en primer plano y S3 falso con DEV_HOOKS; las pantallas 3.x suben ya por la 4.0. 1623 tests, `:app:assemble` verde, sin UI nueva. |

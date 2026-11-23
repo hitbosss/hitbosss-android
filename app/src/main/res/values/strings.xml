@@ -430,7 +430,6 @@
     <string name="upload_notif_done">¡HIT subido con éxito!</string>
     <string name="upload_notif_failed">No se pudo subir el HIT</string>
     <string name="upload_channel_name">Subida de HITs</string>
-    <string name="upload_in_progress">Ya hay una subida en curso. Espera a que termine.</string>
     <string name="profile_share_action">Compartir perfil</string>
     <string name="profile_report_action">Denunciar perfil</string>
     <string name="profile_report_title">¿Quieres denunciar a este usuario?</string>

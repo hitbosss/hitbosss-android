@@ -28,8 +28,6 @@ import com.hitbosss.domain.repository.UserRepository
 import java.util.UUID
 import com.hitbosss.domain.usecase.EditHitUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
-import com.hitbosss.domain.usecase.UploadHitParams
-import com.hitbosss.domain.usecase.UploadHitUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +58,7 @@ data class EditVideoUiState(
     val failedSaved: Boolean = false,   // falló la subida → guardado en HITS guardados
     val downloadSuccess: Boolean = false,
     val downloadError: Boolean = false,
-    val leftToUpload: Boolean = false,  // subida delegada al HitUploadManager → salir de la pantalla
+    val leftToUpload: Boolean = false,  // subida encolada en WorkManager (F5.2b) → salir de la pantalla
 )
 
 /**
@@ -73,11 +71,10 @@ class EditVideoViewModel @Inject constructor(
     private val userRepository: UserRepository,
     @ApplicationContext private val context: Context,
     private val getCurrentUser: GetCurrentUserUseCase,
-    private val uploadHit: UploadHitUseCase,
     private val editHitUseCase: EditHitUseCase,
     private val savedHitStore: SavedHitStore,
     private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
-    private val uploadManager: com.hitbosss.core.upload.HitUploadManager,
+    private val legacyUpload: com.hitbosss.core.upload.LegacyUploadBridge,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -120,12 +117,12 @@ class EditVideoViewModel @Inject constructor(
 
     /**
      * startSec/endSec = recorte; pinSec = división Peso/Ejercicio (absoluta).
-     * iOS #649: el vídeo se persiste como SavedHit ANTES de tocar la red y la subida corre en
-     * HitUploadManager (foreground service + notificación): el usuario sale de la pantalla y
-     * el progreso se ve en el banner del MainScreen / la notificación.
+     * Desde F5.2b el vídeo pasa a Hits pendientes (4.0) ANTES de tocar la red y lo sube el `UploadWorker`
+     * (WorkManager en primer plano + notificación): el usuario sale de la pantalla y el progreso se ve en
+     * el banner del MainScreen / la notificación. Provisional hasta F5.5 (`LegacyUploadBridge`).
      */
     fun upload(startSec: Double, endSec: Double, pinSec: Double) {
-        if (_state.value.isPreparing || uploadManager.state.value.inProgress) return
+        if (_state.value.isPreparing) return
         val info = personalInfo
         val uid = getCurrentUser()?.uid
         if (info == null || uid == null) {
@@ -162,13 +159,14 @@ class EditVideoViewModel @Inject constructor(
                 clientRequestId = requestId,
                 status = SavedHit.STATUS_UPLOADING,
             )
-            withContext(Dispatchers.IO) { savedHitStore.save(hit, toUpload) }
-            if (uploadManager.start(hit)) {
+            val queued = withContext(Dispatchers.IO) { runCatching { legacyUpload.uploadNew(hit, toUpload) } }
+            if (queued.isSuccess) {
                 // La subida sigue sola: salir a la pestaña Ranking (igual que iOS con la Live Activity).
                 _state.update { it.copy(isPreparing = false, leftToUpload = true) }
             } else {
-                withContext(Dispatchers.IO) { savedHitStore.setStatus(hit.id, SavedHit.STATUS_PENDING) }
-                _state.update { it.copy(isPreparing = false, error = context.getString(R.string.upload_in_progress)) }
+                // No se pudo guardar en Hits pendientes (el vídeo sigue en `toUpload`): a «HITS guardados».
+                withContext(Dispatchers.IO) { saveLocally() }
+                _state.update { it.copy(isPreparing = false, savedLater = true) }
             }
         }
     }

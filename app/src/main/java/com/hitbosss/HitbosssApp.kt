@@ -1,6 +1,8 @@
 package com.hitbosss
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
@@ -9,10 +11,18 @@ import coil.memory.MemoryCache
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class HitbosssApp : Application(), ImageLoaderFactory {
+class HitbosssApp : Application(), ImageLoaderFactory, Configuration.Provider {
 
     @javax.inject.Inject lateinit var savedHitStore: com.hitbosss.data.local.SavedHitStore
     @javax.inject.Inject lateinit var legacySavedHitMigration: com.hitbosss.core.upload.LegacySavedHitMigration
+    @javax.inject.Inject lateinit var workerFactory: HiltWorkerFactory
+
+    /**
+     * WorkManager con los workers de Hilt (`UploadWorker`, A10). Se inicializa bajo demanda: el inicializador por
+     * defecto está quitado en el manifest.
+     */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()

@@ -1,0 +1,215 @@
+package com.hitbosss.core.upload
+
+import android.content.Context
+import android.os.Looper
+import android.util.Log
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.BackoffPolicy
+import androidx.work.Configuration
+import androidx.work.CoroutineWorker
+import androidx.work.ListenableWorker
+import androidx.work.NetworkType
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.hitbosss.testing.UploadTestKit
+import com.hitbosss.testing.UploadTestKit.ID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * [UploadScheduler] sobre el WorkManager de pruebas (`WorkManagerTestInitHelper`): trabajo único por Hit, `KEEP` al
+ * publicar, `REPLACE` en el reintento salvo que esté `RUNNING`, restricciones y backoff, y cancelar en el orden que
+ * no deja pendientes huérfanos. El trabajo que corre es un doble que espera a que lo paren.
+ */
+@RunWith(AndroidJUnit4::class)
+class UploadSchedulerTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val api = MockWebServer()
+    private lateinit var store: PendingHitStore
+    private lateinit var workManager: WorkManager
+    private lateinit var scheduler: UploadScheduler
+    private val started = CountDownLatch(1)
+    @Volatile private var stateWhenStopped: PendingHitState? = null
+
+    @Before
+    fun setUp() {
+        api.start()
+        File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
+        store = PendingHitStore(context)
+        val config = Configuration.Builder()
+            .setMinimumLoggingLevel(Log.DEBUG)
+            .setExecutor(Executors.newSingleThreadExecutor())
+            .setWorkerFactory(object : WorkerFactory() {
+                override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                    WaitingWorker(appContext, workerParameters)
+            })
+            .build()
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            context,
+            config,
+            WorkManagerTestInitHelper.ExecutorsMode.PRESERVE_EXECUTORS,
+        )
+        workManager = WorkManager.getInstance(context)
+        scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()))
+    }
+
+    @After
+    fun tearDown() {
+        WorkManagerTestInitHelper.closeWorkDatabase()
+        api.shutdown()
+        File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
+    }
+
+    @Test
+    fun `publicar encola un solo trabajo por Hit aunque se llame dos veces (KEEP)`() {
+        scheduler.enqueue(ID)
+        val first = infos().single()
+        scheduler.enqueue(ID)
+
+        val after = infos().single()
+        assertEquals(first.id, after.id)
+        assertEquals(WorkInfo.State.ENQUEUED, after.state)
+        assertTrue(UploadScheduler.TAG in after.tags)
+        // Otro Hit, otro trabajo.
+        scheduler.enqueue("otro")
+        assertEquals(1, workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("otro")).get().size)
+    }
+
+    @Test
+    fun `el trabajo pide red, es expedited con respaldo y tiene backoff exponencial`() {
+        scheduler.enqueue(ID)
+
+        val info = infos().single()
+        assertEquals(NetworkType.CONNECTED, info.constraints.requiredNetworkType)
+        // `WorkInfo` no enseña expedited ni backoff: se leen de la petición que encola.
+        val workSpec = scheduler.request(ID).workSpec
+        assertEquals(NetworkType.CONNECTED, workSpec.constraints.requiredNetworkType)
+        assertTrue(workSpec.expedited)
+        assertEquals(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, workSpec.outOfQuotaPolicy)
+        assertEquals(BackoffPolicy.EXPONENTIAL, workSpec.backoffPolicy)
+        assertEquals(TimeUnit.SECONDS.toMillis(30), workSpec.backoffDelayDuration)
+        assertEquals(UploadWorker::class.java.name, workSpec.workerClassName)
+        assertEquals(ID, workSpec.input.getString(UploadWorker.KEY_CLIENT_HIT_ID))
+    }
+
+    @Test
+    fun `reintentar sustituye un trabajo en espera (REPLACE)`() = runBlocking<Unit> {
+        scheduler.enqueue(ID)
+        val waiting = infos().single()
+
+        scheduler.retry(ID)
+
+        val now = infos().filter { !it.state.isFinished }
+        assertEquals(1, now.size)
+        assertNotEquals(waiting.id, now.single().id)
+        // El sustituido se cancela (y WorkManager puede borrarlo ya).
+        val old = workManager.getWorkInfoById(waiting.id).get()
+        assertTrue(old == null || old.state == WorkInfo.State.CANCELLED)
+    }
+
+    @Test
+    fun `reintentar no toca un trabajo que esta corriendo`() = runBlocking<Unit> {
+        scheduler.enqueue(ID)
+        val running = runIt()
+
+        scheduler.retry(ID)
+
+        val now = infos().single()
+        assertEquals(running, now.id)
+        assertEquals(WorkInfo.State.RUNNING, now.state)
+        workManager.cancelUniqueWork(UploadScheduler.workName(ID)).result.get()
+    }
+
+    @Test
+    fun `cancelar marca Cancelled antes de parar el trabajo y borra el pendiente con onlyPending`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Uploading, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setResponseCode(204))
+        scheduler.enqueue(ID)
+        val running = runIt()
+
+        val outcome = scheduler.cancel(ID)
+
+        assertTrue(outcome is UploadOutcome.Cancelled)
+        awaitState(running, WorkInfo.State.CANCELLED)
+        // Cuando el trabajo se paró, el Hit ya estaba en Cancelled.
+        assertEquals(PendingHitState.Cancelled, waitFor { stateWhenStopped })
+        val delete = api.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v2/hits/812?onlyPending=true", delete.path)
+        // La copia local se queda (Hits pendientes).
+        assertEquals(PendingHitState.Cancelled, store.get(ID)!!.state)
+        assertTrue(store.videoFile(ID).exists())
+    }
+
+    @Test
+    fun `cancelar un Hit sin trabajo ni hitId solo lo marca`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Queued), UploadTestKit.finalVideo(context.cacheDir))
+
+        assertTrue(scheduler.cancel(ID) is UploadOutcome.Cancelled)
+        assertEquals(0, api.requestCount)
+        assertEquals(PendingHitState.Cancelled, store.get(ID)!!.state)
+    }
+
+    // ── Ayudas ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private fun infos(): List<WorkInfo> =
+        workManager.getWorkInfosForUniqueWork(UploadScheduler.workName(ID)).get()
+
+    /** Cumple las restricciones y espera a que el doble esté corriendo. Devuelve el id del trabajo. */
+    private fun runIt(): java.util.UUID {
+        val id = infos().single().id
+        WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(id)
+        waitFor { if (started.count == 0L) true else null }
+        awaitState(id, WorkInfo.State.RUNNING)
+        return id
+    }
+
+    private fun awaitState(id: java.util.UUID, state: WorkInfo.State) {
+        waitFor { workManager.getWorkInfoById(id).get()?.state?.takeIf { it == state } }
+    }
+
+    private fun <T : Any> waitFor(read: () -> T?): T {
+        val until = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < until) {
+            // WorkManager pasa por el hilo principal: con el looper en pausa de Robolectric hay que vaciarlo.
+            shadowOf(Looper.getMainLooper()).idle()
+            read()?.let { return it }
+            Thread.sleep(10)
+        }
+        error("no llegó a tiempo")
+    }
+
+    /** Hace de subida: corre hasta que lo paran y apunta en qué estado estaba el Hit en ese momento. */
+    private inner class WaitingWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): ListenableWorker.Result {
+            started.countDown()
+            try {
+                awaitCancellation()
+            } catch (e: CancellationException) {
+                stateWhenStopped = store.get(ID)?.state
+                throw e
+            }
+        }
+    }
+}

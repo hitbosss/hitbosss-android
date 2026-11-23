@@ -17,8 +17,10 @@ import com.hitbosss.data.remote.dto.v2.VideoInputDto
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.repository.AuthRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.Callback
@@ -122,7 +124,7 @@ class UploadPipeline @Inject constructor(
      * Cancelar (UPL-09.A4): pasa a `Cancelled` (una pasada en curso se para en su siguiente escritura) y, si hay
      * pendiente en el servidor, `DELETE ?onlyPending=true` (**nunca** sin él: borraría un Hit publicado). La copia local
      * se queda. `RANK_HIT_NOT_PENDING` → ya estaba publicado. `HIT_NOT_FOUND` o sin red → se ignora.
-     * El llamador para antes el trabajo que esté subiendo (F5.2b).
+     * Se llama **antes** de parar el trabajo (`UploadScheduler.cancel`): un `POST` en vuelo guarda su `hitId` igual.
      */
     suspend fun cancel(clientHitId: String): UploadOutcome {
         val stored = store.get(clientHitId) ?: return UploadOutcome.Skipped(SkipReason.NotFound)
@@ -240,6 +242,12 @@ class UploadPipeline @Inject constructor(
                 segments = SegmentsDto(segments.weighInStart, segments.weighInEnd, segments.liftStart),
                 video = VideoInputDto(video.contentType, video.sizeBytes, video.durationSeconds),
             )
+            // Sin cancelación desde el POST hasta guardar el `hitId` (y cancelarlo en el servidor si toca): si el
+            // trabajo se para con el POST en vuelo (Cancelar, el sistema), el pendiente que se cree no queda huérfano.
+            return withContext(NonCancellable) { createAndRecord(request) }
+        }
+
+        private suspend fun createAndRecord(request: CreateHitRequestDto): Step {
             val outcome = try {
                 api.createHit(request).toCreateHitOutcome(json)
             } catch (e: Exception) {

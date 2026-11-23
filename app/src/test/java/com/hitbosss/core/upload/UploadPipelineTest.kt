@@ -11,6 +11,9 @@ import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.testing.OpenApiFixtures
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 /**
  * [UploadPipeline] contra dos MockWebServer (API v2 y S3) con los ejemplos del OpenAPI (04-testing §2 «Subida»). El
@@ -80,7 +84,7 @@ class UploadPipelineTest {
             store = store,
             api = NetworkModule.hitbosssApiV2(api.url("/api/").toString(), json, client),
             json = json,
-            s3 = NetworkModule.provideS3OkHttpClient(),
+            s3 = NetworkModule.s3OkHttpClient(),
             exporter = exporter,
             auth = FakeAuth { sessionUid },
         ).apply {
@@ -444,6 +448,41 @@ class UploadPipelineTest {
         assertEquals(812, saved.hitId)
         assertEquals(0, s3.requestCount)
         assertArrayEquals(FINAL_BYTES, store.videoFile(ID).readBytes())
+    }
+
+    @Test
+    fun `parar el trabajo con el POST en vuelo no deja el pendiente huerfano en el servidor`() = runTest {
+        store.create(prepared(PendingHitState.Creating), finalVideo())
+        val pipeline = pipeline()
+        lateinit var pass: Job
+        api.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.method) {
+                "POST" -> {
+                    // Cancelar (UploadScheduler): primero marca Cancelled y luego para el trabajo, todo con el POST en
+                    // vuelo. La respuesta llega después de parar.
+                    runBlocking { pipeline.cancel(ID) }
+                    pass.cancel()
+                    Thread.sleep(100)
+                    MockResponse().setResponseCode(201).setHeader("Content-Type", "application/json")
+                        .setBody(pendingWithS3Url("createHit.201.json"))
+                }
+                "DELETE" -> MockResponse().setResponseCode(204)
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        pass = launch(Dispatchers.IO) { pipeline.run(ID) }
+        pass.join()
+
+        assertTrue(pass.isCancelled)
+        assertEquals("/api/v2/hits", api.takeRequest(5, TimeUnit.SECONDS)!!.path)
+        val delete = api.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v2/hits/812?onlyPending=true", delete.path)
+        val saved = store.get(ID)!!
+        assertEquals(PendingHitState.Cancelled, saved.state)
+        assertEquals(812, saved.hitId)
+        assertEquals(0, s3.requestCount)
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.hitbosss.presentation.feature.hit
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hitbosss.core.upload.HitUploadManager
+import com.hitbosss.core.upload.LegacyUploadBridge
 import com.hitbosss.data.local.SavedHitStore
 import com.hitbosss.domain.model.Exercise
 import com.hitbosss.domain.model.SavedHit
@@ -21,21 +21,19 @@ data class SavedHitsUiState(
     val selectedId: String? = null,
     val isUploading: Boolean = false,
     val progress: Float = 0f,
-    val success: Boolean = false,
     val error: Boolean = false,
     val deleteTarget: SavedHit? = null,
 )
 
 /**
- * Pantalla "HITS guardados": lista, borra y reintenta la subida de los HITs guardados localmente.
- * iOS #649: la subida corre en HitUploadManager (sigue aunque salgas de la pantalla) y aquí
- * solo se observa su estado.
+ * Pantalla "HITS guardados" (3.x): lista, borra y sube los HITs guardados localmente. Desde F5.2b, «Subir»
+ * pasa el HIT a Hits pendientes (4.0) y lo encola en WorkManager ([LegacyUploadBridge]); aquí solo se ve el
+ * progreso de la subida en curso. La sustituye «Hits pendientes» (F5.7).
  */
 @HiltViewModel
 class SavedHitsViewModel @Inject constructor(
     private val store: SavedHitStore,
-    private val uploadManager: HitUploadManager,
-    private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
+    private val legacyUpload: LegacyUploadBridge,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SavedHitsUiState())
@@ -43,16 +41,9 @@ class SavedHitsViewModel @Inject constructor(
 
     init {
         load()
-        // Refleja el estado global de subida; al terminar (borra el hit subido) recarga la lista.
         viewModelScope.launch {
-            var wasUploading = false
-            uploadManager.state.collect { st ->
-                _state.update { it.copy(isUploading = st.inProgress, progress = st.progress) }
-                if (wasUploading && !st.inProgress) {
-                    load()
-                    _state.update { it.copy(selectedId = null) }
-                }
-                wasUploading = st.inProgress
+            legacyUpload.runningProgress.collect { progress ->
+                _state.update { it.copy(isUploading = progress != null, progress = progress ?: 0f) }
             }
         }
     }
@@ -79,20 +70,15 @@ class SavedHitsViewModel @Inject constructor(
     }
 
     fun uploadSelected() {
-        if (_state.value.isUploading) return
         val hit = _state.value.hits.firstOrNull { it.id == _state.value.selectedId } ?: return
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { store.setStatus(hit.id, SavedHit.STATUS_UPLOADING) }
-            if (!uploadManager.start(hit.copy(status = SavedHit.STATUS_UPLOADING))) {
-                withContext(Dispatchers.IO) { store.setStatus(hit.id, SavedHit.STATUS_PENDING) }
-                _state.update { it.copy(error = true) }
-            }
+            val queued = withContext(Dispatchers.IO) { runCatching { legacyUpload.uploadSaved(hit) } }
+            // Encolado: sale de esta lista (está en Hits pendientes); si no se pudo, sigue aquí.
+            load()
+            _state.update { it.copy(selectedId = null, error = queued.isFailure) }
         }
     }
 
-    fun cancelUpload() = uploadManager.cancel()
-
-    fun dismissSuccess() = _state.update { it.copy(success = false) }
     fun dismissError() = _state.update { it.copy(error = false) }
 
     fun exerciseTitle(apiValue: String): String =

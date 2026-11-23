@@ -402,7 +402,6 @@
     <string name="upload_notif_done">HIT uploaded successfully!</string>
     <string name="upload_notif_failed">HIT upload failed</string>
     <string name="upload_channel_name">HIT uploads</string>
-    <string name="upload_in_progress">An upload is already in progress. Wait for it to finish.</string>
     <string name="profile_share_action">Share profile</string>
     <string name="profile_report_action">Report profile</string>
     <string name="profile_report_title">Do you want to report this user?</string>
