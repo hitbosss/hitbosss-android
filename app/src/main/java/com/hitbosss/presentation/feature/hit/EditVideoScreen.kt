@@ -163,11 +163,13 @@ fun EditVideoScreen(
     // Recorte [start, end] + pin (división Peso/Ejercicio), en segundos.
     var startSec by remember(durationSec) { mutableStateOf(0.0) }
     var endSec by remember(durationSec) { mutableStateOf(durationSec) }
-    // Al editar un HIT ya subido, el pin arranca en su performedAt actual (y ya cuenta como "movido").
-    var pinSec by remember(durationSec) {
-        mutableStateOf(if (viewModel.editMode) viewModel.initialPinSec.coerceIn(0.0, durationSec) else durationSec / 2)
+    // Al editar un HIT ya subido (o revisar un borrador con el «Inicio» marcado al grabar), el pin arranca ahí y ya
+    // cuenta como "movido".
+    val initialPin by viewModel.initialPinSec.collectAsStateWithLifecycle()
+    var pinSec by remember(durationSec, initialPin) {
+        mutableStateOf(initialPin?.coerceIn(0.0, durationSec) ?: (durationSec / 2))
     }
-    var pinMoved by remember { mutableStateOf(viewModel.editMode) }
+    var pinMoved by remember(initialPin) { mutableStateOf(initialPin != null) }
 
     Column(Modifier.fillMaxSize().background(Gray800)) {
         // Cabecera: atrás/(Vista previa) + descargar (la descarga llega en una fase posterior).
@@ -238,7 +240,7 @@ fun EditVideoScreen(
                     if (viewModel.editMode) stringResource(R.string.edit_save) else stringResource(R.string.hit_upload),
                     onClick = {
                         if (viewModel.editMode) viewModel.editHit(startSec, endSec, pinSec, durationSec)
-                        else viewModel.upload(startSec, endSec, pinSec)
+                        else viewModel.upload(startSec, endSec, pinSec, durationSec)
                     },
                     type = HitButtonType.Primary,
                 )
@@ -396,7 +398,7 @@ fun EditVideoScreen(
             else com.hitbosss.presentation.designsystem.components.HitButtonType.Secondary,
             onConfirm = {
                 showExitConfirm = false
-                if (isEdit) onClose() else viewModel.saveForLater(startSec, endSec, pinSec)
+                if (isEdit) onClose() else viewModel.saveForLater(startSec, endSec, pinSec, durationSec)
             },
             cancelText = stringResource(R.string.common_cancel),
             onCancel = { showExitConfirm = false },

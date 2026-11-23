@@ -186,9 +186,18 @@ class AppNavGraphTest {
         enterApp()
         val path = "/data/user/0/com.hitbosss/files/hits/Hit 1/vídeo #2.mp4"
 
-        nav.navigate(Routes.RecordHit("squat", 102.5))
-        assertEquals("squat", nav.currentBackStackEntry!!.arguments!!.getString("exercise"))
-        assertEquals("102.5", nav.currentBackStackEntry!!.arguments!!.getString("weight"))
+        nav.navigate(Routes.RecordHit("squat", "kg", bar = 20.0, plates = 82.5))
+        val record = nav.currentBackStackEntry!!.arguments!!
+        assertEquals("squat", record.getString(Routes.RecordHit.EXERCISE))
+        assertEquals("kg", record.getString(Routes.RecordHit.UNIT))
+        assertEquals("20.0", record.getString(Routes.RecordHit.BAR))
+        assertEquals("82.5", record.getString(Routes.RecordHit.PLATES))
+
+        nav.navigate(Routes.EditVideo.draft("squat", 102.5, clientHitId = "c-1", videoPath = path))
+        val draft = nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>()
+        assertEquals("draftc-1", draft.context)
+        assertEquals("102.5", draft.weight)
+        assertEquals(path, draft.video)
 
         nav.navigate(Routes.EditVideo.newHit("squat", "102.5", path))
         val newHit = nav.currentBackStackEntry!!.arguments!!
@@ -240,7 +249,7 @@ class AppNavGraphTest {
     fun `un enlace a Ranking con una pantalla apilada sobre Ranking deja la pila igual`() {
         // Ranking restaura su propia pila: no se pierde lo que haya a medias encima (grabar un Hit, revisar el vídeo).
         enterApp()
-        nav.navigate(Routes.RecordHit("squat", 100.0))
+        nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
         nav.navigate(Routes.EditVideo.newHit("squat", "100.0", "/v.mp4"))
 
         val editVideo = nav.currentBackStackEntry
@@ -286,7 +295,7 @@ class AppNavGraphTest {
         // Con algo a medias encima de Ranking (grabar un Hit), tampoco se pierde.
         setUp()
         enterApp()
-        nav.navigate(Routes.RecordHit("squat", 100.0))
+        nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
         nav.openAppLink(AppLink.Hit(7))
         assertEquals(listOf("RankingHome", "RecordHit", "HitDetail"), screens())
     }
@@ -417,12 +426,18 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `tras subir un Hit nuevo se vuelve a la pantalla de antes de grabar`() {
+    fun `tras grabar se revisa sin la grabacion en la pila y al publicar se vuelve al Ranking`() {
         enterApp()
-        nav.navigate(Routes.RecordHit("squat", 100.0))
-        nav.navigate(Routes.EditVideo.newHit("squat", "100.0", "/v.mp4"))
+        nav.openUploadHit()
+        nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
+        // Lo que hace el grafo al terminar de grabar (UploadGraph): la grabación sale de la pila.
+        nav.navigate(Routes.EditVideo.draft("squat", 100.0, "c-1", "/v.mp4")) {
+            popUpTo<Routes.RecordHit> { inclusive = true }
+        }
+        assertEquals(listOf("RankingHome", "UploadHit", "EditVideo"), screens())
 
-        nav.popBackStack<Routes.RecordHit>(inclusive = true)
+        // Lo que hace el grafo al publicar (HitGraph): se quita también Subir Hit.
+        nav.popBackStack<Routes.UploadHit>(inclusive = true)
 
         assertCurrent(Routes.RankingHome::class)
     }

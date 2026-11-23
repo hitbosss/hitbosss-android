@@ -20,7 +20,13 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import com.hitbosss.core.upload.PendingHitState
+import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.PendingSegments
+import com.hitbosss.core.upload.PendingTrim
+import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.data.local.SavedHitStore
+import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.domain.model.Exercise
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.SavedHit
@@ -75,6 +81,8 @@ class EditVideoViewModel @Inject constructor(
     private val savedHitStore: SavedHitStore,
     private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
     private val legacyUpload: com.hitbosss.core.upload.LegacyUploadBridge,
+    private val pendingHits: PendingHitStore,
+    private val uploadScheduler: UploadScheduler,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -95,9 +103,23 @@ class EditVideoViewModel @Inject constructor(
     val editMode: Boolean = uploadContext.startsWith("edit")
     private val remoteHitId: Int? =
         if (editMode) uploadContext.removePrefix("edit").substringBefore('@').toIntOrNull() else null
-    /** Pin inicial (performedAt actual del HIT) para preposicionar el marcador al editar. */
-    val initialPinSec: Double =
-        if (editMode) uploadContext.substringAfter('@', "0").toDoubleOrNull() ?: 0.0 else 0.0
+
+    /**
+     * **Provisional hasta F5.5**: borrador grabado por la 4.0 (`draft{clientHitId}`), ya guardado en Hits pendientes
+     * con su desglose. Publicar le pone recorte y segmentos y lo encola (lo exporta el worker); salir le guarda el pin
+     * y lo deja como borrador.
+     */
+    private val draftId: String? =
+        uploadContext.takeIf { it.startsWith(Routes.EditVideo.DRAFT_PREFIX) }?.removePrefix(Routes.EditVideo.DRAFT_PREFIX)
+
+    /**
+     * Pin inicial para preposicionar el marcador: el performedAt actual del HIT al editar, o el «Inicio» marcado al
+     * grabar en un borrador. `null` = en medio del vídeo, sin contar como movido.
+     */
+    private val _initialPinSec = MutableStateFlow(
+        if (editMode) uploadContext.substringAfter('@', "0").toDoubleOrNull() ?: 0.0 else null,
+    )
+    val initialPinSec: StateFlow<Double?> = _initialPinSec.asStateFlow()
 
     private var personalInfo: PersonalInfo? = null
     private var uploadJob: Job? = null
@@ -106,6 +128,12 @@ class EditVideoViewModel @Inject constructor(
     val state: StateFlow<EditVideoUiState> = _state.asStateFlow()
 
     init {
+        // El «Inicio» del borrador se lee del `meta.json` fuera del hilo principal.
+        draftId?.let { id ->
+            viewModelScope.launch {
+                _initialPinSec.value = withContext(Dispatchers.IO) { pendingHits.get(id)?.segments?.liftStart }
+            }
+        }
         getCurrentUser()?.uid?.let { uid ->
             viewModelScope.launch { userRepository.getPersonalInfo(uid).onSuccess { personalInfo = it } }
         }
@@ -121,8 +149,12 @@ class EditVideoViewModel @Inject constructor(
      * (WorkManager en primer plano + notificación): el usuario sale de la pantalla y el progreso se ve en
      * el banner del MainScreen / la notificación. Provisional hasta F5.5 (`LegacyUploadBridge`).
      */
-    fun upload(startSec: Double, endSec: Double, pinSec: Double) {
+    fun upload(startSec: Double, endSec: Double, pinSec: Double, durationSec: Double) {
         if (_state.value.isPreparing) return
+        draftId?.let { id ->
+            saveDraft(id, startSec, endSec, pinSec, durationSec, publish = true)
+            return
+        }
         val info = personalInfo
         val uid = getCurrentUser()?.uid
         if (info == null || uid == null) {
@@ -216,8 +248,12 @@ class EditVideoViewModel @Inject constructor(
      * recorte/pin actuales (igual que la subida) y lo deja listo para subir más tarde, en vez de
      * subirlo. No aplica al editar un HIT ya subido (ese ya existe en el servidor).
      */
-    fun saveForLater(startSec: Double, endSec: Double, pinSec: Double) {
+    fun saveForLater(startSec: Double, endSec: Double, pinSec: Double, durationSec: Double) {
         if (editMode || _state.value.isUploading || _state.value.isPreparing) return
+        draftId?.let { id ->
+            saveDraft(id, startSec, endSec, pinSec, durationSec, publish = false)
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(isPreparing = true, error = null) }
             val original = File(videoPath)
@@ -227,6 +263,38 @@ class EditVideoViewModel @Inject constructor(
             lastPerformedAt = (pinSec - startSec).coerceAtLeast(0.0)
             saveLocally()
             _state.update { it.copy(isPreparing = false, savedLater = true) }
+        }
+    }
+
+    /**
+     * Borrador de la 4.0: guarda el recorte (segundos de la grabación) y los segmentos sobre el vídeo recortado
+     * (`weighInStart = 0`, `weighInEnd = liftStart`, B55) y, al publicar, lo pasa a `Queued` y lo encola (el worker
+     * recorta y exporta, F5.2a). Sin exportar aquí: se sale al momento.
+     */
+    private fun saveDraft(id: String, startSec: Double, endSec: Double, pinSec: Double, durationSec: Double, publish: Boolean) {
+        viewModelScope.launch {
+            _state.update { it.copy(isPreparing = true, error = null) }
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val trimmed = startSec > TRIM_EPSILON || (durationSec > 0 && endSec < durationSec - TRIM_EPSILON)
+                    val liftStart = (pinSec - startSec).coerceIn(0.0, (endSec - startSec).coerceAtLeast(0.0))
+                    pendingHits.update(id) {
+                        it.copy(
+                            trim = if (trimmed) PendingTrim(startSec, endSec) else null,
+                            segments = PendingSegments(weighInStart = 0.0, weighInEnd = liftStart, liftStart = liftStart),
+                            state = if (publish) PendingHitState.Queued else it.state,
+                        )
+                    } ?: error("No existe el borrador")
+                    if (publish) runCatching { uploadScheduler.enqueue(id) }
+                }.isSuccess
+            }
+            _state.update {
+                when {
+                    !saved -> it.copy(isPreparing = false, error = context.getString(R.string.err_upload_hit))
+                    publish -> it.copy(isPreparing = false, leftToUpload = true)
+                    else -> it.copy(isPreparing = false, savedLater = true)
+                }
+            }
         }
     }
 
@@ -425,6 +493,9 @@ class EditVideoViewModel @Inject constructor(
 
     private companion object {
         const val FRAME_COUNT = 8
+
+        /** Menos de esto en un extremo no cuenta como recorte (s). */
+        const val TRIM_EPSILON = 0.05
         const val FRAME_W = 120
         const val FRAME_H = 200
     }

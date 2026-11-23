@@ -45,4 +45,20 @@
     <string name="upload_help_rounding">The total is rounded to %1$s.</string>
     <string name="upload_help_ok">Got it</string>
     <string name="upload_bodyweight_add">Add weight</string>
+    <!-- Record the Hit (upload.md UPL-09.3, 09.4, 09.5, 09.A1). -->
+    <string name="upload_record_guide_title">Record your Hit</string>
+    <string name="upload_record_guide_note">Recording doesn\'t stop between one step and the next.</string>
+    <string name="upload_record_step">Step %1$d</string>
+    <string name="upload_record_step_plates_title">Plates and bar</string>
+    <string name="upload_record_step_plates_text">Show each plate and the bar up close so their weight can be read.</string>
+    <string name="upload_record_step_lift_title">Lift</string>
+    <string name="upload_record_step_lift_text">Step back so the whole lift can be seen, from feet to bar.</string>
+    <string name="upload_record_hud_plates">Recording plates and bar · %1$s</string>
+    <string name="upload_record_hud_lift">Recording lift</string>
+    <string name="upload_record_switch_camera">Switch camera</string>
+    <string name="upload_record_limit_reached">Recording reached the %1$s limit.</string>
+    <string name="upload_camera_permission_title">We need your camera</string>
+    <string name="upload_camera_permission_text">To record a Hit, HitBosss needs access to the camera. You can change this in Settings.</string>
+    <string name="upload_camera_permission_grant">Allow access</string>
+    <string name="upload_camera_permission_not_now">Not now</string>
 </resources>

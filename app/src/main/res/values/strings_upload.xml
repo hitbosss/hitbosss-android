@@ -59,4 +59,26 @@
     <string name="upload_help_ok">Entendido</string>
     <!-- Aviso de B40 (sin peso corporal): título y texto son los de USER_BODYWEIGHT_REQUIRED (err_*). -->
     <string name="upload_bodyweight_add">Añadir peso</string>
+    <!-- Grabar el Hit (upload.md UPL-09.3, 09.4, 09.5, 09.A1). Literales del Figma. -->
+    <string name="upload_record_guide_title">Graba tu Hit</string>
+    <string name="upload_record_guide_note">La grabación no se detiene entre un paso y otro.</string>
+    <!-- %1$d = número del paso. -->
+    <string name="upload_record_step">Paso %1$d</string>
+    <string name="upload_record_step_plates_title">Discos y barra</string>
+    <string name="upload_record_step_plates_text">Enseña de cerca cada disco y la barra para que se lea su peso.</string>
+    <string name="upload_record_step_lift_title">Levantamiento</string>
+    <string name="upload_record_step_lift_text">Aléjate para que se vea el levantamiento completo, de pies a barra.</string>
+    <!-- Tiempo grabado: %1$02d minutos, %2$02d segundos («00:09»). -->
+    <string name="upload_record_elapsed" translatable="false">%1$02d:%2$02d</string>
+    <!-- %1$s = peso total con su unidad («180 kg»; el estilo lo pasa a mayúsculas). -->
+    <string name="upload_record_hud_plates">Grabando discos y barra · %1$s</string>
+    <string name="upload_record_hud_lift">Grabando levantamiento</string>
+    <!-- Sin texto en el Figma: nombre accesible del icono de cambiar de cámara. -->
+    <string name="upload_record_switch_camera">Cambiar cámara</string>
+    <!-- Sin dibujo (B41): aviso al cortar la grabación en el máximo. %1$s = duración máxima («2:30»). -->
+    <string name="upload_record_limit_reached">La grabación ha llegado al máximo de %1$s.</string>
+    <string name="upload_camera_permission_title">Necesitamos tu cámara</string>
+    <string name="upload_camera_permission_text">Para grabar un Hit, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.</string>
+    <string name="upload_camera_permission_grant">Dar permiso</string>
+    <string name="upload_camera_permission_not_now">Ahora no</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.ranking.RANKING_UPLOAD_EXERCISE
 import com.hitbosss.presentation.navigation.PUSH_TRANSITION_MS
@@ -15,8 +16,10 @@ import com.hitbosss.presentation.navigation.navigateToTab
 
 /**
  * Subir Hit (UPL-09.1): pantalla completa sin barra que entra desde abajo (upload.md: «propuesta: deslizar desde
- * abajo») y sale hacia abajo al cerrar. Destinos provisionales hasta sus tareas:
- * - «Grabar Hit» → la grabación de la 3.x (`Routes.RecordHit`, con el total) hasta F5.4.
+ * abajo») y sale hacia abajo al cerrar. «Grabar Hit» → la grabación en dos pasos ([Routes.RecordHit], con el ejercicio,
+ * la unidad y el desglose). Destinos provisionales hasta sus tareas:
+ * - Tras grabar, revisar el borrador → «Divide el vídeo» de la 3.x en modo borrador (`Routes.EditVideo.draft`) hasta
+ *   F5.5. La grabación sale de la pila: atrás desde la revisión vuelve a Subir Hit.
  * - «Hits pendientes» → «HITS guardados» de la 3.x (`Routes.SavedHits`) hasta F5.7.
  * - «Guardar como registro» → nada hasta F5.8.
  * - «Cómo grabar tu Hit» → la guía del ejercicio de Ajustes (`Routes.ExerciseTutorial`, P22).
@@ -31,11 +34,32 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
             onClose = { navController.popBackStack() },
             onHowToRecord = { exercise -> navController.navigate(Routes.ExerciseTutorial(exercise.apiName)) },
             onPendingHits = { navController.navigate(Routes.SavedHits) },
-            onRecord = { exercise, total, _ -> navController.navigate(Routes.RecordHit(exercise.apiName, total.value)) },
+            onRecord = { exercise, total, load ->
+                navController.navigate(
+                    Routes.RecordHit(
+                        exercise = exercise.apiName,
+                        unit = total.unit.apiName,
+                        bar = load.firstOrNull { it.type == LoadType.Bar }?.weight?.value ?: 0.0,
+                        plates = load.firstOrNull { it.type == LoadType.Plates }?.weight?.value ?: 0.0,
+                    ),
+                )
+            },
             onSaveAsRecord = { _, _ -> },
             onAddBodyWeight = {
                 navController.popBackStack()
                 navController.navigateToTab(HbMainTab.Progress)
+            },
+        )
+    }
+
+    // Grabar el Hit (UPL-09.3–09.5, 09.A1): a pantalla completa, sin barra.
+    composable<Routes.RecordHit> {
+        RecordHitRoute(
+            onClose = { navController.popBackStack() },
+            onRecorded = { clientHitId, video, exercise, total ->
+                navController.navigate(Routes.EditVideo.draft(exercise.apiName, total.value, clientHitId, video.absolutePath)) {
+                    popUpTo<Routes.RecordHit> { inclusive = true }
+                }
             },
         )
     }

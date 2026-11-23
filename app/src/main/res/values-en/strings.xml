@@ -206,13 +206,6 @@
     <string name="hit_exit_edit_title">Exit editing?</string>
     <string name="hit_exit_edit_msg">If you leave now, your changes will be lost.</string>
     <string name="hit_exit_edit_msg_save">If you leave now, the HIT will be saved to your Saved HITS to upload whenever you want.</string>
-    <string name="record_switch_camera">Switch camera</string>
-    <string name="record_stop">Stop</string>
-    <string name="record_exercise">Record exercise</string>
-    <string name="record_safety_desc">Make sure to perform your exercise within the safety area to ensure optimal visibility.</string>
-    <string name="record_perms_title">Permissions required</string>
-    <string name="record_perms_msg">To use the camera and microphone, grant the permissions.</string>
-    <string name="record_grant">Grant</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No active session</string>

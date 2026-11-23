@@ -208,13 +208,6 @@
     <string name="hit_exit_edit_title">¿Salir de la edición?</string>
     <string name="hit_exit_edit_msg">Si sales ahora, se perderán los cambios.</string>
     <string name="hit_exit_edit_msg_save">Si sales ahora, el HIT se guardará en HITS guardados para que lo subas cuando quieras.</string>
-    <string name="record_switch_camera">Cambiar cámara</string>
-    <string name="record_stop">Parar</string>
-    <string name="record_exercise">Grabar ejercicio</string>
-    <string name="record_safety_desc">Asegúrate de realizar tu ejercicio dentro del área de seguridad para garantizar una visibilidad óptima.</string>
-    <string name="record_perms_title">Permisos necesarios</string>
-    <string name="record_perms_msg">Para usar la cámara y el micrófono, concede los permisos.</string>
-    <string name="record_grant">Conceder</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No hay sesión activa</string>

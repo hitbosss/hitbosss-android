@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.4 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.5 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -56,7 +56,7 @@
 | F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | done | WorkManager 2.10 + hilt-work: `UploadWorker` (DATA_SYNC, `setForeground` en try/catch, solo en estados de subida), `UploadScheduler` (KEEP/REPLACE, red, expedited con fallback, backoff 30 s; cancelar = `pipeline.cancel()` y luego `cancelUniqueWork`), `FakeS3Interceptor` solo con DEV_HOOKS (no está en release/internal). Fuera `HitUploadManager`/`HitUploadService`; `LegacyUploadBridge` temporal: las pantallas 3.x suben ya por la 4.0. 2 vueltas de revisión |
 | F5.2c | Notificación de subida | F5.2b | done | `UploadNotifications` (plantilla del sistema, 5 estados, `uploadNoticeContent` pura; canales `hit_upload_v3` silencioso y `hit_upload_alerts` alto), `UploadCancelReceiver` (por `UploadScheduler.cancel`), tope `MAX_NETWORK_RETRIES = 5` con cuenta propia `PendingHit.networkRetries` (provisional, José). Probado en emulador: `Media3VideoExporter` OK en dispositivo y fin en «No se pudo subir tu Hit». Sin Live Update (B30). 2 vueltas de revisión |
 | F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | done | `feature/upload/`: Subir Hit (ejercicio, Discos + Barra, «Peso total» en vivo con nivel y tag C1–C6 contra `bests[]` de `getUser`, `last-load`, redondeo, ayuda, aviso de pendientes, B40). FAB → `Routes.UploadHit(exercise)`; fuera `LegacyUploadHitRequests`, `HitUploadSheet/ViewModel`; el permiso de notificaciones ya no se pide al arrancar. 22 capturas, Figma OK |
-| F5.4 | Grabación en dos pasos | F5.3 | todo | |
+| F5.4 | Grabación en dos pasos | F5.3 | done | `feature/upload/`: `RecordHitScreen/ViewModel`, `HbRecordingHud`, `HitCamera` (CameraX, HD, 6 Mbps, 2:30, Recording persistente en `HitCameraHolder`: sobrevive a recrear la actividad; vertical bloqueado durante la ruta). Al terminar, `Draft` con `load` y segmentos `0 / liftStart / liftStart` antes de revisar. Fuera `RecordHit` 3.x y `UploadHitUseCase` v1. Probado en emulador (girar y cambiar tema grabando: un solo vídeo). 2 vueltas de revisión + arreglo de integración del orquestador (orientación tras recrear) |
 | F5.5 | Revisar Hit y publicar | F5.4, F5.2c | todo | |
 | F5.6 | Subida en curso, Hit publicado y errores | F5.5 | todo | |
 | F5.7 | Hits pendientes | F5.5 | todo | |
@@ -152,6 +152,7 @@ Salen bien del PDF (no van a la puerta): la tarjeta de la calculadora (1536×864
 px), toda la marca (vectorial) y las 201 banderas que hay (vectores de `Ranking Card/País.pdf`, F1.9; las que faltan,
 punto 10).
 - F5.3 (placeholders sacados del PDF del Flujo 10): `drawable-nodpi/im_upload_total_weight.jpg` (foto de la tarjeta «Peso total», 1376×768, vale), `im_upload_plates.webp` (discos, fondo blanco quitado a mano) e `im_upload_bar.webp` (barra). Para discos y barra hacen falta PNG con transparencia.
+- F5.4 (placeholders del PDF del Flujo 09): `drawable-nodpi/im_record_step_plates.webp` e `im_record_step_lift.webp` (miniaturas de los pasos de la guía).
 
 ## Para diseño (GA-DESIGN)
 
@@ -316,6 +317,7 @@ punto 10).
 - F4.fix-1 (Q28) — campo «Comentario (opcional)» de una línea (la ficha 2.01 no tiene multilínea) bajo «Otro motivo», con «n/1000». F4.fix-3 — «Actual» leyendo la ubicación: la lista en skeleton (RNK-01.2) hasta 10 s.
 - F5.2c (provisional, a confirmar por José): tope de 5 reintentos con red (≈ 8 min con el backoff) antes de «No se pudo subir tu Hit»; sin red no cuenta. «Hit publicado» en el canal silencioso; 0 % en vez de barra indeterminada antes del PUT; nombres de canal «Subida de Hits» / «Avisos de la subida de Hits» (no están en el Figma).
 - F5.3 (provisional): libras con redondeo a 5 lb y barra de 45 lb (P13/B39); ayuda en libras con ejemplo 2 × (45 + 35 + 25 + 10) + 45 = 275; «Guardar como registro» siempre activo (P15, lo decide F5.8); cabecera con × hecha en la pantalla (`HbHeader` no tiene esa variante); la tarjeta mide 190 sin tag (A1) y crece a 220 al llegar el tag; con Discos vacíos (también con foco) no hay nivel ni tag; C5 del Figma (190 frente a 172,5) no cambia de nivel con los umbrales reales (P6).
+- F5.4 (provisional, sin decisión de José): P19 cámara en vivo detrás de la guía con velo `bg/overlay`; cambio de cámara también durante la grabación (el Figma solo dibuja el icono grabando); P16 atrás o salir de la app grabando = terminar y revisar (ningún Hit se pierde); corte a 2:30 sin haber pasado al levantamiento → Draft sin segmentos (pin en medio); Toast Info «La grabación ha llegado al máximo de 2:30.» (B41, sin dibujo); textos de las tarjetas de la guía en Body/S 13/16 (ningún token encaja con ≈14/16) y radio 20 como constante propia.
 
 ## Inglés por revisar (GA-COPY)
 
@@ -445,6 +447,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F4.fix-1 — `report_comment_label` («Comment (optional)»), `report_comment_placeholder` («Write a comment…»).
 - F5.2c — `strings_upload.xml`: `upload_notif_uploading` «Uploading your Hit · %s», `upload_notif_waiting_network`, `upload_notif_published_position` «Hit published · Rank #%s», `upload_notif_published`, `upload_notif_cancelled_title/text`, `upload_notif_failed_title/text`, `upload_notif_view_hit`, `upload_notif_view`, `upload_notif_channel_progress`, `upload_notif_channel_alerts`.
 - F5.3 — `strings_upload.xml`: `upload_title`, `upload_how_to_record`, `upload_total_weight`, `upload_weight_breakdown`, `upload_plates`, `upload_bar`, `upload_plates_required`, `upload_tag_beats/equals/below/first/level_up/level_down`, `upload_pending_prefix` (plural), `upload_pending_link`, `upload_record_hit`, `upload_save_as_record`, `upload_record_help`, `upload_exercise_sheet_title`, `upload_help_*`, `upload_bodyweight_add`. «récord» = «best», «registro» = «record».
+- F5.4 — `strings_upload.xml`: `upload_record_guide_title/note`, `upload_record_step`, `upload_record_step_plates_title/text`, `upload_record_step_lift_title/text`, `upload_record_hud_plates/lift`, `upload_record_switch_camera`, `upload_record_limit_reached`, `upload_camera_permission_title/text/grant/not_now`.
 
 ## Contradicciones del Figma resueltas
 
@@ -1310,6 +1313,10 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.3 → F5.4/F5.7/F5.8: destinos provisionales en `UploadGraph.kt`: «Grabar Hit» → `RecordHit` 3.x solo con el total (el desglose se pierde hasta F5.4); «Hits pendientes» → «HITS guardados» 3.x (lee el almacén 3.x ya migrado: puede salir vacía con el aviso «N», hasta F5.7); «Guardar como registro» no hace nada (F5.8); «Cómo grabar tu Hit» → guía del ejercicio de Ajustes (P22); el aviso de peso corporal cierra Subir Hit y abre Progreso.
 - F5.3: unidad desde `personalInformation` v1 (el perfil v2 no la trae; respaldo: la de un peso del perfil v2, luego kg); `getLastLoad`/`getUser` van sin `unit`. B40: si `getUser` falla o no ha llegado, se deja grabar (el servidor dará `USER_BODYWEIGHT_REQUIRED` al publicar). El aviso de pendientes cuenta Draft/NeedsAction/Failed/Cancelled de la cuenta.
 - F5.3: `HitGraph`: al subir un Hit por el flujo 3.x se quita también Subir Hit de la pila. El permiso de notificaciones lo sigue pidiendo `EditVideoScreen` (3.x) hasta F5.5 (B54). Paridad del nivel en lbs en el umbral (~0,01 kg, nota F4.1b) sigue pendiente.
+- F5.4: vertical bloqueado mientras dura la grabación (orientación original guardada en `HitCameraHolder` para que una recreación no la pise; `@SuppressLint("SourceLockedOrientationActivity")`). Tema, multiventana, fuente o idioma recrean la actividad y la grabación sigue; solo salir de verdad la termina. En el emulador cada recreación deja un hueco sin fotogramas de 5–8 s (CameraX recrea el codificador, software en el emulador): mirarlo en un móvil real / GA-PRE.
+- F5.4 → F5.5: la revisión provisional es «Divide el vídeo» 3.x en modo borrador (`EditVideo.draft`): publicar = recorte + segmentos + Queued + encolar (sin tests; si `enqueue` falla se traga y queda Queued sin trabajo); salir = Draft pero el diálogo dice «HITS guardados / La subida se ha cancelado». F5.5 lo sustituye, conserva «Inicio» = `segments.liftStart` (puede ser `null` tras un corte a 2:30) y lo prueba. Sin uso hasta F5.5/F10: `LegacyUploadBridge.uploadNew`, `EditVideo.newHit`, el camino «global» de `EditVideoViewModel`, `HitRepository.uploadHit` v1.
+- F5.4 → F5.7: un vídeo cerrado que no llega a Draft (guardado fallido dos veces, o la cámara lo entrega con la entrada de navegación ya fuera) queda en `filesDir/recordings/` sin que nadie lo vea; el barrido solo borra lo ilegible. Hits pendientes debería recogerlo. En Finishing atrás no hace nada: si CameraX no mandara `Finalize` el usuario quedaría bloqueado (improbable).
+- F5.4: si el usuario cierra el diálogo de permisos tocando fuera, `shouldShowRequestPermissionRationale` da false y «Dar permiso» abre Ajustes aunque el sistema aún podría preguntar (ambigüedad conocida de Android). Lint: **72 errores** (quita un `UnsafeOptInUsageError`): nueva línea base.
 
 ## Registro
 
@@ -1369,3 +1376,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F5.2b done: subida en segundo plano con WorkManager, servicio en primer plano y S3 falso con DEV_HOOKS; las pantallas 3.x suben ya por la 4.0. 1623 tests, `:app:assemble` verde, sin UI nueva. |
 | 2026-11-23 | F5.2c done: notificación de subida (5 estados, Cancelar/Ver/Ver Hit, dos canales) y tope de reintentos con red. 1645 tests, lint 73 (base 74), probado en emulador. |
 | 2026-11-23 | F5.3 done: pantalla Subir Hit (ejercicio y peso con total, nivel y comparación en vivo). 1705 tests, 22 capturas, Figma OK, lint 73. |
+| 2026-11-23 | F5.4 done: grabación en dos pasos (guía, HUD, CameraX) que guarda el Draft antes de revisar; girar o recrear no corta el vídeo. 1729 tests, 9 capturas, Figma OK, lint 72. |

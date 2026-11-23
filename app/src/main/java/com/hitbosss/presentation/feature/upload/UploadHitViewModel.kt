@@ -119,10 +119,7 @@ sealed interface UploadHitAction {
 }
 
 sealed interface UploadHitEvent {
-    /**
-     * Grabar con este peso. **Provisional** hasta F5.4: lleva a la grabación de la 3.x (`Routes.RecordHit`), que solo
-     * recibe el total en la unidad del usuario; el desglose ([load]) lo usará la grabación de la 4.0.
-     */
+    /** Grabar con este peso (`Routes.RecordHit`): el desglose ([load]) va al borrador; [total], al HUD. */
     data class Record(val exercise: ExerciseId, val total: Weight, val load: List<LoadPart>) : UploadHitEvent
 
     /** «Guardar como registro» con este peso (lo implementa F5.8). */

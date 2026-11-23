@@ -60,19 +60,42 @@ object Routes {
      */
     @Serializable data class UploadHit(val exercise: String)
 
-    // Subida de la 3.x (feature/hit). El peso va como texto (los ViewModels lo leen así y lo convierten).
-    @Serializable data class RecordHit(val exercise: String, val weight: String) {
-        constructor(exercise: String, weight: Double) : this(exercise, weight.toString())
+    /**
+     * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5) con lo elegido en Subir Hit: [exercise] (`apiName`), [unit]
+     * (`WeightUnit.apiName`, la del desglose) y el desglose, [bar] y [plates], como texto (`Double.toString`: las rutas
+     * tipadas de navigation 2.8 no llevan `Double`). El ViewModel los lee por su nombre.
+     */
+    @Serializable data class RecordHit(val exercise: String, val unit: String, val bar: String, val plates: String) {
+        constructor(exercise: String, unit: String, bar: Double, plates: Double) :
+            this(exercise, unit, bar.toString(), plates.toString())
+
+        companion object {
+            const val EXERCISE = "exercise"
+            const val UNIT = "unit"
+            const val BAR = "bar"
+            const val PLATES = "plates"
+        }
     }
 
+    // Subida de la 3.x (feature/hit). El peso va como texto (los ViewModels lo leen así y lo convierten).
+
     /**
-     * Revisar el vídeo tras grabar o editar uno subido. [context]: `global` (Hit nuevo) o `edit{hitId}@{performedAt}`
-     * (editar uno subido). [video]: ruta del fichero local (la ruta tipada la codifica en la URL).
+     * Revisar el vídeo tras grabar o editar uno subido. [context]: `global` (Hit nuevo), `draft{clientHitId}` (borrador grabado
+     * por la 4.0, provisional hasta F5.5) o `edit{hitId}@{performedAt}` (editar uno subido). [video]: ruta del fichero local (la ruta tipada la codifica en la URL).
      */
     @Serializable data class EditVideo(val exercise: String, val weight: String, val context: String, val video: String) {
         companion object {
             fun newHit(exercise: String, weight: String, videoPath: String) =
                 EditVideo(exercise, weight, context = "global", video = videoPath)
+
+            /**
+             * **Provisional** hasta F5.5: revisar el borrador recién grabado ([clientHitId], ya en el almacén local) con
+             * la pantalla de la 3.x. Publicar lo encola tal cual; salir lo deja como borrador.
+             */
+            fun draft(exercise: String, weight: Double, clientHitId: String, videoPath: String) =
+                EditVideo(exercise, weight.toString(), context = "$DRAFT_PREFIX$clientHitId", video = videoPath)
+
+            const val DRAFT_PREFIX = "draft"
 
             fun uploadedHit(exercise: String, weight: Double, hitId: Int, performedAt: Double, videoPath: String) =
                 EditVideo(exercise, weight.toString(), context = "edit$hitId@$performedAt", video = videoPath)
