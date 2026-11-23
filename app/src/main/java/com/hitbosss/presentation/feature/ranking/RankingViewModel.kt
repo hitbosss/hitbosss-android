@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /** Lo que hay bajo los filtros (RNK-01.1–01.6). */
@@ -136,6 +137,8 @@ data class RankingScrollRequest(val index: Int, val animate: Boolean)
  * @param myCountry país del perfil propio (Nacional, RNK-04.11); `null` si no tiene o aún no se sabe ([myCountryLoaded]).
  * @param dialog aviso abierto.
  * @param photo fila cuya foto se ve en el visor (RNK-08.2); solo filas con foto (B8).
+ * @param locatingNear «Actual» leyendo la ubicación (hasta [LOCATION_TIMEOUT_MS]): la lista va en skeleton (no dibujado,
+ *   B6) y la de antes se queda debajo por si se cancela o falla guardar.
  */
 data class RankingUiState(
     val query: RankingQuery = RankingQuery(RankingCarousel.default.sport, RankingCarousel.default.exercise),
@@ -153,6 +156,7 @@ data class RankingUiState(
     val myCountryLoaded: Boolean = false,
     val dialog: RankingDialog? = null,
     val photo: RankingRow? = null,
+    val locatingNear: Boolean = false,
 ) {
     /** Ranking activo (página del carrusel). */
     val exercise: RankingExercise get() = query.rankingExercise
@@ -455,7 +459,7 @@ class RankingViewModel @Inject constructor(
     }
 
     private fun changeFilters(filters: RankingFilters) {
-        nearJob?.cancel() // Lo que elige el usuario manda sobre un «Actual» a medias.
+        cancelNear() // Lo que elige el usuario manda sobre un «Actual» a medias.
         val query = _state.value.query.copy(
             order = filters.order,
             gender = filters.gender,
@@ -467,7 +471,7 @@ class RankingViewModel @Inject constructor(
     }
 
     private fun selectExercise(exercise: RankingExercise) {
-        nearJob?.cancel()
+        cancelNear()
         _state.update { it.copy(sheet = null) }
         changeQuery(_state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise))
     }
@@ -629,20 +633,28 @@ class RankingViewModel @Inject constructor(
         }
     }
 
+    private fun cancelNear() {
+        nearJob?.cancel()
+        _state.update { it.copy(locatingNear = false) }
+    }
+
     /**
-     * «Actual» con permiso: lee la ubicación, la guarda en el perfil y pide el ranking de cerca. Sin ubicación (no se
-     * pudo leer) se pide igual: el servidor usa la guardada o responde `RANK_NEAR_NO_LOCATION` ([onReloadFailed]).
+     * «Actual» con permiso: lee la ubicación (como mucho [LOCATION_TIMEOUT_MS], con la lista en skeleton), la guarda en
+     * el perfil y pide el ranking de cerca. Sin ubicación (no se pudo leer o no llegó a tiempo) se pide igual: el
+     * servidor usa la guardada o responde `RANK_NEAR_NO_LOCATION` ([onReloadFailed]).
      */
     private fun useCurrentLocation() {
         nearJob?.cancel()
+        _state.update { it.copy(locatingNear = true) }
         nearJob = viewModelScope.launch {
-            val location = locationService.currentLocation()
+            val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationService.currentLocation() }
             val uid = authRepository.currentUser()?.uid
             if (location != null && uid != null) {
                 val fields = mapOf("latitude" to location.latitude.toString(), "longitude" to location.longitude.toString())
                 val saved = userRepository.updateProfile(uid, fields, null, null)
                 ensureActive()
                 saved.exceptionOrNull()?.let { error ->
+                    _state.update { it.copy(locatingNear = false) }
                     _events.trySend(
                         RankingEvent.ShowError(error.toUiError(context), RankingAction.LocationPermissionResult(granted = true)),
                     )
@@ -652,6 +664,7 @@ class RankingViewModel @Inject constructor(
             val filters = _state.value.filters
             if (filters.place != Place.Near) placeBeforeNear = filters.place
             val query = _state.value.query.copy(place = Place.Near)
+            _state.update { it.copy(locatingNear = false) }
             changeQuery(query, force = true)
         }
     }
@@ -701,6 +714,12 @@ class RankingViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * Lo más que se espera a la ubicación de «Actual» (F4.fix-3): después se pide near con la guardada. El servicio ya
+ * acepta una ubicación reciente del sistema, así que lo normal es que llegue mucho antes.
+ */
+internal const val LOCATION_TIMEOUT_MS = 10_000L
 
 /** Espera sin escribir antes de buscar (A21; límite de 50 peticiones/min, H19). */
 internal const val SEARCH_DEBOUNCE_MS = 400L

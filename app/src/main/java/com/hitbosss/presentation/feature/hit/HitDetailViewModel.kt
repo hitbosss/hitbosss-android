@@ -55,8 +55,15 @@ sealed interface HitDetailContent {
 /** Hojas de Ver Hit: Comprobar peso (RNK-07.2) y la denuncia (H14). */
 enum class HitDetailSheet { CheckWeight, Report }
 
-/** Hoja de denuncia: el motivo elegido (ninguno al abrirla) y si se está enviando. */
-data class HitReportState(val reason: ReportReason? = null, val sending: Boolean = false)
+/**
+ * Hoja de denuncia: el motivo elegido (ninguno al abrirla), el comentario opcional de «Otro motivo» (Q28; se conserva
+ * si se cambia de motivo, pero solo se envía con «Otro motivo») y si se está enviando.
+ */
+data class HitReportState(val reason: ReportReason? = null, val comment: String = "", val sending: Boolean = false) {
+    /** Lo que se envía como `comment`: con «Otro motivo» y texto, sin espacios en los extremos; si no, nada. */
+    val commentToSend: String?
+        get() = comment.trim().takeIf { reason == ReportReason.Other && it.isNotEmpty() }
+}
 
 sealed interface HitDetailAction {
     data object Retry : HitDetailAction
@@ -69,6 +76,9 @@ sealed interface HitDetailAction {
     data object OpenReport : HitDetailAction
     data object CloseSheet : HitDetailAction
     data class SelectReason(val reason: ReportReason) : HitDetailAction
+
+    /** Comentario de «Otro motivo» (Q28); se corta en [ReportReason.COMMENT_MAX_LENGTH]. */
+    data class ChangeReportComment(val text: String) : HitDetailAction
     data object SendReport : HitDetailAction
     data object DismissNotFound : HitDetailAction
 }
@@ -87,7 +97,7 @@ sealed interface HitDetailEvent {
 /**
  * Ver Hit (ranking.md RNK-07.1, RNK-07.2, H14): carga el HIT de la ruta (`GET /v2/hits/{id}`, la unidad del usuario) y,
  * después, el género de su dueño (`GET /v2/users/{id}`) para el umbral de su nivel; si eso falla, el pie va sin umbral.
- * Denunciar manda el motivo elegido; en el HIT propio no se ofrece.
+ * Denunciar manda el motivo elegido y, con «Otro motivo», el comentario si lo hay (Q28); en el HIT propio no se ofrece.
  */
 @HiltViewModel
 class HitDetailViewModel @Inject constructor(
@@ -122,6 +132,9 @@ class HitDetailViewModel @Inject constructor(
             HitDetailAction.CloseSheet -> _state.update { it.copy(sheet = null) }
             is HitDetailAction.SelectReason -> _state.update {
                 if (it.report.sending) it else it.copy(report = it.report.copy(reason = action.reason))
+            }
+            is HitDetailAction.ChangeReportComment -> _state.update {
+                if (it.report.sending) it else it.copy(report = it.report.copy(comment = action.text.take(ReportReason.COMMENT_MAX_LENGTH)))
             }
             HitDetailAction.SendReport -> sendReport()
             HitDetailAction.DismissNotFound -> {
@@ -174,7 +187,7 @@ class HitDetailViewModel @Inject constructor(
         if (current.report.sending || loadedHit()?.isOwn != false) return
         _state.update { it.copy(report = it.report.copy(sending = true)) }
         viewModelScope.launch {
-            hitRepository.reportHit(hitId, reason).fold(
+            hitRepository.reportHit(hitId, reason, current.report.commentToSend).fold(
                 onSuccess = {
                     _state.update { it.copy(sheet = null, report = HitReportState()) }
                     _events.trySend(HitDetailEvent.ReportSent)

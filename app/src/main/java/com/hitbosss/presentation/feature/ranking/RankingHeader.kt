@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -235,6 +236,9 @@ private fun RankingHeroCarousel(state: RankingUiState, onAction: (RankingAction)
         key = { "${pages[it].sport.apiName}/${pages[it].exercise.apiName}" },
     ) { page ->
         val exercise = pages[page]
+        // Solo la página asentada admite el foco: las vecinas están compuestas fuera de la pantalla y, con teclado, el
+        // foco caía en su «Ver todos» (al cerrar la búsqueda), el pager la traía a la vista y se pedía ese ejercicio.
+        val focusable = page == pagerState.settledPage
         val count = competitorsText(state.competitorCounts[exercise])
         val subtitle = if (exercise.exercise == ExerciseId.Official && count != null) {
             stringResource(
@@ -250,6 +254,7 @@ private fun RankingHeroCarousel(state: RankingUiState, onAction: (RankingAction)
             title = stringResource(heroTitleRes(exercise.sport, exercise.exercise)),
             subtitle = subtitle,
             onSeeAll = { onAction(RankingAction.SeeAllExercises) },
+            modifier = Modifier.focusProperties { canFocus = focusable },
             photo = exercise.heroPhoto()?.let { painterResource(it) },
             pageCount = pages.size,
             currentPage = page,

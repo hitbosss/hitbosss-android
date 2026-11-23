@@ -157,6 +157,22 @@ class HitDetailScreenshotTest {
     fun reportSelectedLight() =
         capture(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.InappropriateContent)))
 
+    // «Otro motivo» con el comentario opcional (Q28, sin dibujo)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun reportOtherLight() =
+        capture(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Other)))
+
+    @Test @Config(qualifiers = DARK)
+    fun reportOtherDark() =
+        capture(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Other)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun reportOtherCommentLight() = capture(loaded(sheet = HitDetailSheet.Report, report = OTHER_WITH_COMMENT))
+
+    @Test @Config(qualifiers = DARK)
+    fun reportOtherCommentDark() = capture(loaded(sheet = HitDetailSheet.Report, report = OTHER_WITH_COMMENT))
+
     @Test @Config(qualifiers = LIGHT)
     fun notFoundLight() = capture(HitDetailUiState(notFound = true))
 
@@ -164,6 +180,7 @@ class HitDetailScreenshotTest {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
         val NO_SEGMENTS = Segments(0.0, 0.0, 0.0)
+        val OTHER_WITH_COMMENT = HitReportState(reason = ReportReason.Other, comment = "El vídeo no es suyo")
         val OFFLINE = UiError(
             title = "Sin conexión",
             message = "Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas.",

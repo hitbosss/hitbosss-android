@@ -3,7 +3,14 @@ package com.hitbosss.presentation.feature.ranking
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -18,6 +25,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -173,6 +181,29 @@ class RankingScreenTest {
             listOf(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress))),
             actions.filterIsInstance<RankingAction.SelectExercise>(),
         )
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `con teclado el foco no entra en las paginas vecinas del carrusel ni cambia de ejercicio`() {
+        // e2e de F4 (F4.fix-2): con teclado físico, al cerrar la búsqueda el foco caía en «Ver todos» de la página
+        // anterior (compuesta fuera de pantalla), el pager la traía a la vista y se pedía ese ejercicio.
+        lateinit var focus: FocusManager
+        lateinit var inputMode: InputModeManager
+        val bench = RankingQuery(Sport.Powerlifting, ExerciseId.BenchPress)
+        compose.setContent {
+            focus = LocalFocusManager.current
+            inputMode = LocalInputModeManager.current
+            HbTheme { RankingScreen(rows(bench), onAction = { actions += it }) }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+
+        repeat(4) {
+            compose.runOnIdle { focus.moveFocus(FocusDirection.Next) }
+            compose.waitForIdle()
+        }
+
+        assertEquals(emptyList<RankingAction>(), actions.filterIsInstance<RankingAction.SelectExercise>())
     }
 
     @Test
@@ -362,6 +393,19 @@ class RankingScreenTest {
         compose.waitForIdle()
 
         assertEquals(RankingAction.SelectNear, actions.last())
+    }
+
+    @Test
+    fun `mientras se lee la ubicacion la lista va en skeleton`() {
+        var state by mutableStateOf(rows().copy(locatingNear = true))
+        compose.setContent { HbTheme { RankingScreen(state, onAction = { actions += it }) } }
+
+        compose.onNodeWithTag(RANKING_LIST_TAG).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Cargando").fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+
+        state = state.copy(locatingNear = false)
+        compose.waitForIdle()
+        compose.onNodeWithTag(RANKING_LIST_TAG).assertExists()
     }
 
     @Test

@@ -37,5 +37,8 @@ enum class ReportReason(override val apiName: String) : ApiEnum {
 
     companion object {
         fun fromApi(value: String?): ReportReason? = apiEnumOf<ReportReason>(value)
+
+        /** Largo máximo del comentario de una denuncia (API·P15; más → `RANK_COMMENT_INVALID`). */
+        const val COMMENT_MAX_LENGTH = 1000
     }
 }

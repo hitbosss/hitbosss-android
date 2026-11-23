@@ -155,7 +155,9 @@ fun HitDetailScreen(
                         title = stringResource(R.string.report_hit_title),
                         selected = state.report.reason,
                         sending = state.report.sending,
+                        comment = state.report.comment,
                         onSelect = { onAction(HitDetailAction.SelectReason(it)) },
+                        onCommentChange = { onAction(HitDetailAction.ChangeReportComment(it)) },
                         onSend = { onAction(HitDetailAction.SendReport) },
                         onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
                     )

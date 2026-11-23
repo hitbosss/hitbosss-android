@@ -157,6 +157,14 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun loadingDark() = capture(RankingUiState())
 
+    // «Actual» leyendo la ubicación (sin dibujo, B6; F4.fix-3): hero y chips como estaban y la lista en skeleton.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun locatingNearLight() = capture(initial().copy(locatingNear = true))
+
+    @Test @Config(qualifiers = DARK)
+    fun locatingNearDark() = capture(initial().copy(locatingNear = true))
+
     // 01.3
 
     @Test @Config(qualifiers = LIGHT)

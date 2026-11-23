@@ -13,4 +13,7 @@
     <string name="report_reason_other_note">Tell us what\'s going on</string>
     <string name="report_send">Send report</string>
     <string name="report_sent">Report sent. Thanks for letting us know.</string>
+    <!-- Optional comment with "Other reason" (Q28). -->
+    <string name="report_comment_label">Comment (optional)</string>
+    <string name="report_comment_placeholder">Write a comment…</string>
 </resources>

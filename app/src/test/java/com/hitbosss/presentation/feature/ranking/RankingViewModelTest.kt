@@ -914,8 +914,45 @@ class RankingViewModelTest {
         advanceUntilIdle()
 
         assertTrue(users.updates.isEmpty())
+        assertFalse(vm.state.value.locatingNear)
         assertEquals(Place.World, vm.state.value.query.place)
         assertEquals(Gender.Female, vm.state.value.query.gender)
+    }
+
+    @Test
+    fun `mientras se lee la ubicacion la lista va en carga y al acabar pinta near`() = runTest(dispatcher) {
+        location.delayMs = 1_000
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.locatingNear)
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        runCurrent()
+        assertTrue(vm.state.value.locatingNear)
+        assertTrue(vm.state.value.content is RankingContent.Rows) // La lista de antes se queda debajo.
+
+        advanceUntilIdle()
+        assertFalse(vm.state.value.locatingNear)
+        assertEquals(Place.Near, vm.state.value.query.place)
+    }
+
+    @Test
+    fun `si la ubicacion no llega a tiempo pide near con la guardada sin guardar nada`() = runTest(dispatcher) {
+        location.delayMs = 60_000
+        val vm = viewModel()
+        advanceUntilIdle()
+        val calls = ranking.calls.size
+
+        vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+        advanceTimeBy(LOCATION_TIMEOUT_MS - 1)
+        assertTrue(vm.state.value.locatingNear)
+        assertEquals(calls, ranking.calls.size)
+
+        advanceTimeBy(2)
+        runCurrent()
+        assertTrue(users.updates.isEmpty())
+        assertEquals(Place.Near, ranking.calls.last().query.place)
+        assertFalse(vm.state.value.locatingNear)
     }
 
     @Test
@@ -991,6 +1028,7 @@ class RankingViewModelTest {
         }
         assertEquals(Place.World, vm.state.value.query.place)
         assertEquals(calls, ranking.calls.size)
+        assertFalse(vm.state.value.locatingNear)
     }
 
     @Test

@@ -225,9 +225,12 @@ fun RankingScreen(
         RankingFilterRow(state, filtersScrollState, onAction)
         HbDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (val content = state.content) {
-                RankingContent.Loading -> RankingListSkeleton()
-                else -> RankingRefreshable(state.refreshing, onRefresh = { onAction(RankingAction.Refresh) }) {
+            val content = state.content
+            // «Actual» leyendo la ubicación (no dibujado, B6): skeleton en lugar de la lista de antes, que no se pierde.
+            if (content == RankingContent.Loading || state.locatingNear) {
+                RankingListSkeleton()
+            } else {
+                RankingRefreshable(state.refreshing, onRefresh = { onAction(RankingAction.Refresh) }) {
                     Box(Modifier.fillMaxSize().then(collapse)) {
                         when (content) {
                             is RankingContent.Error -> HbErrorState(

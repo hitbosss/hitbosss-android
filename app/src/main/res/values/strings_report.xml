@@ -14,4 +14,9 @@
     <string name="report_reason_other_note">Cuéntanos qué ocurre</string>
     <string name="report_send">Enviar denuncia</string>
     <string name="report_sent">Denuncia enviada. Gracias por avisarnos.</string>
+    <!-- Comentario opcional con «Otro motivo» (Q28, decisión de José): no dibujado. Etiqueta propia; placeholder, el
+         literal del Text Field del DS (ds-forms.md 2.01); contador con el máximo del API (RANK_COMMENT_INVALID). -->
+    <string name="report_comment_label">Comentario (opcional)</string>
+    <string name="report_comment_placeholder">Escribe un comentario…</string>
+    <string name="report_comment_counter" translatable="false">%1$d/%2$d</string>
 </resources>

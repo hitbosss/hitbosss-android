@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.ReportReason
@@ -142,6 +143,30 @@ class HitDetailScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("report_send").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(HitDetailAction.SendReport, actions.last())
+    }
+
+    @Test
+    fun `el comentario solo aparece con otro motivo y manda lo escrito`() {
+        val update = show(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Spam)))
+        compose.waitForIdle()
+        compose.onNodeWithTag("report_comment").assertDoesNotExist()
+
+        update(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Other)))
+        compose.waitForIdle()
+        compose.onNodeWithText("COMENTARIO (OPCIONAL)").assertExists()
+        compose.onNodeWithText("0/1000").assertExists()
+        compose.onNodeWithTag("report_comment").performTextInput("No es suyo")
+        assertEquals(HitDetailAction.ChangeReportComment("No es suyo"), actions.last())
+
+        update(
+            loaded(
+                sheet = HitDetailSheet.Report,
+                report = HitReportState(reason = ReportReason.Other, comment = "No es suyo", sending = true),
+            ),
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("10/1000").assertExists()
+        compose.onNodeWithTag("report_comment").assertIsNotEnabled()
     }
 
     @Test

@@ -74,6 +74,7 @@ class HitDetailViewModelTest {
     private class FakeHits(var hit: Result<HitDetail>) : HitRepository {
         val gets = mutableListOf<Int>()
         val reports = mutableListOf<Pair<Int, ReportReason>>()
+        val comments = mutableListOf<String?>()
         var report: Result<Unit> = Result.success(Unit)
         var reportGate: CompletableDeferred<Unit>? = null
 
@@ -84,6 +85,7 @@ class HitDetailViewModelTest {
 
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> {
             reports += hitId to reason
+            comments += comment
             reportGate?.await()
             return report
         }
@@ -337,9 +339,75 @@ class HitDetailViewModelTest {
 
         vm.onAction(HitDetailAction.OpenReport)
         vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.ChangeReportComment("Vídeo de otra persona"))
         vm.onAction(HitDetailAction.CloseSheet)
         vm.onAction(HitDetailAction.OpenReport)
 
         assertNull(vm.state.value.report.reason)
+        assertEquals("", vm.state.value.report.comment)
+    }
+
+    @Test
+    fun `con otro motivo el comentario se envia sin espacios en los extremos`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.ChangeReportComment("  Vídeo de otra persona \n"))
+        vm.onAction(HitDetailAction.SendReport)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812 to ReportReason.Other), hits.reports)
+        assertEquals(listOf<String?>("Vídeo de otra persona"), hits.comments)
+    }
+
+    @Test
+    fun `sin texto o con otro motivo distinto de otro no se envia comentario`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        // «Otro motivo» con solo espacios: sin comentario.
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.ChangeReportComment("   "))
+        vm.onAction(HitDetailAction.SendReport)
+        advanceUntilIdle()
+
+        // Escrito con «Otro motivo» y cambiado luego a Spam: el texto se queda en la hoja, pero no se envía.
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.ChangeReportComment("Vídeo de otra persona"))
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+        assertEquals("Vídeo de otra persona", vm.state.value.report.comment)
+        vm.onAction(HitDetailAction.SendReport)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812 to ReportReason.Other, 812 to ReportReason.Spam), hits.reports)
+        assertEquals(listOf<String?>(null, null), hits.comments)
+    }
+
+    @Test
+    fun `el comentario se corta en el maximo del API y no cambia mientras se envia`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = viewModel(hits)
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Other))
+        vm.onAction(HitDetailAction.ChangeReportComment("x".repeat(1001)))
+        assertEquals(1000, vm.state.value.report.comment.length)
+
+        hits.reportGate = CompletableDeferred()
+        vm.onAction(HitDetailAction.SendReport)
+        runCurrent()
+        vm.onAction(HitDetailAction.ChangeReportComment("otro"))
+        assertEquals("x".repeat(1000), vm.state.value.report.comment)
+        hits.reportGate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf<String?>("x".repeat(1000)), hits.comments)
     }
 }
