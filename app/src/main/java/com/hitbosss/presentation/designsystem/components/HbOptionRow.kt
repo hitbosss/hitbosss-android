@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -42,13 +43,15 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  * Opción de una hoja (filtros, «Elige el ejercicio») del DS (ds-forms.md 2.05): fila de 56 a todo el ancho, radio 12,
  * `[16] etiqueta (Label/L/Bold) / 4 / nota (Label/S/Medium) … check [16]`, con el texto centrado en vertical. Igual en
  * Android e iOS. Selección única (rol RadioButton, «seleccionado» para TalkBack); la lista va en un
- * `Column(Modifier.selectableGroup())` y la pantalla decide si la hoja se cierra al elegir.
+ * `Column(Modifier.selectableGroup())` y la pantalla decide si la hoja se cierra al elegir. Con [multiple] (hojas de
+ * varias opciones a la vez, Ranking RNK-04.6/04.8) el aspecto es el mismo y TalkBack la lee como casilla («marcada»).
  *
  * Default: `bg/subtle` con etiqueta `content/primary` y nota `content/secondary`. Selected: `bg/inverse` con texto
  * `content/inverse`/`content/inverse-secondary` y el check (`check`, 20 dp) en `content/inverse`. Pulsado: ripple. Foco
  * con teclado: anillo por fuera (radio 14 por fuera). Alto 56 (la tabla Light/Dark de la ficha dibuja 64: Preguntas 9).
  *
  * @param label en frase («Sentadilla»); se pinta en mayúsculas, igual que [note] («Powerhit»).
+ * @param multiple la opción se marca y desmarca sin desmarcar las demás (rol Checkbox en vez de RadioButton).
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
  */
 @Composable
@@ -58,6 +61,7 @@ fun HbOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     note: String? = null,
+    multiple: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -73,12 +77,24 @@ fun HbOptionRow(
             .hbFocusRing(focused, shape)
             .clip(shape)
             .background(if (selected) c.bgInverse else c.bgSubtle, shape)
-            .selectable(
-                selected = selected,
-                interactionSource = source,
-                indication = hbRipple(labelColor),
-                role = Role.RadioButton,
-                onClick = onClick,
+            .then(
+                if (multiple) {
+                    Modifier.toggleable(
+                        value = selected,
+                        interactionSource = source,
+                        indication = hbRipple(labelColor),
+                        role = Role.Checkbox,
+                        onValueChange = { onClick() },
+                    )
+                } else {
+                    Modifier.selectable(
+                        selected = selected,
+                        interactionSource = source,
+                        indication = hbRipple(labelColor),
+                        role = Role.RadioButton,
+                        onClick = onClick,
+                    )
+                },
             )
             .heightIn(min = ROW_HEIGHT)
             .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs),

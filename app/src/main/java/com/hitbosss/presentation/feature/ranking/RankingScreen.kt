@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -135,19 +136,20 @@ fun RankingRoute(
 }
 
 /**
- * Ranking (ranking.md RNK-01.1–01.6, RNK-02, RNK-03, RNK-05, RNK-06.1–06.2), pasiva. De arriba abajo: Header Large
- * «Ranking» con la lupa y el carrusel de ejercicios, que se cierran en la barra compacta al hacer scroll
+ * Ranking (ranking.md RNK-01.1–01.6, RNK-02, RNK-03, RNK-04, RNK-05, RNK-06.1–06.2), pasiva. De arriba abajo: Header
+ * Large «Ranking» con la lupa y el carrusel de ejercicios, que se cierran en la barra compacta al hacer scroll
  * ([RankingTopBar]); fila de chips deslizable, divisor y, debajo, el contenido: skeleton (RNK-01.2), «Todavía no hay
- * Hits» (01.3), sin conexión (01.5), error (01.6) o «Tu posición» (si hay `me`, B46; fija con la barra compacta) y la
- * lista en un contenedor con borde (Ranking Cards contiguas; con Hombre o Mujer, franjas de nivel pegajosas y niveles
- * libres: [rankingListEntries]). Pull-to-refresh salvo mientras carga. Con [RankingUiState.sheet], la hoja «Todos los
- * ejercicios».
+ * Hits» (01.3) o «Sin resultados» con filtros (04.12), sin conexión (01.5), error (01.6) o «Tu posición» (si hay `me`,
+ * B46; fija con la barra compacta) y la lista en un contenedor con borde (Ranking Cards contiguas; con Hombre o Mujer,
+ * franjas de nivel pegajosas y niveles libres: [rankingListEntries]). Pull-to-refresh salvo mientras carga. Con
+ * [RankingUiState.sheet], la hoja «Todos los ejercicios» o la de un filtro ([RankingFilterSheet]).
  *
  * Un ranking nuevo (otro ejercicio, filtros) vuelve la lista arriba y abre la cabecera; «Ver» la cierra. El FAB y la
  * barra son del shell.
  *
  * @param listState de la lista; «Ver» la lleva a tu fila con [RankingUiState.scrollRequest].
  * @param headerState colapso de la cabecera.
+ * @param filtersScrollState desplazamiento de la fila de chips (RNK-04.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,6 +159,7 @@ fun RankingScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     headerState: RankingHeaderState = rememberRankingHeaderState(),
+    filtersScrollState: ScrollState = rememberScrollState(),
 ) {
     HbSystemBars(style = if (headerState.isStatusBarOverHero()) HbStatusBarStyle.Light else HbStatusBarStyle.Default)
     // Ranking nuevo desde el puesto 1: lista arriba y cabecera abierta (no al entrar ni al volver a la pantalla).
@@ -170,7 +173,7 @@ fun RankingScreen(
     }
     Column(modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) {
         RankingTopBar(state, headerState, onAction)
-        RankingFilterRow(state, onAction)
+        RankingFilterRow(state, filtersScrollState, onAction)
         HbDivider()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val content = state.content) {
@@ -185,7 +188,7 @@ fun RankingScreen(
                                     if (content.error.offline) R.string.ranking_offline_message else R.string.ranking_error_message,
                                 ),
                             )
-                            RankingContent.Empty -> RankingEmpty()
+                            RankingContent.Empty -> RankingEmpty(state.filters.takeIf { state.hasActiveFilters })
                             is RankingContent.Rows -> RankingRows(state, content.window, listState, headerState, onAction)
                             RankingContent.Loading -> Unit
                         }
@@ -194,25 +197,30 @@ fun RankingScreen(
             }
         }
     }
-    if (state.sheet == RankingSheet.Exercises) RankingExercisesSheet(state, onAction)
+    when (state.sheet) {
+        RankingSheet.Exercises -> RankingExercisesSheet(state, onAction)
+        null -> Unit
+        else -> RankingFilterSheet(state, onAction)
+    }
 }
 
 /**
  * Fila de chips (RNK-01.1 / RNK-04): 12 arriba y abajo, 16 a los lados, 8 entre chips, deslizable. El chip (36) reserva
- * una zona táctil de 48, que ya pone 6 por arriba y por abajo: aquí van los 6 que faltan.
+ * una zona táctil de 48, que ya pone 6 por arriba y por abajo: aquí van los 6 que faltan. Activo (negro), con la opción
+ * elegida ([chipText]).
  */
 @Composable
-private fun RankingFilterRow(state: RankingUiState, onAction: (RankingAction) -> Unit) {
+private fun RankingFilterRow(state: RankingUiState, scrollState: ScrollState, onAction: (RankingAction) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scrollState)
             .padding(horizontal = HbSpacing.screenHorizontal, vertical = CHIP_ROW_VERTICAL),
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
     ) {
         RankingFilterChip.entries.forEach { chip ->
             HbChip(
-                text = stringResource(chip.labelRes()),
+                text = state.filters.chipText(chip),
                 onClick = { onAction(RankingAction.OpenFilter(chip)) },
                 selected = state.isActive(chip),
                 leadingIcon = painterResource(chip.iconRes()),
@@ -220,14 +228,6 @@ private fun RankingFilterRow(state: RankingUiState, onAction: (RankingAction) ->
             )
         }
     }
-}
-
-private fun RankingFilterChip.labelRes(): Int = when (this) {
-    RankingFilterChip.Order -> R.string.ranking_filter_order
-    RankingFilterChip.Gender -> R.string.ranking_filter_gender
-    RankingFilterChip.Level -> R.string.ranking_filter_level
-    RankingFilterChip.Age -> R.string.ranking_filter_age
-    RankingFilterChip.Place -> R.string.ranking_filter_place
 }
 
 /** Iconos de ranking.md RNK-01.1 «Chip de filtro» (Material Symbols Sharp). */
@@ -270,9 +270,13 @@ private fun RankingListSkeleton() {
     }
 }
 
-/** RNK-01.3: Empty State «Todavía no hay Hits» sin botón (la acción es el FAB), centrado y desplazable. */
+/**
+ * `total == 0`, centrado y desplazable: sin filtros, RNK-01.3 «Todavía no hay Hits» sin botón (la acción es el FAB);
+ * con [filters] activos, RNK-04.12 «Sin resultados» con sus opciones («Mujer · Élite · Masters»), sin botón (se
+ * quitan desde los chips).
+ */
 @Composable
-private fun RankingEmpty() {
+private fun RankingEmpty(filters: RankingFilters?) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -283,12 +287,21 @@ private fun RankingEmpty() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            HbEmptyState(
-                type = HbEmptyStateType.Empty,
-                title = stringResource(R.string.ranking_empty_title),
-                message = stringResource(R.string.ranking_empty_message),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (filters == null) {
+                HbEmptyState(
+                    type = HbEmptyStateType.Empty,
+                    title = stringResource(R.string.ranking_empty_title),
+                    message = stringResource(R.string.ranking_empty_message),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                HbEmptyState(
+                    type = HbEmptyStateType.NoResults,
+                    title = stringResource(R.string.ranking_no_results_title),
+                    message = stringResource(R.string.ranking_no_results_message, filters.activeFiltersText()),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

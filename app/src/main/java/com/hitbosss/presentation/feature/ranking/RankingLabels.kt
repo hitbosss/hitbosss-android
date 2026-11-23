@@ -8,7 +8,9 @@ import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
 import com.hitbosss.core.format.formatHitPoints
 import com.hitbosss.core.format.formatWeightValue
+import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LevelRange
 import com.hitbosss.domain.model.RankingOrder
@@ -111,4 +113,77 @@ internal fun LevelRange.text(unit: RankingRangeUnit): String {
         max == null -> stringResource(R.string.ranking_level_from, formatCount(min, locale), symbol)
         else -> stringResource(R.string.ranking_level_between, formatCount(min, locale), formatCount(max, locale), symbol)
     }
+}
+
+/** Nombre de la opción de la hoja «Género» (RNK-04.4) y del chip activo: «Hombre», «Mujer». */
+@StringRes
+internal fun Gender.labelRes(): Int = when (this) {
+    Gender.Male -> R.string.common_male
+    Gender.Female -> R.string.common_female
+}
+
+/** Nombre de la opción de la hoja «Categoría de edad» (RNK-04.8) y del chip activo. */
+@StringRes
+internal fun AgeGroup.labelRes(): Int = when (this) {
+    AgeGroup.Subjunior -> R.string.ranking_age_subjunior
+    AgeGroup.Junior -> R.string.ranking_age_junior
+    AgeGroup.Open -> R.string.ranking_age_open
+    AgeGroup.Masters -> R.string.ranking_age_masters
+}
+
+/** Tramo de edad de la opción («14 a 18 años»). */
+@StringRes
+internal fun AgeGroup.noteRes(): Int = when (this) {
+    AgeGroup.Subjunior -> R.string.ranking_age_subjunior_note
+    AgeGroup.Junior -> R.string.ranking_age_junior_note
+    AgeGroup.Open -> R.string.ranking_age_open_note
+    AgeGroup.Masters -> R.string.ranking_age_masters_note
+}
+
+/** Niveles en el orden de su hoja (RNK-04.6): de Élite a Principiante. */
+internal val LEVELS_IN_SHEET: List<Level> = Level.entries.reversed()
+
+/** Nombre del chip por defecto («Orden», «Género»…). */
+@StringRes
+internal fun RankingFilterChip.labelRes(): Int = when (this) {
+    RankingFilterChip.Order -> R.string.ranking_filter_order
+    RankingFilterChip.Gender -> R.string.ranking_filter_gender
+    RankingFilterChip.Level -> R.string.ranking_filter_level
+    RankingFilterChip.Age -> R.string.ranking_filter_age
+    RankingFilterChip.Place -> R.string.ranking_filter_place
+}
+
+/**
+ * Texto del chip (RNK-04 «Chip activo»): con su filtro por defecto, su nombre («Orden»); activo, la opción elegida
+ * («HitPoints», «Mujer», «Avanzado», «Masters»). Con varias en Nivel o Edad (no dibujado, Q26): la primera en el orden
+ * de la hoja y cuántas más («Avanzado +1»). Lugar, en F4.3b.
+ */
+@Composable
+internal fun RankingFilters.chipText(chip: RankingFilterChip): String {
+    val chosen: List<Int> = when (chip) {
+        RankingFilterChip.Order -> listOfNotNull(R.string.ds_unit_hp_spoken.takeIf { order == RankingOrder.HitPoints })
+        RankingFilterChip.Gender -> listOfNotNull(gender?.labelRes())
+        RankingFilterChip.Level -> LEVELS_IN_SHEET.filter { it in levels }.map { it.nameRes() }
+        RankingFilterChip.Age -> AgeGroup.entries.filter { it in ages }.map { it.labelRes() }
+        RankingFilterChip.Place -> emptyList()
+    }
+    return when (chosen.size) {
+        0 -> stringResource(chip.labelRes())
+        1 -> stringResource(chosen.single())
+        else -> stringResource(R.string.ranking_filter_more, stringResource(chosen.first()), chosen.size - 1)
+    }
+}
+
+/**
+ * Filtros activos de «Sin resultados» (RNK-04.12): sus opciones en el orden de los chips, sin el orden, unidas por
+ * « · » («Mujer · Élite · Masters»). Lugar, en F4.3b.
+ */
+@Composable
+internal fun RankingFilters.activeFiltersText(): String {
+    val labels = listOfNotNull(gender?.labelRes()) +
+        LEVELS_IN_SHEET.filter { it in levels }.map { it.nameRes() } +
+        AgeGroup.entries.filter { it in ages }.map { it.labelRes() }
+    return labels.map { stringResource(it) }
+        .reduceOrNull { joined, next -> stringResource(R.string.ranking_dot_join, joined, next) }
+        .orEmpty()
 }

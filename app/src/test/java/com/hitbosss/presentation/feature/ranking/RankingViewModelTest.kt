@@ -6,12 +6,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Page
 import com.hitbosss.domain.model.RankingPage
+import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingSummaryItem
@@ -544,6 +546,197 @@ class RankingViewModelTest {
         advanceUntilIdle()
         assertNull(vm.state.value.sheet)
         assertEquals(ExerciseId.SumoDeadlift, ranking.calls.last().query.exercise)
+    }
+
+    // Hojas de filtro (RNK-04, B49)
+
+    @Test
+    fun `cada chip abre su hoja y el de lugar todavia no`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        val sheets = listOf(
+            RankingFilterChip.Order to RankingSheet.Order,
+            RankingFilterChip.Gender to RankingSheet.Gender,
+            RankingFilterChip.Level to RankingSheet.Level,
+            RankingFilterChip.Age to RankingSheet.Age,
+        )
+        sheets.forEach { (chip, sheet) ->
+            vm.onAction(RankingAction.OpenFilter(chip))
+            assertEquals(sheet, vm.state.value.sheet)
+            vm.onAction(RankingAction.DismissSheet)
+            assertNull(vm.state.value.sheet)
+        }
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Place))
+        assertNull(vm.state.value.sheet)
+        advanceUntilIdle()
+        assertEquals(1, ranking.calls.size)
+    }
+
+    @Test
+    fun `elegir hitpoints cierra la hoja y pide el ranking por hitpoints desde el puesto 1`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Order))
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints)))
+        assertNull(vm.state.value.sheet)
+        advanceUntilIdle()
+
+        val call = ranking.calls.last()
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Squat, order = RankingOrder.HitPoints), call.query)
+        assertEquals(0, call.offset)
+        assertTrue(vm.state.value.isActive(RankingFilterChip.Order))
+    }
+
+    @Test
+    fun `elegir la opcion que ya estaba solo cierra la hoja`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Gender))
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters()))
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.sheet)
+        assertEquals(1, ranking.calls.size)
+    }
+
+    @Test
+    fun `genero mujer y despues ambos vuelve al ranking mixto`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)))
+        advanceUntilIdle()
+        assertEquals(Gender.Female, ranking.calls.last().query.gender)
+        assertTrue(vm.state.value.isActive(RankingFilterChip.Gender))
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(gender = null)))
+        advanceUntilIdle()
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Squat), ranking.calls.last().query)
+        assertFalse(vm.state.value.isActive(RankingFilterChip.Gender))
+    }
+
+    @Test
+    fun `en la hoja de nivel se marcan varios y se aplican al cerrarla`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Level))
+        vm.onAction(RankingAction.ToggleLevel(Level.Advanced))
+        vm.onAction(RankingAction.ToggleLevel(Level.Elite))
+        advanceUntilIdle()
+        // La hoja sigue abierta con la selección en borrador; nada pedido todavía.
+        assertEquals(RankingSheet.Level, vm.state.value.sheet)
+        assertEquals(setOf(Level.Advanced, Level.Elite), vm.state.value.sheetFilters.levels)
+        assertEquals(emptySet<Level>(), vm.state.value.query.levels)
+        assertEquals(1, ranking.calls.size)
+
+        vm.onAction(RankingAction.DismissSheet)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.sheet)
+        assertEquals(setOf(Level.Advanced, Level.Elite), ranking.calls.last().query.levels)
+        assertEquals(0, ranking.calls.last().offset)
+        assertTrue(vm.state.value.isActive(RankingFilterChip.Level))
+    }
+
+    @Test
+    fun `desmarcar un nivel lo quita y todos los niveles desmarca el resto`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(levels = setOf(Level.Advanced, Level.Elite))))
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Level))
+        assertEquals(setOf(Level.Advanced, Level.Elite), vm.state.value.sheetFilters.levels)
+        vm.onAction(RankingAction.ToggleLevel(Level.Elite))
+        assertEquals(setOf(Level.Advanced), vm.state.value.sheetFilters.levels)
+        vm.onAction(RankingAction.ToggleLevel(null))
+        assertEquals(emptySet<Level>(), vm.state.value.sheetFilters.levels)
+        vm.onAction(RankingAction.DismissSheet)
+        advanceUntilIdle()
+
+        assertEquals(emptySet<Level>(), ranking.calls.last().query.levels)
+        assertFalse(vm.state.value.isActive(RankingFilterChip.Level))
+    }
+
+    @Test
+    fun `cerrar la hoja de nivel sin cambios no pide nada`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Level))
+        vm.onAction(RankingAction.ToggleLevel(Level.Noob))
+        vm.onAction(RankingAction.ToggleLevel(Level.Noob))
+        vm.onAction(RankingAction.DismissSheet)
+        advanceUntilIdle()
+
+        assertEquals(1, ranking.calls.size)
+    }
+
+    @Test
+    fun `en la hoja de edad se marcan varias categorias y se aplican al cerrarla`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Age))
+        vm.onAction(RankingAction.ToggleAge(AgeGroup.Masters))
+        vm.onAction(RankingAction.ToggleAge(AgeGroup.Junior))
+        assertEquals(1, ranking.calls.size)
+        vm.onAction(RankingAction.DismissSheet)
+        advanceUntilIdle()
+
+        assertEquals(setOf(AgeGroup.Masters, AgeGroup.Junior), ranking.calls.last().query.ages)
+    }
+
+    @Test
+    fun `los filtros se combinan en la misma peticion y se conservan al cambiar de ejercicio`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints)))
+        vm.onAction(RankingAction.ChangeFilters(vm.state.value.filters.copy(gender = Gender.Female)))
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Level))
+        vm.onAction(RankingAction.ToggleLevel(Level.Elite))
+        vm.onAction(RankingAction.DismissSheet)
+        vm.onAction(RankingAction.OpenFilter(RankingFilterChip.Age))
+        vm.onAction(RankingAction.ToggleAge(AgeGroup.Masters))
+        vm.onAction(RankingAction.DismissSheet)
+        advanceUntilIdle()
+
+        val expected = RankingQuery(
+            sport = Sport.Powerlifting,
+            exercise = ExerciseId.Squat,
+            order = RankingOrder.HitPoints,
+            gender = Gender.Female,
+            levels = setOf(Level.Elite),
+            ages = setOf(AgeGroup.Masters),
+        )
+        assertEquals(expected, ranking.calls.last().query)
+
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift)))
+        advanceUntilIdle()
+        assertEquals(expected.copy(exercise = ExerciseId.Deadlift), ranking.calls.last().query)
+    }
+
+    @Test
+    fun `sin filas con un filtro es sin resultados y solo con el orden es todavia no hay hits`() = runTest(dispatcher) {
+        ranking.total = 0
+        ranking.me = null
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints)))
+        advanceUntilIdle()
+        assertEquals(RankingContent.Empty, vm.state.value.content)
+        assertFalse(vm.state.value.hasActiveFilters)
+
+        vm.onAction(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints, ages = setOf(AgeGroup.Masters))))
+        advanceUntilIdle()
+        assertEquals(RankingContent.Empty, vm.state.value.content)
+        assertTrue(vm.state.value.hasActiveFilters)
     }
 
     private companion object {

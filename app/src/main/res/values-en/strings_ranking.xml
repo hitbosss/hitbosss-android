@@ -27,4 +27,26 @@
     <string name="ranking_level_from">From %1$s %2$s</string>
     <string name="ranking_level_between">%1$s–%2$s %3$s</string>
     <string name="ranking_level_up_to">Up to %1$s %2$s</string>
+    <string name="ranking_filter_more">%1$s +%2$d</string>
+    <string name="ranking_order_title">Sort by</string>
+    <string name="ranking_order_lift_note">Weight on the bar</string>
+    <string name="ranking_order_hitpoints_note">Lifted weight and your bodyweight</string>
+    <string name="ranking_gender_all">Both</string>
+    <string name="ranking_gender_all_note">Men and women</string>
+    <string name="ranking_level_title">Lift level</string>
+    <string name="ranking_level_all">All levels</string>
+    <string name="ranking_level_all_note">From beginner to elite</string>
+    <string name="ranking_age_title">Age category</string>
+    <string name="ranking_age_all">All ages</string>
+    <string name="ranking_age_all_note">From 14 years old</string>
+    <string name="ranking_age_subjunior">Subjunior</string>
+    <string name="ranking_age_subjunior_note">14 to 18 years old</string>
+    <string name="ranking_age_junior">Junior</string>
+    <string name="ranking_age_junior_note">19 to 23 years old</string>
+    <string name="ranking_age_open">Open</string>
+    <string name="ranking_age_open_note">From 24 years old</string>
+    <string name="ranking_age_masters">Masters</string>
+    <string name="ranking_age_masters_note">From 40 years old</string>
+    <string name="ranking_no_results_title">No results</string>
+    <string name="ranking_no_results_message">No Hit matches %1$s. Try removing a filter.</string>
 </resources>

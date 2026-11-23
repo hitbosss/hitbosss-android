@@ -34,4 +34,32 @@
     <string name="ranking_level_from">Desde %1$s %2$s</string>
     <string name="ranking_level_between">%1$s–%2$s %3$s</string>
     <string name="ranking_level_up_to">Hasta %1$s %2$s</string>
+    <!-- RNK-04: chip activo con varias opciones de Nivel o Edad (no dibujado, Q26): «Avanzado +1». -->
+    <string name="ranking_filter_more">%1$s +%2$d</string>
+    <!-- RNK-04.2: hoja «Ordenar por» («Peso levantado» es order_lift; «HitPoints», ds_unit_hp_spoken). -->
+    <string name="ranking_order_title">Ordenar por</string>
+    <string name="ranking_order_lift_note">Kilos en la barra</string>
+    <string name="ranking_order_hitpoints_note">Peso levantado y tu peso corporal</string>
+    <!-- RNK-04.4: hoja «Género» (título = ranking_filter_gender; «Hombre» y «Mujer», common_male/common_female). -->
+    <string name="ranking_gender_all">Ambos</string>
+    <string name="ranking_gender_all_note">Hombres y mujeres</string>
+    <!-- RNK-04.6: hoja «Nivel del levantamiento» (nombres de nivel del DS; rangos, ranking_level_*). -->
+    <string name="ranking_level_title">Nivel del levantamiento</string>
+    <string name="ranking_level_all">Todos los niveles</string>
+    <string name="ranking_level_all_note">De principiante a élite</string>
+    <!-- RNK-04.8: hoja «Categoría de edad». -->
+    <string name="ranking_age_title">Categoría de edad</string>
+    <string name="ranking_age_all">Todas las edades</string>
+    <string name="ranking_age_all_note">Desde 14 años</string>
+    <string name="ranking_age_subjunior">Subjunior</string>
+    <string name="ranking_age_subjunior_note">14 a 18 años</string>
+    <string name="ranking_age_junior">Junior</string>
+    <string name="ranking_age_junior_note">19 a 23 años</string>
+    <string name="ranking_age_open">Open</string>
+    <string name="ranking_age_open_note">Desde 24 años</string>
+    <string name="ranking_age_masters">Masters</string>
+    <string name="ranking_age_masters_note">Desde 40 años</string>
+    <!-- RNK-04.12: «Sin resultados»; %1$s = los filtros activos unidos por « · » («Mujer · Élite · Masters»). -->
+    <string name="ranking_no_results_title">Sin resultados</string>
+    <string name="ranking_no_results_message">Ningún Hit coincide con %1$s. Prueba a quitar algún filtro.</string>
 </resources>

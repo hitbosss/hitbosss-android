@@ -2,6 +2,7 @@ package com.hitbosss.presentation.feature.ranking
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -18,8 +19,10 @@ import coil.Coil
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.core.network.UiError
+import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
@@ -48,7 +51,10 @@ import org.robolectric.annotation.GraphicsMode
  * 01.1 pantalla inicial (= 02.2, 03.1, 06.1; x520), 01.2 cargando (x1030), 01.3 vacío (x1540), 01.4 un único Hit con
  * Hombre, barra compacta y niveles libres (x2560), 01.5 sin conexión (x3070), 01.6 error (x3580); Flujo 02: 02.1
  * Powerhit · Sumatorio (x520), 02.3 Press banca (x1540; Q14), 02.4 Peso muerto (= 03.3; x2050); Flujo 03: 03.2 la hoja
- * (x1030); Flujo 04: 04.5 Mujer con la franja Élite (x2560); Flujo 05: 05.1 barra compacta (x520), 05.3 y 05.4 la
+ * (x1030); Flujo 04: 04.1 la fila de chips desplazada (x520), las hojas Ordenar por (04.2, x1030), Género (04.4,
+ * x2050), Nivel (04.6, x3070; con Ambos y con Hombre) y Edad (04.8, x4090), los resultados HitPoints (04.3, x1540),
+ * Mujer con la franja Élite (04.5, x2560), Avanzado (04.7, x3580) y Masters (04.9, x4600) y Sin resultados (04.12,
+ * x6640); Flujo 05: 05.1 barra compacta (x520), 05.3 y 05.4 la
  * lista desplazada (x1540, x2050) y la franja Avanzado empujando a Élite (05.2, sin dibujo: Q13); Flujo 06: 06.2 la
  * lista en tu fila con la barra compacta (x1030). Las fotos de las filas son la sintética de los tests; las del hero,
  * las del Figma.
@@ -72,6 +78,7 @@ class RankingScreenshotTest {
         firstItem: Int = 0,
         firstItemOffsetDp: Int = 0,
         sheet: Boolean = false,
+        filtersScrollDp: Int = 0,
     ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
@@ -92,6 +99,13 @@ class RankingScreenshotTest {
                                 with(LocalDensity.current) { firstItemOffsetDp.dp.roundToPx() },
                             ),
                             headerState = rememberRankingHeaderState(collapsed),
+                            filtersScrollState = rememberScrollState(
+                                if (filtersScrollDp == Int.MAX_VALUE) {
+                                    Int.MAX_VALUE
+                                } else {
+                                    with(LocalDensity.current) { filtersScrollDp.dp.roundToPx() }
+                                },
+                            ),
                         )
                     }
                 }
@@ -206,6 +220,84 @@ class RankingScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun womenDark() = capture(women())
+
+    // 04.1: la fila de chips desplazada hasta «Género» (el ancho de «Orden» y su hueco).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun filtersScrolledLight() = capture(initial(), filtersScrollDp = 121)
+
+    @Test @Config(qualifiers = DARK)
+    fun filtersScrolledDark() = capture(initial(), filtersScrollDp = 121)
+
+    // 04.2
+
+    @Test @Config(qualifiers = LIGHT)
+    fun orderSheetLight() = capture(initial().copy(sheet = RankingSheet.Order), sheet = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun orderSheetDark() = capture(initial().copy(sheet = RankingSheet.Order), sheet = true)
+
+    // 04.3
+
+    @Test @Config(qualifiers = LIGHT)
+    fun hitPointsLight() = capture(hitPoints())
+
+    @Test @Config(qualifiers = DARK)
+    fun hitPointsDark() = capture(hitPoints())
+
+    // 04.4
+
+    @Test @Config(qualifiers = LIGHT)
+    fun genderSheetLight() = capture(initial().copy(sheet = RankingSheet.Gender), sheet = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun genderSheetDark() = capture(initial().copy(sheet = RankingSheet.Gender), sheet = true)
+
+    // 04.6: con Ambos, sin rangos (B37); con Hombre, los rangos de la tabla (los que dibuja el Figma).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun levelSheetLight() = capture(levelSheet(gender = null), sheet = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun levelSheetDark() = capture(levelSheet(gender = null), sheet = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun levelSheetMenLight() = capture(levelSheet(gender = Gender.Male), sheet = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun levelSheetMenDark() = capture(levelSheet(gender = Gender.Male), sheet = true)
+
+    // 04.7
+
+    @Test @Config(qualifiers = LIGHT)
+    fun advancedLight() = capture(advanced())
+
+    @Test @Config(qualifiers = DARK)
+    fun advancedDark() = capture(advanced())
+
+    // 04.8: la fila de chips al final (Edad y Lugar).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun ageSheetLight() = capture(ageSheet(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    @Test @Config(qualifiers = DARK)
+    fun ageSheetDark() = capture(ageSheet(), sheet = true, filtersScrollDp = Int.MAX_VALUE)
+
+    // 04.9
+
+    @Test @Config(qualifiers = LIGHT)
+    fun mastersLight() = capture(masters(), filtersScrollDp = Int.MAX_VALUE)
+
+    @Test @Config(qualifiers = DARK)
+    fun mastersDark() = capture(masters(), filtersScrollDp = Int.MAX_VALUE)
+
+    // 04.12: Mujer · Élite · Masters con la barra compacta.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun noResultsLight() = capture(noResults(), collapsed = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun noResultsDark() = capture(noResults(), collapsed = true)
 
     // 05.1
 
@@ -374,6 +466,66 @@ class RankingScreenshotTest {
                 competitorCounts = COUNTS,
             )
         }
+
+        /** RNK-04.3: las filas de Flujo 04 r0c1–r0c2 por HitPoints. */
+        fun hitPoints(): RankingUiState {
+            val state = initial()
+            return state.copy(query = state.query.copy(order = RankingOrder.HitPoints))
+        }
+
+        /** RNK-04.6: hoja de Nivel sin nada marcado (borrador = los filtros aplicados). */
+        fun levelSheet(gender: Gender?): RankingUiState {
+            val state = initial()
+            val query = state.query.copy(gender = gender)
+            val filters = RankingFilters(gender = gender)
+            return state.copy(query = query, sheet = RankingSheet.Level, draft = filters)
+        }
+
+        /** RNK-04.7: Avanzado con puestos nuevos desde el 1 (Q9: el dibujo empieza en 8; mandan las notas y el API). */
+        fun advanced(): RankingUiState {
+            val list = MORE_ROWS.drop(1).take(5).mapIndexed { i, (name, country, figures) ->
+                row(i + 1, name, country, figures.first, figures.second, photo = name != "PABLO_GIL" && name != "DANI_ROCA")
+            }
+            val window = RankingWindow(list, start = 0, end = 50, total = 214, limit = 50, me = ME)
+            return RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, levels = setOf(Level.Advanced)),
+                content = RankingContent.Rows(window),
+                competitorCounts = COUNTS,
+            )
+        }
+
+        /** RNK-04.8: hoja de Edad sin nada marcado. */
+        fun ageSheet() = initial().copy(sheet = RankingSheet.Age, draft = RankingFilters())
+
+        /** RNK-04.9: Masters (Flujo 04 r0c5, sin la fila repetida del dibujo: Q9). */
+        fun masters(): RankingUiState {
+            val list = listOf(
+                Triple("RAFABRUTO", "ES", 220.0 to 142.3),
+                Triple("KUBA_NOWAK", "ES", 197.5 to 129.6),
+                Triple("OWEN_LIFTS", "GB", 190.0 to 124.1),
+                Triple("WADE_CARTER", "US", 180.0 to 116.2),
+                Triple("THEO_MARCHAND", "FR", 172.5 to 112.4),
+            ).mapIndexed { i, (name, country, figures) -> row(i + 1, name, country, figures.first, figures.second) }
+            val window = RankingWindow(list, start = 0, end = 50, total = 186, limit = 50, me = ME)
+            return RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, ages = setOf(AgeGroup.Masters)),
+                content = RankingContent.Rows(window),
+                competitorCounts = COUNTS,
+            )
+        }
+
+        /** RNK-04.12: ningún Hit de Mujer · Élite · Masters. */
+        fun noResults() = RankingUiState(
+            query = RankingQuery(
+                Sport.Powerlifting,
+                ExerciseId.Squat,
+                gender = Gender.Female,
+                levels = setOf(Level.Elite),
+                ages = setOf(AgeGroup.Masters),
+            ),
+            content = RankingContent.Empty,
+            competitorCounts = COUNTS,
+        )
 
         fun error(offline: Boolean) = RankingUiState(
             content = RankingContent.Error(UiError(title = "", message = "", offline = offline)),

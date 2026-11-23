@@ -50,22 +50,48 @@ sealed interface RankingContent {
     data class Rows(val window: RankingWindow) : RankingContent
 }
 
-/** Orden y filtros de los chips (RNK-04); los cambia cada hoja (F4.3a). Por defecto, kilos y sin filtros. */
+/** Orden y filtros de los chips (RNK-04); los cambia cada hoja. Por defecto, kilos y sin filtros. */
 data class RankingFilters(
     val order: RankingOrder = RankingOrder.Kg,
     val gender: Gender? = null,
     val levels: Set<Level> = emptySet(),
     val ages: Set<AgeGroup> = emptySet(),
     val place: Place = Place.World,
-)
+) {
+    /** Algún filtro que crea otro ranking (Género, Nivel, Edad o Lugar; el orden no filtra): «Sin resultados». */
+    val filtering: Boolean
+        get() = gender != null || levels.isNotEmpty() || ages.isNotEmpty() || place != Place.World
+}
+
+/**
+ * Selección múltiple de Nivel y Edad (RNK-04.6, RNK-04.8): marcar una opción no desmarca las demás y la opción neutra
+ * ([option] `null`: «Todos los niveles», «Todas las edades») las desmarca todas. Sin ninguna marcada = la neutra.
+ */
+internal fun <T> Set<T>.toggled(option: T?): Set<T> = when (option) {
+    null -> emptySet()
+    in this -> this - option
+    else -> this + option
+}
 
 /** Chip de la fila de filtros, en el orden del Figma. */
 enum class RankingFilterChip { Order, Gender, Level, Age, Place }
 
-/** Hoja abierta sobre el Ranking (las de los filtros llegan en F4.3a). */
+/** Hoja abierta sobre el Ranking. */
 enum class RankingSheet {
     /** «Todos los ejercicios» (RNK-03.2). */
     Exercises,
+
+    /** «Ordenar por» (RNK-04.2): una opción, se cierra al elegir (B49). */
+    Order,
+
+    /** «Género» (RNK-04.4): una opción, se cierra al elegir. */
+    Gender,
+
+    /** «Nivel del levantamiento» (RNK-04.6): varias, se aplican al cerrar la hoja (B49). */
+    Level,
+
+    /** «Categoría de edad» (RNK-04.8): varias, se aplican al cerrar la hoja. */
+    Age,
 }
 
 /** Página en camino por el scroll. */
@@ -86,6 +112,7 @@ data class RankingScrollRequest(val index: Int, val animate: Boolean)
  * @param refreshing pull-to-refresh en curso.
  * @param loadingPage página siguiente o anterior en camino (spinner al final de la lista con [RankingPageDirection.Next]).
  * @param sheet hoja abierta.
+ * @param draft lo marcado en la hoja de Nivel o de Edad abierta, que se aplica al cerrarla (B49); `null` sin ella.
  */
 data class RankingUiState(
     val query: RankingQuery = RankingQuery(RankingCarousel.default.sport, RankingCarousel.default.exercise),
@@ -95,6 +122,7 @@ data class RankingUiState(
     val loadingPage: RankingPageDirection? = null,
     val scrollRequest: RankingScrollRequest? = null,
     val sheet: RankingSheet? = null,
+    val draft: RankingFilters? = null,
 ) {
     /** Ranking activo (página del carrusel). */
     val exercise: RankingExercise get() = query.rankingExercise
@@ -106,6 +134,12 @@ data class RankingUiState(
         get() = RankingFilters(query.order, query.gender, query.levels, query.ages, query.place)
 
     val window: RankingWindow? get() = (content as? RankingContent.Rows)?.window
+
+    /** Lo que marca la hoja abierta: el borrador de Nivel o Edad o, si no, los filtros aplicados. */
+    val sheetFilters: RankingFilters get() = draft ?: filters
+
+    /** `total == 0` con algún filtro es «Sin resultados» (RNK-04.12); sin filtros, «Todavía no hay Hits» (RNK-01.3). */
+    val hasActiveFilters: Boolean get() = filters.filtering
 
     /** «Tu posición»: solo con filas y si compites con estos filtros (B46). */
     val me: RankingRow? get() = window?.me
@@ -140,11 +174,20 @@ sealed interface RankingAction {
     /** La pantalla ya hizo el [RankingUiState.scrollRequest]. */
     data object ScrollHandled : RankingAction
 
-    /** Filtros nuevos (las hojas de F4.3a): ranking nuevo desde el puesto 1. */
+    /**
+     * Opción de una hoja de una sola opción (Orden, Género): cierra la hoja y, si cambia algo, ranking nuevo desde el
+     * puesto 1 (B49).
+     */
     data class ChangeFilters(val filters: RankingFilters) : RankingAction
 
-    /** Chip tocado: abre su hoja (F4.3a). */
+    /** Chip tocado: abre su hoja (Lugar, en F4.3b). */
     data class OpenFilter(val chip: RankingFilterChip) : RankingAction
+
+    /** Opción de la hoja de Nivel: marca o desmarca [level]; `null` = «Todos los niveles». Se aplica al cerrar. */
+    data class ToggleLevel(val level: Level?) : RankingAction
+
+    /** Opción de la hoja de Edad: marca o desmarca [age]; `null` = «Todas las edades». Se aplica al cerrar. */
+    data class ToggleAge(val age: AgeGroup?) : RankingAction
 
     /** Lupa del header (RNK-05.5, F4.3b). */
     data object OpenSearch : RankingAction
@@ -155,7 +198,10 @@ sealed interface RankingAction {
     /** Página del carrusel asentada u opción de «Todos los ejercicios» (RNK-02, RNK-03.3). */
     data class SelectExercise(val exercise: RankingExercise) : RankingAction
 
-    /** La hoja abierta se ha cerrado sin elegir («Cerrar», velo, deslizar o atrás). */
+    /**
+     * La hoja abierta se ha cerrado sin elegir («Cerrar», velo, deslizar o atrás). En Nivel y Edad aplica lo marcado
+     * (B49).
+     */
     data object DismissSheet : RankingAction
 
     /** Fila tocada: Ver Hit (RNK-07.1, F4.4). */
@@ -187,6 +233,9 @@ sealed interface RankingEvent {
  *   (Q24: el Figma mantiene la cifra en todos los estados filtrados), al entrar y en cada recarga; una página del
  *   ranking sin filtros ni búsqueda trae la misma cifra y la actualiza.
  * - **Cambiar de ejercicio** (carrusel u hoja): ranking nuevo desde el puesto 1 con los mismos filtros (Q34).
+ * - **Hojas de filtro** (RNK-04, B49): Orden y Género se cierran al elegir; Nivel y Edad guardan lo marcado en
+ *   [RankingUiState.draft] y lo aplican al cerrar la hoja. Todos los filtros van juntos en la misma petición (AND) y
+ *   cada cambio es un ranking nuevo desde el puesto 1.
  */
 @HiltViewModel
 class RankingViewModel @Inject constructor(
@@ -224,13 +273,28 @@ class RankingViewModel @Inject constructor(
             }
             RankingAction.SeeMyPosition -> seeMyPosition()
             RankingAction.ScrollHandled -> _state.update { it.copy(scrollRequest = null) }
-            is RankingAction.ChangeFilters -> changeFilters(action.filters)
+            is RankingAction.ChangeFilters -> {
+                _state.update { it.copy(sheet = null, draft = null) }
+                changeFilters(action.filters)
+            }
+            is RankingAction.OpenFilter -> openFilter(action.chip)
+            is RankingAction.ToggleLevel -> _state.update { state ->
+                val draft = state.draft ?: return@update state
+                state.copy(draft = draft.copy(levels = draft.levels.toggled(action.level)))
+            }
+            is RankingAction.ToggleAge -> _state.update { state ->
+                val draft = state.draft ?: return@update state
+                state.copy(draft = draft.copy(ages = draft.ages.toggled(action.age)))
+            }
             RankingAction.SeeAllExercises -> _state.update { it.copy(sheet = RankingSheet.Exercises) }
             is RankingAction.SelectExercise -> selectExercise(action.exercise)
-            RankingAction.DismissSheet -> _state.update { it.copy(sheet = null) }
-            // Se cablean en sus tareas: hojas de filtro (F4.3a), búsqueda (F4.3b) y Ver Hit (F4.4). Hasta entonces,
-            // tocar no hace nada (tasks/F4.md).
-            is RankingAction.OpenFilter, RankingAction.OpenSearch, is RankingAction.OpenHit -> Unit
+            RankingAction.DismissSheet -> {
+                val draft = _state.value.draft
+                _state.update { it.copy(sheet = null, draft = null) }
+                if (draft != null) changeFilters(draft)
+            }
+            // Se cablean en sus tareas: búsqueda (F4.3b) y Ver Hit (F4.4). Hasta entonces, tocar no hace nada.
+            RankingAction.OpenSearch, is RankingAction.OpenHit -> Unit
         }
     }
 
@@ -260,6 +324,19 @@ class RankingViewModel @Inject constructor(
                 onFailure = { error -> onReloadFailed(error, kind) },
             )
         }
+    }
+
+    private fun openFilter(chip: RankingFilterChip) {
+        val sheet = when (chip) {
+            RankingFilterChip.Order -> RankingSheet.Order
+            RankingFilterChip.Gender -> RankingSheet.Gender
+            RankingFilterChip.Level -> RankingSheet.Level
+            RankingFilterChip.Age -> RankingSheet.Age
+            // Hoja «Localización» en F4.3b.
+            RankingFilterChip.Place -> return
+        }
+        val multiple = sheet == RankingSheet.Level || sheet == RankingSheet.Age
+        _state.update { it.copy(sheet = sheet, draft = if (multiple) it.filters else null) }
     }
 
     private fun changeFilters(filters: RankingFilters) {

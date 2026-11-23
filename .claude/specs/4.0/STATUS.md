@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: F4.3a ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: F4.3b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -46,7 +46,7 @@
 | F4.1b | Tabla de niveles local | F0.2 | done | `LevelTable` (domain/model, puro): `thresholds(sport, exercise, gender, order)`, `levelFor(weight, …)` (lbs → kg como el servidor), `ranges(…, order, unit)` de Élite a Principiante (lbs en libras enteras); test de paridad con la copia literal de getLevels.js (sin cambios en el API desde 2026-09-01). La reutiliza F5.3 |
 | F4.2a | Ranking: lista, Tu posición, estados | F4.1, F1.9, F2.1 | done | Revisor: APROBADO a la primera; 2 menores a F4.2b (Hallazgos) |
 | F4.2b | Ranking: cabecera, barra compacta, franjas | F4.2a, F4.1b | done | Fotos del Hero: GA-ASSETS · Revisor: APROBADO a la primera; 4 menores (1 arreglado al integrar, Hallazgos) |
-| F4.3a | Hojas de filtro | F4.2b | todo | |
+| F4.3a | Hojas de filtro | F4.2b | done |  Revisor: APROBADO a la primera; 4 menores (Hallazgos) |
 | F4.3b | Localización («Cerca») y búsqueda | F4.3a | todo | |
 | F4.4 | Ver Hit y Comprobar peso | F4.2a | todo | Hits antiguos: G3 (B50) |
 | F4.5 | Visor de la foto | F4.2a | todo | |
@@ -308,6 +308,7 @@ punto 10).
 - F4.2b — Q24 (decidido): «{n} competidores» del hero, de la barra compacta y de «Todos los ejercicios» = competidores **sin filtros** (`/summary` de los dos deportes al entrar y en cada recarga; una página sin filtros ni búsqueda trae la misma cifra y la actualiza). Como el Figma, que mantiene 1.412 con filtros y en Sin resultados; además ahorra 2 peticiones por cambio de filtro (H19).
 - F4.2b — rangos de nivel en lbs y en HitPoints (B18, no dibujados): misma forma que en kg con «lbs» o «HP» («Desde 373 lbs», «76–95 HP»); en lbs, los de `LevelTable.ranges` (máximos = floor(kg × 2,20462)).
 - F4.2b — no dibujado (propuestas de ranking.md): barra compacta con fundido de 150 ms; la barra de estado pasa a iconos claros cuando el hero llega bajo ella; colapso tipo `exitUntilCollapsed` sin «snap» (puede quedar a medias); un ranking nuevo (ejercicio o filtros) vuelve la lista arriba y abre la cabecera; «Ver» la cierra y deja tu fila justo bajo la zona fija (bajo la franja, con género). Niveles libres entre dos niveles cargados y por debajo de la última página: el mismo bloque discontinuo que RNK-01.4 (solo dibujado arriba).
+- F4.3a — Q26: chip con varias opciones de Nivel/Edad = la primera en el orden de la hoja + «+N» («Avanzado +1»). «Kilos en la barra» (nota de Ordenar por) es el literal del Figma también en imperial: confirmar. Con la lista vacía, los rangos de la hoja de Nivel salen en kg aunque el usuario sea imperial (la unidad sale de las filas o de `me`).
 
 ## Inglés por revisar (GA-COPY)
 
@@ -430,6 +431,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - «kg»/«lbs» son constantes en `core/format` (como en la 3.x); `ds-forms.md:508` escribe «kg/lb» y el API «lbs».
 - F4.2a — `strings_ranking.xml`: `ranking_title`, `ranking_search_action`, `ranking_competitors` (plural), `ranking_total_overline` («Total»), `ranking_filter_order/gender/level/age/place`, `ranking_empty_title`, `ranking_empty_message`, `ranking_offline_message`, `ranking_error_message`.
 - F4.2b — `strings_ranking.xml`: `ranking_dot_join` («%1$s · %2$s»), `ranking_official_lifts` (plural: «3 exercises»), `ranking_exercises_title` («All exercises»), `ranking_exercises_total` («%1$s · Total»), `ranking_level_from` («From %1$s %2$s»), `ranking_level_between`, `ranking_level_up_to` («Up to %1$s %2$s»).
+- F4.3a — `strings_ranking.xml` (22): `ranking_filter_more`, `ranking_order_title`, `ranking_order_lift_note`, `ranking_order_hitpoints_note`, `ranking_gender_all(_note)`, `ranking_level_title`, `ranking_level_all(_note)`, `ranking_age_title`, `ranking_age_all(_note)`, `ranking_age_subjunior/junior/open/masters(_note)`, `ranking_no_results_title`, `ranking_no_results_message`.
 
 ## Contradicciones del Figma resueltas
 
@@ -596,6 +598,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   decimal) no aplica porque el diseño sí lo dice; convendría alinear el texto de A19 (de José).
 - F4.2a — RNK-01.5 (Sin conexión de pantalla completa): el Figma no tiene botón; el DS exige «Reintentar» (F2.3). RNK-06.2: el borde superior del contenedor de la lista se desplaza con ella (el Figma lo fija sobre la fila 13). Fila «Mi» negra por la ficha (Q2/A20.2).
 - F4.2b — Q14: «Press de banca» (hero, Flujo 02) frente a «Press banca» (hoja Flujo 03, Métricas, Perfil, Subir Hit, Ajustes y la 3.x) → **«Press banca»** en todas partes (`exercise_bench`); además cabe en una línea del hero (P8a). Q1: el indicador sigue el DS (barra en el paso activo), 9 pasos (B3). Hoja «Todos los ejercicios»: cabecera de sección medida Label/S (la spec decía Label/M); la hoja mide lo que su contenido (sin StreetHIT queda más baja que en el Figma). RNK-01.4: el bloque discontinuo de niveles libres se cierra antes del contenedor del nivel con filas (el Figma lo dibuja envolviéndolo). Franja de nivel = `HbSectionHeader` Band (ficha 5.02: Label/S, manda en el aspecto frente a «Label/M» de ranking.md). 06.2: tras «Ver» tu fila queda pegada a la zona fija, sin el hueco de 16 con borde que dibuja el Figma (resuelve el hallazgo de la fila que asomaba).
+- F4.3a — Q11/B37: hoja de Nivel sin rangos con Ambos (el Figma dibuja los de hombre). Q12/B49: Orden y Género cierran al elegir; Nivel y Edad marcan un borrador que se aplica al cerrar (el dibujo de 04.7/04.9 sugiere cerrar al tocar). Q10: en 04.12 los chips salen activos. Q9: 04.7 con puestos desde 1 y podio. 04.8: la fila de chips no llega a dejar «Edad» al borde (faltan Círculo y Verificado, Q8).
 
 ## Hallazgos
 
@@ -1260,6 +1263,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F4.2b: en Robolectric el toque inyectado no llega a la ventana de la hoja «Todos los ejercicios» (sí la acción de TalkBack, que usa el test); en el e2e, comprobar el toque real. Las páginas vecinas del carrusel se componen (`beyondViewportPageCount = 1`) y sus fotos se decodifican con `painterResource` (≈1170×600): vigilar tirones al deslizar en el e2e.
 - F4.2a: se pierde frente a la 3.x el `refreshIfStale` al volver a la pestaña (queda pull-to-refresh y `RefreshCoordinator`) y el banner «Subiendo HIT…» en Ranking hasta F5. `RankingOnboarding.kt` queda sin uso (lo borra F9.1, que lo toma de referencia); `RankingLocationService.kt` se conserva para F4.3b; `levelStyle`/`countryFlag` siguen en `RankingLevel.kt` (Perfil, Métricas, Hit); `VideoPlayer.kt` (antes UserDetailModal) lo sustituye F4.4. Lupa, chips, «Ver todos» y tocar fila son acciones sin efecto hasta F4.3b/F4.3a/F4.2b/F4.4; el texto del chip activo es de F4.3a (Q7).
 - F4.2b (revisión) → e2e F4: comprobar en el emulador «Ver» con género (`scrollToItem(index, -40dp)` deja tu fila bajo la franja pegada; sin test), el toque real en la hoja «Todos los ejercicios» (en Robolectric el test usa la acción de TalkBack) y si hay tirones al deslizar el carrusel (`painterResource` de las fotos vecinas). Niveles libres no monótonos: arreglado al integrar (cada nivel libre una vez; test). Pendiente menor: `scrolledFurther` y `myRow` de `RankingScreenshotTest` dan la misma imagen (se puede mover a 05.4). Si `/summary` falla y hay filtros, `competitorCounts` queda vacío y el hero vuelve al skeleton a mitad del gesto (cosmético).
+- F4.3a: «Sin resultados» solo con un filtro real (género, nivel, edad, lugar); con solo el orden sale «Todavía no hay Hits». Marcar todas las opciones no se normaliza a «Todos» (el servidor puede excluir usuarios sin edad). `HbOptionRow(multiple = true)` → rol Checkbox. F4.3b: añadir Nacional/Actual en `chipText` y `activeFiltersText`. Menores de la revisión: `levelRanges` (RankingFilterSheets.kt ~165) duplica la elección de unidad de `RankingListEntries` (sacar común si se toca); el chip activo no dice a TalkBack de qué filtro es (HbChip sin `contentDescription`: tarea de DS). e2e F4: tocar de verdad cada hoja; cerrar Nivel/Edad con «Cerrar», velo, deslizar y atrás aplica lo marcado; Orden/Género cierran una vez y no piden dos veces.
 
 ## Registro
 
@@ -1308,3 +1312,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F4.1b done: tabla de niveles local (B18) — umbrales de getLevels.js por ejercicio, género y orden (official por deporte), `levelFor` con la conversión lbs → kg del servidor, y rangos de cada nivel en kg, lbs y HP; test de paridad con la copia literal del fichero del API. 1322/1322, lint 74. |
 | 2026-11-23 | F4.2a done: Ranking 4.0 — `RankingViewModel`/`RankingScreen` sobre `RankingWindow` (carga, vacío, sin conexión, error, filas, «Tu posición» con «Ver», paginación, pull-to-refresh), fuera la Ranking de la 3.x, el FAB a 72 dp y `LegacyMainTab`; `WhatsNewRoute(entry)` conservado. 1352/1352 tests, 14 capturas, Figma OK salvo lo de F4.2b. |
 | 2026-11-23 | F4.2b done: carrusel de 9 ejercicios con colapso a barra compacta, hoja «Todos los ejercicios», franjas de nivel `stickyHeader` con niveles libres (solo con género), cifras sin filtros desde `/summary` (Q24), «Press banca» (Q14), 4 fotos del Hero del Figma (permiso de José). Hallazgos de F4.2a resueltos. 1394 tests, 34 capturas, Figma OK. |
+| 2026-11-23 | F4.3a done: hojas Ordenar por, Género, Nivel y Edad (B49: borrador en Nivel/Edad), texto del chip activo (Q7, Q26), «Sin resultados» con filtros, `HbOptionRow(multiple)`. 1431 tests, 22 capturas nuevas, Figma OK. |

@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -21,9 +24,11 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
@@ -42,7 +47,8 @@ import org.robolectric.annotation.Config
 /**
  * Interacción del Ranking (pantalla pasiva): «Ver» pide tu puesto; la petición de scroll lleva la lista a tu fila y avisa
  * al terminar; el scroll avisa de las filas visibles (para pedir páginas); los chips piden su hoja; el carrusel cambia
- * de ejercicio; «Ver todos», la hoja y el título de la barra compacta; franjas solo con un género.
+ * de ejercicio; «Ver todos», la hoja y el título de la barra compacta; franjas solo con un género; hojas de filtro
+ * (una opción cierra y aplica, varias marcan sin cerrar), texto de los chips activos y «Sin resultados».
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -199,6 +205,122 @@ class RankingScreenTest {
 
         compose.onNodeWithText("ÉLITE").assertIsDisplayed()
         compose.onNodeWithText("DESDE 120 KG").assertIsDisplayed()
+    }
+
+    // Hojas de filtro (RNK-04)
+
+    @Test
+    fun `los chips activos dicen la opcion elegida y con varias cuantas mas`() {
+        val query = RankingQuery(
+            Sport.Powerlifting,
+            ExerciseId.Squat,
+            order = RankingOrder.HitPoints,
+            gender = Gender.Female,
+            levels = setOf(Level.Advanced, Level.Elite),
+        )
+        compose.setContent { HbTheme { RankingScreen(rows(query), onAction = {}) } }
+
+        compose.onNodeWithText("HITPOINTS").assertExists()
+        compose.onNodeWithText("MUJER").assertExists()
+        compose.onNodeWithText("ÉLITE +1").assertExists()
+        compose.onNodeWithText("EDAD").assertExists()
+        compose.onNodeWithText("ORDEN").assertDoesNotExist()
+        compose.onNodeWithText("GÉNERO").assertDoesNotExist()
+    }
+
+    @Test
+    fun `elegir en la hoja de orden la cierra y aplica`() {
+        compose.setContent {
+            HbTheme { RankingScreen(rows().copy(sheet = RankingSheet.Order), onAction = { actions += it }) }
+        }
+
+        compose.onNodeWithText("HITPOINTS").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(RankingAction.ChangeFilters(RankingFilters(order = RankingOrder.HitPoints)), actions.last())
+    }
+
+    @Test
+    fun `elegir mujer en la hoja de genero la cierra y aplica`() {
+        compose.setContent {
+            HbTheme { RankingScreen(rows().copy(sheet = RankingSheet.Gender), onAction = { actions += it }) }
+        }
+
+        compose.onNodeWithText("MUJER").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(RankingAction.ChangeFilters(RankingFilters(gender = Gender.Female)), actions.last())
+    }
+
+    @Test
+    fun `en la hoja de nivel tocar marca sin cerrar y con ambos no hay rangos`() {
+        var state by mutableStateOf(rows().copy(sheet = RankingSheet.Level, draft = RankingFilters()))
+        compose.setContent {
+            HbTheme {
+                RankingScreen(state, onAction = { action ->
+                    actions += action
+                    if (action is RankingAction.ToggleLevel) {
+                        state = state.copy(draft = state.sheetFilters.copy(levels = state.sheetFilters.levels.toggled(action.level)))
+                    }
+                })
+            }
+        }
+        compose.onNodeWithText("DESDE 170 KG").assertDoesNotExist()
+
+        compose.onNodeWithText("AVANZADO").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("ÉLITE").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(
+            listOf(RankingAction.ToggleLevel(Level.Advanced), RankingAction.ToggleLevel(Level.Elite)),
+            actions.filter { it !is RankingAction.ListScrolled },
+        )
+        compose.onNode(hasText("AVANZADO") and hasAnyAncestor(hasTestTag(RANKING_FILTER_SHEET_TAG))).assertIsDisplayed()
+        // Casillas marcadas (selección múltiple) y «Todos los niveles» sin marcar.
+        compose.onNode(hasText("AVANZADO").and(isToggleable())).assertIsOn()
+        compose.onNode(hasText("TODOS LOS NIVELES").and(isToggleable())).assertIsOff()
+    }
+
+    @Test
+    fun `con hombre la hoja de nivel trae los rangos de la tabla`() {
+        val query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat, gender = Gender.Male)
+        compose.setContent {
+            HbTheme {
+                RankingScreen(rows(query).copy(sheet = RankingSheet.Level, draft = RankingFilters(gender = Gender.Male)), onAction = {})
+            }
+        }
+
+        // La lista también tiene franjas («Élite · Desde 170 kg»): las opciones son las de la hoja.
+        val inSheet = hasAnyAncestor(hasTestTag(RANKING_FILTER_SHEET_TAG))
+        compose.onNode(hasText("DESDE 170 KG") and inSheet).assertExists()
+        compose.onNode(hasText("140–169 KG") and inSheet).assertExists()
+        compose.onNode(hasText("HASTA 59 KG") and inSheet).assertExists()
+    }
+
+    @Test
+    fun `sin filas con filtros es sin resultados con los filtros activos`() {
+        val query = RankingQuery(
+            Sport.Powerlifting,
+            ExerciseId.Squat,
+            order = RankingOrder.HitPoints,
+            gender = Gender.Female,
+            levels = setOf(Level.Elite),
+            ages = setOf(AgeGroup.Masters),
+        )
+        compose.setContent {
+            HbTheme { RankingScreen(RankingUiState(query = query, content = RankingContent.Empty), onAction = {}) }
+        }
+
+        compose.onNodeWithText("SIN RESULTADOS").assertIsDisplayed()
+        compose.onNodeWithText("Ningún Hit coincide con Mujer · Élite · Masters. Prueba a quitar algún filtro.")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `sin filas y sin filtros es todavia no hay hits`() {
+        compose.setContent { HbTheme { RankingScreen(RankingUiState(content = RankingContent.Empty), onAction = {}) } }
+
+        compose.onNodeWithText("TODAVÍA NO HAY HITS").assertIsDisplayed()
     }
 
     private companion object {
