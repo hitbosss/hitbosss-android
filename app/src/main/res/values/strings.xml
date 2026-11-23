@@ -60,35 +60,12 @@
 
     <!-- Ranking -->
     <string name="ranking_search">Buscar</string>
-    <string name="ranking_deleted_user">Usuario eliminado</string>
-    <string name="ranking_no_users">No se ha encontrado ningún usuario</string>
-    <string name="ranking_change_sport">Cambiar deporte</string>
-    <string name="ranking_configure">Configurar ranking</string>
-    <string name="ranking_sort">Ordenar</string>
-    <string name="ranking_you">Tú</string>
-    <string name="ranking_not_ranked">SIN CLASIFICAR</string>
-    <string name="ranking_not_participating">Aún no participas en este ranking</string>
-    <string name="ranking_required_exercises">Para activar tu participación, necesitas subir primero un hit de estos tres ejercicios de %1$s:</string>
 
     <!-- Filtros del ranking -->
     <string name="filter_sort_by">Ordenar por</string>
-    <string name="filter_location">Localización</string>
-    <string name="filter_levels">Niveles</string>
-    <string name="filter_age">Edad</string>
-    <string name="filter_gender">Género</string>
-    <string name="filter_save_changes">Guardar Cambios</string>
     <string name="order_lift">Peso levantado</string>
-    <string name="order_points">Points</string>
-    <string name="loc_world">Mundial</string>
-    <string name="loc_national">Nacional</string>
-    <string name="loc_current">Actual</string>
     <string name="loc_perm_title">Permiso de ubicación necesario</string>
     <string name="loc_perm_msg">Para ver usuarios cercanos, ve a Ajustes y concede el permiso de ubicación.</string>
-    <string name="gender_both">Ambos</string>
-    <string name="age_subjunior">SubJunior (14 a 18 años)</string>
-    <string name="age_junior">Junior (19 a 23 años)</string>
-    <string name="age_open">Open (24 a 39 años)</string>
-    <string name="age_masters">Masters (Más de 40 años)</string>
 
     <!-- Niveles -->
     <string name="level_elite">Élite</string>
@@ -96,9 +73,6 @@
     <string name="level_intermediate">Intermedio</string>
     <string name="level_noob">Novato</string>
     <string name="level_beginner">Principiante</string>
-
-    <!-- Perfil de usuario (modal) -->
-    <string name="user_view_profile">Visitar perfil</string>
 
     <!-- Comunes (acciones) -->
     <string name="common_back">Atrás</string>

@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: F4.2a ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: F4.2b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -44,7 +44,7 @@
 | F3.6 | Novedades de la actualización | F2.2 | done | WhatsNewRoute/WhatsNewDialog/WhatsNewViewModel (feature/whatsnew) en el destino RankingHome (rankingGraph, junto a la pantalla): LOG-09.1 = HbDialog Default de un botón (common_accept) con «Descubre «Progreso»». Sale con el Ranking en primer plano (entrada RESUMED: después del splash y su fundido, sin otra pantalla encima y después del permiso de notificaciones) y sin enlace pendiente (DeepLinkBus: el enlace va antes). «Aceptar», atrás o tocar fuera = vista; si se sale del Ranking sin cerrarla (enlace, sesión caducada, app cerrada), vuelve a salir. Regla (B16): WhatsNew (enum por versión; 4.0.0 → Progress) + WhatsNewRepository (SharedPreferences nuevas hitbosss_whats_new, clave seen_version). En el primer arranque con este código (LaunchViewModel.init → recordInstall, vaya a donde vaya el splash) se fija: firstInstallTime == lastUpdateTime (PackageInfo) = instalación nueva → seen = versión instalada; distinto = viene de una versión que no guardaba nada (la 3.x) → "0". Sale la más nueva con seen < versión ≤ instalada; al cerrarla, seen = instalada. Crear la ficha (alta hecha, también USER_ALREADY_EXISTS) la deja vista (ProfileSetupViewModel). Actualización obligatoria: no llega al Ranking; sale al actualizar a una versión que pase. Con versionName 3.0.2 (build de desarrollo) no sale: la novedad es de la 4.0.0. |
 | F4.1 | Datos del ranking | F0.2 | done | `getRanking`/`getRankingSummary` en HitbosssApiV2; `RankingQuery` (en RankingParams.kt), `RankingPage` (Page<RankingRow> + me), `RankingSummaryItem`; `RankingRepository.getRankingPage`/`getRankingSummary` (la v1 `getRanking(sport)` sigue para las pantallas 3.x). Paginación pura: `RankingPaging.pageOffsetOf` («Tu puesto») + `RankingWindow` (siguiente a 10 filas del final, anterior para la ventana de «Ver», páginas tardías o repetidas ignoradas, sin filas repetidas por usuario). Filtros en la query solo si restringen; `order` siempre; CSV en el orden del Figma; `unit` null = el del usuario (lo pone el servidor). |
 | F4.1b | Tabla de niveles local | F0.2 | done | `LevelTable` (domain/model, puro): `thresholds(sport, exercise, gender, order)`, `levelFor(weight, …)` (lbs → kg como el servidor), `ranges(…, order, unit)` de Élite a Principiante (lbs en libras enteras); test de paridad con la copia literal de getLevels.js (sin cambios en el API desde 2026-09-01). La reutiliza F5.3 |
-| F4.2a | Ranking: lista, Tu posición, estados | F4.1, F1.9, F2.1 | todo | |
+| F4.2a | Ranking: lista, Tu posición, estados | F4.1, F1.9, F2.1 | done | Revisor: APROBADO a la primera; 2 menores a F4.2b (Hallazgos) |
 | F4.2b | Ranking: cabecera, barra compacta, franjas | F4.2a, F4.1b | todo | Fotos del Hero: GA-ASSETS |
 | F4.3a | Hojas de filtro | F4.2b | todo | |
 | F4.3b | Localización («Cerca») y búsqueda | F4.3a | todo | |
@@ -303,6 +303,8 @@ punto 10).
 - Música del vídeo de compartir (B51, X8).
 - Apple en Android (B12) y código de 5 dígitos (B13): decisión de producto.
 - Formato de HitPoints: hoy 1 decimal fijo (`formatHitPoints`); `ranking.md` Q32 y `profile.md` Q16 (sin ceros, hasta 2; la calculadora pinta «101,65»). Cambiarlo es tocar solo `formatHitPoints`.
+- F4.2a — estados sin dibujo (B6): spinner de página siguiente; Toast con «Reintentar» al fallar una página y paginación parada hasta que se toca (Q28); «Ver» con búsqueda activa quita la búsqueda; «Ver» con tu fila sin cargar abre la ventana en `pageOffsetOf`; FAB visible en carga, error y sin conexión (Q20, el Figma lo oculta).
+- F4.2a — Q24: «{n} competidores» del hero = `total` de la última página sin búsqueda, cambia con los filtros (el Figma mantiene 1.412). F4.2b decide si pasa a `/summary` sin filtros (RNK-01.1 «Datos»).
 
 ## Inglés por revisar (GA-COPY)
 
@@ -423,6 +425,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - `err_title_username_invalid` — Nombre no válido — Invalid username
 - `err_username_invalid` — Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos. — Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.
 - «kg»/«lbs» son constantes en `core/format` (como en la 3.x); `ds-forms.md:508` escribe «kg/lb» y el API «lbs».
+- F4.2a — `strings_ranking.xml`: `ranking_title`, `ranking_search_action`, `ranking_competitors` (plural), `ranking_total_overline` («Total»), `ranking_filter_order/gender/level/age/place`, `ranking_empty_title`, `ranking_empty_message`, `ranking_offline_message`, `ranking_error_message`.
 
 ## Contradicciones del Figma resueltas
 
@@ -587,6 +590,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F0.2 — Peso: hasta 2 decimales sin ceros sobrantes («60,45», «152,5», «220»), por A19 → `ranking.md:832`,
   `profile.md:289`, `metrics-strength.md:181` y el Figma («60,45 KG», `settings.md:652`). La «caída» de A19 (máx. 1
   decimal) no aplica porque el diseño sí lo dice; convendría alinear el texto de A19 (de José).
+- F4.2a — RNK-01.5 (Sin conexión de pantalla completa): el Figma no tiene botón; el DS exige «Reintentar» (F2.3). RNK-06.2: el borde superior del contenedor de la lista se desplaza con ella (el Figma lo fija sobre la fila 13). Fila «Mi» negra por la ficha (Q2/A20.2).
 
 ## Hallazgos
 
@@ -1246,6 +1250,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - **Lint**: mirar el resultado de `lintAnalyzeDebug` de esa ejecución (`--rerun-tasks`), no un `lint-results-debug.txt`
   viejo: un fallo interno del análisis no cambia el recuento.
 - `figma_ref.py compare/zoom` renderiza solo la zona (~5 s / ~1 s; antes, minutos) y escribe en `build/figma-check/`.
+- F4.2a → F4.2b: tras «Ver», en el padding superior de 16 dp de la `LazyColumn` asoma un trozo de la fila anterior (`RankingScreen.kt` ~331): compensar con `scrollOffset` = −`HbSpacing.md` o quitar el padding con la lista desplazada, junto con la zona fija.
+- F4.2a → F4.2b/e2e F4: al sustituir la ventana por la página de tu puesto puede llegar un `ListScrolled(first = 0)` antes del `scrollRequest` y pedir la página anterior sin que nadie suba (una petición de más, H19). Arreglo: ignorar `ListScrolled` con un `scrollRequest` pendiente. Comprobar en el e2e.
+- F4.2a: se pierde frente a la 3.x el `refreshIfStale` al volver a la pestaña (queda pull-to-refresh y `RefreshCoordinator`) y el banner «Subiendo HIT…» en Ranking hasta F5. `RankingOnboarding.kt` queda sin uso (lo borra F9.1, que lo toma de referencia); `RankingLocationService.kt` se conserva para F4.3b; `levelStyle`/`countryFlag` siguen en `RankingLevel.kt` (Perfil, Métricas, Hit); `VideoPlayer.kt` (antes UserDetailModal) lo sustituye F4.4. Lupa, chips, «Ver todos» y tocar fila son acciones sin efecto hasta F4.3b/F4.3a/F4.2b/F4.4; el texto del chip activo es de F4.3a (Q7).
 
 ## Registro
 
@@ -1292,3 +1299,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-19 | **Cierre F3**: e2e/F3.md OK en el emulador contra el API local (levantado de nuevo con `DISABLE_CRON=1` por orden de José; la base se sembró otra vez). Tag `a4-f3-done`. José: las fotos de género del Figma se pueden usar (se retocan con los assets); fixes del alta v1 en el API (measurement_system y nacidos el 1-1-1970) en `../hitbosss-api` (F6.4 de su plan). |
 | 2026-11-19 | F4.1 done: datos del ranking v2 — `getRanking`/`getRankingSummary` (HitbosssApiV2), `RankingQuery`, `RankingPage` (Page<RankingRow> + me), `RankingRepository.getRankingPage`/`getRankingSummary` y paginación manual pura (`RankingPaging.pageOffsetOf`, `RankingWindow`); contrato con los ejemplos (official con `hits[]`), query exacta por filtro con MockWebServer, `RANK_NEAR_NO_LOCATION`/`RANK_FILTER_INVALID`. 1312/1312, lint 74. |
 | 2026-11-23 | F4.1b done: tabla de niveles local (B18) — umbrales de getLevels.js por ejercicio, género y orden (official por deporte), `levelFor` con la conversión lbs → kg del servidor, y rangos de cada nivel en kg, lbs y HP; test de paridad con la copia literal del fichero del API. 1322/1322, lint 74. |
+| 2026-11-23 | F4.2a done: Ranking 4.0 — `RankingViewModel`/`RankingScreen` sobre `RankingWindow` (carga, vacío, sin conexión, error, filas, «Tu posición» con «Ver», paginación, pull-to-refresh), fuera la Ranking de la 3.x, el FAB a 72 dp y `LegacyMainTab`; `WhatsNewRoute(entry)` conservado. 1352/1352 tests, 14 capturas, Figma OK salvo lo de F4.2b. |

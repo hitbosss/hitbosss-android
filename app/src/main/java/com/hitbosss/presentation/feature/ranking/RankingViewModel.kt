@@ -1,240 +1,358 @@
 package com.hitbosss.presentation.feature.ranking
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hitbosss.core.network.toUserMessage
-import com.hitbosss.domain.model.RankingCategory
-import com.hitbosss.domain.model.RankingEntry
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toUiError
+import com.hitbosss.domain.model.AgeGroup
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.Place
+import com.hitbosss.domain.model.RankingOrder
+import com.hitbosss.domain.model.RankingPage
+import com.hitbosss.domain.model.RankingPaging
+import com.hitbosss.domain.model.RankingQuery
+import com.hitbosss.domain.model.RankingRow
+import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.Sport
-import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.repository.RankingRepository
-import com.hitbosss.domain.repository.UserRepository
-import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class RankingUiState(
-    val isLoading: Boolean = false,
-    val isRefreshing: Boolean = false,
-    val sport: String = "powerlifting",
-    val ranking: SportRanking? = null,
-    val selectedCategory: RankingCategory = RankingCategory.PlOfficial,
-    val searchText: String = "",
-    val selectedLevels: Set<String> = emptySet(),   // keys: elite/advanced/...
-    val orderBy: RankingOrder = RankingOrder.Lift,
-    val selectedLocation: RankingLocation = RankingLocation.World,
-    val selectedAges: Set<AgeCategory> = emptySet(),
-    val selectedGender: RankingGender = RankingGender.Both,
-    val currentUserId: String? = null,
-    val currentUserCountry: String? = null,
-    val currentUserPicUrl: String? = null,
-    val error: String? = null,
-    // Ubicación GPS del usuario para el filtro "Current" + popup si deniega el permiso (igual que iOS).
-    val userLat: Double? = null,
-    val userLng: Double? = null,
-    val showLocationPermissionPopup: Boolean = false,
-) {
-    private val sportEnum get() = Sport.entries.firstOrNull { it.apiValue == sport } ?: Sport.Powerlifting
+/** Lo que hay bajo los filtros (RNK-01.1–01.6). */
+sealed interface RankingContent {
+    /** Primera carga (RNK-01.2) o tras cambiar los filtros: skeleton de la lista. */
+    data object Loading : RankingContent
 
-    val categories: List<RankingCategory> get() = RankingCategory.forSport(sportEnum)
+    /** No se pudo cargar y no hay nada que enseñar: RNK-01.5 si [UiError.offline], si no RNK-01.6. */
+    data class Error(val error: UiError) : RankingContent
 
-    val isOfficial: Boolean
-        get() = selectedCategory == RankingCategory.PlOfficial || selectedCategory == RankingCategory.CfOfficial
+    /** `total == 0` (RNK-01.3). */
+    data object Empty : RankingContent
 
-    /** Por puntos se usa levelWilks; por peso, levelWeight (igual que iOS). */
-    val orderByPoints: Boolean get() = orderBy == RankingOrder.Points
-    private fun RankingEntry.level() = if (orderByPoints) levelWilks else levelWeight
-
-    /** Edad en años a partir del timestamp unix (segundos), igual que calculateAge de iOS. */
-    private fun ageFrom(birthDateSeconds: Long): Int {
-        val birth = java.util.Calendar.getInstance().apply { timeInMillis = birthDateSeconds * 1000 }
-        val now = java.util.Calendar.getInstance()
-        var age = now.get(java.util.Calendar.YEAR) - birth.get(java.util.Calendar.YEAR)
-        if (now.get(java.util.Calendar.DAY_OF_YEAR) < birth.get(java.util.Calendar.DAY_OF_YEAR)) age--
-        return age
-    }
-
-    /** Distancia en km entre dos coordenadas (Haversine vía android.location.Location). */
-    private fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val res = FloatArray(1)
-        android.location.Location.distanceBetween(lat1, lng1, lat2, lng2, res)
-        return res[0] / 1000.0
-    }
-
-    private val allEntries: List<RankingEntry> get() = ranking?.byCategory?.get(selectedCategory).orEmpty()
-
-    /** Indica si hay algún filtro activo (para resaltar el botón de filtro en azul). */
-    val hasActiveFilters: Boolean
-        get() = selectedLevels.isNotEmpty() || selectedAges.isNotEmpty() ||
-            selectedGender != RankingGender.Both || selectedLocation != RankingLocation.World
-
-    val displayedEntries: List<RankingEntry>
-        // Se ordena el ranking COMPLETO y se asigna la posición global (rankedBy) ANTES de filtrar: así, con
-        // filtros/búsqueda activos, cada fila conserva su posición real del ranking (originalPosition de iOS),
-        // no una renumeración 1..N del subconjunto.
-        get() = allEntries
-            .rankedBy(orderBy)
-            .filter { e ->
-                (searchText.isBlank() || e.username.contains(searchText, ignoreCase = true)) &&
-                    (selectedLevels.isEmpty() || (e.level() ?: "") in selectedLevels) &&
-                    (selectedGender.apiValue == null || e.gender?.equals(selectedGender.apiValue, true) == true) &&
-                    (selectedAges.isEmpty() || (e.birthDate > 0 && selectedAges.any { it.matches(ageFrom(e.birthDate)) })) &&
-                    (selectedLocation != RankingLocation.National || currentUserCountry == null ||
-                        e.countryCode.equals(currentUserCountry, true)) &&
-                    // "Current" (igual que iOS): entradas con ubicación dentro de 10 km del GPS del usuario.
-                    (selectedLocation != RankingLocation.Current ||
-                        (userLat != null && userLng != null && e.latitude != null && e.longitude != null &&
-                            distanceKm(userLat, userLng, e.latitude, e.longitude) <= 10.0))
-            }
-
-    /**
-     * Fila "Tú": la entrada del usuario dentro de la lista ya ordenada/filtrada (displayedEntries),
-     * para que su posición coincida siempre con la de la lista bajo el criterio actual (peso/points),
-     * igual que iOS (RankingListView usa el mismo displayedRanking para la fila y para "Tú").
-     */
-    val currentUserEntry: RankingEntry? get() = displayedEntries.firstOrNull { it.userId == currentUserId }
-
-    /**
-     * Ejercicios requeridos para la card "Aún no participas" (igual que iOS):
-     * 3 grupos por deporte; en powerlifting el 3º combina Peso muerto / Peso muerto sumo.
-     */
-    val requiredExercises: List<RequiredExercise>
-        get() {
-            val r = ranking ?: return emptyList()
-            fun hasUser(cat: RankingCategory) = r.byCategory[cat]?.any { it.userId == currentUserId } == true
-            return when (sportEnum) {
-                Sport.Powerlifting -> listOf(
-                    RequiredExercise(com.hitbosss.R.string.exercise_squat, hasUser(RankingCategory.Squat)),
-                    RequiredExercise(com.hitbosss.R.string.exercise_bench, hasUser(RankingCategory.BenchPress)),
-                    RequiredExercise(com.hitbosss.R.string.exercise_deadlift_sumo, hasUser(RankingCategory.Deadlift) || hasUser(RankingCategory.SumoDeadlift)),
-                )
-                Sport.Crossfit -> listOf(
-                    RequiredExercise(com.hitbosss.R.string.exercise_snatch, hasUser(RankingCategory.Snatch)),
-                    RequiredExercise(com.hitbosss.R.string.exercise_clean, hasUser(RankingCategory.Clean)),
-                    RequiredExercise(com.hitbosss.R.string.exercise_clean_jerk, hasUser(RankingCategory.CleanAndJerk)),
-                )
-            }
-        }
-
-    /** Se muestra la card si el usuario ha completado menos de 3 grupos (iOS: completedExercises.count < 3). */
-    val notParticipating: Boolean get() = requiredExercises.count { it.done } < 3
+    /** El tramo cargado del ranking ([RankingWindow]: filas, `total` y `me`). */
+    data class Rows(val window: RankingWindow) : RankingContent
 }
 
-/** Un ejercicio requerido para participar en el ranking oficial + si el usuario ya lo tiene. */
-data class RequiredExercise(@androidx.annotation.StringRes val labelRes: Int, val done: Boolean)
+/** Orden y filtros de los chips (RNK-04); los cambia cada hoja (F4.3a). Por defecto, kilos y sin filtros. */
+data class RankingFilters(
+    val order: RankingOrder = RankingOrder.Kg,
+    val gender: Gender? = null,
+    val levels: Set<Level> = emptySet(),
+    val ages: Set<AgeGroup> = emptySet(),
+    val place: Place = Place.World,
+)
 
+/** Chip de la fila de filtros, en el orden del Figma. */
+enum class RankingFilterChip { Order, Gender, Level, Age, Place }
+
+/** Página en camino por el scroll. */
+enum class RankingPageDirection { Next, Previous }
+
+/**
+ * Llevar la lista a la fila [index] de la ventana («Ver», RNK-06.2): animado si ya estaba cargada; de golpe si se acaba
+ * de cargar su página. La pantalla avisa con [RankingAction.ScrollHandled] cuando lo ha hecho.
+ */
+data class RankingScrollRequest(val index: Int, val animate: Boolean)
+
+/**
+ * Lo que pinta el Ranking.
+ *
+ * @param query lo que se pide al servidor (deporte, ejercicio, orden, filtros y búsqueda).
+ * @param competitors «{n} competidores» del hero: el `total` de la última página sin búsqueda; `null` mientras no ha
+ *   llegado ninguna (hero en skeleton).
+ * @param refreshing pull-to-refresh en curso.
+ * @param loadingPage página siguiente o anterior en camino (spinner al final de la lista con [RankingPageDirection.Next]).
+ */
+data class RankingUiState(
+    val query: RankingQuery = RankingQuery(sport = Sport.Powerlifting, exercise = ExerciseId.Squat),
+    val content: RankingContent = RankingContent.Loading,
+    val competitors: Int? = null,
+    val refreshing: Boolean = false,
+    val loadingPage: RankingPageDirection? = null,
+    val scrollRequest: RankingScrollRequest? = null,
+) {
+    val filters: RankingFilters
+        get() = RankingFilters(query.order, query.gender, query.levels, query.ages, query.place)
+
+    val window: RankingWindow? get() = (content as? RankingContent.Rows)?.window
+
+    /** «Tu posición»: solo con filas y si compites con estos filtros (B46). */
+    val me: RankingRow? get() = window?.me
+
+    /** Chip activo (negro): su filtro no es el valor por defecto. */
+    fun isActive(chip: RankingFilterChip): Boolean = when (chip) {
+        RankingFilterChip.Order -> query.order != RankingOrder.Kg
+        RankingFilterChip.Gender -> query.gender != null
+        RankingFilterChip.Level -> query.levels.isNotEmpty()
+        RankingFilterChip.Age -> query.ages.isNotEmpty()
+        RankingFilterChip.Place -> query.place != Place.World
+    }
+}
+
+/** Lo que hace el usuario en el Ranking. */
+sealed interface RankingAction {
+    /** «Reintentar» del estado de error o sin conexión. */
+    data object Retry : RankingAction
+
+    /** Pull-to-refresh: recarga desde el puesto 1 con la misma query. */
+    data object Refresh : RankingAction
+
+    /** Filas visibles (índices en la ventana): pide la página siguiente o la anterior si hace falta. */
+    data class ListScrolled(val firstVisibleIndex: Int, val lastVisibleIndex: Int) : RankingAction
+
+    /** «Reintentar» del Toast de una página que falló. */
+    data class RetryPage(val direction: RankingPageDirection) : RankingAction
+
+    /** «Ver» de «Tu posición» (RNK-06). */
+    data object SeeMyPosition : RankingAction
+
+    /** La pantalla ya hizo el [RankingUiState.scrollRequest]. */
+    data object ScrollHandled : RankingAction
+
+    /** Filtros nuevos (las hojas de F4.3a): ranking nuevo desde el puesto 1. */
+    data class ChangeFilters(val filters: RankingFilters) : RankingAction
+
+    /** Chip tocado: abre su hoja (F4.3a). */
+    data class OpenFilter(val chip: RankingFilterChip) : RankingAction
+
+    /** Lupa del header (RNK-05.5, F4.3b). */
+    data object OpenSearch : RankingAction
+
+    /** «Ver todos» del hero (RNK-03.2, F4.2b). */
+    data object SeeAllExercises : RankingAction
+
+    /** Fila tocada: Ver Hit (RNK-07.1, F4.4). */
+    data class OpenHit(val row: RankingRow) : RankingAction
+}
+
+/** Un solo uso. */
+sealed interface RankingEvent {
+    /** Toast de error con la lista ya en pantalla (RNK-01.5 «con datos guardados»); [retry] para «Reintentar». */
+    data class ShowError(val error: UiError, val retry: RankingAction?) : RankingEvent
+}
+
+/**
+ * Ranking v2 (ranking.md RNK-01, RNK-06; «Paginación y carga incremental»). La app no ordena, filtra ni numera: pinta
+ * la [RankingWindow] de lo que devuelve el servidor.
+ *
+ * - **Cargas que sustituyen la ventana** ([loadJob]): la primera, reintentar, pull-to-refresh, la de
+ *   [RefreshCoordinator] (tras publicar un Hit), filtros nuevos y la página de tu puesto de «Ver». Cada una cancela la
+ *   anterior y la página en camino; tras la llamada, `ensureActive()` (el `runCatching` del repositorio también atrapa
+ *   la cancelación: sin esto, una respuesta cancelada se pintaría como error o entraría en la ventana nueva).
+ * - **Páginas por scroll** ([pageJob]): una sola en camino; si falla, Toast con «Reintentar» sin vaciar la lista y no
+ *   se vuelve a pedir sola hasta que se toque (límite de 50 peticiones/min, H19).
+ * - **«Ver»**: si tu fila está cargada, se va a ella; si no, se sustituye la ventana por la página de tu puesto
+ *   ([RankingPaging.pageOffsetOf]) y la lista crece hacia arriba y hacia abajo. Con una búsqueda activa y tu fila
+ *   fuera de los resultados, se quita la búsqueda (los offsets con `q` no son puestos; no dibujado).
+ */
 @HiltViewModel
 class RankingViewModel @Inject constructor(
-    private val rankingRepository: RankingRepository,
-    private val userRepository: UserRepository,
-    private val getCurrentUser: GetCurrentUserUseCase,
-    private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
-    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    private val repository: RankingRepository,
+    refreshCoordinator: RefreshCoordinator,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(RankingUiState(currentUserId = getCurrentUser()?.uid))
+    private val _state = MutableStateFlow(RankingUiState())
     val state: StateFlow<RankingUiState> = _state.asStateFlow()
 
-    private var reloading = false
+    private val _events = Channel<RankingEvent>(Channel.BUFFERED)
+    val events: Flow<RankingEvent> = _events.receiveAsFlow()
+
+    private var loadJob: Job? = null
+    private var pageJob: Job? = null
+
+    /** Una página por scroll falló: no se pide otra sola hasta «Reintentar» o una carga nueva. */
+    private var pagingBlocked = false
 
     init {
-        load(_state.value.sport)
-        loadCurrentUserProfile()
-        // Recarga dirigida por acción (p. ej. tras subir un HIT) sin resetear la pestaña.
-        viewModelScope.launch { refreshCoordinator.ranking.collect { reloadData(showRefreshing = false) } }
+        reload(Reload.Initial)
+        viewModelScope.launch { refreshCoordinator.ranking.collect { reload(Reload.Silent) } }
     }
 
-    private fun loadCurrentUserProfile() {
-        getCurrentUser()?.uid?.let { uid ->
-            viewModelScope.launch {
-                userRepository.getUserProfile(uid).onSuccess { p ->
-                    // Foto fiable para la fila "Tú": la entrada del ranking a veces no trae profilePic.
-                    _state.update { it.copy(currentUserCountry = p.countryCode, currentUserPicUrl = p.profilePicUrl) }
-                }
+    fun onAction(action: RankingAction) {
+        when (action) {
+            RankingAction.Retry -> reload(Reload.Initial)
+            RankingAction.Refresh -> reload(Reload.Refresh)
+            is RankingAction.ListScrolled -> onScrolled(action.firstVisibleIndex, action.lastVisibleIndex)
+            is RankingAction.RetryPage -> {
+                pagingBlocked = false
+                loadPage(action.direction)
             }
+            RankingAction.SeeMyPosition -> seeMyPosition()
+            RankingAction.ScrollHandled -> _state.update { it.copy(scrollRequest = null) }
+            is RankingAction.ChangeFilters -> changeFilters(action.filters)
+            // Se cablean en sus tareas: hojas de filtro (F4.3a), búsqueda (F4.3b), «Todos los ejercicios» (F4.2b) y
+            // Ver Hit (F4.4). Hasta entonces, tocar no hace nada (tasks/F4.md).
+            is RankingAction.OpenFilter, RankingAction.OpenSearch, RankingAction.SeeAllExercises,
+            is RankingAction.OpenHit -> Unit
         }
     }
 
-    /** Pull-to-refresh manual. */
-    fun refresh() = reloadData(showRefreshing = true)
+    private enum class Reload {
+        /** Al entrar y con «Reintentar»: skeleton si no hay filas. */
+        Initial,
 
-    // Marca de tiempo de la última carga; para el refresco por antigüedad (refreshIfStale).
-    private var lastLoadedAt = 0L
-    private val staleMs = 5 * 60 * 1000L
+        /** Pull-to-refresh: indicador; si falla con filas, Toast. */
+        Refresh,
 
-    /** Recarga en segundo plano (sin spinner) solo si los datos llevan mucho tiempo sin refrescarse. */
-    fun refreshIfStale() {
-        if (System.currentTimeMillis() - lastLoadedAt > staleMs) reloadData(showRefreshing = false)
+        /** Tras publicar un Hit: sin indicador ni Toast. */
+        Silent,
     }
 
-    /** Recarga el ranking del deporte actual (sin tocar la pestaña/filtros). Guarda de concurrencia. */
-    private fun reloadData(showRefreshing: Boolean) {
-        if (reloading) return
-        reloading = true
-        lastLoadedAt = System.currentTimeMillis()
-        viewModelScope.launch {
-            if (showRefreshing) _state.update { it.copy(isRefreshing = true) }
-            rankingRepository.getRanking(_state.value.sport)
-                .onSuccess { r -> _state.update { it.copy(ranking = r, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.toUserMessage(context)) } }
-            getCurrentUser()?.uid?.let { uid ->
-                userRepository.getUserProfile(uid).onSuccess { p ->
-                    _state.update { it.copy(currentUserCountry = p.countryCode, currentUserPicUrl = p.profilePicUrl) }
-                }
-            }
-            _state.update { it.copy(isRefreshing = false) }
-            reloading = false
+    private fun reload(kind: Reload) {
+        val hadRows = _state.value.window != null
+        _state.update {
+            it.copy(
+                content = if (kind == Reload.Initial && !hadRows) RankingContent.Loading else it.content,
+                refreshing = kind == Reload.Refresh,
+            )
+        }
+        replaceWindow(offset = 0) { result ->
+            result.fold(
+                onSuccess = { page -> showPage(page) },
+                onFailure = { error -> onReloadFailed(error, kind) },
+            )
         }
     }
 
-    fun load(sport: String) {
-        val official = RankingCategory.forSport(
-            Sport.entries.firstOrNull { it.apiValue == sport } ?: Sport.Powerlifting,
-        ).first()
-        lastLoadedAt = System.currentTimeMillis()
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null, sport = sport, selectedCategory = official) }
-            rankingRepository.getRanking(sport)
-                .onSuccess { ranking -> _state.update { it.copy(isLoading = false, ranking = ranking) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(context)) } }
+    private fun changeFilters(filters: RankingFilters) {
+        val query = _state.value.query.copy(
+            order = filters.order,
+            gender = filters.gender,
+            levels = filters.levels,
+            ages = filters.ages,
+            place = filters.place,
+        )
+        if (query == _state.value.query) return
+        // Ranking nuevo con puestos nuevos: se descarta la lista («Paginación y carga incremental»).
+        _state.update { it.copy(query = query, content = RankingContent.Loading, refreshing = false) }
+        replaceWindow(offset = 0) { result ->
+            result.fold(
+                onSuccess = { page -> showPage(page) },
+                onFailure = { error -> onReloadFailed(error, Reload.Initial) },
+            )
         }
     }
 
-    fun selectCategory(category: RankingCategory) = _state.update { it.copy(selectedCategory = category) }
-    fun onSearch(text: String) = _state.update { it.copy(searchText = text) }
-
-    fun toggleLevel(level: String) = _state.update {
-        it.copy(selectedLevels = if (level in it.selectedLevels) it.selectedLevels - level else it.selectedLevels + level)
-    }
-
-    fun setOrder(order: RankingOrder) = _state.update { it.copy(orderBy = order) }
-
-    /** World/National se aplican directos (filtrado cliente). "Current" pasa por onCurrentLocation*. */
-    fun setLocation(location: RankingLocation) = _state.update { it.copy(selectedLocation = location) }
-
-    /** GPS concedido: guarda la ubicación, activa el filtro "Current" y la sube al backend (igual que iOS). */
-    fun onCurrentLocationGranted(lat: Double, lng: Double) {
-        _state.update { it.copy(selectedLocation = RankingLocation.Current, userLat = lat, userLng = lng) }
-        getCurrentUser()?.uid?.let { uid ->
-            viewModelScope.launch {
-                userRepository.updateProfile(uid, mapOf("latitude" to lat.toString(), "longitude" to lng.toString()), null, null)
-            }
+    private fun seeMyPosition() {
+        val state = _state.value
+        val window = state.window ?: return
+        val me = window.me ?: return
+        window.indexOfUser(me.user.id)?.let { index ->
+            _state.update { it.copy(scrollRequest = RankingScrollRequest(index, animate = true)) }
+            return
+        }
+        if (!state.query.q.isNullOrBlank()) _state.update { it.copy(query = it.query.copy(q = null)) }
+        replaceWindow(offset = RankingPaging.pageOffsetOf(me.position)) { result ->
+            result.fold(
+                onSuccess = { page ->
+                    showPage(page)
+                    val loaded = _state.value.window ?: return@fold
+                    val myId = (page.me ?: me).user.id
+                    val position = (page.me ?: me).position
+                    val index = loaded.indexOfUser(myId)
+                        ?: loaded.rows.indexOfFirst { it.position >= position }.takeIf { it >= 0 }
+                        ?: 0
+                    _state.update { it.copy(scrollRequest = RankingScrollRequest(index, animate = false)) }
+                },
+                onFailure = { error ->
+                    _events.trySend(RankingEvent.ShowError(error.toUiError(context), RankingAction.SeeMyPosition))
+                },
+            )
         }
     }
 
-    /** Permiso denegado o sin ubicación: se mantiene la opción previa y se avisa con un popup. */
-    fun onCurrentLocationDenied() = _state.update { it.copy(showLocationPermissionPopup = true) }
-
-    fun dismissLocationPopup() = _state.update { it.copy(showLocationPermissionPopup = false) }
-
-    fun toggleAge(age: AgeCategory) = _state.update {
-        it.copy(selectedAges = if (age in it.selectedAges) it.selectedAges - age else it.selectedAges + age)
+    /** Pide la página de [offset] con la query actual y la entrega a [onResult] si nadie la ha cancelado antes. */
+    private fun replaceWindow(offset: Int, onResult: (Result<RankingPage>) -> Unit) {
+        loadJob?.cancel()
+        pageJob?.cancel()
+        pagingBlocked = false
+        _state.update { it.copy(loadingPage = null) }
+        val query = _state.value.query
+        loadJob = viewModelScope.launch {
+            val result = repository.getRankingPage(query, offset = offset)
+            ensureActive()
+            onResult(result)
+            _state.update { it.copy(refreshing = false) }
+        }
     }
 
-    fun setGender(gender: RankingGender) = _state.update { it.copy(selectedGender = gender) }
+    private fun showPage(page: RankingPage) {
+        val window = RankingWindow.of(page)
+        _state.update {
+            it.copy(
+                content = if (window.total == 0) RankingContent.Empty else RankingContent.Rows(window),
+                competitors = if (it.query.q.isNullOrBlank()) window.total else it.competitors,
+                scrollRequest = null,
+            )
+        }
+    }
+
+    private fun onReloadFailed(throwable: Throwable, kind: Reload) {
+        val error = throwable.toUiError(context)
+        if (_state.value.window != null) {
+            // Con la lista en pantalla se queda (RNK-01.5 «con datos guardados»).
+            if (kind == Reload.Refresh) _events.trySend(RankingEvent.ShowError(error, RankingAction.Refresh))
+        } else if (kind != Reload.Silent || _state.value.content !is RankingContent.Empty) {
+            _state.update { it.copy(content = RankingContent.Error(error)) }
+        }
+    }
+
+    private fun onScrolled(first: Int, last: Int) {
+        if (pagingBlocked || loadJob?.isActive == true || pageJob?.isActive == true) return
+        val window = _state.value.window ?: return
+        when {
+            window.shouldLoadNext(last) -> loadPage(RankingPageDirection.Next)
+            window.shouldLoadPrevious(first) -> loadPage(RankingPageDirection.Previous)
+        }
+    }
+
+    private fun loadPage(direction: RankingPageDirection) {
+        if (loadJob?.isActive == true || pageJob?.isActive == true) return
+        val window = _state.value.window ?: return
+        val offset = when (direction) {
+            RankingPageDirection.Next -> window.nextOffset
+            RankingPageDirection.Previous -> window.previousOffset
+        } ?: return
+        val query = _state.value.query
+        _state.update { it.copy(loadingPage = direction) }
+        pageJob = viewModelScope.launch {
+            val result = repository.getRankingPage(query, offset = offset)
+            ensureActive()
+            result.fold(
+                onSuccess = { page ->
+                    _state.update { state ->
+                        val current = state.window ?: return@update state.copy(loadingPage = null)
+                        val grown = when (direction) {
+                            RankingPageDirection.Next -> current.append(page)
+                            RankingPageDirection.Previous -> current.prepend(page)
+                        }
+                        state.copy(content = RankingContent.Rows(grown), loadingPage = null)
+                    }
+                },
+                onFailure = { error ->
+                    pagingBlocked = true
+                    _state.update { it.copy(loadingPage = null) }
+                    _events.trySend(
+                        RankingEvent.ShowError(error.toUiError(context), RankingAction.RetryPage(direction)),
+                    )
+                },
+            )
+        }
+    }
 }

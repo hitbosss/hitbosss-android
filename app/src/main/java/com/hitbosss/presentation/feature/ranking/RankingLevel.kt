@@ -27,15 +27,6 @@ fun levelStyle(level: String?): LevelStyle? = when (level?.lowercase()) {
     else -> null
 }
 
-/** Opciones de filtro (apiKey -> labelRes), igual que LevelOption.allCases de iOS. */
-val levelFilterOptions = listOf(
-    "elite" to R.string.level_elite,
-    "advanced" to R.string.level_advanced,
-    "intermediate" to R.string.level_intermediate,
-    "noob" to R.string.level_noob,
-    "beginner" to R.string.level_beginner,
-)
-
 /** Código ISO de país -> emoji bandera. */
 fun countryFlag(code: String?): String {
     if (code == null || code.length != 2) return ""

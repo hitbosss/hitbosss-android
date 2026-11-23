@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ranking (ranking.md RNK-01, RNK-04, RNK-06). -->
+    <string name="ranking_title">Ranking</string>
+    <string name="ranking_search_action">Search competitor</string>
+    <plurals name="ranking_competitors">
+        <item quantity="one">%1$s competitor</item>
+        <item quantity="other">%1$s competitors</item>
+    </plurals>
+    <string name="ranking_total_overline">Total</string>
+    <string name="ranking_filter_order">Order</string>
+    <string name="ranking_filter_gender">Gender</string>
+    <string name="ranking_filter_level">Level</string>
+    <string name="ranking_filter_age">Age</string>
+    <string name="ranking_filter_place">Place</string>
+    <string name="ranking_empty_title">No Hits yet</string>
+    <string name="ranking_empty_message">Nobody has uploaded a Hit for this exercise yet. Record yours and open the ranking.</string>
+    <string name="ranking_offline_message">Connection error: we couldn\'t load the ranking. Check your internet.</string>
+    <string name="ranking_error_message">We couldn\'t load the ranking. Try again in a few seconds.</string>
+</resources>

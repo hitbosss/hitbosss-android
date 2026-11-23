@@ -58,35 +58,12 @@
 
     <!-- Ranking -->
     <string name="ranking_search">Search</string>
-    <string name="ranking_deleted_user">Deleted user</string>
-    <string name="ranking_no_users">No users found.</string>
-    <string name="ranking_change_sport">Change sport</string>
-    <string name="ranking_configure">Set up ranking</string>
-    <string name="ranking_sort">Sort</string>
-    <string name="ranking_you">You</string>
-    <string name="ranking_not_ranked">NOT RANKED</string>
-    <string name="ranking_not_participating">You are not in this ranking yet</string>
-    <string name="ranking_required_exercises">If you want to be in it, you must first upload a hit of one of these three %1$s exercises:</string>
 
     <!-- Ranking filters -->
     <string name="filter_sort_by">Sort by</string>
-    <string name="filter_location">Location</string>
-    <string name="filter_levels">Levels</string>
-    <string name="filter_age">Age</string>
-    <string name="filter_gender">Gender</string>
-    <string name="filter_save_changes">Save Changes</string>
     <string name="order_lift">Lifted weight</string>
-    <string name="order_points">Points</string>
-    <string name="loc_world">World</string>
-    <string name="loc_national">National</string>
-    <string name="loc_current">Current</string>
     <string name="loc_perm_title">Location permission required</string>
     <string name="loc_perm_msg">To see nearby users, go to Settings and grant location permission.</string>
-    <string name="gender_both">Both</string>
-    <string name="age_subjunior">SubJunior (14 to 18 years)</string>
-    <string name="age_junior">Junior (19 to 23 years)</string>
-    <string name="age_open">Open (24 to 39 years)</string>
-    <string name="age_masters">Masters (More than 40 years)</string>
 
     <!-- Levels -->
     <string name="level_elite">Elite</string>
@@ -94,9 +71,6 @@
     <string name="level_intermediate">Intermediate</string>
     <string name="level_noob">Noob</string>
     <string name="level_beginner">Beginner</string>
-
-    <!-- User profile (modal) -->
-    <string name="user_view_profile">View profile</string>
 
     <!-- Common (actions) -->
     <string name="common_back">Back</string>

@@ -46,7 +46,6 @@ internal fun AppShell(
     startDestination: Any,
     onUploadHit: () -> Unit,
     modifier: Modifier = Modifier,
-    uploadHitModifier: Modifier = Modifier,
     toastHostState: SnackbarHostState = remember { SnackbarHostState() },
     builder: NavGraphBuilder.() -> Unit,
 ) {
@@ -65,7 +64,6 @@ internal fun AppShell(
             onUploadHit = onUploadHit,
             toastHostState = toastHostState,
             modifier = modifier,
-            uploadHitModifier = uploadHitModifier,
             containerColor = if (legacyScreens.count > 0) Gray100 else HbTheme.colors.bgCanvas,
         ) {
             NavHost(

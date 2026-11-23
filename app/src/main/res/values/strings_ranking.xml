@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ranking (ranking.md RNK-01, RNK-04, RNK-06). Literales del Figma; las mayúsculas las pone el estilo. -->
+    <string name="ranking_title">Ranking</string>
+    <string name="ranking_search_action">Buscar competidor</string>
+    <!-- Hero: «1.412 competidores» (la cifra llega ya formateada). Sumatorio: overline del hero. -->
+    <plurals name="ranking_competitors">
+        <item quantity="one">%1$s competidor</item>
+        <item quantity="other">%1$s competidores</item>
+    </plurals>
+    <string name="ranking_total_overline">Sumatorio</string>
+    <!-- Chips de la fila de filtros (RNK-04). -->
+    <string name="ranking_filter_order">Orden</string>
+    <string name="ranking_filter_gender">Género</string>
+    <string name="ranking_filter_level">Nivel</string>
+    <string name="ranking_filter_age">Edad</string>
+    <string name="ranking_filter_place">Lugar</string>
+    <!-- RNK-01.3, RNK-01.5 y RNK-01.6 (títulos y «Reintentar» del DS). -->
+    <string name="ranking_empty_title">Todavía no hay Hits</string>
+    <string name="ranking_empty_message">Nadie ha subido un Hit en este ejercicio. Graba el tuyo y abre el ranking.</string>
+    <string name="ranking_offline_message">Error de conexión: no hemos podido cargar el ranking. Revisa tu internet.</string>
+    <string name="ranking_error_message">No hemos podido cargar el ranking. Inténtalo de nuevo en unos segundos.</string>
+</resources>

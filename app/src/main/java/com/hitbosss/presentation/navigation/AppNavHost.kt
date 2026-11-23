@@ -1,13 +1,8 @@
 package com.hitbosss.presentation.navigation
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -33,7 +28,7 @@ fun AppNavHost(
     session: SessionViewModel = hiltViewModel(),
     links: AppLinksViewModel = hiltViewModel(),
 ) {
-    // Hasta F5.3, el FAB abre la hoja de subida de la pantalla de Ranking de la 3.x.
+    // Hasta F5.3, el FAB abre la hoja de subida de la 3.x desde el Ranking.
     val uploadHit = remember { LegacyUploadHitRequests() }
     val toastHostState = remember { SnackbarHostState() }
     AppLinksEffect(navController, links)
@@ -43,10 +38,6 @@ fun AppNavHost(
         startDestination = Routes.Launch,
         onUploadHit = uploadHit::request,
         toastHostState = toastHostState,
-        // 3.x: deja libre la fila «Tú»; se quita en F4.2a. El padding va antes para que el tutorial resalte el FAB.
-        uploadHitModifier = Modifier
-            .padding(bottom = 72.dp)
-            .onGloballyPositioned { uploadHit.fabBounds = it.boundsInRoot() },
     ) {
         appGraph(navController, uploadHit)
     }
