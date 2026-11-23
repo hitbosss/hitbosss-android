@@ -179,12 +179,6 @@
     <string name="hit_perms_save_msg">Para guardar el hit, ve a Configuración y otorga el permiso.</string>
     <string name="hit_updated_title">HIT actualizado</string>
     <string name="hit_updated_msg">Los cambios en tu HIT se han guardado correctamente.</string>
-    <string name="hit_success_title">¡Hit subido con éxito!</string>
-    <string name="hit_success_msg">Tu hit ya está disponible con su vídeo de verificación. En HitBosss competimos con honestidad: lo que subes, lo demuestras. Consulta el ranking y sigue superándote a ti mismo y a los demás.</string>
-    <string name="hit_saved_title">HIT guardado</string>
-    <string name="hit_saved_msg">La subida se ha cancelado. Tu hit se ha guardado en HITS guardados para subirlo cuando quieras.</string>
-    <string name="hit_failed_title">No se ha podido subir el HIT</string>
-    <string name="hit_failed_msg">El HIT no se ha subido, pero se ha guardado en HITS guardados. Para subirlo, vuelve a intentarlo desde ahí cuando quieras.</string>
     <string name="hit_rot1">🔥 Preparando tu HIT para el ranking…</string>
     <string name="hit_rot2">🏆 Tu marca entra en competición…</string>
     <string name="hit_rot3">💪 Tu trayectoria deportiva sigue creciendo en HitBosss…</string>
@@ -207,7 +201,6 @@
     <string name="common_exit">Salir</string>
     <string name="hit_exit_edit_title">¿Salir de la edición?</string>
     <string name="hit_exit_edit_msg">Si sales ahora, se perderán los cambios.</string>
-    <string name="hit_exit_edit_msg_save">Si sales ahora, el HIT se guardará en HITS guardados para que lo subas cuando quieras.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No hay sesión activa</string>

@@ -97,9 +97,9 @@ private fun fmt(sec: Double): String {
 }
 
 /**
- * "Divide el vídeo en dos partes" + "Revisa tu HIT antes de subir" (fase 1, 1:1 con EditVideoView de
- * iOS sin recorte real ni miniaturas todavía): el pin separa Peso/Ejercicio (= performedAt), y al
- * subir se muestra el progreso % con el popup de éxito.
+ * "Divide el vídeo en dos partes" de la 3.x para **editar un HIT ya subido** (desde el perfil de la 3.x): el pin
+ * separa Peso/Ejercicio (= performedAt) y al guardar se muestra el progreso % con el popup de éxito. Los Hits nuevos
+ * se revisan en Revisar Hit (F5.5).
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -111,22 +111,6 @@ fun EditVideoScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val videoPath = viewModel.videoPath
-
-    // Al encolar la subida (la hace el UploadWorker con notificación, F5.2b) se sale de
-    // la pantalla; el progreso se ve en el banner del MainScreen y en la notificación.
-    LaunchedEffect(state.leftToUpload) { if (state.leftToUpload) onUploaded() }
-
-    // Permiso de notificaciones (Android 13+) para ver el progreso fuera de la app; si se
-    // deniega, la subida funciona igual (queda el banner in-app).
-    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { }
-    LaunchedEffect(Unit) {
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-    }
 
     val durationSec = remember(videoPath) {
         runCatching {
@@ -163,13 +147,10 @@ fun EditVideoScreen(
     // Recorte [start, end] + pin (división Peso/Ejercicio), en segundos.
     var startSec by remember(durationSec) { mutableStateOf(0.0) }
     var endSec by remember(durationSec) { mutableStateOf(durationSec) }
-    // Al editar un HIT ya subido (o revisar un borrador con el «Inicio» marcado al grabar), el pin arranca ahí y ya
-    // cuenta como "movido".
-    val initialPin by viewModel.initialPinSec.collectAsStateWithLifecycle()
-    var pinSec by remember(durationSec, initialPin) {
-        mutableStateOf(initialPin?.coerceIn(0.0, durationSec) ?: (durationSec / 2))
-    }
-    var pinMoved by remember(initialPin) { mutableStateOf(initialPin != null) }
+    // El pin arranca en el performedAt actual del HIT y ya cuenta como "movido".
+    val initialPin = viewModel.initialPinSec
+    var pinSec by remember(durationSec) { mutableStateOf(initialPin.coerceIn(0.0, durationSec)) }
+    var pinMoved by remember { mutableStateOf(true) }
 
     Column(Modifier.fillMaxSize().background(Gray800)) {
         // Cabecera: atrás/(Vista previa) + descargar (la descarga llega en una fase posterior).
@@ -237,11 +218,8 @@ fun EditVideoScreen(
                 HitButton(stringResource(R.string.common_back), onClick = { reviewMode = false }, type = HitButtonType.Tertiary)
                 Spacer(Modifier.height(12.dp))
                 HitButton(
-                    if (viewModel.editMode) stringResource(R.string.edit_save) else stringResource(R.string.hit_upload),
-                    onClick = {
-                        if (viewModel.editMode) viewModel.editHit(startSec, endSec, pinSec, durationSec)
-                        else viewModel.upload(startSec, endSec, pinSec, durationSec)
-                    },
+                    stringResource(R.string.edit_save),
+                    onClick = { viewModel.editHit(startSec, endSec, pinSec, durationSec) },
                     type = HitButtonType.Primary,
                 )
                 Spacer(Modifier.height(40.dp))
@@ -343,39 +321,6 @@ fun EditVideoScreen(
         )
     }
 
-    if (state.success) {
-        HitPopup(
-            title = stringResource(R.string.hit_success_title),
-            message = stringResource(R.string.hit_success_msg),
-            icon = painterResource(R.drawable.im_icon_success),
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = onUploaded,
-            onDismissRequest = onUploaded,
-        )
-    }
-
-    // Cancelado → guardado en HITS guardados.
-    if (state.savedLater) {
-        HitPopup(
-            title = stringResource(R.string.hit_saved_title),
-            message = stringResource(R.string.hit_saved_msg),
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = onUploaded,
-            onDismissRequest = onUploaded,
-        )
-    }
-
-    // Falló la subida → guardado en HITS guardados.
-    if (state.failedSaved) {
-        HitPopup(
-            title = stringResource(R.string.hit_failed_title),
-            message = stringResource(R.string.hit_failed_msg),
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = onUploaded,
-            onDismissRequest = onUploaded,
-        )
-    }
-
     state.error?.let { error ->
         HitPopup(
             title = "Algo salió mal",
@@ -387,18 +332,15 @@ fun EditVideoScreen(
     }
 
     if (showExitConfirm) {
-        // HIT nuevo: al salir se guarda en "HITS guardados" (recortado, listo para subir).
-        // Editar un HIT ya subido: solo se descartan los cambios.
-        val isEdit = viewModel.editMode
+        // Editar un HIT ya subido: al salir solo se descartan los cambios.
         HitPopup(
             title = stringResource(R.string.hit_exit_edit_title),
-            message = stringResource(if (isEdit) R.string.hit_exit_edit_msg else R.string.hit_exit_edit_msg_save),
+            message = stringResource(R.string.hit_exit_edit_msg),
             confirmText = stringResource(R.string.common_exit),
-            confirmType = if (isEdit) com.hitbosss.presentation.designsystem.components.HitButtonType.Destructive
-            else com.hitbosss.presentation.designsystem.components.HitButtonType.Secondary,
+            confirmType = HitButtonType.Destructive,
             onConfirm = {
                 showExitConfirm = false
-                if (isEdit) onClose() else viewModel.saveForLater(startSec, endSec, pinSec, durationSec)
+                onClose()
             },
             cancelText = stringResource(R.string.common_cancel),
             onCancel = { showExitConfirm = false },

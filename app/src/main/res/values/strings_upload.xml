@@ -81,4 +81,18 @@
     <string name="upload_camera_permission_text">Para grabar un Hit, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.</string>
     <string name="upload_camera_permission_grant">Dar permiso</string>
     <string name="upload_camera_permission_not_now">Ahora no</string>
+    <!-- Revisar Hit (upload.md UPL-09.6). Literales del Figma; «−1s» con el signo menos (U+2212). -->
+    <string name="upload_review_title">Revisar Hit</string>
+    <string name="upload_review_start">Inicio</string>
+    <string name="upload_review_minus_second">−1s</string>
+    <string name="upload_review_plus_second">+1s</string>
+    <string name="upload_review_publish">Publicar Hit</string>
+    <!-- Segundo actual y duración del vídeo recortado («0:00 / 0:34»). -->
+    <string name="upload_review_time" translatable="false">%1$s / %2$s</string>
+    <!-- Sin texto en el Figma: nombres accesibles de las asas del recorte. -->
+    <string name="upload_review_trim_start">Inicio del recorte</string>
+    <string name="upload_review_trim_end">Fin del recorte</string>
+    <!-- Sin texto en el Figma: acciones de TalkBack de las asas del recorte. -->
+    <string name="upload_review_trim_earlier">1 s antes</string>
+    <string name="upload_review_trim_later">1 s después</string>
 </resources>

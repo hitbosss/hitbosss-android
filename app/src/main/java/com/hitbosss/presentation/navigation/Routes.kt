@@ -77,26 +77,25 @@ object Routes {
         }
     }
 
-    // Subida de la 3.x (feature/hit). El peso va como texto (los ViewModels lo leen así y lo convierten).
+    /**
+     * Revisar Hit (upload.md UPL-09.6): el borrador recién grabado ([clientHitId], ya en el almacén local con su vídeo).
+     * El ViewModel lo lee por su nombre.
+     */
+    @Serializable data class ReviewHit(val clientHitId: String) {
+        companion object {
+            const val CLIENT_HIT_ID = "clientHitId"
+        }
+    }
+
+    // Editar un HIT subido de la 3.x (feature/hit, desde el perfil de la 3.x). El peso va como texto (el ViewModel lo
+    // lee así y lo convierte).
 
     /**
-     * Revisar el vídeo tras grabar o editar uno subido. [context]: `global` (Hit nuevo), `draft{clientHitId}` (borrador grabado
-     * por la 4.0, provisional hasta F5.5) o `edit{hitId}@{performedAt}` (editar uno subido). [video]: ruta del fichero local (la ruta tipada la codifica en la URL).
+     * Revisar el vídeo de un HIT ya subido para editarlo. [context]: `edit{hitId}@{performedAt}`. [video]: ruta del
+     * fichero local (la ruta tipada la codifica en la URL).
      */
     @Serializable data class EditVideo(val exercise: String, val weight: String, val context: String, val video: String) {
         companion object {
-            fun newHit(exercise: String, weight: String, videoPath: String) =
-                EditVideo(exercise, weight, context = "global", video = videoPath)
-
-            /**
-             * **Provisional** hasta F5.5: revisar el borrador recién grabado ([clientHitId], ya en el almacén local) con
-             * la pantalla de la 3.x. Publicar lo encola tal cual; salir lo deja como borrador.
-             */
-            fun draft(exercise: String, weight: Double, clientHitId: String, videoPath: String) =
-                EditVideo(exercise, weight.toString(), context = "$DRAFT_PREFIX$clientHitId", video = videoPath)
-
-            const val DRAFT_PREFIX = "draft"
-
             fun uploadedHit(exercise: String, weight: Double, hitId: Int, performedAt: Double, videoPath: String) =
                 EditVideo(exercise, weight.toString(), context = "edit$hitId@$performedAt", video = videoPath)
         }

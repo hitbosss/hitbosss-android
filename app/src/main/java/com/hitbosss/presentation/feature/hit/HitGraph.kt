@@ -3,24 +3,19 @@ package com.hitbosss.presentation.feature.hit
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 
 /**
- * Subida de la 3.x (revisar el vídeo y HITs guardados; sus ViewModels leen los argumentos de la ruta) y Ver Hit.
+ * Pantallas de la 3.x que siguen (editar un HIT subido desde el perfil, HITs guardados; sus ViewModels leen los
+ * argumentos de la ruta) y Ver Hit.
  */
 fun NavGraphBuilder.hitGraph(navController: NavController) {
-    composable<Routes.EditVideo> { entry ->
-        // En modo edición (desde el perfil) no hay Subir Hit en la pila: se vuelve atrás directamente.
-        val isEdit = entry.toRoute<Routes.EditVideo>().context.startsWith("edit")
+    composable<Routes.EditVideo> {
         LegacyScreen {
             EditVideoScreen(
                 onClose = { navController.popBackStack() },
-                // Un Hit nuevo vuelve al Ranking (UPL-09.7): se quita también Subir Hit (la grabación ya no está en la pila).
-                onUploaded = {
-                    if (isEdit || !navController.popBackStack<Routes.UploadHit>(inclusive = true)) navController.popBackStack()
-                },
+                onUploaded = { navController.popBackStack() },
             )
         }
     }

@@ -61,4 +61,14 @@
     <string name="upload_camera_permission_text">To record a Hit, HitBosss needs access to the camera. You can change this in Settings.</string>
     <string name="upload_camera_permission_grant">Allow access</string>
     <string name="upload_camera_permission_not_now">Not now</string>
+    <!-- Review Hit (upload.md UPL-09.6). -->
+    <string name="upload_review_title">Review Hit</string>
+    <string name="upload_review_start">Start</string>
+    <string name="upload_review_minus_second">−1s</string>
+    <string name="upload_review_plus_second">+1s</string>
+    <string name="upload_review_publish">Publish Hit</string>
+    <string name="upload_review_trim_start">Trim start</string>
+    <string name="upload_review_trim_end">Trim end</string>
+    <string name="upload_review_trim_earlier">1 s earlier</string>
+    <string name="upload_review_trim_later">1 s later</string>
 </resources>

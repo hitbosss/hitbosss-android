@@ -11,10 +11,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * **Provisional** (hasta F5.5 y F5.7): las pantallas de la 3.x que suben un HIT (editar vídeo, «HITS guardados») ya no
- * tienen `HitUploadManager`; suben por la 4.0. El HIT pasa a [PendingHitStore] en `Queued`, con el desglose por
- * defecto y el pin de la 3.x como `liftStart` (la misma conversión que la migración, B38), y se encola en
- * [UploadScheduler]. F5.5 (revisar y publicar) y F5.7 (Hits pendientes) sustituyen esas pantallas y borran esto.
+ * **Provisional** (hasta F5.7): «HITS guardados» de la 3.x ya no tiene `HitUploadManager`; sube por la 4.0. El HIT
+ * pasa a [PendingHitStore] en `Queued`, con el desglose por defecto y el pin de la 3.x como `liftStart` (la misma conversión que la migración, B38), y se encola en
+ * [UploadScheduler]. F5.7 (Hits pendientes) sustituye esa pantalla y borra esto.
  *
  * Bloqueante (ficheros): llamar desde un hilo de fondo.
  */
@@ -26,18 +25,6 @@ class LegacyUploadBridge @Inject constructor(
 ) {
     /** Progreso (0–1) de la subida en curso, `null` si no hay ninguna (banner y «HITS guardados» de la 3.x). */
     val runningProgress: Flow<Float?> get() = scheduler.observeRunningProgress()
-
-    /**
-     * HIT nuevo de la 3.x con su [video] ya recortado: se mueve al almacén y se encola. Si no se puede guardar en el
-     * almacén, lanza y [video] vuelve a estar donde estaba (el llamador lo guarda en «HITS guardados»).
-     */
-    @Throws(IOException::class)
-    fun uploadNew(hit: SavedHit, video: File): String {
-        val pending = hit.toQueued()
-        storeOrRestore(pending, video)
-        enqueueSafely(pending.clientHitId)
-        return pending.clientHitId
-    }
 
     /**
      * HIT de «HITS guardados»: su vídeo se mueve al almacén nuevo (sale de esa lista) y se encola. Si no se puede

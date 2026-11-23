@@ -36,8 +36,10 @@ import com.hitbosss.R
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.model.weighIn
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
@@ -67,6 +69,21 @@ internal fun CheckWeightSheet(
     video: HitVideo?,
     onDismissRequest: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+) = CheckWeightSheet(hit.load, hit.total, hit.segments.weighIn, video, onDismissRequest, sheetState)
+
+/**
+ * «Comprobar peso» con los datos sueltos: la de Ver Hit y la de Revisar Hit (upload.md H11: el vídeo local, aún sin
+ * publicar, con su desglose). [weighIn] es el tramo del pesaje en segundos del vídeo; `null`, sin etiqueta.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CheckWeightSheet(
+    load: List<LoadPart>,
+    total: Weight,
+    weighIn: ClosedFloatingPointRange<Double>?,
+    video: HitVideo?,
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     HbModalSheet(
         onDismissRequest = onDismissRequest,
@@ -81,14 +98,14 @@ internal fun CheckWeightSheet(
                 .padding(bottom = HbSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (video != null) WeighInVideo(hit, video)
+            if (video != null) WeighInVideo(weighIn, video)
             Spacer(Modifier.height(HbSpacing.xs))
-            hit.load.filter { it.type is LoadType.Other }.let { others ->
-                LoadRow(stringResource(R.string.hit_check_weight_plates), hit.loadOf(LoadType.Plates))
-                LoadRow(stringResource(R.string.hit_check_weight_bar), hit.loadOf(LoadType.Bar))
+            load.filter { it.type is LoadType.Other }.let { others ->
+                LoadRow(stringResource(R.string.hit_check_weight_plates), load.loadOf(LoadType.Plates, total.unit))
+                LoadRow(stringResource(R.string.hit_check_weight_bar), load.loadOf(LoadType.Bar, total.unit))
                 others.forEach { LoadRow(it.type.apiName, it.weight) }
             }
-            LoadRow(stringResource(R.string.hit_check_weight_total), hit.total, total = true)
+            LoadRow(stringResource(R.string.hit_check_weight_total), total, total = true)
             Spacer(Modifier.height(HbSpacing.xs))
             HbText(
                 stringResource(R.string.hit_check_weight_note),
@@ -101,7 +118,7 @@ internal fun CheckWeightSheet(
 }
 
 @Composable
-private fun WeighInVideo(hit: HitDetail, video: HitVideo) {
+private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitVideo) {
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val label = stringResource(if (video.isPlaying) R.string.hit_detail_pause else R.string.hit_detail_play)
@@ -143,7 +160,7 @@ private fun WeighInVideo(hit: HitDetail, video: HitVideo) {
                     tint = colors.contentPrimary,
                 )
             }
-            hit.segments.weighIn?.let { range ->
+            weighIn?.let { range ->
                 HbText(
                     stringResource(R.string.hit_check_weight_range, range.start.clock(floor = true), range.endInclusive.clock(floor = false)),
                     HbTheme.type.labelSBold,
@@ -179,6 +196,10 @@ private fun LoadRow(label: String, weight: Weight, total: Boolean = false) {
         HbDivider()
     }
 }
+
+/** La entrada de [type] del desglose (sin ella, 0 en la unidad del total), como `HitDetail.loadOf`. */
+private fun List<LoadPart>.loadOf(type: LoadType, unit: WeightUnit): Weight =
+    firstOrNull { it.type == type }?.weight ?: Weight(0.0, unit)
 
 /** Segundos del vídeo como «m:ss» (el inicio hacia abajo y el final hacia arriba: el tramo entero queda dentro). */
 private fun Double.clock(floor: Boolean): String {

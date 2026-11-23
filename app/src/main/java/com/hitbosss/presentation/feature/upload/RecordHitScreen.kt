@@ -63,8 +63,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hitbosss.R
 import com.hitbosss.core.format.formatWeight
-import com.hitbosss.domain.model.ExerciseId
-import com.hitbosss.domain.model.Weight
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbEmptyAction
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
@@ -98,7 +96,7 @@ import java.io.File
 @Composable
 fun RecordHitRoute(
     onClose: () -> Unit,
-    onRecorded: (clientHitId: String, video: File, exercise: ExerciseId, total: Weight) -> Unit,
+    onRecorded: (clientHitId: String) -> Unit,
     viewModel: RecordHitViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -182,7 +180,7 @@ fun RecordHitRoute(
                     viewModel.onAction(RecordHitAction.RecordingFinalized(event.file, 0, failed = true))
                 }
                 RecordHitEvent.StopRecording -> camera.stop()
-                is RecordHitEvent.Recorded -> recorded(event.clientHitId, event.video, event.exercise, event.total)
+                is RecordHitEvent.Recorded -> recorded(event.clientHitId)
                 is RecordHitEvent.LimitReached -> scope.launch { toasts.showHbToast(HbToastType.Info, limitMessage) }
                 is RecordHitEvent.Failed -> scope.launch {
                     val result = toasts.showHbToast(

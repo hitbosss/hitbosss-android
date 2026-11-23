@@ -177,12 +177,6 @@
     <string name="hit_perms_save_msg">To save the hit, go to Settings and grant permission.</string>
     <string name="hit_updated_title">HIT updated</string>
     <string name="hit_updated_msg">Your HIT changes have been saved successfully.</string>
-    <string name="hit_success_title">Hit successfully uploaded!</string>
-    <string name="hit_success_msg">Your hit is now available with its verification video. At HitBosss we compete with honesty: what you upload, you prove. Check the ranking and keep pushing yourself and others.</string>
-    <string name="hit_saved_title">HIT saved</string>
-    <string name="hit_saved_msg">The upload has been cancelled. Your hit has been saved in Saved HITS so you can upload it later.</string>
-    <string name="hit_failed_title">HIT could not be uploaded</string>
-    <string name="hit_failed_msg">The HIT was not uploaded, but it has been saved in Saved HITS. To upload it, try again from there whenever you want.</string>
     <string name="hit_rot1">🔥 Preparing your HIT for the ranking...</string>
     <string name="hit_rot2">🏆 Your mark enters the competition...</string>
     <string name="hit_rot3">💪 Your sporting career keeps growing in HitBosss...</string>
@@ -205,7 +199,6 @@
     <string name="common_exit">Exit</string>
     <string name="hit_exit_edit_title">Exit editing?</string>
     <string name="hit_exit_edit_msg">If you leave now, your changes will be lost.</string>
-    <string name="hit_exit_edit_msg_save">If you leave now, the HIT will be saved to your Saved HITS to upload whenever you want.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No active session</string>

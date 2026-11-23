@@ -17,9 +17,9 @@ import com.hitbosss.presentation.navigation.navigateToTab
 /**
  * Subir Hit (UPL-09.1): pantalla completa sin barra que entra desde abajo (upload.md: «propuesta: deslizar desde
  * abajo») y sale hacia abajo al cerrar. «Grabar Hit» → la grabación en dos pasos ([Routes.RecordHit], con el ejercicio,
- * la unidad y el desglose). Destinos provisionales hasta sus tareas:
- * - Tras grabar, revisar el borrador → «Divide el vídeo» de la 3.x en modo borrador (`Routes.EditVideo.draft`) hasta
- *   F5.5. La grabación sale de la pila: atrás desde la revisión vuelve a Subir Hit.
+ * la unidad y el desglose) y, con el borrador guardado, «Revisar Hit» ([Routes.ReviewHit]; la grabación sale de la pila:
+ * atrás desde la revisión vuelve a Subir Hit). «Publicar Hit» vuelve al Ranking (UPL-09.7) quitando Subir Hit, la
+ * cámara y la revisión de la pila. Destinos provisionales hasta sus tareas:
  * - «Hits pendientes» → «HITS guardados» de la 3.x (`Routes.SavedHits`) hasta F5.7.
  * - «Guardar como registro» → nada hasta F5.8.
  * - «Cómo grabar tu Hit» → la guía del ejercicio de Ajustes (`Routes.ExerciseTutorial`, P22).
@@ -56,11 +56,22 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
     composable<Routes.RecordHit> {
         RecordHitRoute(
             onClose = { navController.popBackStack() },
-            onRecorded = { clientHitId, video, exercise, total ->
-                navController.navigate(Routes.EditVideo.draft(exercise.apiName, total.value, clientHitId, video.absolutePath)) {
+            onRecorded = { clientHitId ->
+                navController.navigate(Routes.ReviewHit(clientHitId)) {
                     popUpTo<Routes.RecordHit> { inclusive = true }
                 }
             },
+        )
+    }
+
+    // Revisar Hit (UPL-09.6): a pantalla completa, sin barra.
+    composable<Routes.ReviewHit> {
+        ReviewHitRoute(
+            onPublished = {
+                if (!navController.popBackStack<Routes.UploadHit>(inclusive = true)) navController.popBackStack()
+                navController.navigateToTab(HbMainTab.Ranking)
+            },
+            onClose = { navController.popBackStack() },
         )
     }
 }

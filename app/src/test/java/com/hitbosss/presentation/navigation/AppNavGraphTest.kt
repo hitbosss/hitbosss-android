@@ -193,17 +193,8 @@ class AppNavGraphTest {
         assertEquals("20.0", record.getString(Routes.RecordHit.BAR))
         assertEquals("82.5", record.getString(Routes.RecordHit.PLATES))
 
-        nav.navigate(Routes.EditVideo.draft("squat", 102.5, clientHitId = "c-1", videoPath = path))
-        val draft = nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>()
-        assertEquals("draftc-1", draft.context)
-        assertEquals("102.5", draft.weight)
-        assertEquals(path, draft.video)
-
-        nav.navigate(Routes.EditVideo.newHit("squat", "102.5", path))
-        val newHit = nav.currentBackStackEntry!!.arguments!!
-        assertEquals(path, newHit.getString("video"))
-        assertEquals("global", newHit.getString("context"))
-        assertEquals("102.5", newHit.getString("weight"))
+        nav.navigate(Routes.ReviewHit("c-1"))
+        assertEquals("c-1", nav.currentBackStackEntry!!.arguments!!.getString(Routes.ReviewHit.CLIENT_HIT_ID))
 
         nav.navigate(Routes.EditVideo.uploadedHit("deadlift", 200.0, hitId = 7, performedAt = 12.5, videoPath = path))
         val edit = nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>()
@@ -250,15 +241,15 @@ class AppNavGraphTest {
         // Ranking restaura su propia pila: no se pierde lo que haya a medias encima (grabar un Hit, revisar el vídeo).
         enterApp()
         nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
-        nav.navigate(Routes.EditVideo.newHit("squat", "100.0", "/v.mp4"))
+        nav.navigate(Routes.ReviewHit("c-1"))
 
-        val editVideo = nav.currentBackStackEntry
+        val review = nav.currentBackStackEntry
         listOf(AppLink.Profile("tester"), AppLink.Ranking).forEach { link ->
             nav.openAppLink(link)
-            assertEquals("$link", listOf("RankingHome", "RecordHit", "EditVideo"), screens())
-            assertEquals("/v.mp4", nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>().video)
+            assertEquals("$link", listOf("RankingHome", "RecordHit", "ReviewHit"), screens())
+            assertEquals("c-1", nav.currentBackStackEntry!!.toRoute<Routes.ReviewHit>().clientHitId)
             // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
-            assertSame("$link", editVideo, nav.currentBackStackEntry)
+            assertSame("$link", review, nav.currentBackStackEntry)
         }
 
         setUp()
@@ -431,13 +422,14 @@ class AppNavGraphTest {
         nav.openUploadHit()
         nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
         // Lo que hace el grafo al terminar de grabar (UploadGraph): la grabación sale de la pila.
-        nav.navigate(Routes.EditVideo.draft("squat", 100.0, "c-1", "/v.mp4")) {
+        nav.navigate(Routes.ReviewHit("c-1")) {
             popUpTo<Routes.RecordHit> { inclusive = true }
         }
-        assertEquals(listOf("RankingHome", "UploadHit", "EditVideo"), screens())
+        assertEquals(listOf("RankingHome", "UploadHit", "ReviewHit"), screens())
 
-        // Lo que hace el grafo al publicar (HitGraph): se quita también Subir Hit.
+        // Lo que hace el grafo al publicar (UploadGraph): se quita también Subir Hit y se va al Ranking.
         nav.popBackStack<Routes.UploadHit>(inclusive = true)
+        nav.navigateToTab(HbMainTab.Ranking)
 
         assertCurrent(Routes.RankingHome::class)
     }
