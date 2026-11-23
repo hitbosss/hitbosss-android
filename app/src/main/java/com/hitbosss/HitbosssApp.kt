@@ -12,12 +12,16 @@ import dagger.hilt.android.HiltAndroidApp
 class HitbosssApp : Application(), ImageLoaderFactory {
 
     @javax.inject.Inject lateinit var savedHitStore: com.hitbosss.data.local.SavedHitStore
+    @javax.inject.Inject lateinit var legacySavedHitMigration: com.hitbosss.core.upload.LegacySavedHitMigration
 
     override fun onCreate() {
         super.onCreate()
         // iOS #649: si el proceso murió a mitad de una subida, el hit vuelve a "pendiente"
         // (el vídeo se persistió antes de tocar la red, así que no se pierde nada).
         savedHitStore.reconcile()
+        // 4.0 (B38): los HITs guardados de la 3.x pasan a Hits pendientes como borrador. Una sola vez; el vídeo se
+        // mueve con rename (mismo disco), así que no tarda.
+        legacySavedHitMigration.runOnce()
     }
 
     /**

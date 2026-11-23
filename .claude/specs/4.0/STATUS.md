@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.1 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.2a ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -51,7 +51,7 @@
 | F4.4 | Ver Hit y Comprobar peso | F4.2a | done | Hits antiguos: G3 (B50)  · Revisor: APROBADO a la primera; 5 menores (1 arreglado al integrar); Q28 (comentario) resuelta por José → F4.fix-1 |
 | F4.5 | Visor de la foto | F4.2a | done |  Revisor: APROBADO a la primera; 2 menores de estilo en un test |
 | F4.fix-1..3 | Comentario en la denuncia (Q28), foco del carrusel al cerrar la búsqueda, espera de «Actual» (e2e F4) | F4.4, F4.3b | done | Revisor: APROBADO. Hallazgos del e2e F4 |
-| F5.1 | Almacén local y migración 3.x | F0.2 | todo | |
+| F5.1 | Almacén local y migración 3.x | F0.2 | done | `core/upload/`: `PendingHit` (meta.json) + `PendingHitStore` (`filesDir/pending/<id>/`, meta con temporal + fsync + `ATOMIC_MOVE`, vídeo movido con respaldo copia→rename→borrar) + `LegacySavedHitMigration` (una vez en `HitbosssApp.onCreate`; `performedAt` 3.x → `liftStart` sugerido; marca solo sin fallos y con el índice viejo legible) |
 | F5.2a | Llamadas de subida y `UploadPipeline` | F5.1, F0.3 | todo | |
 | F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | todo | |
 | F5.2c | Notificación de subida | F5.2b | todo | Sin Live Update (B30) |
@@ -609,6 +609,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F4.3a — Q11/B37: hoja de Nivel sin rangos con Ambos (el Figma dibuja los de hombre). Q12/B49: Orden y Género cierran al elegir; Nivel y Edad marcan un borrador que se aplica al cerrar (el dibujo de 04.7/04.9 sugiere cerrar al tocar). Q10: en 04.12 los chips salen activos. Q9: 04.7 con puestos desde 1 y podio. 04.8: la fila de chips no llega a dejar «Edad» al borde (faltan Círculo y Verificado, Q8).
 - F4.3b — RNK-05.5: Search Field según la ficha 3.07 (cápsula 56 dp, lupa a la izquierda, foco azul) frente al dibujo (48 dp, radio 12, lupa a la derecha) por A20.2. Debounce 400 ms (A21) frente a los 300 de `ranking.md`. Textos Global/Nacional/Actual (Figma) frente a «Mundo/Cerca» del título de la tarea.
 - F4.4 — RNK-07.1/07.2: manda lo medido en el dibujo frente a `ranking.md` (etiquetas, «4 Hits subidos», disciplina y pie en Label/S; desglose Label/M; nota Body/S; cifras Display/XL 48) — corregir `ranking.md`. Ver Hit sin fecha (la tarea la pide; el Figma y la tabla de datos no). Sin «Compartir» hasta F6.6; sin tarjetas vecinas (B4/H8); username (H7). Comprobar peso: «132,5» (A19).
+- F5.1: `upload.md` («Modelo local») pide `filesDir/pending_hits/<id>.mp4` y estados `preparing`/`waiting_network`/`cancelled`; se sigue la tarea y `01-architecture.md` §5 (`filesDir/pending/<id>/{video.mp4, meta.json}` y Draft…Failed). Falta alinear `upload.md`.
 
 ## Hallazgos
 
@@ -1278,6 +1279,10 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F4.4: género del dueño para «Desde {n} kg» con `GET /v2/users/{id}` tras el Hit (una petición más por Ver Hit; si falla, sin umbral; sin género, umbrales de hombre como el servidor) → pedir a backend el género o el umbral en `HitDetail` (G9). Hits antiguos: el OpenAPI (321e951) da `segments` `{0,s,s}` en los de la 3.x, así que Ver Hit ya empieza en el levantamiento; con `{0,0,0}`, desde 0 y sin etiqueta (B50/H9 casi resueltos por el API). `reportHit` v1 borrada; `ReportRequestDto`/`ReportDialog` siguen solo para `reportUser` del perfil 3.x (hasta F6.3). Pantallas 3.x (Perfil, Hits ocultos, Métricas, Fuerza) navegan a Ver Hit (se borró `HitVideoDialog`). `HitActionsViewModel`, `HitVideoData`, `ExportingOverlay`, `HitVideoBranding` quedan sin uso como referencia: F6.6 los reutiliza o los borra (no deben llegar a F10). `CheckWeightSheet` pinta el `apiName` crudo de un `LoadType.Other` desconocido. «Ver perfil» y el avatar no navegan hasta F6.3. Arreglado al integrar: zona táctil de las acciones a 48 dp de alto. e2e F4: reproducir un vídeo real, que no quede audio de fondo al salir, y el enlace de Hit.
 - F4.5: tocar la foto de una fila abre `HbProfilePhotoViewer` (solo con foto, B8) con «ES · Élite · #1 en Sentadilla» (en official, la disciplina: confirmar para Crossfit; puesto sin separador de miles). «Ver perfil» del visor se ve y no hace nada hasta F6.3 (`RankingAction.ViewProfile`, la fila está en `state.photo`). La tarjeta «Tu posición» sigue sin toque (Q31 abierta; si abre `me.hitId` es una línea). El avatar de Ver Hit no cambia (B48 → F6.3). e2e F4: toque real en la foto de la primera y la última fila (recorte con esquinas), X y «Ver perfil» dentro del visor, cerrar deslizando y con atrás, y sin foto las iniciales abren Ver Hit.
 - F4.fix (e2e F4): (1) Q28 hecha en `ReportReasonSheet` (`comment`/`onCommentChange`; solo se envía con «Otro motivo», recortado, ≤ 1000 como `report.js`): F6.3 debe pasarlos en «Denunciar perfil». (2) Bug: cerrar la búsqueda con atrás tras una tecla de navegación (fuera del modo táctil) dejaba el foco en «Ver todos» de la página vecina del `HorizontalPager` (`beyondViewportPageCount = 1`), el pager la traía a la vista y cambiaba de ejercicio. Arreglo: solo la página asentada puede tener foco (`RankingHeader.kt`); con teclado/DPAD el carrusel solo se cambia desde «Ver todos». Comprobado en el emulador. (3) «Actual»: `withTimeoutOrNull(10 s)`, `CurrentLocationRequest` (`maxUpdateAge` 5 min, `duration` 8 s) + `lastLocation`, petición cancelable; lista en skeleton (`locatingNear`).
+- F5.1 → F5.5/F5.7/F10: desde esta build los `SavedHit` 3.x migrados salen de «HITS guardados» y no se ven hasta F5.7. El flujo 3.x (`EditVideoViewModel` + `HitUploadManager`) sigue guardando `SavedHit` hasta F5.5, y los guardados tras la marca `pending_migration_3x.done` no se migran: F5.5 debe cortar esa escritura o F10 hacer una última pasada antes de borrar `SavedHitStore`. No sacar build intermedia a testers con esto.
+- F5.1 → F5.7: un `SavedHit` que llegó al servidor por v1 pero quedó «uploading» se migra y se volvería a subir por v2 con otro `clientHitId` (`clientRequestId` v1 no sirve en v2): posible duplicado (upload.md Preguntas 33).
+- F5.1 → F9: `LegacySavedHitMigration.runOnce()` corre en el hilo principal; con rename es instantáneo, pero si entrara la copia de respaldo podría dar ANR. Moverlo a fondo si se ve.
+- F5.1: `PendingHit` aún sin `HitDetail` publicado, fichero exportado ni `trainingId` (F5.2a, F5.8). P33/P34 de upload.md resueltas por B38: se migran como borrador y la fecha es la de guardado.
 
 ## Registro
 
@@ -1332,3 +1337,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F4.5 done: visor de la foto de un competidor desde la fila del Ranking (RNK-08.2), anillo por puesto. 1533 tests, 4 capturas, Figma OK. |
 | 2026-11-23 | F4.fix-1..3 (e2e F4): comentario opcional con «Otro motivo» (Q28, José), el carrusel ya no cambia de ejercicio al cerrar la búsqueda (foco en la página vecina), «Actual» con skeleton y tope de 10 s. Revisor: APROBADO. 1547 tests. |
 | 2026-11-23 | Cierre F4: e2e completo (paso 22b enviado a mano, fila en `report`), docs de cierre, tag `a4-f4-done`. |
+| 2026-11-23 | F5.1 done: almacén local de Hits pendientes y migración única de los guardados 3.x (vídeo movido, nunca copiado y borrado). 1566 tests, sin UI. |

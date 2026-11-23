@@ -1,0 +1,84 @@
+package com.hitbosss.core.upload
+
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Sport
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Hit guardado en el móvil hasta que el servidor lo publica (A10, 01-architecture §5). Es el `meta.json` de
+ * `filesDir/pending/<clientHitId>/`; el vídeo va al lado (`video.mp4`). Nombres de enums y pesos como en el API v2,
+ * para que el worker los mande sin traducir. Sustituye a `SavedHit` (3.x).
+ */
+@Serializable
+data class PendingHit(
+    /** UUID creado al grabar: id local y clave de idempotencia de `POST /v2/hits`. */
+    val clientHitId: String,
+    /** Firebase uid del dueño: un Hit de otra cuenta en el mismo móvil nunca se lista ni se sube. */
+    val uid: String,
+    /** `Sport.apiName`. */
+    val sport: String,
+    /** `ExerciseId.apiName`. */
+    val exercise: String,
+    /** `MeasureSystem.apiName` (`metric`/`imperial`): unidad de [load]. */
+    val unit: String,
+    val load: List<PendingLoad> = emptyList(),
+    /** Fecha de grabación, Unix s (A11, API·D5). */
+    val performedAt: Long,
+    /** Segundos del vídeo final; `null` hasta que el usuario los marca (los migrados de la 3.x). */
+    val segments: PendingSegments? = null,
+    /** Recorte que eligió la revisión sobre la grabación original; `null` = sin recortar. */
+    val trim: PendingTrim? = null,
+    /** Datos del fichero final (tras exportar); `null` hasta que el worker lo prepara. */
+    val video: PendingVideo? = null,
+    /** Id del pendiente en el servidor, desde que `POST /v2/hits` responde. */
+    val hitId: Int? = null,
+    val state: PendingHitState = PendingHitState.Draft,
+    val lastError: PendingError? = null,
+    val attempts: Int = 0,
+    /** Viene de un `SavedHit` de la 3.x: hay que revisar segmentos y peso antes de subir (B38). */
+    val migrated: Boolean = false,
+    /** Unix s. */
+    val createdAt: Long,
+    /** Unix s. */
+    val updatedAt: Long = createdAt,
+) {
+    val sportId: Sport? get() = Sport.fromApi(sport)
+    val exerciseId: ExerciseId? get() = ExerciseId.fromApi(exercise)
+    val measureSystem: MeasureSystem? get() = MeasureSystem.fromApi(unit)
+}
+
+/** Una entrada del desglose (`bar`, `plates`…) con el peso en la unidad del Hit. */
+@Serializable
+data class PendingLoad(val type: String, val weight: Double)
+
+@Serializable
+data class PendingSegments(val weighInStart: Double, val weighInEnd: Double, val liftStart: Double)
+
+/** Inicio y fin, en segundos de la grabación original. */
+@Serializable
+data class PendingTrim(val start: Double, val end: Double)
+
+@Serializable
+data class PendingVideo(
+    val contentType: String = "video/mp4",
+    val sizeBytes: Long,
+    val durationSeconds: Double,
+)
+
+@Serializable
+data class PendingError(val errorCode: String? = null, val message: String? = null)
+
+/** Estados locales (01-architecture §5). Un valor desconocido al leer se lee como [Draft]: nunca se pierde el Hit. */
+@Serializable
+enum class PendingHitState {
+    @SerialName("draft") Draft,
+    @SerialName("queued") Queued,
+    @SerialName("creating") Creating,
+    @SerialName("uploading") Uploading,
+    @SerialName("completing") Completing,
+    @SerialName("published") Published,
+    @SerialName("needs_action") NeedsAction,
+    @SerialName("failed") Failed,
+}
