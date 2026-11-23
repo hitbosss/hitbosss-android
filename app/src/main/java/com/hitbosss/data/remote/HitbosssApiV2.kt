@@ -1,13 +1,19 @@
 package com.hitbosss.data.remote
 
+import com.hitbosss.data.remote.dto.v2.CreateHitRequestDto
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.RankingResponseDto
 import com.hitbosss.data.remote.dto.v2.RankingSummaryDto
 import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
 import com.hitbosss.data.remote.dto.v2.ReportResponseDto
+import com.hitbosss.data.remote.dto.v2.UnitBodyDto
+import com.hitbosss.data.remote.dto.v2.UploadUrlResponseDto
 import com.hitbosss.data.remote.dto.v2.UserProfileDto
 import com.hitbosss.data.remote.dto.v2.UsernameAvailabilityDto
+import kotlinx.serialization.json.JsonObject
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -71,6 +77,39 @@ interface HitbosssApiV2 {
      */
     @GET("hits/{hitId}")
     suspend fun getHit(@Path("hitId") hitId: Int, @Query("unit") unit: String?): HitDetailDto
+
+    /**
+     * POST hits → 201 pendiente nuevo, o 200 repetición con el mismo `clientHitId`: sigue pendiente (URL nueva) **o** ya
+     * publicado (`HitDetail`, sin `upload`). Es `oneOf`: se lee como [JsonObject] y lo separa `toCreateHitOutcome()`.
+     * Errores: `MISSING_FIELDS`, `VALIDATION_ERROR` (`details.field`), `RANK_EXERCISE_NOT_ALLOWED`, `UNIT_INVALID`,
+     * `RANK_LOAD_INVALID` (`details.reason`) (400), `USER_BODYWEIGHT_REQUIRED` (409), `HIT_NOT_FOUND` (404, publicado y
+     * borrado), `PAYLOAD_TOO_LARGE` (413), `RATE_LIMITED` (429, 10/min).
+     */
+    @POST("hits")
+    suspend fun createHit(@Body body: CreateHitRequestDto): JsonObject
+
+    /**
+     * POST hits/{hitId}/upload-url → `{upload}` nuevo. Errores: `RANK_HIT_NOT_PENDING` (409, ya publicado),
+     * `RANK_HIT_EXPIRED` (410, volver a `createHit` con el mismo `clientHitId`), `HIT_NOT_FOUND` (404), `RATE_LIMITED`.
+     */
+    @POST("hits/{hitId}/upload-url")
+    suspend fun renewUploadUrl(@Path("hitId") hitId: Int): UploadUrlResponseDto
+
+    /**
+     * POST hits/{hitId}/complete `{unit?}` → el `HitDetail` publicado (idempotente: ya publicado → el mismo). Errores:
+     * `RANK_VIDEO_NOT_RECEIVED` (409, reintentar), `RANK_HIT_EXPIRED` (410), `HIT_NOT_FOUND` (404), `UNIT_INVALID` (400).
+     */
+    @POST("hits/{hitId}/complete")
+    suspend fun completeHit(@Path("hitId") hitId: Int, @Body body: UnitBodyDto): HitDetailDto
+
+    /**
+     * DELETE hits/{hitId}?onlyPending → 204 sin cuerpo. Con `onlyPending=true` solo cancela un pendiente (publicado →
+     * `RANK_HIT_NOT_PENDING`, 409); **sin él borra un HIT publicado** (D24). `Response` porque el 204 no trae cuerpo:
+     * el llamador mira `isSuccessful` y lee el error con `parseApiError`. Otros: `HIT_NOT_FOUND` (404),
+     * `VALIDATION_ERROR` (400, `onlyPending` no booleano).
+     */
+    @DELETE("hits/{hitId}")
+    suspend fun deleteHit(@Path("hitId") hitId: Int, @Query("onlyPending") onlyPending: Boolean): Response<Unit>
 
     /**
      * POST hits/{hitId}/report `{reason, comment?}` → 201 `{reportId}`. Repetir se permite. Errores: `RANK_SELF_REPORT`

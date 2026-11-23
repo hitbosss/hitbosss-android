@@ -1,5 +1,6 @@
 package com.hitbosss.core.upload
 
+import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Sport
@@ -30,13 +31,18 @@ data class PendingHit(
     val segments: PendingSegments? = null,
     /** Recorte que eligió la revisión sobre la grabación original; `null` = sin recortar. */
     val trim: PendingTrim? = null,
-    /** Datos del fichero final (tras exportar); `null` hasta que el worker lo prepara. */
+    /**
+     * Datos del fichero final (tras exportar); `null` hasta que el worker lo prepara. Con `video != null`, `video.mp4`
+     * ya es el fichero final y [trim] queda en `null` (el recorte ya está aplicado).
+     */
     val video: PendingVideo? = null,
     /** Id del pendiente en el servidor, desde que `POST /v2/hits` responde. */
     val hitId: Int? = null,
     val state: PendingHitState = PendingHitState.Draft,
     val lastError: PendingError? = null,
     val attempts: Int = 0,
+    /** El HIT publicado tal como lo dio el servidor (puesto, mejora, HitPoints): lo pinta «Hit publicado». */
+    val published: HitDetailDto? = null,
     /** Viene de un `SavedHit` de la 3.x: hay que revisar segmentos y peso antes de subir (B38). */
     val migrated: Boolean = false,
     /** Unix s. */
@@ -81,4 +87,6 @@ enum class PendingHitState {
     @SerialName("published") Published,
     @SerialName("needs_action") NeedsAction,
     @SerialName("failed") Failed,
+    /** Cancelado por el usuario: la copia local se queda en Hits pendientes (UPL-09.A4). */
+    @SerialName("cancelled") Cancelled,
 }
