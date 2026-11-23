@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: F4.5 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F4 · **Último tag**: `a4-f3-done` · **Siguiente**: cierre F4 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -49,7 +49,7 @@
 | F4.3a | Hojas de filtro | F4.2b | done |  Revisor: APROBADO a la primera; 4 menores (Hallazgos) |
 | F4.3b | Localización («Cerca») y búsqueda | F4.3a | done |  Revisor: APROBADO a la primera; 3 menores (1 arreglado al integrar) |
 | F4.4 | Ver Hit y Comprobar peso | F4.2a | done | Hits antiguos: G3 (B50)  · Revisor: APROBADO a la primera; 5 menores (1 arreglado al integrar); Q28 para José |
-| F4.5 | Visor de la foto | F4.2a | todo | |
+| F4.5 | Visor de la foto | F4.2a | done |  Revisor: APROBADO a la primera; 2 menores de estilo en un test |
 | F5.1 | Almacén local y migración 3.x | F0.2 | todo | |
 | F5.2a | Llamadas de subida y `UploadPipeline` | F5.1, F0.3 | todo | |
 | F5.2b | Worker, programación, primer plano, S3 falso | F5.2a | todo | |
@@ -436,6 +436,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F4.3a — `strings_ranking.xml` (22): `ranking_filter_more`, `ranking_order_title`, `ranking_order_lift_note`, `ranking_order_hitpoints_note`, `ranking_gender_all(_note)`, `ranking_level_title`, `ranking_level_all(_note)`, `ranking_age_title`, `ranking_age_all(_note)`, `ranking_age_subjunior/junior/open/masters(_note)`, `ranking_no_results_title`, `ranking_no_results_message`.
 - F4.3b — `ranking_place_title/world/national/national_no_country/near/near_note`, `ranking_search_placeholder`, `ranking_search_close`, `ranking_search_no_results_message` (los dos últimos textos y el de sin país son propios, sin fuente).
 - F4.4 — `strings_hit.xml`: `hit_detail_hits_uploaded` (plural), `hit_detail_view_profile`, `hit_detail_action_weight/report`, `hit_detail_lifted`, `hit_detail_play/pause`, `hit_check_weight_title/plates/bar/total/note`; `strings_report.xml`: `report_hit_title`, `report_intro`, `report_reason_{inappropriate,spam,offensive,other}[_note]`, `report_send`, `report_sent`.
+- F4.5 — `ranking_photo_rank` («#%1$d in %2$s»).
 
 ## Contradicciones del Figma resueltas
 
@@ -1272,6 +1273,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F4.3a: «Sin resultados» solo con un filtro real (género, nivel, edad, lugar); con solo el orden sale «Todavía no hay Hits». Marcar todas las opciones no se normaliza a «Todos» (el servidor puede excluir usuarios sin edad). `HbOptionRow(multiple = true)` → rol Checkbox. F4.3b: añadir Nacional/Actual en `chipText` y `activeFiltersText`. Menores de la revisión: `levelRanges` (RankingFilterSheets.kt ~165) duplica la elección de unidad de `RankingListEntries` (sacar común si se toca); el chip activo no dice a TalkBack de qué filtro es (HbChip sin `contentDescription`: tarea de DS). e2e F4: tocar de verdad cada hoja; cerrar Nivel/Edad con «Cerrar», velo, deslizar y atrás aplica lo marcado; Orden/Género cierran una vez y no piden dos veces.
 - F4.3b: país de Nacional desde v1 `getUserProfile` (pasar a v2 cuando entre `getUser`, F6). «Actual»: permiso aproximado; la ubicación se guarda cada vez (Q35) por v1 `PATCH personal-info` solo con latitud/longitud (no toca S3; el API redondea a 2 decimales); sin poder leerla pide `near` igual con la guardada; `RANK_NEAR_NO_LOCATION` → aviso y vuelta al lugar anterior. Arreglado al integrar: cambiar filtro o ejercicio mientras se lee/guarda la ubicación cancela el «Actual» a medias (test). e2e F4: diálogo real del permiso (concedido/denegado), atrás con la búsqueda abierta, teclado y foco, PATCH real contra el API local (solo `user_address` local), `RANK_NEAR_NO_LOCATION` real y ritmo de peticiones al escribir (H19).
 - F4.4: género del dueño para «Desde {n} kg» con `GET /v2/users/{id}` tras el Hit (una petición más por Ver Hit; si falla, sin umbral; sin género, umbrales de hombre como el servidor) → pedir a backend el género o el umbral en `HitDetail` (G9). Hits antiguos: el OpenAPI (321e951) da `segments` `{0,s,s}` en los de la 3.x, así que Ver Hit ya empieza en el levantamiento; con `{0,0,0}`, desde 0 y sin etiqueta (B50/H9 casi resueltos por el API). `reportHit` v1 borrada; `ReportRequestDto`/`ReportDialog` siguen solo para `reportUser` del perfil 3.x (hasta F6.3). Pantallas 3.x (Perfil, Hits ocultos, Métricas, Fuerza) navegan a Ver Hit (se borró `HitVideoDialog`). `HitActionsViewModel`, `HitVideoData`, `ExportingOverlay`, `HitVideoBranding` quedan sin uso como referencia: F6.6 los reutiliza o los borra (no deben llegar a F10). `CheckWeightSheet` pinta el `apiName` crudo de un `LoadType.Other` desconocido. «Ver perfil» y el avatar no navegan hasta F6.3. Arreglado al integrar: zona táctil de las acciones a 48 dp de alto. e2e F4: reproducir un vídeo real, que no quede audio de fondo al salir, y el enlace de Hit.
+- F4.5: tocar la foto de una fila abre `HbProfilePhotoViewer` (solo con foto, B8) con «ES · Élite · #1 en Sentadilla» (en official, la disciplina: confirmar para Crossfit; puesto sin separador de miles). «Ver perfil» del visor se ve y no hace nada hasta F6.3 (`RankingAction.ViewProfile`, la fila está en `state.photo`). La tarjeta «Tu posición» sigue sin toque (Q31 abierta; si abre `me.hitId` es una línea). El avatar de Ver Hit no cambia (B48 → F6.3). e2e F4: toque real en la foto de la primera y la última fila (recorte con esquinas), X y «Ver perfil» dentro del visor, cerrar deslizando y con atrás, y sin foto las iniciales abren Ver Hit.
 
 ## Registro
 
@@ -1323,3 +1325,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F4.3a done: hojas Ordenar por, Género, Nivel y Edad (B49: borrador en Nivel/Edad), texto del chip activo (Q7, Q26), «Sin resultados» con filtros, `HbOptionRow(multiple)`. 1431 tests, 22 capturas nuevas, Figma OK. |
 | 2026-11-23 | F4.3b done: hoja Localización (Global/Nacional/Actual con contadores de `/summary`), flujo «Actual» con permiso aproximado y PATCH de la ubicación, búsqueda con debounce de 400 ms y cancelación, chip con bandera (`HbChip.leadingContent`), `HbOptionRow.enabled`. 1465 tests, 10 capturas nuevas, Figma OK. |
 | 2026-11-23 | F4.4 done: Ver Hit (v2 `getHit`, tarjeta con reproductor Media3 que se libera al salir, nivel con umbral por género del dueño vía `getUser`), Comprobar peso, denuncia v2 con hoja genérica, enlace de Hit y filas del Ranking abren Ver Hit; fuera `HitVideoDialog`/`VideoPlayer` 3.x; `openapi-v2` regenerado (321e951). 1520 tests, 20 capturas, Figma OK. |
+| 2026-11-23 | F4.5 done: visor de la foto de un competidor desde la fila del Ranking (RNK-08.2), anillo por puesto. 1533 tests, 4 capturas, Figma OK. |

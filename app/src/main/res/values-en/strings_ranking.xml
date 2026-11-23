@@ -60,4 +60,7 @@
     <string name="ranking_search_placeholder">Search competitor</string>
     <string name="ranking_search_close">Close search</string>
     <string name="ranking_search_no_results_message">No competitor matches “%1$s”. Try another name.</string>
+    <!-- RNK-08.2 visor de la foto: último tramo del detalle «ES · Élite · #1 en Sentadilla»; %1$d = puesto, %2$s =
+         ejercicio (en official, la disciplina). -->
+    <string name="ranking_photo_rank">#%1$d in %2$s</string>
 </resources>

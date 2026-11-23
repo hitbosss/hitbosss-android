@@ -1179,6 +1179,45 @@ class RankingViewModelTest {
         }
     }
 
+    @Test
+    fun `tocar la foto abre el visor con su fila y cerrarlo lo quita`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val withPhoto = row(1).copy(user = row(1).user.copy(profilePic = "https://cdn.example/u1.jpg"))
+
+        vm.onAction(RankingAction.OpenPhoto(withPhoto))
+        assertEquals(withPhoto, vm.state.value.photo)
+
+        vm.onAction(RankingAction.ClosePhoto)
+        assertNull(vm.state.value.photo)
+    }
+
+    @Test
+    fun `sin foto el visor no se abre`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.OpenPhoto(row(2)))
+        assertNull(vm.state.value.photo)
+
+        vm.onAction(RankingAction.OpenPhoto(row(2).copy(user = row(2).user.copy(profilePic = "  "))))
+        assertNull(vm.state.value.photo)
+    }
+
+    @Test
+    fun `ver perfil desde el visor no navega todavia y deja el visor abierto`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val withPhoto = row(4).copy(user = row(4).user.copy(profilePic = "https://cdn.example/u4.jpg"))
+        vm.onAction(RankingAction.OpenPhoto(withPhoto))
+
+        vm.events.test {
+            vm.onAction(RankingAction.ViewProfile)
+            expectNoEvents()
+        }
+        assertEquals(withPhoto, vm.state.value.photo)
+    }
+
     private companion object {
         fun row(position: Int) = RankingRow(
             position = position,

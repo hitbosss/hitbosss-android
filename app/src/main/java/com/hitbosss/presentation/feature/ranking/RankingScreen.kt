@@ -69,11 +69,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Place
+import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbAvatarRing
 import com.hitbosss.presentation.designsystem.components.HbChip
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
@@ -83,6 +85,8 @@ import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbFabSize
 import com.hitbosss.presentation.designsystem.components.HbFlag
+import com.hitbosss.presentation.designsystem.components.HbPhotoViewerOrigin
+import com.hitbosss.presentation.designsystem.components.HbProfilePhotoViewer
 import com.hitbosss.presentation.designsystem.components.HbRankingCard
 import com.hitbosss.presentation.designsystem.components.HbRankingCardType
 import com.hitbosss.presentation.designsystem.components.HbSectionHeader
@@ -176,7 +180,8 @@ private fun Context.hasLocationPermission(): Boolean =
  * Hits» (01.3) o «Sin resultados» con filtros (04.12), sin conexión (01.5), error (01.6) o «Tu posición» (si hay `me`,
  * B46; fija con la barra compacta) y la lista en un contenedor con borde (Ranking Cards contiguas; con Hombre o Mujer,
  * franjas de nivel pegajosas y niveles libres: [rankingListEntries]). Pull-to-refresh salvo mientras carga. Con
- * [RankingUiState.sheet], la hoja «Todos los ejercicios» o la de un filtro ([RankingFilterSheet]).
+ * [RankingUiState.sheet], la hoja «Todos los ejercicios» o la de un filtro ([RankingFilterSheet]). Tocar la foto de una
+ * fila abre el visor ([RankingUiState.photo], RNK-08.2); el resto de la fila, Ver Hit.
  *
  * Un ranking nuevo (otro ejercicio, filtros) vuelve la lista arriba y abre la cabecera; «Ver» la cierra. El FAB y la
  * barra son del shell.
@@ -250,6 +255,26 @@ fun RankingScreen(
         else -> RankingFilterSheet(state, onAction)
     }
     state.dialog?.let { dialog -> RankingDialogView(dialog, onDismiss = { onAction(RankingAction.DismissDialog) }) }
+    state.photo?.let { row -> RankingPhotoViewer(row, state.query, onAction) }
+}
+
+/**
+ * Visor de la foto de un competidor (RNK-08.2): la foto con el anillo de su puesto (oro, plata, bronce y, el resto,
+ * marca: nota de Desarrollo del Flujo 08), el usuario, «ES · Élite · #1 en Sentadilla» ([photoDetail]) y «Ver perfil»
+ * (no navega hasta F6.3). Datos de la fila tocada, sin llamada nueva.
+ */
+@Composable
+private fun RankingPhotoViewer(row: RankingRow, query: RankingQuery, onAction: (RankingAction) -> Unit) {
+    val photoUrl = row.user.profilePic?.takeIf { it.isNotBlank() } ?: return
+    HbProfilePhotoViewer(
+        photoUrl = photoUrl,
+        origin = HbPhotoViewerOrigin.Ranking,
+        onClose = { onAction(RankingAction.ClosePhoto) },
+        username = row.user.username,
+        detail = row.photoDetail(query),
+        ring = HbAvatarRing.forRank(row.position),
+        onViewProfile = { onAction(RankingAction.ViewProfile) },
+    )
 }
 
 /** Avisos de «Actual» (RNK-04.10): permiso denegado (textos de la 3.x) y sin ubicación guardada (contrato v2). */
@@ -497,6 +522,7 @@ private fun RankingRows(
                             secondaryUnit = figures.secondaryUnit,
                             onClick = { onAction(RankingAction.OpenHit(row)) },
                             modifier = segment,
+                            onAvatarClick = { onAction(RankingAction.OpenPhoto(row)) },
                             type = if (row.user.id == me?.user?.id) {
                                 HbRankingCardType.Mine
                             } else {

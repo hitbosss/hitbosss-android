@@ -45,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Ranking (Ranking/Flujos 01–06, marcos de 390 × 844) dentro del shell (barra y FAB), con los insets del Figma Android
@@ -58,7 +59,8 @@ import org.robolectric.annotation.GraphicsMode
  * x5110; y sin país en el perfil, no dibujada), Nacional (04.11, x5620) y Sin resultados (04.12, x6640); Flujo 05: 05.1
  * barra compacta (x520), 05.5 la búsqueda abierta (x2560; y sin coincidencias, no dibujada), 05.3 y 05.4 la
  * lista desplazada (x1540, x2050) y la franja Avanzado empujando a Élite (05.2, sin dibujo: Q13); Flujo 06: 06.2 la
- * lista en tu fila con la barra compacta (x1030). Las fotos de las filas son la sintética de los tests; las del hero,
+ * lista en tu fila con la barra compacta (x1030); Flujo 08: 08.2 el visor de la foto (x1030; y un puesto con anillo de
+ * marca, no dibujado). Las fotos de las filas son la sintética de los tests; las del hero,
  * las del Figma.
  */
 @RunWith(AndroidJUnit4::class)
@@ -81,6 +83,7 @@ class RankingScreenshotTest {
         firstItemOffsetDp: Int = 0,
         sheet: Boolean = false,
         filtersScrollDp: Int = 0,
+        dialog: Boolean = false,
     ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
@@ -122,9 +125,20 @@ class RankingScreenshotTest {
                 .build()
             ViewCompat.dispatchApplyWindowInsets(decor, insets)
         }
+        if (dialog) {
+            // La ventana del visor (a sangre) con los mismos insets.
+            compose.waitForIdle()
+            val decor = ShadowDialog.getLatestDialog().window!!.decorView
+            val density = decor.resources.displayMetrics.density
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (40 * density).toInt(), 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (16 * density).toInt()))
+                .build()
+            compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(decor, insets) }
+        }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
-        if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
+        if (sheet || dialog) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
     // 01.1 (= 06.1)
@@ -373,6 +387,22 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun levelPushDark() = capture(women(), collapsed = true, firstItem = 6, firstItemOffsetDp = 45)
 
+    // 08.2: visor de la foto de RAFABRUTO (puesto 1, anillo de oro), sobre 01.1 (x1030).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoViewerLight() = capture(photoViewer(), dialog = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoViewerDark() = capture(photoViewer(), dialog = true)
+
+    // Sin dibujo: un puesto fuera del podio (anillo de marca), en HitPoints y sin país.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoViewerBrandRingLight() = capture(photoViewerBrandRing(), dialog = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoViewerBrandRingDark() = capture(photoViewerBrandRing(), dialog = true)
+
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
@@ -450,6 +480,25 @@ class RankingScreenshotTest {
                 content = RankingContent.Rows(window),
                 competitorCounts = COUNTS,
             )
+        }
+
+        /** RNK-08.2: «RAFABRUTO», «ES · Élite · #1 en Sentadilla». */
+        fun photoViewer(): RankingUiState {
+            val state = initial()
+            val shown = state.window!!.rows.first().copy(levelWeight = Level.Elite, levelHitPoints = Level.Elite)
+            return state.copy(photo = shown)
+        }
+
+        /** Puesto 4 (anillo de marca), orden HitPoints (nivel por HitPoints) y sin país: «Avanzado · #4 en Sentadilla». */
+        fun photoViewerBrandRing(): RankingUiState {
+            val state = initial()
+            val owen = state.window!!.rows[3]
+            val shown = owen.copy(
+                user = owen.user.copy(countryCode = null),
+                levelWeight = Level.Elite,
+                levelHitPoints = Level.Advanced,
+            )
+            return state.copy(query = state.query.copy(order = RankingOrder.HitPoints), photo = shown)
         }
 
         /** RNK-02.1: el sumatorio suma los tres levantamientos (Flujo 02 r0c0). */

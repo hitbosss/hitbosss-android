@@ -15,6 +15,7 @@ import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LevelRange
 import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingOrder
+import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.WeightUnit
@@ -71,6 +72,26 @@ internal fun RankingRow.figures(order: RankingOrder, locale: Locale): RankingFig
         RankingOrder.Kg -> RankingFigures(weight, weightUnit, points, HbStatsUnit.HP)
         RankingOrder.HitPoints -> RankingFigures(points, HbStatsUnit.HP, weight, weightUnit)
     }
+}
+
+/**
+ * Detalle del visor de foto (RNK-08.2): «ES · Élite · #1 en Sentadilla» = código de país, nivel del orden del ranking
+ * (`levelWeight` o `levelHitPoints`) y puesto con los filtros actuales en el ejercicio activo (en `official`, la
+ * disciplina). Sin país o sin nivel, se omite ese tramo.
+ */
+@Composable
+internal fun RankingRow.photoDetail(query: RankingQuery): String {
+    val country = user.countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+    val level = when (query.order) {
+        RankingOrder.Kg -> levelWeight
+        RankingOrder.HitPoints -> levelHitPoints
+    }
+    val parts = listOfNotNull(
+        country,
+        level?.let { stringResource(it.nameRes()) },
+        stringResource(R.string.ranking_photo_rank, position, stringResource(heroTitleRes(query.sport, query.exercise))),
+    )
+    return parts.joinToString(" ${stringResource(R.string.ds_separator_dot)} ")
 }
 
 /** Nombre de la opción en «Todos los ejercicios» (RNK-03.2): el ejercicio o «PowerHIT · Sumatorio». */

@@ -3,7 +3,12 @@ package com.hitbosss.presentation.feature.ranking
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTextInput
@@ -52,7 +57,7 @@ import org.robolectric.annotation.Config
  * al terminar; el scroll avisa de las filas visibles (para pedir páginas); los chips piden su hoja; el carrusel cambia
  * de ejercicio; «Ver todos», la hoja y el título de la barra compacta; franjas solo con un género; hojas de filtro
  * (una opción cierra y aplica, varias marcan sin cerrar), texto de los chips activos y «Sin resultados»; hoja
- * Localización (contadores, Nacional sin país, «Actual»), avisos de ubicación y búsqueda. Atrás con la búsqueda abierta
+ * Localización (contadores, Nacional sin país, «Actual»), avisos de ubicación y búsqueda; visor de la foto (RNK-08.2). Atrás con la búsqueda abierta
  * y el permiso del sistema no se prueban aquí (e2e de F4).
  */
 @RunWith(AndroidJUnit4::class)
@@ -461,7 +466,121 @@ class RankingScreenTest {
         compose.onNodeWithText("Ningún competidor coincide con «zzz». Prueba con otro nombre.").assertIsDisplayed()
     }
 
+    // RNK-08.2: visor de la foto de un competidor.
+
+    private fun photoRow(position: Int, level: Level? = null) =
+        row(position, level).let { it.copy(user = it.user.copy(profilePic = "https://cdn.example/u$position.jpg")) }
+
+    private fun setRows(rows: List<RankingRow>) {
+        val window = RankingWindow(rows, start = 0, end = rows.size, total = rows.size, limit = 50, me = null)
+        compose.setContent {
+            HbTheme { RankingScreen(RankingUiState(content = RankingContent.Rows(window)), onAction = { actions += it }) }
+        }
+    }
+
+    /** Toque en el centro del avatar de la fila (16 + puesto 32 + 8 + la mitad de 48). */
+    private fun tapAvatar(position: Int) {
+        compose.onNode(hasContentDescription("Puesto $position, USER_$position", substring = true))
+            .performTouchInput { click(Offset(AVATAR_CENTER_X.dp.toPx(), centerY)) }
+    }
+
+    @Test
+    fun `tocar la foto de una fila abre el visor y el resto de la fila el Hit`() {
+        // Una fila del medio: la primera y la última van recortadas con esquinas (contenedor de la lista) y, sin
+        // GraphicsMode NATIVE, Robolectric no acierta con un toque dentro de un recorte redondeado.
+        val rows = listOf(photoRow(1), photoRow(2), photoRow(3))
+        setRows(rows)
+
+        tapAvatar(2)
+        assertEquals(RankingAction.OpenPhoto(rows[1]), actions.last { it !is RankingAction.ListScrolled })
+
+        compose.onNode(hasContentDescription("Puesto 2, USER_2", substring = true)).performClick()
+        assertEquals(RankingAction.OpenHit(rows[1]), actions.last { it !is RankingAction.ListScrolled })
+    }
+
+    @Test
+    fun `sin foto tocar las iniciales abre el Hit y no el visor`() {
+        val rows = listOf(row(1), row(2), row(3))
+        setRows(rows)
+
+        tapAvatar(2)
+
+        assertEquals(RankingAction.OpenHit(rows[1]), actions.last { it !is RankingAction.ListScrolled })
+        assertTrue(actions.none { it is RankingAction.OpenPhoto })
+        // Tampoco la acción de TalkBack «Ver foto de …».
+        compose.onNode(hasContentDescription("Puesto 2, USER_2", substring = true))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CustomActions))
+    }
+
+    @Test
+    fun `la accion de TalkBack ver foto abre el visor`() {
+        val rows = listOf(photoRow(1), photoRow(2))
+        setRows(rows)
+
+        val node = compose.onNode(hasContentDescription("Puesto 2, USER_2", substring = true))
+        val viewPhoto = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        assertEquals("Ver foto de USER_2", viewPhoto.label)
+        compose.runOnIdle { viewPhoto.action() }
+
+        assertEquals(RankingAction.OpenPhoto(rows[1]), actions.last { it !is RankingAction.ListScrolled })
+    }
+
+    @Test
+    fun `el visor pinta la foto, el usuario y el detalle de la fila y cierra con la X`() {
+        val shown = photoRow(1, level = Level.Elite)
+        val window = RankingWindow(listOf(shown), start = 0, end = 1, total = 1, limit = 50, me = null)
+        compose.setContent {
+            HbTheme {
+                RankingScreen(
+                    RankingUiState(content = RankingContent.Rows(window), photo = shown),
+                    onAction = { actions += it },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Foto de USER_1").assertExists()
+        compose.onNodeWithText("USER_1").assertExists()
+        compose.onNodeWithText("ES · Élite · #1 en Sentadilla").assertExists()
+        // En Robolectric los toques no llegan a la ventana del visor: acción de TalkBack.
+        compose.onNodeWithText("VER PERFIL").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(RankingAction.ViewProfile, actions.last())
+        compose.onNodeWithContentDescription("Cerrar").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(RankingAction.ClosePhoto, actions.last())
+    }
+
+    @Test
+    fun `el detalle usa el nivel del orden, la disciplina en official y omite lo que falta`() {
+        val shown = photoRow(7).copy(
+            levelWeight = Level.Advanced,
+            levelHitPoints = Level.Intermediate,
+            user = photoRow(7).user.copy(countryCode = null),
+        )
+        val query = RankingQuery(Sport.Powerlifting, ExerciseId.Official, order = RankingOrder.HitPoints)
+        val window = RankingWindow(listOf(shown), start = 0, end = 1, total = 1, limit = 50, me = null)
+        compose.setContent {
+            HbTheme {
+                RankingScreen(
+                    RankingUiState(query = query, content = RankingContent.Rows(window), photo = shown),
+                    onAction = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Intermedio · #7 en PowerHIT").assertExists()
+    }
+
+    @Test
+    fun `sin visor no hay nada a pantalla completa`() {
+        setRows(listOf(photoRow(1)))
+
+        compose.onNodeWithContentDescription("Foto de USER_1").assertDoesNotExist()
+        compose.onNodeWithText("VER PERFIL").assertDoesNotExist()
+    }
+
     private companion object {
+        /** Centro del avatar en la fila, en dp desde el borde de la fila. */
+        const val AVATAR_CENTER_X = 16 + 32 + 8 + 24
+
         /** «Ver» de Tu posición (su lectura de TalkBack). */
         const val SEE = "Ver tu puesto en la lista"
     }

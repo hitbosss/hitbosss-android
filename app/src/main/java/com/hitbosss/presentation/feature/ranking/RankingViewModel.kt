@@ -135,6 +135,7 @@ data class RankingScrollRequest(val index: Int, val animate: Boolean)
  *   H3); falta mientras no ha llegado.
  * @param myCountry país del perfil propio (Nacional, RNK-04.11); `null` si no tiene o aún no se sabe ([myCountryLoaded]).
  * @param dialog aviso abierto.
+ * @param photo fila cuya foto se ve en el visor (RNK-08.2); solo filas con foto (B8).
  */
 data class RankingUiState(
     val query: RankingQuery = RankingQuery(RankingCarousel.default.sport, RankingCarousel.default.exercise),
@@ -151,6 +152,7 @@ data class RankingUiState(
     val myCountry: String? = null,
     val myCountryLoaded: Boolean = false,
     val dialog: RankingDialog? = null,
+    val photo: RankingRow? = null,
 ) {
     /** Ranking activo (página del carrusel). */
     val exercise: RankingExercise get() = query.rankingExercise
@@ -258,6 +260,15 @@ sealed interface RankingAction {
 
     /** Fila tocada: Ver Hit (RNK-07.1) de su Hit ([openHitId]). */
     data class OpenHit(val row: RankingRow) : RankingAction
+
+    /** Foto de una fila tocada: abre el visor (RNK-08.2); sin foto no abre nada (B8). */
+    data class OpenPhoto(val row: RankingRow) : RankingAction
+
+    /** Visor cerrado (X, deslizar o atrás). */
+    data object ClosePhoto : RankingAction
+
+    /** «Ver perfil» del visor: el perfil ajeno llega en F6.3; hasta entonces no navega. */
+    data object ViewProfile : RankingAction
 }
 
 /**
@@ -392,6 +403,10 @@ class RankingViewModel @Inject constructor(
                 if (action.granted) useCurrentLocation() else _state.update { it.copy(dialog = RankingDialog.LocationPermissionDenied) }
             RankingAction.DismissDialog -> _state.update { it.copy(dialog = null) }
             is RankingAction.OpenHit -> action.row.openHitId?.let { _events.trySend(RankingEvent.OpenHit(it)) }
+            is RankingAction.OpenPhoto ->
+                if (!action.row.user.profilePic.isNullOrBlank()) _state.update { it.copy(photo = action.row) }
+            RankingAction.ClosePhoto -> _state.update { it.copy(photo = null) }
+            RankingAction.ViewProfile -> Unit
         }
     }
 
