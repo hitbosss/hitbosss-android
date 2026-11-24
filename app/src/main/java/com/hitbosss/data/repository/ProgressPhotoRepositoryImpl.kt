@@ -17,8 +17,8 @@ import kotlin.math.min
 
 /**
  * En la caché de la app (`cache/progress/`, expuesta a la cámara por el `FileProvider`): la cámara escribe en
- * `camera.jpg` y cada foto preparada es un `photo-<hora>.jpg` nuevo, que se borra al subirla ([delete]) o al preparar la
- * siguiente.
+ * `camera.jpg` (se borra en cuanto se prepara, salga bien o mal) y cada foto preparada es un `photo-<hora>.jpg` nuevo,
+ * que se borra al subirla ([delete]) o al preparar la siguiente.
  */
 class ProgressPhotoRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -30,17 +30,22 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(dir, CAMERA_FILE)).toString()
 
     override suspend fun prepare(source: String): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
-            val bitmap = decodeUpright(source.toUri())
-            val bytes = try {
-                jpegWithin(bitmap, MAX_BYTES)
-            } finally {
-                bitmap.recycle()
+        try {
+            runCatching {
+                val bitmap = decodeUpright(source.toUri())
+                val bytes = try {
+                    jpegWithin(bitmap, MAX_BYTES)
+                } finally {
+                    bitmap.recycle()
+                }
+                val file = File(dir, "$PREFIX${System.currentTimeMillis()}.jpg")
+                file.writeBytes(bytes)
+                dir.listFiles()?.filter { it != file && it.name.startsWith(PREFIX) }?.forEach { it.delete() }
+                file.absolutePath
             }
-            val file = File(dir, "$PREFIX${System.currentTimeMillis()}.jpg")
-            file.writeBytes(bytes)
-            dir.listFiles()?.filter { it != file && it.name.startsWith(PREFIX) }?.forEach { it.delete() }
-            file.absolutePath
+        } finally {
+            // La de la cámara es una foto del cuerpo a resolución completa: leída (bien o mal), no se queda en la caché.
+            if (source.isCameraTarget()) File(dir, CAMERA_FILE).delete()
         }
     }
 
@@ -49,6 +54,13 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
     override suspend fun delete(path: String) = withContext(Dispatchers.IO) {
         File(path).delete()
         Unit
+    }
+
+    /** ¿Es [cameraTarget]? (sin volver a preguntar al `FileProvider`: su URI acaba en `/<DIR>/<CAMERA_FILE>`). */
+    private fun String.isCameraTarget(): Boolean {
+        val uri = toUri()
+        return uri.scheme == "content" && uri.authority == "${context.packageName}.fileprovider" &&
+            uri.path?.endsWith("/$DIR/$CAMERA_FILE") == true
     }
 
     /** La foto derecha y con [MAX_SIDE] de lado largo como mucho (leyendo la imagen ya reducida a lo que hace falta). */
@@ -74,6 +86,7 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
     }
 
     internal companion object {
+        // Debe coincidir con el `name` de la raíz `cache-path` en res/xml/file_paths.xml (lo usa `isCameraTarget`).
         const val DIR = "progress"
         const val CAMERA_FILE = "camera.jpg"
         const val PREFIX = "photo-"

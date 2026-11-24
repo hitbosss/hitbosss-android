@@ -8,12 +8,14 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.ExifInterface
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -31,6 +33,16 @@ class ProgressPhotoRepositoryImplTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = ProgressPhotoRepositoryImpl(context)
+
+    /**
+     * `FileProvider` guarda sus raíces en una caché estática por autoridad, y cada test de Robolectric tiene otra carpeta
+     * de datos: sin vaciarla, el segundo test que pide [ProgressPhotoRepositoryImpl.cameraTarget] no encuentra la suya.
+     */
+    @Before
+    fun clearFileProviderCache() {
+        val cache = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>
+        synchronized(cache) { cache.clear() }
+    }
 
     /** JPEG de [width] × [height] con la mitad de arriba roja y la de abajo azul; con [orientation] en su EXIF. */
     private fun photo(width: Int, height: Int, orientation: Int = ExifInterface.ORIENTATION_NORMAL): String {
@@ -152,5 +164,44 @@ class ProgressPhotoRepositoryImplTest {
         assertEquals(target, repository.cameraTarget())
         assertTrue(target.startsWith("content://${context.packageName}.fileprovider/"))
         assertTrue(target.endsWith("/camera.jpg"))
+    }
+
+    @Test
+    fun `una foto enorme de colores lisos se lee reducida y sale de 2048 px y 5 MB como mucho`() = runTest {
+        // 8000 × 6000 pesa poco en JPEG (colores lisos) pero obliga a leerla con inSampleSize > 1.
+        val source = File.createTempFile("huge", ".jpg", context.cacheDir)
+        val huge = Bitmap.createBitmap(8000, 6000, Bitmap.Config.RGB_565)
+        Canvas(huge).apply {
+            drawColor(Color.RED)
+            drawRect(0f, 3000f, 8000f, 6000f, Paint().apply { color = Color.BLUE })
+        }
+        source.outputStream().use { huge.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        huge.recycle()
+
+        val path = repository.prepare(Uri.fromFile(source).toString()).getOrThrow()
+
+        val result = BitmapFactory.decodeFile(path)
+        assertEquals(2048, result.width)
+        assertEquals(1536, result.height)
+        assertTrue(File(path).length() <= 5_000_000)
+        assertTrue(result.isRed(1024, 100))
+        assertTrue(result.isBlue(1024, 1400))
+    }
+
+    @Test
+    fun `la foto de la camara se borra al prepararla, salga bien o mal`() = runTest {
+        val camera = File(File(context.cacheDir, "progress").apply { mkdirs() }, "camera.jpg")
+        val bitmap = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888)
+        camera.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+
+        val path = repository.prepare(repository.cameraTarget()).getOrThrow()
+
+        assertTrue(File(path).isFile)
+        assertFalse(camera.exists())
+
+        // Una foto de la cámara que no se puede leer tampoco se queda.
+        camera.writeText("no es una imagen")
+        assertTrue(repository.prepare(repository.cameraTarget()).isFailure)
+        assertFalse(camera.exists())
     }
 }

@@ -327,6 +327,12 @@ class ProgressViewModel @Inject constructor(
 
     private val goalsRetry = SectionRetry({ it.goals }, { loaded, section -> loaded.copy(goals = section) }) { goalsSection(it) }
     private val statsRetry = SectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { statsSection(it) }
+    /**
+     * Foto que volvió de la cámara o del selector antes de que hubiera datos (el proceso murió con la cámara abierta y la
+     * actividad se recreó): se sube en cuanto llega la carga.
+     */
+    private var pendingPhoto: String? = null
+
     private val photosRetry = SectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
 
     /** Idioma de los textos (separador decimal de los campos). */
@@ -431,6 +437,10 @@ class ProgressViewModel @Inject constructor(
                     val stats = loaded.stats.orPrevious(old?.stats, reload)
                     val photos = loaded.photos.orPrevious(old?.photos, reload)
                     it.copy(physical = loaded.copy(goals = goals, stats = stats, photos = photos), refreshing = false)
+                }
+                pendingPhoto?.let { source ->
+                    pendingPhoto = null
+                    uploadPhoto(source)
                 }
             }.onFailure { failure ->
                 val error = failure.toUiError(context)
@@ -803,9 +813,15 @@ class ProgressViewModel @Inject constructor(
         _events.trySend(event())
     }
 
-    /** Prepara la foto de [source] (cámara o selector) y la sube; una sola a la vez. */
+    /**
+     * Prepara la foto de [source] (cámara o selector) y la sube; una sola a la vez. Sin datos todavía, la deja pendiente
+     * ([pendingPhoto]) hasta que acabe la carga.
+     */
     private fun uploadPhoto(source: String) {
-        val system = data?.system ?: return
+        val system = data?.system ?: run {
+            pendingPhoto = source
+            return
+        }
         if (_state.value.uploadingPhoto) return
         _state.update { it.copy(uploadingPhoto = true) }
         viewModelScope.launch {

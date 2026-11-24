@@ -153,6 +153,25 @@ class ProgressPhotosViewModelTest {
     }
 
     @Test
+    fun `la foto de la camara que llega antes que los datos se sube al terminar la carga`() = runTest(dispatcher) {
+        // El proceso murió con la cámara abierta: el resultado llega con el ViewModel nuevo aún cargando.
+        val metrics = FakeBodyMetrics().apply { compositionGate = CompletableDeferred() }
+        val files = FakeProgressPhotos()
+        val vm = viewModel(metrics, files)
+
+        vm.onAction(ProgressAction.CameraResult(saved = true))
+        advanceUntilIdle()
+        assertTrue(files.prepared.isEmpty())
+
+        metrics.compositionGate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(FakeProgressPhotos.CAMERA), files.prepared)
+        assertEquals(listOf("/cache/progress/photo-1.jpg" to "metric"), metrics.uploads)
+        assertEquals(listOf(99L), vm.photos.map { it.id })
+    }
+
+    @Test
     fun `camara sin permiso o sin app avisa sin subir nada`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
