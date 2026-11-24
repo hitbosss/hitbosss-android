@@ -56,6 +56,12 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   búsqueda con debounce, Ver Hit (vídeo Media3, «Comprobar peso», denuncia con motivo y comentario), visor de la foto
   del competidor. Fuera de la 3.x: Ranking, `HitVideoDialog`, `VideoPlayer`, `reportHit` v1. Pendiente: perfil del
   competidor (F6.3), Q31, G9 (umbral de género en `HitDetail`).
+- **F5 Subida de Hits** (`a4-f5-done`): almacén local de pendientes (migra los HITS guardados 3.x como borradores),
+  subida v2 en WorkManager con reintentos y notificaciones, Subir Hit (ejercicio, peso con desglose, récord), grabación
+  en dos pasos con CameraX, Revisar Hit (recorte y segmentos) y publicar, chip de subida y modal «Hit publicado», Hits
+  pendientes (reintentar, borrar) y registros (guardar, editar, convertir en Hit; depende de F6.7 del API). Fuera de la 3.x:
+  `HitUploadManager`/`HitUploadService`, `RecordHit`, `EditVideo` nuevo, «HITS guardados». Pendiente: GA-PRE (subida real
+  en PRE), huérfanos sin meta, P33, editar el peso de un pendiente.
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

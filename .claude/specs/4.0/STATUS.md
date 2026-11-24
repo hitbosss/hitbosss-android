@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: cierre F5 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: F6 (primera tarea `todo`) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -102,7 +102,7 @@
 | GA-LINKS | `assetlinks.json` en `hitbosss.app` | abierta |
 | GA-ANALYTICS | ¿Firebase Analytics? (A16) | abierta |
 | GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
-| GA-PRE | API 4.0 en PRE + subida real con permiso + release interna | cuando el API pase sus puertas |
+| GA-PRE | API 4.0 en PRE + subida real con permiso + release interna. Desde F5 (José): una subida real en PRE con `staging`; confirmar ahí atrás con teclado en Subir Hit, remux AAC reproducido en iOS, resplandor en API 26–27 y chip con recorte de cámara | cuando el API pase sus puertas |
 
 ## Para José: GA-ASSETS (lista de F1)
 
@@ -1342,6 +1342,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.8 → docs: guardar/editar con desglose y convertir en Hit dependen de F6.7 del API (training POST devuelve `id`, PATCH acepta `load`, `POST /v2/hits` acepta `trainingId`; commit d46684c del API local). `02-api-client.md` y `05-api-gaps.md` no lo recogen todavía (G5/G10). Sin F6.7, el PATCH con solo `weight` sigue valiendo.
 - F5.8 → F7: al editar con un total menor que la barra solo va `weight` y el API vuelve al desglose por defecto (barra hasta 20 kg).
 - F5.8 (capturas): en Robolectric las hojas no reciben el inset de navegación: bajo el último botón quedan ~25 dp frente a ~49 en el dispositivo (≈ Figma). No es un fallo; no «arreglarlo» en revisiones de hojas.
+- Cierre F5 (revisor de fase, menores, sin F5.fix): (1) e2e: atrás con el teclado abierto en Subir Hit cerró la pantalla (2/2, emulador con Gboard flotante): casi seguro del emulador; confirmar en GA-PRE y solo entonces `BackHandler(enabled = focused) { clearFocus() }`. (2) `UploadStatusViewModel.kt:151-158`: entre reintentos el chip sigue en «Subiendo tu Hit · 100 %» (guarda el último %); José: ¿poner 0 / chip sin % con red y sin trabajo activo? (3) Motivo genérico «No se pudo subir tu Hit» para `RANK_VIDEO_NOT_RECEIVED`/reintentos agotados (B6): pedir texto a diseño si se quiere. El Hit que se está subiendo no sale en Hits pendientes hasta fallar: es lo diseñado. `LegacySavedHitMigration.runOnce()` y `savedHitStore.reconcile()` en el hilo principal (F10 borra `SavedHitStore`). Lint: 71 errores sin baseline, los mismos que en F4; se deja así (sin `lint-baseline.xml`) hasta que José decida.
+- Cierre F5: quedan en el API local `hit_upload` 3 (pending, hitId 170) y `strength_log` 3 del e2e; en el emulador el `failed` `0d53539a…` (hitId 170) además de los anteriores. No se borran (§3.2).
 
 ## Registro
 
@@ -1406,3 +1408,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F5.6 done: indicador de subida, avisos de pausa/error/cancelada y modal «Hit publicado» con ANI-HP; refresco del ranking y perfil al publicar. 1843 tests, 33 capturas, Figma OK, lint 71. |
 | 2026-11-24 | F5.7 done: Hits pendientes (lista, reproducir, reintentar, borrar) y barrido de subidas sin trabajo; fuera «HITS guardados» 3.x. 1872 tests, 10 capturas, Figma OK, lint 71. |
 | 2026-11-24 | F5.8 done: guardar como registro, editar (total y fecha, con desglose) y convertir en Hit; 2 vueltas de revisión. 1900 tests, capturas RecordSheets, Figma OK. |
+| 2026-11-24 | Cierre F5: e2e/F5.md OK en emulador contra API local (reintento con `RANK_VIDEO_NOT_RECEIVED` → Failed tras 5, en Hits pendientes con notificación, nada perdido); 1900 tests, Roborazzi OK, lint 71, assemble OK, FakeS3 fuera de release/internal; revisor de fase APROBADO. Tag `a4-f5-done`. |

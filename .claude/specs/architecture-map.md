@@ -62,6 +62,15 @@ para «Actual» con `RankingLocationService`), `RankingHeader` + `RankingCarouse
 libres). `feature/hit/`: `HitDetailScreen`/`ViewModel`, `HitCard`, `HitPlayer` (Media3), `CheckWeightSheet`, `report/ReportReasonSheet`
 (motivo + comentario ≤ 1000); datos `Hit` + `HitV2Mapper` sobre el v2.
 
+4.0 (F5) subida: `core/upload/` (`PendingHit` + `PendingHitStore` en `filesDir/pending/<id>/{video.mp4,meta.json}`, meta
+atómico; `LegacySavedHitMigration` 3.x → Draft; `UploadPipeline` export → `POST /v2/hits` → `PUT` S3 → `complete`, el vídeo solo
+se borra tras Published; `UploadWorker` (WorkManager, FGS dataSync) + `UploadScheduler` (trabajo único por `clientHitId`, tope
+`networkRetries` 5, `resumeOrphans`); `UploadNotifications`, `UploadCancelReceiver`). `core/video/` (`Media3VideoExporter`,
+`IosCompatibleRemux` con `Mp4Muxer`, `VideoTrimmer`). `core/dev/FakeS3Interceptor` solo con `DEV_HOOKS`. `feature/upload/`:
+`UploadHit*` (ejercicio y peso), `RecordHit*` + `HitCamera` (CameraX, grabación en dos pasos, vertical bloqueado), `ReviewHit*`
+(recorte y segmentos), `UploadStatusHost` (chip + modal «Hit publicado»), `PendingHits*`, `RecordSheets`/`SavedRecord`
+(guardar como registro, editar, convertir en Hit con `trainingId`).
+
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).
