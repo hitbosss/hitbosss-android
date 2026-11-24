@@ -220,30 +220,7 @@
     <string name="level_badge_advanced">AVZ</string>
     <string name="level_badge_elite">ÉLT</string>
     <!-- Métricas -->
-    <string name="metrics_section_goals">Objetivos</string>
-    <string name="metrics_section_stats">Estadísticas</string>
-    <string name="metrics_your_goal">Tu objetivo</string>
-    <string name="metrics_records">Registros</string>
-    <string name="metrics_goal">Objetivo</string>
-    <string name="metrics_progress">Progreso</string>
-    <string name="metrics_goal_remaining_up">↑ Te faltan %1$s por subir para alcanzar tu objetivo</string>
-    <string name="metrics_goal_remaining_down">↓ Te faltan %1$s por bajar para alcanzar tu objetivo</string>
-    <string name="metrics_goal_reached">¡Enhorabuena! Has alcanzado tu objetivo.</string>
-    <string name="metrics_goal_history">Historial de objetivos</string>
-    <string name="metrics_goal_empty">Todavía no tienes ningún objetivo</string>
-    <string name="metrics_goal_empty_subtitle">¡Define tu primer objetivo y empieza tu camino al éxito!</string>
-    <string name="metrics_goal_history_empty">No has completado ningún objetivo. Puedes añadir uno nuevo, pero el actual se marcará como no completado.</string>
-    <string name="metrics_goal_add_title">Añadir objetivo</string>
-    <string name="metrics_goal_add_hint">Tu próximo objetivo</string>
-    <string name="metrics_goal_delete_title">Eliminar objetivo</string>
-    <string name="metrics_goal_delete_msg">¿Seguro que quieres eliminar este objetivo? Esta acción no se puede deshacer.</string>
     <string name="metrics_evolution">Evolución</string>
-    <string name="metrics_more_details">Más detalles</string>
-    <string name="metrics_week">Semana</string>
-    <string name="metrics_month">Mes</string>
-    <string name="metrics_week_days">L,M,X,J,V,S,D</string>
-    <string name="metrics_current_week">Semana actual</string>
-    <string name="metrics_past_week">Semana pasada</string>
     <string name="metrics_empty_logs">Aún no hay registros</string>
     <string name="metrics_range_1m">1M</string>
     <string name="metrics_range_3m">3M</string>
@@ -252,36 +229,10 @@
     <string name="metrics_range_total">Todo</string>
     <string name="metrics_axis_weight">Kilogramos (%1$s)</string>
     <string name="metrics_detail_info">Muestra la evolución de tus registros a lo largo del tiempo. La línea verde discontinua marca tu objetivo. Toca un punto para ver su fecha y valor.</string>
-    <string name="metrics_competitive">Datos competitivos</string>
-    <string name="metrics_improvement">Mejora acumulada</string>
-    <string name="metrics_improvement_info">Kilos extra levantados desde tu primera sesión en la app. Refleja tu progreso de fuerza desde el día uno.</string>
-    <string name="metrics_rate">Ritmo de progreso</string>
-    <string name="metrics_rate_info">La velocidad media a la que estás ganando fuerza, calculada en kg por mes. Se actualiza automáticamente con cada nueva marca que registras.</string>
-    <string name="metrics_advantage">Ventaja comunidad</string>
-    <string name="metrics_advantage_info">La diferencia entre tu marca y la media de la comunidad. Cuanto mayor sea el número, más por encima de la media estás.</string>
-    <string name="metrics_surpassed">Usuarios superados</string>
-    <string name="metrics_surpassed_info" formatted="false">Porcentaje de usuarios a los que superas en este ejercicio. Cuanto mayor sea el porcentaje, mejor será tu posición en el ranking.</string>
-    <string name="metrics_next_rival">Próximo rival a superar</string>
-    <string name="metrics_next_rival_info">El usuario que está justo por encima de ti en el ranking y lo que necesitas para adelantarle.</string>
-    <string name="metrics_no_rival">No hay ningún rival por encima. ¡Eres el número 1!</string>
-    <string name="metrics_rival_gap">Te saca una ventaja de %1$s</string>
-    <string name="metrics_add_training">Añadir entrenamiento</string>
-    <string name="metrics_training_weight">Peso levantado</string>
-    <string name="metrics_training_add_desc">Ingresa un entrenamiento para seguir de forma visual tu progreso y alcanzar tus objetivos.</string>
-    <string name="metrics_strength_week_info">Es la media de tus mejores marcas por día en la semana.</string>
-    <string name="metrics_strength_gained">Has ganado %1$s esta semana</string>
-    <string name="metrics_strength_lost">Has perdido %1$s esta semana</string>
-    <string name="metrics_edit_training">Editar entrenamiento</string>
-    <string name="metrics_edit_training_desc">Puedes ajustar o eliminar un entrenamiento para que se adapte mejor a tu progreso y objetivos.</string>
-    <string name="metrics_delete_training_title">Eliminar entrenamiento</string>
-    <string name="metrics_delete_training_msg">¿Estás seguro de que deseas eliminar el entrenamiento? Ten en cuenta que, una vez eliminado, no podrás revertir esta acción.</string>
-    <string name="metrics_strength_goal_desc">Define un objetivo de fuerza que te impulse a mejorar en tu entrenamiento.</string>
     <!-- Fotos de progreso: opción 1 (actualizar antes de subir) + límite diario. Copy provisional (pendiente de Samuel). -->
     <string name="metrics_photo_needs_update_title">Actualiza tus métricas</string>
     <string name="metrics_photo_needs_update">Actualiza tu peso o composición corporal antes de subir fotos, así podrás compararlas con coherencia.</string>
     <string name="metrics_photo_limit">Solo puedes subir 10 fotos al día.</string>
-    <string name="metrics_per_month">%1$s/mes</string>
     <string name="metrics_legend_training">Entrenamiento</string>
     <string name="metrics_legend_hit">HIT oficial</string>
-    <string name="metrics_legend_community">Comunidad</string>
 </resources>

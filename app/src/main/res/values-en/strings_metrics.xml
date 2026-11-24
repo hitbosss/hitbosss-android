@@ -189,4 +189,36 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+    <!-- Strength (metrics-strength.md MTS-15.1–15.4, 16.1) -->
+    <string name="metrics_strength_section_competitive">Competitive stats</string>
+    <string name="metrics_strength_goal_title">Your goal</string>
+    <string name="metrics_strength_goal_sheet_title">Goal · %1$s</string>
+    <string name="metrics_strength_goal_empty_message">Set a weight goal for this exercise and we\'ll tell you how far you are from it.</string>
+    <string name="metrics_strength_improvement">Total improvement</string>
+    <string name="metrics_strength_rate">Progress rate</string>
+    <string name="metrics_strength_advantage">Community edge</string>
+    <string name="metrics_strength_ranking">Ranking percentage</string>
+    <string name="metrics_strength_rival">Next rival to beat</string>
+    <string name="metrics_strength_per_month">%1$s/mo</string>
+    <string name="metrics_strength_rival_gap">They lead you by %1$s %2$s</string>
+    <string name="metrics_strength_no_rival">No rival above you. You\'re number 1!</string>
+    <string name="metrics_strength_info_improvement">Weight you\'ve added in this exercise since your first log: your current best minus your first mark.</string>
+    <string name="metrics_strength_info_rate">Average weight you improve per month in this exercise, based on your logs from the last 6 months.</string>
+    <string name="metrics_strength_info_advantage">Difference between your best and the average of competitors of your level, gender and body weight.</string>
+    <string name="metrics_strength_info_ranking">Your ranking position as a percentage: you\'re ahead of %1$d %% of competitors.</string>
+    <string name="metrics_strength_info_ranking_unknown">Your ranking position as a percentage.</string>
+    <string name="metrics_strength_info_rival">The competitor right above you in this exercise\'s ranking and how much more they lift.</string>
+    <string name="metrics_strength_info_ok">Got it</string>
+    <string name="metrics_strength_info_action">What %1$s means</string>
+    <string name="metrics_strength_evolution_title">Progress</string>
+    <string name="metrics_strength_legend_record">Log</string>
+    <string name="metrics_strength_legend_hit">Hit</string>
+    <string name="metrics_strength_gained_week">You\'re up %1$s %2$s from last week</string>
+    <string name="metrics_strength_lost_week">You\'re down %1$s %2$s from last week</string>
+    <string name="metrics_strength_same_week">No change from last week</string>
+    <string name="metrics_strength_gained_month">You\'re up %1$s %2$s from last month</string>
+    <string name="metrics_strength_lost_month">You\'re down %1$s %2$s from last month</string>
+    <string name="metrics_strength_same_month">No change from last month</string>
+    <string name="metrics_strength_empty_title">No strength data</string>
+    <string name="metrics_strength_empty_message">Upload your first %1$s Hit to see your progress, your pace and your next rival.</string>
 </resources>

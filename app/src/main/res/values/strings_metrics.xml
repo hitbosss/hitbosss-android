@@ -223,4 +223,38 @@
         <item>nov</item>
         <item>dic</item>
     </string-array>
+    <!-- Fuerza (metrics-strength.md MTS-15.1–15.4, 16.1) -->
+    <string name="metrics_strength_section_competitive">Datos competitivos</string>
+    <string name="metrics_strength_goal_title">Tu objetivo</string>
+    <string name="metrics_strength_goal_sheet_title">Objetivo · %1$s</string>
+    <string name="metrics_strength_goal_empty_message">Marca un objetivo de peso para este ejercicio y te diremos cuánto te falta.</string>
+    <string name="metrics_strength_improvement">Mejora acumulada</string>
+    <string name="metrics_strength_rate">Ritmo de progreso</string>
+    <string name="metrics_strength_advantage">Ventaja comunidad</string>
+    <string name="metrics_strength_ranking">Porcentaje de ranking</string>
+    <string name="metrics_strength_rival">Próximo rival a superar</string>
+    <string name="metrics_strength_per_month">%1$s/mes</string>
+    <string name="metrics_strength_signed" translatable="false">+%1$s</string>
+    <string name="metrics_strength_rival_position" translatable="false">#%1$d</string>
+    <string name="metrics_strength_rival_gap">Te saca una ventaja de %1$s %2$s</string>
+    <string name="metrics_strength_no_rival">No hay ningún rival por encima. ¡Eres el número 1!</string>
+    <string name="metrics_strength_info_improvement">Kilos que has sumado en este ejercicio desde tu primer registro: tu mejor marca actual menos tu primera marca.</string>
+    <string name="metrics_strength_info_rate">Media de kilos que mejoras al mes en este ejercicio, calculada con tus registros de los últimos 6 meses.</string>
+    <string name="metrics_strength_info_advantage">Diferencia entre tu mejor marca y la media de los competidores de tu nivel, género y peso corporal.</string>
+    <string name="metrics_strength_info_ranking">Tu posición en el ranking expresada en porcentaje: estás por delante del %1$d %% de los competidores.</string>
+    <string name="metrics_strength_info_ranking_unknown">Tu posición en el ranking expresada en porcentaje.</string>
+    <string name="metrics_strength_info_rival">Competidor inmediatamente por encima de ti en el ranking de este ejercicio y los kilos que te saca.</string>
+    <string name="metrics_strength_info_ok">Entendido</string>
+    <string name="metrics_strength_info_action">Qué significa %1$s</string>
+    <string name="metrics_strength_evolution_title">Evolución</string>
+    <string name="metrics_strength_legend_record">Registro</string>
+    <string name="metrics_strength_legend_hit">Hit</string>
+    <string name="metrics_strength_gained_week">Has subido %1$s %2$s respecto a la semana pasada</string>
+    <string name="metrics_strength_lost_week">Has bajado %1$s %2$s respecto a la semana pasada</string>
+    <string name="metrics_strength_same_week">Sin cambios respecto a la semana pasada</string>
+    <string name="metrics_strength_gained_month">Has subido %1$s %2$s respecto al mes pasado</string>
+    <string name="metrics_strength_lost_month">Has bajado %1$s %2$s respecto al mes pasado</string>
+    <string name="metrics_strength_same_month">Sin cambios respecto al mes pasado</string>
+    <string name="metrics_strength_empty_title">Sin datos de fuerza</string>
+    <string name="metrics_strength_empty_message">Sube tu primer Hit de %1$s para ver tu progreso, tu ritmo y tu próximo rival.</string>
 </resources>

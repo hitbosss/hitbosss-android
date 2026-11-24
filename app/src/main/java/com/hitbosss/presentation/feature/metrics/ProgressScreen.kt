@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.core.network.UiError
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbEmptyAction
@@ -48,14 +49,13 @@ import kotlinx.coroutines.launch
 /**
  * Pestaña Progreso: conecta [ProgressViewModel] con [ProgressScreen], enseña los avisos de error (Toast con
  * «Reintentar», MTF-01.6), abre el detalle de evolución de una métrica, la cámara y el selector de fotos del sistema
- * (fotos de progreso) y, en Fuerza, la pantalla de la 3.x hasta F7.6.
+ * (fotos de progreso) y, en Fuerza, [StrengthRoute] (con su propio ViewModel).
  */
 @Composable
 fun ProgressRoute(
     onOpenEvolution: (GoalMetric) -> Unit,
-    onOpenStrengthDetail: (String) -> Unit,
+    onOpenStrengthDetail: (ExerciseId) -> Unit,
     onOpenUserProfile: (String) -> Unit,
-    onOpenHit: (Int) -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -96,12 +96,8 @@ fun ProgressRoute(
     ProgressScreen(
         state = state,
         onAction = { action -> if (action is ProgressAction.OpenEvolution) onOpenEvolution(action.metric) else viewModel.onAction(action) },
-    ) {
-        LegacyStrengthTab(
-            onOpenDetail = onOpenStrengthDetail,
-            onOpenUserProfile = onOpenUserProfile,
-            onOpenHit = onOpenHit,
-        )
+    ) { tabs ->
+        StrengthRoute(tabs = tabs, onOpenDetail = onOpenStrengthDetail, onOpenUserProfile = onOpenUserProfile)
     }
 }
 
@@ -114,14 +110,15 @@ fun ProgressRoute(
  * tarjeta de fotos con su hoja «Añadir foto de progreso»). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
  * «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
- * @param strength el contenido de Fuerza (la 3.x hasta F7.6).
+ * @param strength el contenido de Fuerza; recibe el selector «Físico | Fuerza» para pintarlo dentro de su
+ *   desplazamiento (MTS-15.1).
  */
 @Composable
 fun ProgressScreen(
     state: ProgressUiState,
     onAction: (ProgressAction) -> Unit,
     modifier: Modifier = Modifier,
-    strength: @Composable () -> Unit = {},
+    strength: @Composable (tabs: @Composable () -> Unit) -> Unit = { it() },
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
     Column(
@@ -132,10 +129,7 @@ fun ProgressScreen(
         HbHeader(title = stringResource(R.string.metrics_title), type = HbHeaderType.Large)
         when (state.tab) {
             ProgressTab.Physical -> PhysicalTab(state, onAction)
-            ProgressTab.Strength -> {
-                ProgressTabs(state.tab, onAction)
-                Box(Modifier.weight(1f)) { strength() }
-            }
+            ProgressTab.Strength -> Box(Modifier.weight(1f)) { strength { ProgressTabs(state.tab, onAction) } }
         }
     }
     when (val sheet = state.sheet) {
@@ -282,7 +276,7 @@ private fun PhysicalSections(
  * pedir solo esa sección. Sin desplazamiento propio (va dentro del de Físico).
  */
 @Composable
-private fun SectionError(error: UiError, onRetry: () -> Unit) {
+internal fun SectionError(error: UiError, onRetry: () -> Unit) {
     val modifier = Modifier.fillMaxWidth().padding(horizontal = HbSpacing.screenHorizontal)
     if (error.offline) {
         HbEmptyStateDefaults.Offline(onRetry, modifier)

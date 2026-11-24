@@ -295,7 +295,7 @@ sealed interface ProgressEvent {
  * Objetivos, Estadísticas y Evolución visual fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa
  * sección ([SectionRetry]).
  *
- * Fuerza sigue siendo la de la 3.x hasta F7.6 (vive en su propio ViewModel).
+ * Fuerza vive en su propio ViewModel ([StrengthViewModel]).
  */
 @HiltViewModel
 class ProgressViewModel @Inject constructor(

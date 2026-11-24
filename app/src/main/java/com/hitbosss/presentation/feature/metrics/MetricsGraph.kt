@@ -7,15 +7,14 @@ import androidx.navigation.compose.navigation
 import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 
-/** Pestaña Progreso (la antigua «Métricas»), el detalle de evolución de Físico y el de Fuerza de la 3.x. */
+/** Pestaña Progreso (Físico y Fuerza), el detalle de evolución de Físico y el de Fuerza de la 3.x (hasta F7.7). */
 fun NavGraphBuilder.metricsGraph(navController: NavController) {
     navigation<Routes.ProgressTab>(startDestination = Routes.ProgressHome) {
         composable<Routes.ProgressHome> {
             ProgressRoute(
                 onOpenEvolution = { metric -> navController.navigate(Routes.PhysicalEvolution(metric.apiKey)) },
-                onOpenStrengthDetail = { exercise -> navController.navigate(Routes.MetricDetail(exercise)) },
+                onOpenStrengthDetail = { exercise -> navController.navigate(Routes.MetricDetail(exercise.apiName)) },
                 onOpenUserProfile = { userId -> navController.navigate(Routes.UserProfile(userId)) },
-                onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
             )
         }
     }

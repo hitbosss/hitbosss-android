@@ -72,6 +72,7 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -252,13 +253,21 @@ internal fun PhysicalCardFrame(
 
 /**
  * Caja con borde (radio 12) con un Stat: etiqueta, cifra y unidad; sin dato, «—» sin unidad. Stat S en Estado físico;
- * [large] = Stat M con 12 arriba y abajo (las medias de la tarjeta de evolución, MTF-07.1: cajas de 78).
+ * [large] = Stat M con 12 arriba y abajo (las medias de la tarjeta de evolución, MTF-07.1: cajas de 78). [format] = cómo se
+ * escribe la cifra (Físico: 1 decimal; Fuerza, hasta 2).
  */
 @Composable
-internal fun StatBox(label: String, value: Double?, unit: String, modifier: Modifier = Modifier, large: Boolean = false) {
+internal fun StatBox(
+    label: String,
+    value: Double?,
+    unit: String,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    format: (Double, Locale) -> String = ::formatMetricValue,
+) {
     val locale = hbResourceLocale()
     HbStat(
-        value = value?.let { formatMetricValue(it, locale) } ?: stringResource(R.string.metrics_no_value),
+        value = value?.let { format(it, locale) } ?: stringResource(R.string.metrics_no_value),
         size = if (large) HbStatSize.M else HbStatSize.S,
         label = label,
         unit = unit.takeIf { value != null },

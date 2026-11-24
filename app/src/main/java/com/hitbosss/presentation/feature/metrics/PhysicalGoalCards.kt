@@ -112,21 +112,47 @@ private fun GoalCard(
  */
 @Composable
 private fun GoalProgressBox(metric: GoalMetric, system: MeasureSystem, progress: GoalProgress) {
-    val colors = HbTheme.colors
     val locale = hbResourceLocale()
-    val unit = goalUnit(metric, system, locale)
+    GoalBox(
+        current = progress.current?.let { formatMetricValue(it, locale) },
+        target = progress.target?.let { formatMetricValue(it, locale) },
+        unit = goalUnit(metric, system, locale),
+        percent = progress.percent,
+        progress = progress.progress,
+        remaining = progress.remaining?.let { formatMetricValue(it, locale) },
+        barColor = goalColor(metric),
+        progressLabelColor = if (metric == GoalMetric.Muscle) HbTheme.colors.contentBrand else HbTheme.colors.contentPrimary,
+    )
+}
+
+/**
+ * Caja gris del progreso de un objetivo (M3 y la tarjeta «Tu objetivo» de Fuerza): [current] en Figure grande y
+ * «/[target] [unit]» en gris (`null` = «—»); «Progreso» y el %; la barra de 6 en [barColor] y, si hay [remaining], «Te
+ * faltan…» en verde con el icono «i». Las cifras llegan ya formateadas.
+ */
+@Composable
+internal fun GoalBox(
+    current: String?,
+    target: String?,
+    unit: String,
+    percent: Int,
+    progress: Float,
+    remaining: String?,
+    barColor: Color,
+    progressLabelColor: Color = HbTheme.colors.contentPrimary,
+) {
+    val colors = HbTheme.colors
     val noValue = stringResource(R.string.metrics_no_value)
-    val current = progress.current?.let { formatMetricValue(it, locale) } ?: noValue
-    val target = progress.target?.let { formatMetricValue(it, locale) } ?: noValue
-    val targetText = stringResource(R.string.metrics_goal_target, target, unit)
+    val currentText = current ?: noValue
+    val targetText = stringResource(R.string.metrics_goal_target, target ?: noValue, unit)
     Column(
         Modifier
             .fillMaxWidth()
             .background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))
             .padding(HbSpacing.md),
     ) {
-        Row(Modifier.clearAndSetSemantics { contentDescription = "$current $targetText" }) {
-            HbText(current, HbTheme.type.figureXl, Modifier.alignByBaseline(), maxLines = 1)
+        Row(Modifier.clearAndSetSemantics { contentDescription = "$currentText $targetText" }) {
+            HbText(currentText, HbTheme.type.figureXl, Modifier.alignByBaseline(), maxLines = 1)
             Spacer(Modifier.width(HbSpacing.xs2))
             HbText(targetText, HbTheme.type.figureS, Modifier.alignByBaseline(), color = colors.contentTertiary, maxLines = 1)
         }
@@ -136,13 +162,13 @@ private fun GoalProgressBox(metric: GoalMetric, system: MeasureSystem, progress:
                 stringResource(R.string.metrics_goal_progress),
                 HbTheme.type.bodyMSemiBold,
                 Modifier.weight(1f),
-                color = if (metric == GoalMetric.Muscle) colors.contentBrand else colors.contentPrimary,
+                color = progressLabelColor,
             )
-            HbText(stringResource(R.string.metrics_goal_percent, progress.percent), HbTheme.type.bodyMBold, maxLines = 1)
+            HbText(stringResource(R.string.metrics_goal_percent, percent), HbTheme.type.bodyMBold, maxLines = 1)
         }
         Spacer(Modifier.height(HbSpacing.sm))
-        GoalBar(progress.progress, goalColor(metric))
-        progress.remaining?.let { remaining ->
+        GoalBar(progress, barColor)
+        remaining?.let {
             Spacer(Modifier.height(HbSpacing.sm))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -153,7 +179,7 @@ private fun GoalProgressBox(metric: GoalMetric, system: MeasureSystem, progress:
                 )
                 Spacer(Modifier.width(HbSpacing.xs))
                 HbText(
-                    stringResource(R.string.metrics_goal_remaining, formatMetricValue(remaining, locale), unit),
+                    stringResource(R.string.metrics_goal_remaining, it, unit),
                     HbTheme.type.bodySBold,
                     color = colors.contentSuccess,
                 )
@@ -180,7 +206,7 @@ private fun GoalBar(progress: Float, color: Color) {
  * tarjeta.
  */
 @Composable
-private fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
+internal fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
     val state = stringResource(if (expanded) R.string.metrics_goals_history_expanded else R.string.metrics_goals_history_collapsed)
     Row(
         Modifier
