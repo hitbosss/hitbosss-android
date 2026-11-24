@@ -75,7 +75,7 @@ import com.hitbosss.presentation.feature.ranking.text
  *
  * Sobre el vídeo (siempre oscuro, B9): la disciplina en una etiqueta translúcida, el ejercicio (Display/L) y el puesto
  * sin filtros (Display/M; sin puesto, nada), el play en el centro (círculo #111111 con anillo de marca de 3) mientras
- * está parado, la columna de acciones («Peso» y, si el Hit no es tuyo, «Denunciar»; «Compartir» llega con F6.6) y la
+ * está parado, la columna de acciones («Peso», «Compartir» —el vídeo de ANI-SH— y, si el Hit no es tuyo, «Denunciar») y la
  * barra de avance. Tocar el vídeo pausa y reanuda. Cargando: Spinner; fallo: Empty State de error con «Reintentar».
  * Sin vídeo (pendiente) solo el fondo.
  *
@@ -89,6 +89,7 @@ internal fun HitCard(
     levelRange: LevelRange?,
     video: HitVideo?,
     onCheckWeight: () -> Unit,
+    onShare: () -> Unit,
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,7 +102,7 @@ internal fun HitCard(
             .clip(shape)
             .testTag("hit_card"),
     ) {
-        HitVideoArea(hit, video, onCheckWeight, onReport)
+        HitVideoArea(hit, video, onCheckWeight, onShare, onReport)
         HitFigures(hit)
         hit.levelWeight?.let { level ->
             Row(
@@ -128,7 +129,7 @@ internal fun HitCard(
 
 /** El vídeo con lo que lleva encima, siempre en oscuro. */
 @Composable
-private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> Unit, onReport: () -> Unit) {
+private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> Unit, onShare: () -> Unit, onReport: () -> Unit) {
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val playLabel = stringResource(if (video?.isPlaying == true) R.string.hit_detail_pause else R.string.hit_detail_play)
@@ -173,6 +174,10 @@ private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 HitAction(HbIcons.WeightCheck, stringResource(R.string.hit_detail_action_weight), onCheckWeight, "hit_action_weight")
+                // Solo un Hit publicado tiene vídeo que compartir.
+                if (hit.videoUrl != null) {
+                    HitAction(HbIcons.ShareFill, stringResource(R.string.hit_detail_action_share), onShare, "hit_action_share")
+                }
                 if (!hit.isOwn) {
                     HitAction(HbIcons.FlagFill, stringResource(R.string.hit_detail_action_report), onReport, "hit_action_report")
                 }

@@ -95,6 +95,22 @@ class HitDetailScreenTest {
     }
 
     @Test
+    fun `Compartir manda su accion, tambien en tu Hit`() {
+        val set = show(loaded())
+        compose.onNodeWithTag("hit_action_share").performClick()
+
+        set(loaded(figmaHit(isOwn = true)))
+        compose.onNodeWithTag("hit_action_share").performClick()
+        assertEquals(listOf<HitDetailAction>(HitDetailAction.Share, HitDetailAction.Share), actions)
+    }
+
+    @Test
+    fun `un Hit pendiente no se puede compartir`() {
+        show(loaded(figmaHit(isOwn = true, status = HitStatus.Pending)))
+        compose.onNodeWithTag("hit_action_share").assertDoesNotExist()
+    }
+
+    @Test
     fun `en tu Hit no se ofrece Denunciar`() {
         show(loaded(figmaHit(isOwn = true)))
 

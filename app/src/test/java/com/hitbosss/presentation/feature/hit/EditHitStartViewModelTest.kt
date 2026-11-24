@@ -84,7 +84,7 @@ class EditHitStartViewModelTest {
     /** Escribe unos bytes en el destino (nunca sale a la red). */
     private class Downloader(var fails: Boolean = false) : PublishedVideoDownloader {
         val urls = mutableListOf<String>()
-        override fun download(url: String, target: File) {
+        override suspend fun download(url: String, target: File) {
             urls += url
             if (fails) throw IOException("sin red")
             target.parentFile?.mkdirs()

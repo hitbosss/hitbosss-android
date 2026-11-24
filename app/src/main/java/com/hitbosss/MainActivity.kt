@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.core.deeplink.DeepLinkBus
 import com.hitbosss.core.dev.DevLogin
+import com.hitbosss.core.dev.DevShareHitSample
 import com.hitbosss.core.dev.devTestTagsAsResourceId
 import com.hitbosss.presentation.designsystem.catalog.HbCatalog
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) deepLinks.post(AppLink.from(intent))
         // Dev login (A25): solo en un arranque nuevo, no al recrear la actividad.
         if (BuildConfig.DEV_HOOKS && savedInstanceState == null) DevLogin.handle(this, intent)
+        // Vídeo de Compartir Hit con un MP4 local (A25, F6.6): sin red ni API.
+        if (BuildConfig.DEV_HOOKS && savedInstanceState == null) DevShareHitSample.handle(this, intent)
         enableEdgeToEdge()
         setContent {
             HbTheme {

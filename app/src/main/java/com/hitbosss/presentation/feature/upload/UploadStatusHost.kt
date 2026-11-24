@@ -20,6 +20,8 @@ import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.feature.hit.share.ShareHitHost
+import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.ranking.showRankingOf
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.isLaunch
@@ -28,9 +30,9 @@ import kotlinx.coroutines.launch
 
 /**
  * La subida en la raíz de la app (encima del shell): el chip de la subida en curso, los Toast de pausa, error y
- * cancelada y el modal «Hit publicado» ([UploadStatusViewModel]). Solo con el usuario en la app (como los enlaces); el
- * modal, además, no se pone encima de la cámara mientras se graba otro Hit (sale al terminar; propuesta) y el chip
- * tampoco (la cámara tiene su HUD arriba).
+ * cancelada y el modal «Hit publicado» ([UploadStatusViewModel]) con su «Compartir» ([ShareHitViewModel]). Solo con
+ * el usuario en la app (como los enlaces); el modal, además, no se pone encima de la cámara mientras se graba otro Hit
+ * (sale al terminar; propuesta) y el chip tampoco (la cámara tiene su HUD arriba).
  *
  * «Ver» de los Toast lleva a Hits pendientes ([Routes.PendingHits]).
  */
@@ -39,6 +41,7 @@ internal fun UploadStatusHost(
     navController: NavController,
     toastHostState: SnackbarHostState,
     viewModel: UploadStatusViewModel,
+    share: ShareHitViewModel,
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val visibleEntries by navController.visibleEntries.collectAsState()
@@ -84,9 +87,12 @@ internal fun UploadStatusHost(
         HbHitPublishedModal(
             hit = hit,
             onViewRanking = { viewModel.onPublishedClosed(viewRanking = true) },
+            onShare = { share.share(hit.hitId) },
             onDismiss = { viewModel.onPublishedClosed(viewRanking = false) },
         )
     }
+    // «Compartir» del modal: la hoja mientras se genera sale encima (es otra ventana).
+    ShareHitHost(share, toastHostState)
 }
 
 /**

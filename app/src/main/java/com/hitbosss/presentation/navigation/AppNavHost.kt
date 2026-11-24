@@ -13,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.hitbosss.presentation.feature.auth.authGraph
 import com.hitbosss.presentation.feature.hit.hitGraph
+import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.launch.launchGraph
 import com.hitbosss.presentation.feature.metrics.metricsGraph
 import com.hitbosss.presentation.feature.profile.profileGraph
@@ -36,6 +37,7 @@ fun AppNavHost(
     session: SessionViewModel = hiltViewModel(),
     links: AppLinksViewModel = hiltViewModel(),
     uploads: UploadStatusViewModel = hiltViewModel(),
+    shareHit: ShareHitViewModel = hiltViewModel(),
 ) {
     val toastHostState = remember { SnackbarHostState() }
     AppLinksEffect(navController, links, onPublishedHit = uploads::onOpenPublished)
@@ -54,7 +56,7 @@ fun AppNavHost(
             }
         }
         // Encima del shell (01-architecture §3, upload.md UPL-09.9): chip de la subida y modal «Hit publicado».
-        UploadStatusHost(navController, toastHostState, uploads)
+        UploadStatusHost(navController, toastHostState, uploads, shareHit)
     }
 }
 

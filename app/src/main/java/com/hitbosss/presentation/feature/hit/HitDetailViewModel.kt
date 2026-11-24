@@ -79,6 +79,9 @@ sealed interface HitDetailAction {
 
     /** El ⋯ de tu Hit publicado ([OwnHitActionsViewModel]; lo atiende la Route). */
     data object OpenOwnOptions : HitDetailAction
+
+    /** «Compartir»: el vídeo de Compartir Hit (ShareHitViewModel; lo atiende la Route). */
+    data object Share : HitDetailAction
 }
 
 sealed interface HitDetailEvent {
@@ -144,7 +147,7 @@ class HitDetailViewModel @Inject constructor(
                 _state.update { it.copy(notFound = false) }
                 _events.trySend(HitDetailEvent.Close)
             }
-            HitDetailAction.OpenOwnOptions -> Unit
+            HitDetailAction.OpenOwnOptions, HitDetailAction.Share -> Unit
         }
     }
 

@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.zIndex
@@ -81,6 +82,7 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbAvatar
 import com.hitbosss.presentation.designsystem.components.HbAvatarSize
 import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbDividerOrientation
 import com.hitbosss.presentation.designsystem.components.HbLogo
@@ -110,7 +112,8 @@ import java.util.Locale
  *   contador y acciones). Con «Quitar animaciones» (escala de animaciones 0) aparece con un fundido de 220 ms ya
  *   compuesto, con el resplandor fijo al 45 % (ANI-HP §9).
  * - «Ver mi Hit en el ranking» cierra con un fundido de 220 ms y llama a [onViewRanking]; atrás del sistema cierra igual
- *   y llama a [onDismiss] (Preguntas P2, sin ×: el Flujo 09 no la dibuja). «Compartir» no se muestra hasta F6.6.
+ *   y llama a [onDismiss] (Preguntas P2, sin ×: el Flujo 09 no la dibuja). «Compartir» llama a [onShare] (el vídeo de
+ *   Compartir Hit, profile.md ANI-SH) sin cerrar el modal.
  * - TalkBack lee una sola frase al abrir (título del panel: «Nueva marca personal. Sentadilla, 180 kilos, 7,5 kilos
  *   más. Puesto 9»).
  * - Háptica (Preguntas P28, propuesta): un toque por cifra del contador, uno fuerte en el impacto y `CONFIRM` al sellar.
@@ -121,6 +124,7 @@ import java.util.Locale
 fun HbHitPublishedModal(
     hit: PublishedHitUi,
     onViewRanking: () -> Unit,
+    onShare: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberAnimationsRemoved(),
@@ -174,6 +178,7 @@ fun HbHitPublishedModal(
                 hit = hit,
                 frame = frame,
                 onViewRanking = { if (closing == null) closing = true },
+                onShare = { if (closing == null) onShare() },
                 actionFocus = actionFocus,
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.systemBars)
@@ -191,6 +196,7 @@ private fun PublishedCard(
     hit: PublishedHitUi,
     frame: HitPublishedFrame,
     onViewRanking: () -> Unit,
+    onShare: () -> Unit,
     actionFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
@@ -219,7 +225,7 @@ private fun PublishedCard(
             Box(Modifier.zIndex(1f)) { CardHeader(hit.personalBest, frame) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 HeaderPhoto(Modifier.align(Alignment.TopCenter))
-                CardBody(hit, frame, onViewRanking, actionFocus, Modifier.align(Alignment.BottomStart))
+                CardBody(hit, frame, onViewRanking, onShare, actionFocus, Modifier.align(Alignment.BottomStart))
             }
         }
     }
@@ -289,6 +295,7 @@ private fun CardBody(
     hit: PublishedHitUi,
     frame: HitPublishedFrame,
     onViewRanking: () -> Unit,
+    onShare: () -> Unit,
     actionFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
@@ -332,7 +339,18 @@ private fun CardBody(
                 .focusRequester(actionFocus)
                 .graphicsLayer { alpha = frame.actionsAlpha },
         )
-        // «Compartir» (secundario) llega con Compartir Hit (F6.6); hasta entonces no se muestra.
+        // «Compartir»: secundario de contorno a 8 bajo el primario (UPL-09.9).
+        HbButton(
+            text = stringResource(R.string.upload_published_share),
+            onClick = onShare,
+            // «Secundario contorno» del Figma = el Tertiary del DS (borde gris, fondo de la superficie).
+            type = HbButtonType.Tertiary,
+            modifier = Modifier
+                .padding(top = HbSpacing.xs)
+                .fillMaxWidth()
+                .testTag("published_share")
+                .graphicsLayer { alpha = frame.actionsAlpha },
+        )
     }
 }
 

@@ -42,4 +42,14 @@
     <string name="hit_edit_start_title">Editar inicio</string>
     <string name="hit_edit_start_save">Guardar inicio</string>
     <string name="hit_edit_start_saved">Inicio guardado.</string>
+    <!-- Compartir Hit (profile.md ANI-SH): botón de Ver Hit, hoja mientras se genera (no dibujada, B6/Q38) y textos del vídeo. -->
+    <string name="hit_detail_action_share">Compartir</string>
+    <string name="hit_share_preparing_title">Preparando el vídeo</string>
+    <string name="hit_share_preparing_message">Montamos tu Hit con sus datos para que lo compartas.</string>
+    <string name="hit_share_chooser">Compartir Hit</string>
+    <string name="hit_share_video_ranking">Ranking global</string>
+    <string name="hit_share_video_level">Nivel</string>
+    <string name="hit_share_video_of_total">de %1$s</string>
+    <string name="hit_share_video_record_beaten">Superas tu récord · +%1$s</string>
+    <string name="hit_share_video_new_record">Nuevo récord</string>
 </resources>

@@ -37,6 +37,7 @@ class HbHitPublishedModalTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private var shares = 0
 
     private fun talkBack(enabled: Boolean) {
         shadowOf(context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(enabled)
@@ -46,7 +47,7 @@ class HbHitPublishedModalTest {
     private fun show(reduceMotion: Boolean = false, onViewRanking: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            HbTheme { HbHitPublishedModal(HIT, onViewRanking = onViewRanking, onDismiss = {}, reduceMotion = reduceMotion) }
+            HbTheme { HbHitPublishedModal(HIT, onViewRanking = onViewRanking, onShare = { shares++ }, onDismiss = {}, reduceMotion = reduceMotion) }
         }
     }
 
@@ -91,6 +92,19 @@ class HbHitPublishedModalTest {
         assertEquals(0, opened)
         compose.mainClock.advanceTimeBy(300)
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun `Compartir pide el video sin cerrar el modal`() {
+        var opened = 0
+        show(onViewRanking = { opened++ })
+        compose.mainClock.advanceTimeBy(3_500)
+
+        compose.onNodeWithText("COMPARTIR").performClick()
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(1, shares)
+        assertEquals(0, opened)
+        compose.onNodeWithText("VER MI HIT EN EL RANKING").assertExists()
     }
 
     @Test

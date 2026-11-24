@@ -79,6 +79,7 @@
     <string name="upload_published_previous">from #%1$s</string>
     <string name="upload_published_level">Level</string>
     <string name="upload_published_view_ranking">See my Hit in the ranking</string>
+    <string name="upload_published_share">Share</string>
     <string name="upload_published_a11y_record">New personal best.</string>
     <string name="upload_published_a11y_hit_kg">%1$s, %2$s kilos</string>
     <string name="upload_published_a11y_hit_lbs">%1$s, %2$s pounds</string>

@@ -61,12 +61,14 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.hit.share.ShareHitHost
+import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.report.ReportReasonSheet
 import kotlinx.coroutines.launch
 
 /**
  * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
- * perfil» ([onOpenProfile], la ficha del dueño). En tu Hit publicado, el ⋯ abre el menú de [OwnHitActionsViewModel]
+ * perfil» ([onOpenProfile], la ficha del dueño), «Compartir» ([ShareHitViewModel]). En tu Hit publicado, el ⋯ abre el menú de [OwnHitActionsViewModel]
  * (B5): «Editar inicio» va a [onEditStart] y, tras «Eliminar», atrás.
  */
 @Composable
@@ -76,6 +78,7 @@ fun HitDetailRoute(
     onEditStart: (Int) -> Unit,
     viewModel: HitDetailViewModel = hiltViewModel(),
     ownActions: OwnHitActionsViewModel = hiltViewModel(),
+    share: ShareHitViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -97,18 +100,21 @@ fun HitDetailRoute(
     HitDetailScreen(
         state = state,
         onAction = { action ->
-            if (action == HitDetailAction.OpenOwnOptions) {
-                (state.content as? HitDetailContent.Loaded)?.hit?.takeIf { it.canManage }?.let { hit ->
-                    ownActions.onAction(OwnHitAction.OpenMenu(hit.hitId, hit.isHidden))
+            val hit = (state.content as? HitDetailContent.Loaded)?.hit
+            when (action) {
+                HitDetailAction.OpenOwnOptions -> hit?.takeIf { it.canManage }?.let {
+                    ownActions.onAction(OwnHitAction.OpenMenu(it.hitId, it.isHidden))
                 }
-            } else {
-                viewModel.onAction(action)
+                // El vídeo de Compartir Hit (ANI-SH); el reproductor de la tarjeta sigue a lo suyo.
+                HitDetailAction.Share -> hit?.let(share::share)
+                else -> viewModel.onAction(action)
             }
         },
         onBack = onBack,
     )
     // «No existe» lo dice el Dialog de Ver Hit al recargar: sin Toast.
     OwnHitActionsHost(ownActions, onEditStart = onEditStart, onDeleted = { currentOnBack() }, notFoundToast = false)
+    ShareHitHost(share)
 }
 
 /**
@@ -167,6 +173,7 @@ fun HitDetailScreen(
                         levelRange = content.levelRange,
                         video = player,
                         onCheckWeight = { onAction(HitDetailAction.OpenCheckWeight) },
+                        onShare = { onAction(HitDetailAction.Share) },
                         onReport = { onAction(HitDetailAction.OpenReport) },
                     )
                 }

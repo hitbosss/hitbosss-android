@@ -35,12 +35,10 @@ import coil.request.videoFrameMillis
 import com.hitbosss.R
 import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.RankingCategory
-import com.hitbosss.presentation.designsystem.components.formatEpochDate
 import com.hitbosss.presentation.designsystem.theme.Error500
 import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
 import com.hitbosss.presentation.designsystem.theme.Secondary500
-import com.hitbosss.presentation.feature.hit.HitVideoData
 import com.hitbosss.presentation.feature.ranking.titleRes
 
 // Piezas de la 3.x que solo usa Ajustes › HITs ocultos (HiddenHitsScreen), sacadas del perfil viejo al rehacerlo
@@ -121,16 +119,3 @@ fun rememberExerciseTitleResolver(): (String) -> String {
 
 private fun formatWeight(value: Double): String =
     if (value % 1.0 == 0.0) value.toInt().toString() else "%.1f".format(value)
-
-/** Participation -> HitVideoData (requiere videoUrl no vacío). */
-fun Participation.toHitVideo(title: String) = HitVideoData(
-    videoUrl = videoUrl.orEmpty(),
-    seekSeconds = performedAt,
-    exerciseTitle = title,
-    dateText = formatEpochDate(createdAt, "dd/MM/yy"),
-    weightText = maxLift?.let { "${formatWeight(it.value)} ${it.unit.uppercase()}" } ?: "",
-    levelWeight = levelWeight,
-    rankText = position?.let { "#$it" } ?: "",
-    pointsText = com.hitbosss.presentation.feature.hit.formatPointsText(wilksScore),
-    hitId = hitId,
-)

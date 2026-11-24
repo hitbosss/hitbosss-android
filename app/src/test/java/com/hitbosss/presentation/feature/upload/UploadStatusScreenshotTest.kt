@@ -158,7 +158,7 @@ class UploadStatusScreenshotTest {
     }
 
     private fun modal(hit: PublishedHitUi = FIGMA_HIT, reduceMotion: Boolean = false): @Composable (SnackbarHostState) -> Unit =
-        { HbHitPublishedModal(hit, onViewRanking = {}, onDismiss = {}, reduceMotion = reduceMotion) }
+        { HbHitPublishedModal(hit, onViewRanking = {}, onShare = {}, onDismiss = {}, reduceMotion = reduceMotion) }
 
     /** Un fotograma del Storyboard: el reloj se para y se avanza hasta [ms] desde el primer frame del modal. */
     private fun frame(ms: Long) = capture(advanceMs = ms, frozenClock = true, overlay = modal())

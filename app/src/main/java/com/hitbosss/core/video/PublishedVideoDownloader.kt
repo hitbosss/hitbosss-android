@@ -1,25 +1,35 @@
 package com.hitbosss.core.video
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
-/** Baja el vídeo publicado de un HIT a un fichero local (para revisarlo otra vez). Bloqueante: desde un hilo de fondo. */
+/** Baja el vídeo publicado de un HIT a un fichero local (Editar inicio, Compartir Hit). */
 interface PublishedVideoDownloader {
-    /** Escribe el vídeo de [url] en [target] (lo reemplaza); si falla, [IOException] y sin fichero a medias. */
+    /**
+     * Escribe el vídeo de [url] en [target] (lo reemplaza). Si falla, [IOException]; si se cancela la corrutina, para
+     * en el siguiente bloque. En los dos casos, sin fichero a medias.
+     */
     @Throws(IOException::class)
-    fun download(url: String, target: File)
+    suspend fun download(url: String, target: File)
 }
 
 /**
  * [PublishedVideoDownloader] con `HttpURLConnection`: un GET sin cabeceras propias (la URL del vídeo ya viene firmada o
- * es pública; sin `Authorization`). Escribe en un temporal y lo renombra al acabar. La URL no se registra en ningún log.
+ * es pública; sin `Authorization`). Escribe en un temporal y lo renombra al acabar. Tope de [maxBytes] (por
+ * `Content-Length` y mientras copia: un vídeo de competición no llega ni de lejos). La URL no se registra en ningún log.
  */
-class HttpPublishedVideoDownloader @Inject constructor() : PublishedVideoDownloader {
+class HttpPublishedVideoDownloader internal constructor(private val maxBytes: Long) : PublishedVideoDownloader {
 
-    override fun download(url: String, target: File) {
+    @Inject constructor() : this(MAX_BYTES)
+
+    override suspend fun download(url: String, target: File) = withContext(Dispatchers.IO) {
         target.parentFile?.mkdirs()
         val partial = File(target.parentFile, "${target.name}.part")
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -28,12 +38,31 @@ class HttpPublishedVideoDownloader @Inject constructor() : PublishedVideoDownloa
             connection.readTimeout = TIMEOUT_MS
             val code = connection.responseCode
             if (code !in 200..299) throw IOException("HTTP $code")
-            connection.inputStream.use { input -> partial.outputStream().use { input.copyTo(it) } }
+            val expected = connection.contentLengthLong
+            if (expected > maxBytes) throw IOException("Vídeo demasiado grande")
+            connection.inputStream.use { input ->
+                partial.outputStream().use { output ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    var copied = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        copied += read
+                        if (copied > maxBytes) throw IOException("Vídeo demasiado grande")
+                        output.write(buffer, 0, read)
+                    }
+                    // Una conexión cortada puede acabar el flujo sin error: con `Content-Length`, tiene que estar entero.
+                    if (expected >= 0 && copied != expected) throw IOException("Vídeo incompleto")
+                }
+            }
+            coroutineContext.ensureActive()
             if (!partial.renameTo(target)) {
                 target.delete()
                 if (!partial.renameTo(target)) throw IOException("No se pudo guardar el vídeo")
             }
-        } catch (e: IOException) {
+        } catch (e: Throwable) {
+            // También al cancelar (CancellationException).
             partial.delete()
             throw e
         } finally {
@@ -41,7 +70,11 @@ class HttpPublishedVideoDownloader @Inject constructor() : PublishedVideoDownloa
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TIMEOUT_MS = 30_000
+        const val BUFFER_SIZE = 64 * 1024
+
+        /** ~210 MB: muy por encima de un vídeo de la app (minutos a 1080p), por debajo de llenar la caché. */
+        const val MAX_BYTES = 210L * 1024 * 1024
     }
 }

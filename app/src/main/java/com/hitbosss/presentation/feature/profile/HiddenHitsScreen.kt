@@ -95,19 +95,16 @@ fun HiddenHitsScreen(
                     )
                 }
             } else {
-                val exTitle = rememberExerciseTitleResolver()
-                val videoList = filtered.map { it.toHitVideo(exTitle(it.exercise)) }
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    filtered.chunked(3).forEachIndexed { rowIndex, rowItems ->
+                    filtered.chunked(3).forEach { rowItems ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            rowItems.forEachIndexed { colIndex, hit ->
-                                val globalIndex = rowIndex * 3 + colIndex
+                            rowItems.forEach { hit ->
                                 Box(Modifier.weight(1f)) {
                                     HitThumb(hit, isBest = false, onLongPress = { optionsFor = hit }) {
-                                        videoList.getOrNull(globalIndex)?.hitId?.let(onOpenHit)
+                                        hit.hitId?.let(onOpenHit)
                                     }
                                 }
                             }

@@ -10,6 +10,8 @@ import com.hitbosss.core.video.HttpPublishedVideoDownloader
 import com.hitbosss.core.video.Media3VideoExporter
 import com.hitbosss.core.video.PublishedVideoDownloader
 import com.hitbosss.core.video.VideoInspector
+import com.hitbosss.presentation.feature.hit.share.Media3ShareHitVideoGenerator
+import com.hitbosss.presentation.feature.hit.share.ShareHitVideoGenerator
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -31,6 +33,10 @@ abstract class UploadModule {
     /** Editar inicio de un HIT publicado (F6.4): su vídeo a la caché. */
     @Binds
     abstract fun bindPublishedVideoDownloader(impl: HttpPublishedVideoDownloader): PublishedVideoDownloader
+
+    /** Compartir Hit (F6.6): el vídeo con las capas de ANI-SH. */
+    @Binds
+    abstract fun bindShareHitVideoGenerator(impl: Media3ShareHitVideoGenerator): ShareHitVideoGenerator
 
     @Binds
     abstract fun bindNotificationPermission(impl: AndroidUploadNotificationPermission): UploadNotificationPermission

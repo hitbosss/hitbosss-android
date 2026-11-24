@@ -109,6 +109,7 @@
     <string name="upload_published_level">Nivel</string>
     <string name="upload_published_improvement" translatable="false">+%1$s</string>
     <string name="upload_published_view_ranking">Ver mi Hit en el ranking</string>
+    <string name="upload_published_share">Compartir</string>
     <!-- Frase única de TalkBack al abrir (ANI-HP §9): «Nueva marca personal. Sentadilla, 180 kilos, 7,5 kilos más.
          Puesto 9». Se juntan las partes que haya. -->
     <string name="upload_published_a11y_record">Nueva marca personal.</string>
