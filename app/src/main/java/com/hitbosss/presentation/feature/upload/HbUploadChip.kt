@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import java.text.NumberFormat
@@ -51,12 +53,27 @@ import java.text.NumberFormat
  * estado de la Live Update de Android 16 (ds-forms.md «Notificación de subida», columna Chip): sin Live Update (B30)
  * la app pinta el mismo chip (cápsula 62 × 24; logo + «65 %» en blanco): rojo de marca subiendo y negro con el logo en
  * un círculo rojo esperando conexión (% congelado). Solo informa: no se toca.
+ *
+ * Esperando su reintento con red (sin Figma; propuesta), en rojo y con el texto en vez del %: «Reintentando en 0:45»
+ * (cifras tabulares: no cambia de ancho cada segundo) o «Reintentando…». Con [compact] (no cabe entera en la barra de
+ * estado), solo «0:45» o «…»; TalkBack lee siempre la frase entera.
  */
 @Composable
-fun HbUploadChip(chip: UploadChip, modifier: Modifier = Modifier) {
+fun HbUploadChip(chip: UploadChip, modifier: Modifier = Modifier, compact: Boolean = false) {
     val colors = HbTheme.colors
     val percent = NumberFormat.getPercentInstance(hbResourceLocale()).format(percentOf(chip.fraction) / 100.0)
-    val spoken = stringResource(
+    val countdown = chip.retryInSeconds?.let(::formatRetryCountdown)
+    val sentence = when {
+        !chip.retrying -> null
+        countdown != null -> stringResource(R.string.upload_chip_retrying_in, countdown)
+        else -> stringResource(R.string.upload_chip_retrying)
+    }
+    val label = when {
+        sentence == null -> percent
+        compact -> countdown ?: stringResource(R.string.upload_chip_retrying_short)
+        else -> sentence
+    }
+    val spoken = sentence ?: stringResource(
         if (chip.waiting) R.string.upload_notif_waiting_network else R.string.upload_notif_uploading,
         percent,
     )
@@ -85,7 +102,13 @@ fun HbUploadChip(chip: UploadChip, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(LOGO),
             )
         }
-        HbText(percent, HbTheme.type.bodySBold, color = colors.contentOnBrand, maxLines = 1)
+        HbText(
+            label,
+            // El % como en la ficha; la cuenta atrás, con cifras tabulares.
+            if (chip.retrying) RetryTextStyle else HbTheme.type.bodySBold,
+            color = colors.contentOnBrand,
+            maxLines = 1,
+        )
     }
 }
 
@@ -106,7 +129,8 @@ internal fun UploadChipOverlay(chip: UploadChip, modifier: Modifier = Modifier) 
     val cutouts = remember(view, cutoutTop, cutoutLeft) {
         ViewCompat.getRootWindowInsets(view)?.displayCutout?.boundingRects.orEmpty()
     }
-    val start = with(density) { chipStart(cutouts.map { it.left.toDp() to it.right.toDp() }) }
+    val cutoutsDp = with(density) { cutouts.map { it.left.toDp() to it.right.toDp() } }
+    val direction = view.layoutDirectionCompat()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier
@@ -116,8 +140,27 @@ internal fun UploadChipOverlay(chip: UploadChip, modifier: Modifier = Modifier) 
                 .heightIn(min = CHIP_HEIGHT),
             contentAlignment = Alignment.CenterStart,
         ) {
-            CompositionLocalProvider(LocalLayoutDirection provides view.layoutDirectionCompat()) {
-                HbUploadChip(chip, Modifier.absolutePadding(left = start))
+            // Se mide y se coloca en la misma pasada: la forma corta solo se compone si la entera no cabe.
+            SubcomposeLayout { constraints ->
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                fun measure(compact: Boolean) = subcompose(compact) {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        HbUploadChip(chip, compact = compact)
+                    }
+                }.single().measure(loose)
+                val full = measure(compact = false)
+                var compactChip: Placeable? = null
+                val placement = chipPlacement(
+                    cutouts = cutoutsDp,
+                    maxWidth = constraints.maxWidth.toDp(),
+                    fullWidth = full.width.toDp(),
+                    compactWidth = {
+                        if (chip.retrying) measure(compact = true).also { compactChip = it }.width.toDp() else null
+                    },
+                )
+                val placeable = if (placement.compact) compactChip ?: full else full
+                val x = placement.start.roundToPx()
+                layout(x + placeable.width, placeable.height) { placeable.place(x, 0) }
             }
         }
     }
@@ -125,18 +168,55 @@ internal fun UploadChipOverlay(chip: UploadChip, modifier: Modifier = Modifier) 
 
 /**
  * Borde izquierdo del chip: [CHIP_START] salvo que un recorte de cámara (sus bordes izquierdo y derecho) se cruce con
- * el chip; entonces, a [HbSpacing.xs] a la derecha de ese recorte.
+ * el chip de ancho [width]; entonces, a [HbSpacing.xs] a la derecha de ese recorte.
  */
-internal fun chipStart(cutouts: List<Pair<Dp, Dp>>): Dp {
+internal fun chipStart(cutouts: List<Pair<Dp, Dp>>, width: Dp = CHIP_WIDTH): Dp {
     var start = CHIP_START
     cutouts.sortedBy { it.first.value }.forEach { (left, right) ->
-        if (left < start + CHIP_WIDTH && right > start) start = right + HbSpacing.xs
+        if (left < start + width && right > start) start = right + HbSpacing.xs
     }
     return start
 }
 
+/** Dónde va el chip y si va en su forma corta. */
+internal data class ChipPlacement(val start: Dp, val compact: Boolean)
+
+/**
+ * El chip entero si, apartado de los recortes ([chipStart]), acaba antes de la zona de iconos del sistema (los
+ * [SYSTEM_ICONS_RESERVE] de la derecha); si no, la forma corta de ancho [compactWidth] (solo se pide entonces; `null` =
+ * no tiene, y va entero).
+ */
+internal fun chipPlacement(
+    cutouts: List<Pair<Dp, Dp>>,
+    maxWidth: Dp,
+    fullWidth: Dp,
+    compactWidth: () -> Dp?,
+): ChipPlacement {
+    val start = chipStart(cutouts, fullWidth)
+    if (start + fullWidth <= maxWidth - SYSTEM_ICONS_RESERVE) return ChipPlacement(start, compact = false)
+    val compact = compactWidth() ?: return ChipPlacement(start, compact = false)
+    return ChipPlacement(chipStart(cutouts, compact), compact = true)
+}
+
 private fun android.view.View.layoutDirectionCompat(): LayoutDirection =
     if (layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+/** Cuenta atrás del reintento: m:ss («0:45», «2:00»); desde una hora, h:mm:ss («1:15:00»). Negativo → «0:00». */
+internal fun formatRetryCountdown(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0)
+    val ss = (s % SECONDS_PER_MINUTE).twoDigits()
+    if (s < SECONDS_PER_HOUR) return "${s / SECONDS_PER_MINUTE}:$ss"
+    return "${s / SECONDS_PER_HOUR}:${(s % SECONDS_PER_HOUR / SECONDS_PER_MINUTE).twoDigits()}:$ss"
+}
+
+private fun Long.twoDigits() = toString().padStart(2, '0')
+
+private const val SECONDS_PER_MINUTE = 60
+private const val SECONDS_PER_HOUR = 3_600
+
+/** El texto del chip de la ficha (Body S Bold) con cifras tabulares, para la cuenta atrás. */
+private val RetryTextStyle: HbTextStyle
+    @Composable get() = HbTheme.type.bodySBold.let { it.copy(style = it.style.copy(fontFeatureSettings = "tnum")) }
 
 /** % entero hacia abajo (no enseña 100 % hasta que se publica); NaN → 0. */
 internal fun percentOf(fraction: Float): Int =
@@ -151,6 +231,13 @@ private val CHIP_START = 64.dp
 
 /** Ancho del chip de la ficha (62), para apartarlo de los recortes. */
 private val CHIP_WIDTH = 62.dp
+
+/**
+ * Lo que se deja libre a la derecha de la barra de estado para los iconos del sistema (batería, señal, wifi): 88 dp,
+ * lo que ocupan con su margen en un móvil de 390 dp (decisión de la revisión de F5.fix-4: 80–90 dp). El chip entero no
+ * entra ahí; si llegaría, va la forma corta.
+ */
+private val SYSTEM_ICONS_RESERVE = 88.dp
 
 /**
  * Chip de «Sin conexión» de la ficha: #111111 (`bg/inverse` en claro). En oscuro, ese negro desaparecería sobre el
@@ -170,6 +257,9 @@ private fun HbUploadChipPreview() {
         ) {
             HbUploadChip(UploadChip(0.65f, waiting = false))
             HbUploadChip(UploadChip(0.65f, waiting = true))
+            HbUploadChip(UploadChip(0.65f, waiting = false, retrying = true, retryInSeconds = 45))
+            HbUploadChip(UploadChip(0.65f, waiting = false, retrying = true))
+            HbUploadChip(UploadChip(0.65f, waiting = false, retrying = true, retryInSeconds = 45), compact = true)
         }
     }
 }

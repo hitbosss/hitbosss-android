@@ -122,10 +122,15 @@ open class UploadScheduler @Inject constructor(
                 val pending = infos.filterNot { it.state.isFinished }
                 if (pending.isEmpty()) return@map null
                 val running = pending.firstOrNull { it.state == WorkInfo.State.RUNNING }
+                // Ya lo intentó y vuelve a esperar: es su reintento (backoff), con la hora de la próxima pasada.
+                val retry = if (running != null) null
+                else pending.firstOrNull { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
                 UploadActivity(
                     running = running != null,
                     progress = running?.progress?.takeIf { it.keyValueMap.containsKey(UploadWorker.KEY_PROGRESS) }
                         ?.getFloat(UploadWorker.KEY_PROGRESS, 0f),
+                    retrying = retry != null,
+                    nextRunAt = retry?.nextScheduleTimeMillis?.takeIf { it in 1 until Long.MAX_VALUE },
                 )
             }
             .distinctUntilChanged()
@@ -152,6 +157,12 @@ open class UploadScheduler @Inject constructor(
 
 /**
  * Hay una subida sin terminar. [progress] (0–1) solo si está corriendo y ya ha avisado de algún progreso; `null` si
- * espera (red, reintento) o acaba de arrancar.
+ * espera (red, reintento) o acaba de arrancar. [retrying]: no corre y espera a su siguiente intento tras uno fallido;
+ * [nextRunAt] (epoch ms), cuándo toca según WorkManager (`WorkInfo.nextScheduleTimeMillis`), si se sabe.
  */
-data class UploadActivity(val running: Boolean, val progress: Float?)
+data class UploadActivity(
+    val running: Boolean,
+    val progress: Float?,
+    val retrying: Boolean = false,
+    val nextRunAt: Long? = null,
+)

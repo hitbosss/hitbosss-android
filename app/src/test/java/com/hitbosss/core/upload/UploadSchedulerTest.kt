@@ -7,9 +7,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.BackoffPolicy
 import androidx.work.Configuration
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -20,6 +23,7 @@ import com.hitbosss.testing.UploadTestKit
 import com.hitbosss.testing.UploadTestKit.ID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -116,6 +120,32 @@ class UploadSchedulerTest {
         assertEquals(TimeUnit.SECONDS.toMillis(30), workSpec.backoffDelayDuration)
         assertEquals(UploadWorker::class.java.name, workSpec.workerClassName)
         assertEquals(ID, workSpec.input.getString(UploadWorker.KEY_CLIENT_HIT_ID))
+    }
+
+    @Test
+    fun `la actividad distingue el primer intento en cola del reintento en espera, con su hora`() = runBlocking<Unit> {
+        scheduler.enqueue(ID)
+        val first = scheduler.observeActivity().first { it != null }!!
+        assertFalse(first.running)
+        assertFalse(first.retrying)
+        assertNull(first.nextRunAt)
+        workManager.cancelUniqueWork(UploadScheduler.workName(ID)).result.get()
+
+        // Un trabajo que ya lo intentó una vez (lo que deja `Result.retry()`): espera su backoff.
+        val before = System.currentTimeMillis()
+        val retry = OneTimeWorkRequestBuilder<UploadWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setInitialRunAttemptCount(1)
+            .addTag(UploadScheduler.TAG)
+            .build()
+        workManager.enqueueUniqueWork("retry", ExistingWorkPolicy.KEEP, retry).result.get()
+
+        val activity = scheduler.observeActivity().first { it?.retrying == true }!!
+        assertFalse(activity.running)
+        val next = activity.nextRunAt!!
+        assertTrue("$next no es posterior a $before", next >= before + TimeUnit.SECONDS.toMillis(30) - 1_000)
+        workManager.cancelUniqueWork("retry").result.get()
     }
 
     @Test

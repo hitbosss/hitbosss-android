@@ -171,6 +171,14 @@ class UploadStatusScreenshotTest {
     @Test @Config(qualifiers = CHIP_DARK)
     fun chipDark() = captureChips()
 
+    // Esperando el reintento con red (F5.fix-4, sin Figma): dos cuentas para ver que el ancho no cambia, y sin hora
+
+    @Test @Config(qualifiers = CHIP_LIGHT)
+    fun chipRetryingLight() = captureRetryingChips()
+
+    @Test @Config(qualifiers = CHIP_DARK)
+    fun chipRetryingDark() = captureRetryingChips()
+
     private fun captureChips() {
         compose.setContent {
             HbTheme {
@@ -181,6 +189,46 @@ class UploadStatusScreenshotTest {
                     HbUploadChip(UploadChip(0.65f, waiting = false))
                     HbUploadChip(UploadChip(0.65f, waiting = true))
                     HbUploadChip(UploadChip(1f, waiting = false))
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    // Forma corta (no cabe entera en la barra de estado: recorte centrado): «0:45», «1:15:00» y sin hora «…»
+
+    @Test @Config(qualifiers = CHIP_LIGHT)
+    fun chipRetryingCompactLight() = captureCompactChips()
+
+    @Test @Config(qualifiers = CHIP_DARK)
+    fun chipRetryingCompactDark() = captureCompactChips()
+
+    private fun captureRetryingChips() {
+        compose.setContent {
+            HbTheme {
+                Column(
+                    Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
+                ) {
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 11))
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true))
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    private fun captureCompactChips() {
+        compose.setContent {
+            HbTheme {
+                Column(
+                    Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
+                ) {
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45), compact = true)
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 4_500), compact = true)
+                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true), compact = true)
                 }
             }
         }
@@ -202,6 +250,24 @@ class UploadStatusScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun uploadingHitDark() = capture(Background.Hit) { UploadChipOverlay(UploadChip(0.9f, waiting = false)) }
+
+    // Esperando el reintento con red (F5.fix-4, sin Figma): en la barra de estado, sobre el Ranking
+
+    @Test @Config(qualifiers = LIGHT)
+    fun retryingRankingLight() = capture {
+        UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
+    }
+
+    @Test @Config(qualifiers = DARK)
+    fun retryingRankingDark() = capture {
+        UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
+    }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun retryingUnknownRankingLight() = capture { UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true)) }
+
+    @Test @Config(qualifiers = DARK)
+    fun retryingUnknownRankingDark() = capture { UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true)) }
 
     // 09.A2 Sin conexión: chip negro con el % congelado y aviso de pausa
 

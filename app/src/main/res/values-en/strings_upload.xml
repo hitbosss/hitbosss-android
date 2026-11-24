@@ -2,6 +2,8 @@
 <resources>
     <string name="upload_notif_uploading">Uploading your Hit · %1$s</string>
     <string name="upload_notif_waiting_network">Waiting for connection · %1$s</string>
+    <string name="upload_chip_retrying_in">Retrying in %1$s</string>
+    <string name="upload_chip_retrying">Retrying…</string>
     <string name="upload_notif_published_position">Hit published · Rank #%1$s</string>
     <string name="upload_notif_published">Hit published</string>
     <string name="upload_notif_cancelled_title">Upload canceled</string>

@@ -6,6 +6,12 @@
     <!-- %1$s = porcentaje del idioma («65 %»). -->
     <string name="upload_notif_uploading">Subiendo tu Hit · %1$s</string>
     <string name="upload_notif_waiting_network">Esperando conexión · %1$s</string>
+    <!-- Chip de la subida esperando su reintento con red (sin Figma). %1$s = cuenta atrás m:ss («0:45»). -->
+    <string name="upload_chip_retrying_in">Reintentando en %1$s</string>
+    <!-- Lo mismo sin saber cuándo. -->
+    <string name="upload_chip_retrying">Reintentando…</string>
+    <!-- Forma corta del chip cuando la frase no cabe en la barra de estado y no se sabe cuándo. -->
+    <string name="upload_chip_retrying_short" translatable="false">…</string>
     <!-- %1$s = puesto con el separador de miles del idioma. -->
     <string name="upload_notif_published_position">Hit publicado · Puesto #%1$s</string>
     <!-- Sin puesto (el servidor no lo devolvió). -->

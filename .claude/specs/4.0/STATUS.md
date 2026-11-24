@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: F5.fix-4 (chip «Reintentando»), prueba en PRE, F7.4b ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: prueba en PRE (staging), F7.4b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -102,7 +102,7 @@ Decisiones de producto que José ha dejado en un valor provisional para cerrarla
 Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 
 - **«Objetivo» en la leyenda de Progreso del perfil** (F6.2b, Q12/H9): hoy no sale; el gris es solo la escala (mayor marca × 1,1). José, 2026-11-24: dejarlo así y revisarlo al final (¿quitarlo del Figma o pedir al API un objetivo real por ejercicio?).
-- **Chip de subida entre reintentos** (F5, `UploadStatusViewModel`): José, 2026-11-24 → «Reintentando…» / «Reintentando en …» (F5.fix-4). Revisar en las pruebas generales que se entiende.
+- **Chip de subida entre reintentos** (F5.fix-4, hecho): «Reintentando en m:ss» (h:mm:ss desde 1 h) o «Reintentando…»; forma corta (logo + «0:45» / «…») si con recorte de cámara no cabe antes de la reserva de iconos (88 dp, empírica). Revisar en dispositivo real: la forma corta con recorte centrado, la reserva con muchos iconos de sistema, y que tras un corte de red el chip diga «Reintentando…» hasta que arranque (fiel a WorkManager). La notificación del sistema y la Live Update siguen sin «Reintentando».
 - **«NUEVO RÉCORD» en Hits de la 3.x** (F6.6, B51): José, 2026-11-24 → se deja literal (los Hits viejos salen «NUEVO RÉCORD») porque la 3.x se depreca rápido. Revisar si sigue habiendo Hits 3.x visibles al lanzar.
 - **«6 meses» en Evolución del Físico** (F7.4a, MTF-10.3): José, 2026-11-24 → manda la nota del Figma: **últimos 6 meses** (ventana móvil), no semestre natural.
 - **Color de la ganancia en Evolución** (F7.4a, Pregunta 11): hoy ganar/sin cambio en `content/secondary` con su flecha; José, 2026-11-24 → comprobarlo en las pruebas generales.
@@ -1409,6 +1409,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F7.2 → F7.3 (próxima que toque `ProgressViewModel`): `RetrySave` se ignora si hay *cualquier* envío en vuelo (no solo el mismo): con dos avisos en cola, reintentar B mientras A va en vuelo pierde B sin aviso. Ignorar solo si el `BodyUpdate` en vuelo es el mismo; test de «el envío en vuelo falla → SaveFailed». `ProgressPhoto.fatPercent` sin uso en main hasta F7.5. El `refreshIfStale` de Fuerza 3.x no lo llama nadie (resto previo).
 - F7.3 → F7.4a/F7.5: reutilizar `PhysicalSection<T>` + `SectionError` + Skeleton Card; antes, sacar a un helper común el reintento de sección con su `Job` cancelable (hoy `retryGoals()` no guarda el Job: una respuesta vieja podría pisar la sección fresca). Menores abiertos: el estado desplegado/plegado del historial no se anuncia en TalkBack (añadir `stateDescription`); al tirar para recargar con solo objetivos fallando no hay aviso (la composición sí lo da: valorar `RefreshFailed` en Pull); comentario «4 dp» de `ProgressScreenTest` habla de píxeles. Grasa en % (B21): los objetivos de grasa, también archivados, se pasan a % con el peso actual. El Empty State «Sin conexión» del DS en claro no lleva el círculo del icono (en oscuro sí): revisar la ficha del DS.
 - F7.4a: la carga de Físico son 8 peticiones (personal-info, composición, 3 goals, 3 history): vigilar el límite de 50/min de A21 con tirones repetidos. La tarjeta convierte la grasa con el peso de la ventana de 3m (una grasa anterior al primer peso usa el actual; no llega a la tarjeta, que solo pinta mes actual y anterior). `today` de la tarjeta fijado al cargar (pasada la medianoche no cambia hasta recargar; aceptado). F7.4b: «Añadir registro» en la tarjeta y ⋮ en `RecordRow`; tras guardar, `invalidateMetrics()` ya recarga detalle y Físico. Cierra los menores de F7.3 (`SectionRetry`, `stateDescription`, comentario del test).
+- F5.fix-4: `HbUploadChip(compact)` + `chipPlacement` puro + `UploadChipOverlay` con `SubcomposeLayout` (mide y coloca en una pasada); `Clock` inyectado (`DispatchersModule`) y `@Named(DEFAULT_DISPATCHER)`; `UploadActivity.retrying/nextRunAt`. Menores: en forma corta el chip entero se compone sin colocar (comprobar que TalkBack no lo lee dos veces: `onAllNodesWithContentDescription` → 1); `chipPlacement` no comprueba que la forma corta tras un recorte lateral quede antes de la reserva (raro).
 - F5.fix-3: `PendingHitsViewModelTest` intermitente («Dispatchers.Main is used concurrently with setting it») arreglado con el patrón de F5.fix-2 (`cancelAndJoin` del viewModelScope antes de `resetMain()`; 5/5 pasadas).
 - F6.6 → e2e: al reintentar tras un 403 la barra de «Preparando el vídeo» vuelve a empezar (cosmético).
 - Revisión de fase: lanzar los tests con `--rerun-tasks`; si no, Gradle reutiliza resultados UP-TO-DATE.
@@ -1493,3 +1494,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F5.fix-3: intermitente de `PendingHitsViewModelTest` arreglado (cancelAndJoin antes de resetMain). |
 | 2026-11-24 | F7.3 done: objetivos del Físico (tarjetas, historial, añadir, borrar) con fallo por sección; 2 vueltas (48 dp, sección degradada, borrado idempotente, carreras). 2407 tests, 25 capturas, Figma OK. |
 | 2026-11-24 | F7.4a done: Estadísticas del Físico y detalle de evolución (Semana/Mes/6 meses/Año); 2 vueltas (grasa con el peso del día; «6 meses» = últimos 6 por José). 2481 tests, 27 capturas, Figma OK. |
+| 2026-11-24 | F5.fix-4: chip «Reintentando en m:ss» / «Reintentando…» entre reintentos con red (decisión de José), forma corta si no cabe con recorte; 2 vueltas. 2503 tests. |
