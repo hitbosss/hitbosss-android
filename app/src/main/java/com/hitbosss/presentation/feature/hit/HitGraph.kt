@@ -7,8 +7,8 @@ import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 
 /**
- * Pantallas de la 3.x que siguen (editar un HIT subido desde el perfil, HITs guardados; sus ViewModels leen los
- * argumentos de la ruta) y Ver Hit.
+ * Pantallas de la 3.x que siguen (editar un HIT subido desde el perfil; su ViewModel lee los argumentos de la ruta) y
+ * Ver Hit.
  */
 fun NavGraphBuilder.hitGraph(navController: NavController) {
     composable<Routes.EditVideo> {
@@ -18,10 +18,6 @@ fun NavGraphBuilder.hitGraph(navController: NavController) {
                 onUploaded = { navController.popBackStack() },
             )
         }
-    }
-
-    composable<Routes.SavedHits> {
-        LegacyScreen { SavedHitsScreen(onBack = { navController.popBackStack() }) }
     }
 
     // Ver Hit (RNK-07.1): a pantalla completa, sin barra; su ViewModel lee `hitId` de la ruta.

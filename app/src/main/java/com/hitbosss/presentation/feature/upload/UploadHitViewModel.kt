@@ -5,8 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
-import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.waitsForUser
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Level
@@ -174,7 +174,7 @@ class UploadHitViewModel @Inject constructor(
         if (uid != null) {
             viewModelScope.launch {
                 pendingHits.observe(uid).collect { hits ->
-                    _state.update { s -> s.copy(pendingCount = hits.count { it.state in NOT_UPLOADED }) }
+                    _state.update { s -> s.copy(pendingCount = hits.count { it.state.waitsForUser }) }
                 }
             }
             viewModelScope.launch { loadProfile(uid) }
@@ -318,14 +318,6 @@ class UploadHitViewModel @Inject constructor(
     companion object {
         /** Argumento de `Routes.UploadHit`: el ejercicio (`apiName`) del Ranking al abrir. */
         const val EXERCISE = "exercise"
-
-        /** Hits que cuentan en «Tienes {n} Hits sin subir» (fallo, cancelado, falta algo o sin enviar). */
-        private val NOT_UPLOADED = setOf(
-            PendingHitState.Draft,
-            PendingHitState.NeedsAction,
-            PendingHitState.Failed,
-            PendingHitState.Cancelled,
-        )
     }
 }
 

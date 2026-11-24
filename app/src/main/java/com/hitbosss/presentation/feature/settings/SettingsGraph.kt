@@ -12,7 +12,10 @@ import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
-/** Ajustes y lo que cuelga de ellos (editar perfil, calculadora, normas, Hits ocultos, tutoriales, privacidad). */
+/**
+ * Ajustes y lo que cuelga de ellos (editar perfil, calculadora, normas, Hits ocultos, tutoriales, privacidad). Hits
+ * pendientes es del grafo de la subida ([Routes.PendingHits]).
+ */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
         LegacyScreen {
@@ -23,6 +26,7 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
                 onCommunityRules = { navController.navigate(Routes.CommunityRules) },
                 onTutorials = { navController.navigate(Routes.Tutorials) },
                 onHiddenHits = { navController.navigate(Routes.HiddenHits) },
+                onPendingHits = { navController.navigate(Routes.PendingHits) },
                 onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
                 onLoggedOut = { navController.leaveMainTo(Routes.Access()) },
             )

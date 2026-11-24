@@ -117,4 +117,21 @@
     <string name="upload_published_a11y_improvement_kg">, %1$s kilos más</string>
     <string name="upload_published_a11y_improvement_lbs">, %1$s libras más</string>
     <string name="upload_published_a11y_position">. Puesto %1$s</string>
+
+    <!-- Hits pendientes (upload.md UPL-14.2–14.5 = settings.md SET-05.1–05.3). Literales del Figma; el singular no está
+         dibujado (propuesta de la spec). -->
+    <string name="upload_pending_title">Hits pendientes</string>
+    <plurals name="upload_pending_count">
+        <item quantity="one">%1$d Hit sin subir</item>
+        <item quantity="other">%1$d Hits sin subir</item>
+    </plurals>
+    <!-- %1$s = fecha de grabación («22/10/2026»). «Ranking» es el único contexto que queda (B2). -->
+    <string name="upload_pending_context">Ranking · %1$s</string>
+    <string name="upload_pending_upload">Subir</string>
+    <!-- La papelera (descripción para TalkBack) y el botón del Dialog. -->
+    <string name="upload_pending_delete">Borrar</string>
+    <string name="upload_pending_delete_title">¿Borrar este Hit?</string>
+    <string name="upload_pending_delete_message">Se eliminará de tu dispositivo y no podrás recuperarlo.</string>
+    <string name="upload_pending_empty_title">No tienes Hits pendientes</string>
+    <string name="upload_pending_empty_message">Cuando un Hit no se pueda subir, aparecerá aquí para que lo subas más tarde.</string>
 </resources>

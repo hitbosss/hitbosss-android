@@ -182,10 +182,6 @@
     <string name="hit_rot1">🔥 Preparando tu HIT para el ranking…</string>
     <string name="hit_rot2">🏆 Tu marca entra en competición…</string>
     <string name="hit_rot3">💪 Tu trayectoria deportiva sigue creciendo en HitBosss…</string>
-    <string name="hit_saved_list">HITS guardados</string>
-    <string name="saved_hit_view">Ver HIT</string>
-    <string name="saved_hits_desc">Aquí se guardan los HITs que no se subieron. Vuelve a intentarlo cuando quieras.</string>
-    <string name="saved_hits_empty">Aún no tienes HITS guardados</string>
     <string name="hit_delete_confirm_title">¿Borrar HIT?</string>
     <string name="hit_delete_confirm_msg">Si eliminas este HIT, no podrás recuperarlo jamás.</string>
     <string name="hit_hide_confirm_title">¿Ocultar HIT?</string>
@@ -398,7 +394,6 @@
     <string name="metrics_photos_empty">Añade tu primera foto de progreso con el botón +</string>
     <string name="metrics_photo_delete_title">Eliminar foto</string>
     <string name="metrics_photo_delete_msg">¿Seguro que quieres eliminar esta foto de progreso? Esta acción no se puede deshacer.</string>
-    <string name="upload_notif_title">Subiendo HIT…</string>
     <string name="profile_share_action">Compartir perfil</string>
     <string name="profile_report_action">Denunciar perfil</string>
     <string name="profile_report_title">¿Quieres denunciar a este usuario?</string>

@@ -101,7 +101,11 @@ object Routes {
         }
     }
 
-    @Serializable data object SavedHits
+    /**
+     * Hits pendientes (upload.md UPL-14.2–14.5): desde Subir Hit, Ajustes y el «Ver» de los avisos de la subida
+     * (`hitbosss://savedhits`).
+     */
+    @Serializable data object PendingHits
 
     /** Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss.app/hit/<id>` y los Hits de la 3.x. */
     @Serializable data class HitDetail(val hitId: Int)

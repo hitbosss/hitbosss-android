@@ -158,6 +158,20 @@ class UploadPipeline @Inject constructor(
         }
     }
 
+    /**
+     * «Borrar» de Hits pendientes (UPL-14.4): borra vídeo y `meta` del móvil **antes** de nada (una pasada en curso se
+     * para en su siguiente escritura; un `POST` en vuelo cancela él mismo el pendiente que cree) y después, si había
+     * pendiente en el servidor, `DELETE ?onlyPending=true` sin mirar la respuesta (404/409/sin red se ignoran; **nunca**
+     * sin `onlyPending`: borraría un Hit publicado, API·D24). `false` si no existe o es de otra cuenta.
+     */
+    suspend fun discard(clientHitId: String): Boolean {
+        val stored = store.get(clientHitId) ?: return false
+        if (stored.uid != auth.currentUser()?.uid) return false
+        store.delete(clientHitId)
+        stored.hitId?.let { cancelOnServer(it) }
+        return true
+    }
+
     /** `DELETE ?onlyPending=true` sin mirar la respuesta (404/409/sin red se ignoran, como en «Borrar»). */
     private suspend fun cancelOnServer(hitId: Int) {
         try {
@@ -295,7 +309,9 @@ class UploadPipeline @Inject constructor(
                     .firstOrNull { it.key.equals(CONTENT_LENGTH_HEADER, true) }?.value?.trim()?.toLongOrNull()
                 val fileLength = store.videoFile(id).length()
                 if (signedLength != null && signedLength != fileLength) {
-                    return Step.Done(failed(hit, PendingError(message = "signed size $signedLength != file $fileLength")))
+                    return Step.Done(
+                        failed(hit, PendingError(message = "$SIGNED_SIZE_MISMATCH $signedLength != file $fileLength")),
+                    )
                 }
                 val code = try {
                     put(target, store.videoFile(id), requireNotNull(hit.video).contentType)
@@ -485,6 +501,13 @@ class UploadPipeline @Inject constructor(
         const val FINAL = "final.mp4"
         const val EXPORT_TMP = "export.tmp.mp4"
         const val CONTENT_TYPE = "video/mp4"
+
+        /**
+         * Principio del `lastError.message` de un `Failed` porque el tamaño firmado no es el del fichero: el pendiente
+         * del servidor conserva los datos del primer `POST`, así que el reintento manual lo cancela antes
+         * ([UploadScheduler.retry]) para que el siguiente `POST` lo reactive con los de ahora.
+         */
+        const val SIGNED_SIZE_MISMATCH = "signed size"
 
         /** API·D10: el servidor rechaza más de 200 MB con `PAYLOAD_TOO_LARGE`; la app no llega a pedirlo. */
         const val MAX_VIDEO_BYTES = 200L * 1024 * 1024

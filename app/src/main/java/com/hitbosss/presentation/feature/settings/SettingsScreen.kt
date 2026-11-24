@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -77,6 +78,7 @@ fun SettingsScreen(
     onCommunityRules: () -> Unit = {},
     onTutorials: () -> Unit = {},
     onHiddenHits: () -> Unit = {},
+    onPendingHits: () -> Unit = {},
     onPrivacyPolicy: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -113,6 +115,9 @@ fun SettingsScreen(
                 SettingsRow(Icons.Filled.Videocam, Primary500, stringResource(R.string.settings_exercise_tutorial), onTutorials)
                 RowDivider()
                 SettingsRow(Icons.Filled.VisibilityOff, Primary500, stringResource(R.string.settings_hidden_hits), onHiddenHits)
+                RowDivider()
+                // Hits pendientes (SET-05.1). La fila y su contador del Figma llegan con la nueva Ajustes (SET-00.1).
+                SettingsRow(Icons.Filled.History, Primary500, stringResource(R.string.upload_pending_title), onPendingHits)
             }
             // 2 — calculadora
             SettingsCard {

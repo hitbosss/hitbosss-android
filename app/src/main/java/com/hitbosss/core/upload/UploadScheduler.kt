@@ -38,15 +38,56 @@ open class UploadScheduler @Inject constructor(
     }
 
     /**
-     * «Reintentar» de Hits pendientes: sustituye (`REPLACE`) el trabajo que haya, para que uno en espera de backoff
+     * «Subir» de Hits pendientes (UPL-14.2, upload.md «Reintentar desde Hits pendientes»): mismo `clientHitId`. Un Hit
+     * que no se sube solo (`Draft`, `NeedsAction`, `Failed`, `Cancelled`) pasa a `Queued` (la pasada salta el export si
+     * ya hay `video` preparado y repite el `POST`, que es idempotente) con el error borrado; la cuenta de reintentos
+     * automáticos empieza de nuevo. Después sustituye (`REPLACE`) el trabajo que haya, para que uno en espera de backoff
      * arranque ya, salvo que esté `RUNNING` (sustituirlo cortaría una subida en marcha).
+     *
+     * Un `Failed` por tamaño firmado distinto del fichero ([UploadPipeline.SIGNED_SIZE_MISMATCH]) volvería a fallar
+     * mientras siga vivo el pendiente del servidor (conserva los datos del primer `POST`): antes se cancela allí
+     * ([UploadPipeline.cancel]) y el `POST` siguiente lo reactiva con los datos de ahora. Si resulta que ya estaba
+     * publicado, no se encola nada.
      */
-    suspend fun retry(clientHitId: String) {
+    open suspend fun retry(clientHitId: String) {
         val running = workInfos(clientHitId).any { it.state == WorkInfo.State.RUNNING }
         if (running) return
-        // Reintento manual: la cuenta del tope de reintentos automáticos empieza de nuevo.
-        withContext(Dispatchers.IO) { store.update(clientHitId) { it.copy(networkRetries = 0) } }
+        val hit = withContext(Dispatchers.IO) { store.get(clientHitId) } ?: return
+        val sizeMismatch = hit.state == PendingHitState.Failed && hit.hitId != null &&
+            hit.lastError?.message?.startsWith(UploadPipeline.SIGNED_SIZE_MISMATCH) == true
+        if (sizeMismatch) {
+            val outcome = withContext(Dispatchers.IO) { pipeline.cancel(clientHitId) }
+            if (outcome is UploadOutcome.Published) return
+        }
+        withContext(Dispatchers.IO) {
+            store.update(clientHitId) {
+                if (it.state.isActive) it.copy(networkRetries = 0)
+                else it.copy(state = PendingHitState.Queued, networkRetries = 0, lastError = null)
+            }
+        } ?: return
         workManager.enqueueUniqueWork(workName(clientHitId), ExistingWorkPolicy.REPLACE, request(clientHitId)).await()
+    }
+
+    /**
+     * «Borrar» de Hits pendientes (UPL-14.4): [UploadPipeline.discard] borra la copia local y, si había pendiente en el
+     * servidor, lo cancela (`DELETE ?onlyPending=true`); **después** se quita el trabajo que quedara (al revés, un
+     * `POST` en vuelo se cortaría sin guardar el `hitId` y el pendiente quedaría huérfano en el servidor).
+     */
+    open suspend fun discard(clientHitId: String) {
+        val discarded = withContext(Dispatchers.IO) { pipeline.discard(clientHitId) }
+        if (discarded) workManager.cancelUniqueWork(workName(clientHitId)).await()
+    }
+
+    /**
+     * Barrido de Hits activos sin trabajo (upload.md «Al arrancar la app»): los de [uid] en `Queued`…`Completing` se
+     * encolan con `KEEP`, que no toca los que ya tienen un trabajo sin terminar. Recoge los que se quedaron sin él: el
+     * proceso murió entre guardar `Queued` y encolar, el encolado falló, o la pasada se saltó porque no había sesión o
+     * era de otra cuenta. Devuelve cuántos ha mirado.
+     */
+    open suspend fun resumeOrphans(uid: String): Int {
+        val active = withContext(Dispatchers.IO) { store.list(uid) }.filter { it.state.isActive }
+        active.forEach { enqueue(it.clientHitId) }
+        return active.size
     }
 
     /**

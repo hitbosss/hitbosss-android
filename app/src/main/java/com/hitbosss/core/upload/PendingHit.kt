@@ -96,3 +96,16 @@ enum class PendingHitState {
     /** Cancelado por el usuario: la copia local se queda en Hits pendientes (UPL-09.A4). */
     @SerialName("cancelled") Cancelled,
 }
+
+/** Los que sube el worker él solo, de `Queued` a `Completing` (tienen o deberían tener trabajo encolado). */
+val PendingHitState.isActive: Boolean
+    get() = this == PendingHitState.Queued || this == PendingHitState.Creating ||
+        this == PendingHitState.Uploading || this == PendingHitState.Completing
+
+/**
+ * Los que esperan al usuario: salen en Hits pendientes (UPL-14.2) y cuentan en «Tienes {n} Hits sin subir» (UPL-14.1).
+ * Los que se están subiendo no salen (la propuesta de UPL-14.2: el progreso va en la notificación).
+ */
+val PendingHitState.waitsForUser: Boolean
+    get() = this == PendingHitState.Draft || this == PendingHitState.NeedsAction ||
+        this == PendingHitState.Failed || this == PendingHitState.Cancelled

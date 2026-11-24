@@ -25,7 +25,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -115,6 +117,7 @@ class UploadSchedulerTest {
 
     @Test
     fun `reintentar sustituye un trabajo en espera (REPLACE)`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Queued), UploadTestKit.finalVideo(context.cacheDir))
         scheduler.enqueue(ID)
         val waiting = infos().single()
 
@@ -201,6 +204,134 @@ class UploadSchedulerTest {
         assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
         val again = infos().single { it.id != first }
         assertEquals(WorkInfo.State.ENQUEUED, again.state)
+    }
+
+    // ── Hits pendientes (F5.7) ─────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `reintentar un Hit que no se sube solo lo pasa a Queued sin error y lo encola`() = runBlocking<Unit> {
+        val waiting = listOf(PendingHitState.Failed, PendingHitState.NeedsAction, PendingHitState.Cancelled, PendingHitState.Draft)
+        for (state in waiting) {
+            store.create(
+                UploadTestKit.prepared(state).copy(
+                    networkRetries = 5,
+                    lastError = PendingError("USER_BODYWEIGHT_REQUIRED", "Bodyweight required"),
+                ),
+                UploadTestKit.finalVideo(context.cacheDir),
+            )
+
+            scheduler.retry(ID)
+
+            val hit = store.get(ID)!!
+            assertEquals("desde $state", PendingHitState.Queued, hit.state)
+            assertEquals(0, hit.networkRetries)
+            assertNull(hit.lastError)
+            assertEquals(1, infos().count { !it.state.isFinished })
+            workManager.cancelUniqueWork(UploadScheduler.workName(ID)).result.get()
+        }
+        // Nada de red: el `POST` lo hará el worker.
+        assertEquals(0, api.requestCount)
+    }
+
+    @Test
+    fun `reintentar un Failed por tamano firmado cancela antes el pendiente del servidor`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Failed, hitId = 812)
+                .copy(lastError = PendingError(message = "${UploadPipeline.SIGNED_SIZE_MISMATCH} 151000 != file 150000")),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+        api.enqueue(MockResponse().setResponseCode(204))
+
+        scheduler.retry(ID)
+
+        val delete = api.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v2/hits/812?onlyPending=true", delete.path)
+        // Mismo `hitId` y `clientHitId`: el `POST` siguiente reactiva el cancelado con el tamaño de ahora.
+        val hit = store.get(ID)!!
+        assertEquals(PendingHitState.Queued, hit.state)
+        assertEquals(812, hit.hitId)
+        assertEquals(1, infos().count { !it.state.isFinished })
+    }
+
+    @Test
+    fun `reintentar un Failed por otro motivo no cancela nada en el servidor`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Failed, hitId = 812)
+                .copy(lastError = PendingError("RANK_VIDEO_NOT_RECEIVED", "Video not received")),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+
+        scheduler.retry(ID)
+
+        assertEquals(0, api.requestCount)
+        assertEquals(PendingHitState.Queued, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `borrar quita video y meta, cancela el pendiente con onlyPending y quita el trabajo`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Failed, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setResponseCode(204))
+        scheduler.enqueue(ID)
+
+        scheduler.discard(ID)
+
+        assertNull(store.get(ID))
+        assertFalse(store.dir(ID).exists())
+        val delete = api.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v2/hits/812?onlyPending=true", delete.path)
+        assertTrue(infos().all { it.state == WorkInfo.State.CANCELLED })
+    }
+
+    @Test
+    fun `borrar un Hit sin hitId no llama al servidor y un 404 o sin red se ignoran`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Draft), UploadTestKit.finalVideo(context.cacheDir))
+        scheduler.discard(ID)
+        assertNull(store.get(ID))
+        assertEquals(0, api.requestCount)
+
+        store.create(UploadTestKit.prepared(PendingHitState.Cancelled, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(
+            MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json")
+                .setBody("""{"error":"Not found","errorCode":"HIT_NOT_FOUND"}"""),
+        )
+        scheduler.discard(ID)
+        assertNull(store.get(ID))
+        assertEquals(1, api.requestCount)
+    }
+
+    @Test
+    fun `borrar un Hit de otra cuenta no lo toca`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Failed, hitId = 812).copy(uid = "otra"),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+
+        scheduler.discard(ID)
+
+        assertTrue(store.videoFile(ID).exists())
+        assertEquals(0, api.requestCount)
+    }
+
+    @Test
+    fun `el barrido encola los Hits activos sin trabajo y no toca los demas`() = runBlocking<Unit> {
+        val video = { UploadTestKit.finalVideo(context.cacheDir) }
+        store.create(UploadTestKit.prepared(PendingHitState.Queued), video())
+        store.create(UploadTestKit.prepared(PendingHitState.Uploading).copy(clientHitId = "con-trabajo"), video())
+        store.create(UploadTestKit.prepared(PendingHitState.Failed).copy(clientHitId = "fallido"), video())
+        store.create(UploadTestKit.prepared(PendingHitState.Queued).copy(clientHitId = "ajeno", uid = "otra"), video())
+        scheduler.enqueue("con-trabajo")
+        val existing = workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("con-trabajo")).get().single().id
+
+        val swept = scheduler.resumeOrphans(UploadTestKit.UID)
+
+        assertEquals(2, swept)
+        assertEquals(1, infos().count { !it.state.isFinished })
+        // `KEEP`: el que ya tenía trabajo conserva el suyo.
+        assertEquals(existing, workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("con-trabajo")).get().single().id)
+        assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("fallido")).get().isEmpty())
+        assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("ajeno")).get().isEmpty())
     }
 
     // ── Ayudas ──────────────────────────────────────────────────────────────────────────────────────────────────

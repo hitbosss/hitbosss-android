@@ -313,8 +313,8 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
 
     /**
      * La app (la instancia abierta, `singleTop`) con [link] como enlace, que abre el shell ([AppLink]). «Ver Hit» va con
-     * los extras de [AppLink.PublishedHit] (abre el modal «Hit publicado», UPL-09.9). Provisional: «Ver» abre los Hits
-     * guardados de la 3.x hasta Hits pendientes (F5.7).
+     * los extras de [AppLink.PublishedHit] (abre el modal «Hit publicado», UPL-09.9). «Ver» abre Hits pendientes
+     * ([AppLink.PendingHits]).
      */
     private fun openApp(link: Uri?): Intent = Intent(context, MainActivity::class.java).apply {
         action = if (link != null) Intent.ACTION_VIEW else Intent.ACTION_MAIN

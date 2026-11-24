@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * modal, además, no se pone encima de la cámara mientras se graba otro Hit (sale al terminar; propuesta) y el chip
  * tampoco (la cámara tiene su HUD arriba).
  *
- * «Ver» de los Toast lleva a Hits pendientes: **provisional**, los «HITS guardados» de la 3.x hasta F5.7.
+ * «Ver» de los Toast lleva a Hits pendientes ([Routes.PendingHits]).
  */
 @Composable
 internal fun UploadStatusHost(
@@ -69,7 +69,7 @@ internal fun UploadStatusHost(
                         actionLabel = context.getString(R.string.upload_notif_view),
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        navController.navigate(Routes.SavedHits) { launchSingleTop = true }
+                        navController.navigate(Routes.PendingHits) { launchSingleTop = true }
                     }
                 }
                 is UploadStatusEvent.ShowRanking -> navController.showRankingOf(event.sport, event.exercise)

@@ -65,7 +65,7 @@ internal fun NavController.openAppLink(link: AppLink) {
         is AppLink.PublishedHit -> openHit(link.hitId)
         is AppLink.Profile, AppLink.Ranking -> openRanking()
         is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
-        AppLink.SavedHits -> navigate(Routes.SavedHits) { launchSingleTop = true }
+        AppLink.PendingHits -> navigate(Routes.PendingHits) { launchSingleTop = true }
         is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
             popUpTo<Routes.NewPassword> { inclusive = true }
         }

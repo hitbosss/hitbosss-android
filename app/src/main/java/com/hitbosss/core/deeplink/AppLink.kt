@@ -50,10 +50,10 @@ sealed interface AppLink {
     data class PublishedHit(val hitId: Int, val clientHitId: String?) : AppLink
 
     /**
-     * 3.x `hitbosss://savedhits`. **Provisional**: es el «Ver» de los avisos de la subida (notificación y Toast) hasta
-     * Hits pendientes (F5.7).
+     * `hitbosss://savedhits` (el de la 3.x): Hits pendientes (UPL-14.2). Es el «Ver» de la notificación de la subida
+     * (UPL-NOT.4/5).
      */
-    data object SavedHits : AppLink
+    data object PendingHits : AppLink
 
     companion object {
         const val WEB_HOST = "hitbosss.app"
@@ -125,7 +125,7 @@ sealed interface AppLink {
                 segment.none(Char::isISOControl) && segment.length <= MAX_USERNAME_LENGTH
 
         private fun legacy(host: String?, path: List<String>): AppLink = when (host) {
-            "savedhits" -> SavedHits
+            "savedhits" -> PendingHits
             "profile" -> path.lastOrNull()?.takeIf { it.isNotBlank() }?.let(::LegacyProfile) ?: Ranking
             else -> Ranking
         }

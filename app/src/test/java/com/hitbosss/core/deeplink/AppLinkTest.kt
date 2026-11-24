@@ -128,8 +128,8 @@ class AppLinkTest {
     }
 
     @Test
-    fun `los enlaces de la 3x abren los Hits guardados y el perfil por id`() {
-        assertEquals(AppLink.SavedHits, parse("hitbosss://savedhits"))
+    fun `los enlaces de la 3x abren Hits pendientes y el perfil por id`() {
+        assertEquals(AppLink.PendingHits, parse("hitbosss://savedhits"))
         assertEquals(AppLink.LegacyProfile("aB3dE9"), parse("hitbosss://profile/aB3dE9"))
     }
 

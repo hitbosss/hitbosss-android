@@ -132,7 +132,7 @@ class AppNavGraphTest {
         nav.navigateToTab(HbMainTab.Profile)
         assertEquals(HbMainTab.Profile, nav.currentDestination!!.mainTab())
 
-        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.MetricDetail("fat"), Routes.SavedHits).forEach { route ->
+        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.MetricDetail("fat"), Routes.PendingHits).forEach { route ->
             nav.navigate(route)
             assertNull("con barra: ${nav.currentDestination!!.route}", nav.currentDestination!!.mainTab())
         }
@@ -292,15 +292,15 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `los enlaces de la 3x abren el perfil por id y los Hits guardados sin repetirlos`() {
+    fun `los enlaces de la 3x abren el perfil por id y Hits pendientes sin repetirlos`() {
         enterApp()
 
         nav.openAppLink(AppLink.LegacyProfile("aB3dE9"))
         assertEquals("aB3dE9", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
 
-        nav.openAppLink(AppLink.SavedHits)
-        nav.openAppLink(AppLink.SavedHits)
-        assertEquals(listOf("RankingHome", "UserProfile", "SavedHits"), screens())
+        nav.openAppLink(AppLink.PendingHits)
+        nav.openAppLink(AppLink.PendingHits)
+        assertEquals(listOf("RankingHome", "UserProfile", "PendingHits"), screens())
     }
 
     @Test
@@ -315,7 +315,7 @@ class AppNavGraphTest {
                 assertFalse("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
             }
         enterApp()
-        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.SavedHits, Routes.MetricDetail("fat")).forEach { route ->
+        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.PendingHits, Routes.MetricDetail("fat")).forEach { route ->
             nav.navigate(route)
             assertTrue("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
         }

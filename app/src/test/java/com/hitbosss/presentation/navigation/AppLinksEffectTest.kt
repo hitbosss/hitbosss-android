@@ -79,7 +79,7 @@ class AppLinksEffectTest {
                         composable<Routes.ProfileHome> { Text("perfil") }
                     }
                     composable<Routes.Settings> { Text("ajustes") }
-                    composable<Routes.SavedHits> { Text("guardados") }
+                    composable<Routes.PendingHits> { Text("pendientes") }
                     composable<Routes.UserProfile> { entry -> Text("perfil de ${entry.toRoute<Routes.UserProfile>().userId}") }
                 }
             }
@@ -100,7 +100,7 @@ class AppLinksEffectTest {
 
     @Test
     fun `en frio el enlace se abre cuando acaba el fundido del splash, no durante`() {
-        bus.post(AppLink.SavedHits)
+        bus.post(AppLink.PendingHits)
         compose.mainClock.autoAdvance = false
         showShell()
         // Launch navega en su primer frame; el fundido de la pantalla nueva sobre el splash dura 220 ms.
@@ -109,11 +109,11 @@ class AppLinksEffectTest {
 
         compose.onNodeWithText("splash").assertExists()
         assertEquals(listOf("RankingHome"), screens())
-        assertEquals(AppLink.SavedHits, bus.pending.value)
+        assertEquals(AppLink.PendingHits, bus.pending.value)
 
         compose.mainClock.advanceTimeBy(1000)
 
-        assertEquals(listOf("RankingHome", "SavedHits"), screens())
+        assertEquals(listOf("RankingHome", "PendingHits"), screens())
         assertNull(bus.pending.value)
     }
 
@@ -138,20 +138,20 @@ class AppLinksEffectTest {
     fun `en la ficha de competicion espera y se abre al terminarla`() {
         showShell(launchTarget = Routes.CompleteProfile)
         compose.waitForIdle()
-        onUi { bus.post(AppLink.SavedHits) }
+        onUi { bus.post(AppLink.PendingHits) }
 
         assertEquals(listOf("CompleteProfile"), screens())
 
         onUi { nav.navigate(Routes.RankingTab) { popUpTo<Routes.CompleteProfile> { inclusive = true } } }
 
-        assertEquals(listOf("RankingHome", "SavedHits"), screens())
+        assertEquals(listOf("RankingHome", "PendingHits"), screens())
     }
 
     @Test
     fun `si se sale de la sesion antes de abrirlo, se descarta`() {
         showShell(launchTarget = Routes.CompleteProfile)
         compose.waitForIdle()
-        onUi { bus.post(AppLink.SavedHits) }
+        onUi { bus.post(AppLink.PendingHits) }
 
         // Cancelar la ficha (o cerrar sesión, o sesión caducada): vuelta a Acceso.
         onUi { nav.leaveMainTo(Routes.Access()) }
@@ -170,9 +170,9 @@ class AppLinksEffectTest {
             nav.navigate(Routes.Settings)
         }
 
-        onUi { bus.post(AppLink.SavedHits) }
+        onUi { bus.post(AppLink.PendingHits) }
 
-        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "SavedHits"), screens())
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "PendingHits"), screens())
         assertNull(bus.pending.value)
     }
 
@@ -213,7 +213,7 @@ class AppLinksEffectTest {
         showShell(launchTarget = Routes.ForceUpdate)
         compose.waitForIdle()
 
-        onUi { bus.post(AppLink.SavedHits) }
+        onUi { bus.post(AppLink.PendingHits) }
 
         assertEquals(listOf("ForceUpdate"), screens())
     }
@@ -224,13 +224,13 @@ class AppLinksEffectTest {
         compose.waitForIdle()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
 
-        onUi { bus.post(AppLink.SavedHits) }
+        onUi { bus.post(AppLink.PendingHits) }
         assertEquals(listOf("RankingHome"), screens())
-        assertEquals(AppLink.SavedHits, bus.pending.value)
+        assertEquals(AppLink.PendingHits, bus.pending.value)
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
 
-        assertEquals(listOf("RankingHome", "SavedHits"), screens())
+        assertEquals(listOf("RankingHome", "PendingHits"), screens())
     }
 }

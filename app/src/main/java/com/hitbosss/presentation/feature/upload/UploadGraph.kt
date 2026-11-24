@@ -19,8 +19,9 @@ import com.hitbosss.presentation.navigation.navigateToTab
  * abajo») y sale hacia abajo al cerrar. «Grabar Hit» → la grabación en dos pasos ([Routes.RecordHit], con el ejercicio,
  * la unidad y el desglose) y, con el borrador guardado, «Revisar Hit» ([Routes.ReviewHit]; la grabación sale de la pila:
  * atrás desde la revisión vuelve a Subir Hit). «Publicar Hit» vuelve al Ranking (UPL-09.7) quitando Subir Hit, la
- * cámara y la revisión de la pila. Destinos provisionales hasta sus tareas:
- * - «Hits pendientes» → «HITS guardados» de la 3.x (`Routes.SavedHits`) hasta F5.7.
+ * cámara y la revisión de la pila. «Hits pendientes» ([Routes.PendingHits], también desde Ajustes y los avisos de la
+ * subida) apila la lista; «Subir» de un borrador de la 3.x abre Revisar Hit encima. Destinos provisionales hasta sus
+ * tareas:
  * - «Guardar como registro» → nada hasta F5.8.
  * - «Cómo grabar tu Hit» → la guía del ejercicio de Ajustes (`Routes.ExerciseTutorial`, P22).
  * - Sin peso corporal (B40) → la pestaña Progreso (su Físico es aún el de la 3.x; F7).
@@ -33,7 +34,7 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
         UploadHitRoute(
             onClose = { navController.popBackStack() },
             onHowToRecord = { exercise -> navController.navigate(Routes.ExerciseTutorial(exercise.apiName)) },
-            onPendingHits = { navController.navigate(Routes.SavedHits) },
+            onPendingHits = { navController.navigate(Routes.PendingHits) { launchSingleTop = true } },
             onRecord = { exercise, total, load ->
                 navController.navigate(
                     Routes.RecordHit(
@@ -61,6 +62,14 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
                     popUpTo<Routes.RecordHit> { inclusive = true }
                 }
             },
+        )
+    }
+
+    // Hits pendientes (UPL-14.2–14.5): atrás vuelve a donde se vino (Subir Hit, Ajustes o la pantalla del aviso).
+    composable<Routes.PendingHits> {
+        PendingHitsRoute(
+            onBack = { navController.popBackStack() },
+            onOpenReview = { clientHitId -> navController.navigate(Routes.ReviewHit(clientHitId)) },
         )
     }
 

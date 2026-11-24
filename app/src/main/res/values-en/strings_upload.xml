@@ -85,4 +85,18 @@
     <string name="upload_published_a11y_improvement_kg">, %1$s kilos more</string>
     <string name="upload_published_a11y_improvement_lbs">, %1$s pounds more</string>
     <string name="upload_published_a11y_position">. Rank %1$s</string>
+
+    <!-- Pending Hits (upload.md UPL-14.2–14.5 = settings.md SET-05.1–05.3). -->
+    <string name="upload_pending_title">Pending Hits</string>
+    <plurals name="upload_pending_count">
+        <item quantity="one">%1$d Hit not uploaded</item>
+        <item quantity="other">%1$d Hits not uploaded</item>
+    </plurals>
+    <string name="upload_pending_context">Ranking · %1$s</string>
+    <string name="upload_pending_upload">Upload</string>
+    <string name="upload_pending_delete">Delete</string>
+    <string name="upload_pending_delete_title">Delete this Hit?</string>
+    <string name="upload_pending_delete_message">It will be removed from your device and you won\'t be able to recover it.</string>
+    <string name="upload_pending_empty_title">You have no pending Hits</string>
+    <string name="upload_pending_empty_message">When a Hit can\'t be uploaded, it will show up here so you can upload it later.</string>
 </resources>

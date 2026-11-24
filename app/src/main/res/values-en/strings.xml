@@ -180,10 +180,6 @@
     <string name="hit_rot1">🔥 Preparing your HIT for the ranking...</string>
     <string name="hit_rot2">🏆 Your mark enters the competition...</string>
     <string name="hit_rot3">💪 Your sporting career keeps growing in HitBosss...</string>
-    <string name="hit_saved_list">Saved HITS</string>
-    <string name="saved_hit_view">See HIT</string>
-    <string name="saved_hits_desc">HITS that weren\'t uploaded are saved here. Try again whenever you want.</string>
-    <string name="saved_hits_empty">No saved HITS yet</string>
     <string name="hit_delete_confirm_title">Delete this HIT?</string>
     <string name="hit_delete_confirm_msg">If you delete this HIT, it can\'t be undone.</string>
     <string name="hit_hide_confirm_title">Hide HIT?</string>
@@ -370,7 +366,6 @@
     <string name="metrics_photos_empty">Add your first progress photo with the + button</string>
     <string name="metrics_photo_delete_title">Delete photo</string>
     <string name="metrics_photo_delete_msg">Are you sure you want to delete this progress photo? This action cannot be undone.</string>
-    <string name="upload_notif_title">Uploading HIT…</string>
     <string name="profile_share_action">Share profile</string>
     <string name="profile_report_action">Report profile</string>
     <string name="profile_report_title">Do you want to report this user?</string>

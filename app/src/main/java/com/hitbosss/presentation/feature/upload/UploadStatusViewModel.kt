@@ -102,6 +102,7 @@ sealed interface UploadStatusEvent {
  * - **Hit publicado**: el almacén guarda el `HitDetail` del publicado hasta que el usuario lo ha visto (A10). Se enseña
  *   el más antiguo de la cuenta cuando el usuario está en la app y se puede (no en la cámara); al cerrarlo se borra su
  *   copia (no vuelve a salir). Si se publicó con la app en segundo plano, sale al volver.
+ * - **Barrido**: al entrar en la app con una cuenta, los Hits activos que se quedaron sin trabajo se vuelven a encolar.
  *
  * La pantalla le dice dónde está el usuario ([onLocationChanged]), como a `AppLinksViewModel`.
  */
@@ -109,7 +110,7 @@ sealed interface UploadStatusEvent {
 @HiltViewModel
 class UploadStatusViewModel @Inject constructor(
     private val store: PendingHitStore,
-    scheduler: UploadScheduler,
+    private val scheduler: UploadScheduler,
     connectivity: ConnectivityObserver,
     private val auth: AuthRepository,
     private val hits: HitRepository,
@@ -137,6 +138,7 @@ class UploadStatusViewModel @Inject constructor(
     internal var io: CoroutineDispatcher = Dispatchers.IO
 
     private var lastFraction = 0f
+    private var resumedFor: String? = null
     private var pauseNotified = false
 
     private val chip: Flow<UploadChip?> =
@@ -182,9 +184,24 @@ class UploadStatusViewModel @Inject constructor(
      * @param modalAllowed se puede poner el modal encima (en la app y no grabando).
      */
     fun onLocationChanged(inApp: Boolean, modalAllowed: Boolean) {
-        if (inApp) uid.value = auth.currentUser()?.uid
+        if (inApp) {
+            uid.value = auth.currentUser()?.uid
+            uid.value?.let(::resumeOrphans)
+        }
         location.value = Location(inApp, modalAllowed && inApp)
         pick()
+    }
+
+    /**
+     * Al entrar en la app con una cuenta (una vez por cuenta y proceso): los Hits activos que se quedaron sin trabajo se
+     * vuelven a encolar ([UploadScheduler.resumeOrphans]; upload.md «Al arrancar la app»).
+     */
+    private fun resumeOrphans(uid: String) {
+        if (uid == resumedFor) return
+        resumedFor = uid
+        viewModelScope.launch {
+            runCatching { withContext(io) { scheduler.resumeOrphans(uid) } }
+        }
     }
 
     /** «Ver Hit» de la notificación «Hit publicado». */
