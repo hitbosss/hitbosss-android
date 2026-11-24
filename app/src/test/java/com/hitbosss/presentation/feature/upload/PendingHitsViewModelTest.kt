@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.upload
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
@@ -21,11 +22,17 @@ import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.testing.UploadTestKit
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,10 +49,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
 
 /**
  * Hits pendientes (F5.7, UPL-14.2–14.5): la lista (solo los que esperan al usuario, el más reciente primero, con su
@@ -105,9 +108,13 @@ class PendingHitsViewModelTest {
         File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
     }
 
+    private val viewModels = CopyOnWriteArrayList<PendingHitsViewModel>()
+
     @After
     fun tearDown() {
         jobs.forEach { it.cancel() }
+        // Como en UploadStatusViewModelTest (F5.fix-2): esperar a que el viewModelScope acabe antes de resetMain().
+        runBlocking { withTimeout(TIMEOUT_MS) { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } } }
         Dispatchers.resetMain()
         WorkManagerTestInitHelper.closeWorkDatabase()
         api.shutdown()
@@ -143,6 +150,7 @@ class PendingHitsViewModelTest {
 
     private fun viewModel(): Pair<PendingHitsViewModel, MutableList<PendingHitsEvent>> {
         val vm = PendingHitsViewModel(store, scheduler, auth)
+        viewModels += vm
         val events = CopyOnWriteArrayList<PendingHitsEvent>()
         jobs += scope.launch { vm.events.collect { events += it } }
         vm.start()
