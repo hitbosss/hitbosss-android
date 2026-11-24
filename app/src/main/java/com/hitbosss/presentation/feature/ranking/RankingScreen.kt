@@ -120,6 +120,8 @@ import kotlinx.coroutines.launch
 fun RankingRoute(
     onOpenHit: (hitId: Int) -> Unit,
     onUploadExerciseChange: (ExerciseId) -> Unit,
+    requestedExercise: RankingExercise? = null,
+    onRequestedExerciseShown: () -> Unit = {},
     viewModel: RankingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,6 +147,13 @@ fun RankingRoute(
                     }
             }
         }
+    }
+    // «Ver mi Hit en el ranking» (UPL-09.10): el ejercicio del Hit publicado.
+    val currentOnRequestedShown by rememberUpdatedState(onRequestedExerciseShown)
+    LaunchedEffect(requestedExercise) {
+        val exercise = requestedExercise ?: return@LaunchedEffect
+        viewModel.onAction(RankingAction.SelectExercise(exercise))
+        currentOnRequestedShown()
     }
     RankingScreen(state = state, onAction = viewModel::onAction)
 

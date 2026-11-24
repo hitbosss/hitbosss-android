@@ -95,4 +95,26 @@
     <!-- Sin texto en el Figma: acciones de TalkBack de las asas del recorte. -->
     <string name="upload_review_trim_earlier">1 s antes</string>
     <string name="upload_review_trim_later">1 s después</string>
+    <!-- Avisos de la subida dentro de la app (UPL-09.A2–A4, Toast del DS; sin dibujo propio): los textos de la
+         notificación y la nota del Figma. «Ver» = upload_notif_view. -->
+    <string name="upload_toast_paused">La subida se pausa y sigue sola al volver la conexión.</string>
+    <string name="upload_toast_failed">No se pudo subir tu Hit. Lo tienes en Hits pendientes.</string>
+    <string name="upload_toast_cancelled">Subida cancelada. Tu Hit está en Hits pendientes.</string>
+    <!-- Modal «Hit publicado» (UPL-09.9, ANI-HP). -->
+    <string name="upload_published_record">Nueva marca personal</string>
+    <string name="upload_published_position">Puesto</string>
+    <string name="upload_published_position_value" translatable="false">#%1$s</string>
+    <string name="upload_published_previous">desde #%1$s</string>
+    <string name="upload_published_hitpoints" translatable="false">HitPoints</string>
+    <string name="upload_published_level">Nivel</string>
+    <string name="upload_published_improvement" translatable="false">+%1$s</string>
+    <string name="upload_published_view_ranking">Ver mi Hit en el ranking</string>
+    <!-- Frase única de TalkBack al abrir (ANI-HP §9): «Nueva marca personal. Sentadilla, 180 kilos, 7,5 kilos más.
+         Puesto 9». Se juntan las partes que haya. -->
+    <string name="upload_published_a11y_record">Nueva marca personal.</string>
+    <string name="upload_published_a11y_hit_kg">%1$s, %2$s kilos</string>
+    <string name="upload_published_a11y_hit_lbs">%1$s, %2$s libras</string>
+    <string name="upload_published_a11y_improvement_kg">, %1$s kilos más</string>
+    <string name="upload_published_a11y_improvement_lbs">, %1$s libras más</string>
+    <string name="upload_published_a11y_position">. Puesto %1$s</string>
 </resources>

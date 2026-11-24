@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.6 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.7 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -58,7 +58,7 @@
 | F5.3 | Subir Hit: ejercicio y peso | F4.1b, F5.2b | done | `feature/upload/`: Subir Hit (ejercicio, Discos + Barra, «Peso total» en vivo con nivel y tag C1–C6 contra `bests[]` de `getUser`, `last-load`, redondeo, ayuda, aviso de pendientes, B40). FAB → `Routes.UploadHit(exercise)`; fuera `LegacyUploadHitRequests`, `HitUploadSheet/ViewModel`; el permiso de notificaciones ya no se pide al arrancar. 22 capturas, Figma OK |
 | F5.4 | Grabación en dos pasos | F5.3 | done | `feature/upload/`: `RecordHitScreen/ViewModel`, `HbRecordingHud`, `HitCamera` (CameraX, HD, 6 Mbps, 2:30, Recording persistente en `HitCameraHolder`: sobrevive a recrear la actividad; vertical bloqueado durante la ruta). Al terminar, `Draft` con `load` y segmentos `0 / liftStart / liftStart` antes de revisar. Fuera `RecordHit` 3.x y `UploadHitUseCase` v1. Probado en emulador (girar y cambiar tema grabando: un solo vídeo). 2 vueltas de revisión + arreglo de integración del orquestador (orientación tras recrear) |
 | F5.5 | Revisar Hit y publicar | F5.4, F5.2c | done | `feature/upload/`: Revisar Hit (`ReviewHitScreen/ViewModel`, `ReviewTimeline` puro B42/B55, `HbTrimTimeline`, `ReviewPlayer`); publicar = guardar (Draft) → permiso B54 (`UploadNotificationPermission`, solo la primera vez) → Queued → `enqueue` → Ranking; si `enqueue` falla → Draft + aviso. `core/video/` (recorte, remux con `Mp4Muxer` de `media3-muxer` 1.5.1, inspector) compartido por el worker y la edición 3.x. Fuera `uploadNew`, `EditVideo.newHit/draft`, el borrador y el permiso de `EditVideo`. Probado en emulador. 6 capturas, Figma OK |
-| F5.6 | Subida en curso, Hit publicado y errores | F5.5 | todo | |
+| F5.6 | Subida en curso, Hit publicado y errores | F5.5 | done | `feature/upload/`: `UploadStatusViewModel`/`UploadStatusHost` en la raíz (chip `HbUploadChip`, Toasts de pausa/error/cancelada, modal `HbHitPublishedModal` + `HitPublishedMotion` ANI-HP, una sola vez; la copia Published se borra al cerrarlo); `finalize` llama a `RefreshCoordinator.onHitUploaded()`; «Ver Hit» de la notificación → modal (`AppLink.PublishedHit`); «Ver mi Hit en el ranking» → `showRankingOf`. Fuera el banner 3.x (`UploadBannerViewModel`). 33 capturas, Figma/Storyboard OK. 2 vueltas de revisión |
 | F5.7 | Hits pendientes | F5.5 | todo | |
 | F5.8 | Registros: guardar, editar, convertir | F5.3 | todo | G4/G5/G10 provisionales (B19, B20) |
 | F6.1 | Datos del perfil | F0.2 | todo | |
@@ -153,6 +153,7 @@ px), toda la marca (vectorial) y las 201 banderas que hay (vectores de `Ranking 
 punto 10).
 - F5.3 (placeholders sacados del PDF del Flujo 10): `drawable-nodpi/im_upload_total_weight.jpg` (foto de la tarjeta «Peso total», 1376×768, vale), `im_upload_plates.webp` (discos, fondo blanco quitado a mano) e `im_upload_bar.webp` (barra). Para discos y barra hacen falta PNG con transparencia.
 - F5.4 (placeholders del PDF del Flujo 09): `drawable-nodpi/im_record_step_plates.webp` e `im_record_step_lift.webp` (miniaturas de los pasos de la guía).
+- F5.6 (punto 9): `drawable-nodpi/im_upload_published_lifts.webp`, foto de cabecera de «Hit publicado» recortada del PDF del Flujo 09 (1344×848; solo la zona de cabecera, sin la parte que va detrás de los textos). Falta la definitiva cuadrada ≥ 1024.
 
 ## Para diseño (GA-DESIGN)
 
@@ -319,6 +320,7 @@ punto 10).
 - F5.3 (provisional): libras con redondeo a 5 lb y barra de 45 lb (P13/B39); ayuda en libras con ejemplo 2 × (45 + 35 + 25 + 10) + 45 = 275; «Guardar como registro» siempre activo (P15, lo decide F5.8); cabecera con × hecha en la pantalla (`HbHeader` no tiene esa variante); la tarjeta mide 190 sin tag (A1) y crece a 220 al llegar el tag; con Discos vacíos (también con foco) no hay nivel ni tag; C5 del Figma (190 frente a 172,5) no cambia de nivel con los umbrales reales (P6).
 - F5.4 (provisional, sin decisión de José): P19 cámara en vivo detrás de la guía con velo `bg/overlay`; cambio de cámara también durante la grabación (el Figma solo dibuja el icono grabando); P16 atrás o salir de la app grabando = terminar y revisar (ningún Hit se pierde); corte a 2:30 sin haber pasado al levantamiento → Draft sin segmentos (pin en medio); Toast Info «La grabación ha llegado al máximo de 2:30.» (B41, sin dibujo); textos de las tarjetas de la guía en Body/S 13/16 (ningún token encaja con ≈14/16) y radio 20 como constante propia.
 - F5.5 (a confirmar por José): «Inicio» se muestra en segundos de la grabación y la previsualización («0:00 / 0:34») en segundos del recorte (dos escalas); B42 con un mínimo de pesaje de 0,1 s (vídeo de ~1 s → segmentos 0/0/0); atrás en la revisión guarda como Draft sin diálogo (P16); compartir y denunciar atenuados y sin acción; recorte aplicado a la previsualización 250 ms después del último cambio; asas del recorte con zona táctil de 32 dp (a 48 se pisarían con el marcador) y acciones de TalkBack «1 s antes/después»; hueco tira–botón 48 en vez de 50.
+- F5.6 (provisional): Toast de pausa sin «Ver» (un Hit en pausa no está en Hits pendientes); error y cancelada con los textos de la notificación unidos y «Ver»; avisos y modal solo con el usuario en la app, modal aplazado mientras graba; modal sin × (A20.2: manda Flujo 09), atrás cierra sin navegar; tarjeta 340×666 (Flujo 09) frente a ≈340×605 (Storyboard); sin «Compartir» el cuerpo queda ~50 dp más bajo y crece el hueco de la foto; valores a 22 sp (no Title/L 24: «AVANZADO» se cortaba); háptica CLOCK_TICK por cifra, LONG_PRESS en el impacto y CONFIRM al sellar (P28); nivel = `levelWeight` o, si no hay, `levelHitPoints` (P4); marca personal solo con `improvement > 0` (P26); «desde #» solo si el puesto anterior es peor; sello girando −8° → 0° según la tabla de movimiento (el dibujo del Storyboard lo gira al revés: cambiar el signo en `HitPublishedMotion` si manda el dibujo); foco automático a «Ver mi Hit en el ranking» solo con TalkBack (Switch Access y teclado no lo reciben).
 
 ## Inglés por revisar (GA-COPY)
 
@@ -450,6 +452,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F5.3 — `strings_upload.xml`: `upload_title`, `upload_how_to_record`, `upload_total_weight`, `upload_weight_breakdown`, `upload_plates`, `upload_bar`, `upload_plates_required`, `upload_tag_beats/equals/below/first/level_up/level_down`, `upload_pending_prefix` (plural), `upload_pending_link`, `upload_record_hit`, `upload_save_as_record`, `upload_record_help`, `upload_exercise_sheet_title`, `upload_help_*`, `upload_bodyweight_add`. «récord» = «best», «registro» = «record».
 - F5.4 — `strings_upload.xml`: `upload_record_guide_title/note`, `upload_record_step`, `upload_record_step_plates_title/text`, `upload_record_step_lift_title/text`, `upload_record_hud_plates/lift`, `upload_record_switch_camera`, `upload_record_limit_reached`, `upload_camera_permission_title/text/grant/not_now`.
 - F5.5 — `strings_upload.xml`: `upload_review_title` «Review Hit», `upload_review_start` «Start», `upload_review_minus_second` «−1s», `upload_review_plus_second` «+1s», `upload_review_publish` «Publish Hit», `upload_review_trim_start/end` «Trim start/end», `upload_review_trim_earlier/later` «1 s earlier/later».
+- F5.6 — `strings_upload.xml`: `upload_toast_paused/failed/cancelled`, `upload_published_record` «New personal best», `upload_published_position` «Rank», `upload_published_previous` «from #%1$s», `upload_published_level`, `upload_published_view_ranking` «See my Hit in the ranking», `upload_published_a11y_*` (record, hit kg/lbs, improvement kg/lbs, position).
 
 ## Contradicciones del Figma resueltas
 
@@ -625,6 +628,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.2c (Notificación de subida · Android): en Android 12+ con Material You la barra y la acción salen con el color dinámico del sistema (`setColor` solo tiñe el icono; `setColorized` pintaría la tarjeta entera); la barra de «sin conexión» no sale gris (ds-forms Preguntas 12); el icono de error va relleno en su círculo; el título no va en negrita. Aceptado.
 - F5.2c: ds-forms pide un mismo id con `STOP_FOREGROUND_DETACH`; WorkManager quita la del servicio (2001) al acabar cada trabajo, así que los estados finales y «Esperando conexión» van con id 2002 y tag = `clientHitId`. Se ve una sola a la vez.
 - F5.3: UPL-09.2 sin las tres filas Streethit (B3): la hoja es más baja (−12 dp sobre la primera fila). `HbExerciseOptionRow` = `HbOptionRow` existente.
+- F5.6 — **pendiente de José**: UPL-09.7/09.8 nota Android «Lo pinta el sistema, no la app. En Android 8–15 no hay chip» (B30) frente al Figma que dibuja el chip. Provisional: la app pinta el chip en la franja de la barra de estado a 64 dp del borde izquierdo físico (también en RTL), apartándose del recorte de cámara. Tapa la franja x 64–126 dp (los primeros 3–4 iconos de notificación tras la hora, incluido el de la subida); no tapa batería, cobertura, reloj ni la app. No se puede tocar; en oscuro, el «sin conexión» es `bg/subtle`. Alternativa si José no lo acepta: bajo la barra de estado.
+- F5.6: 09.10 con «#9» del texto frente a «#16» del dibujo (P3); la fila «Tu posición» lleva HP (componente de F4). 09.9 sin «↑ +6,2» (H1) y con username (H2).
 
 ## Hallazgos
 
@@ -1322,6 +1327,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.5 → GA-PRE: el remux de subida ya no usa `MediaMuxer` sino `Mp4Extractor` + `Mp4Muxer` (Media3; dependencia `media3-muxer` 1.5.1 declarada, antes solo en runtime). Test con mp4 real (rotación, AAC, sin AMR), pero sin comprobar que iOS lo reproduzca con AAC real de CameraX; ojo: `Mp4Extractor` aplica las listas de edición y el muxer no las escribe (posible desfase audio/vídeo de unos ms).
 - F5.5 → F5.7/F9: si el proceso muere entre guardar Queued y `scheduler.enqueue`, el Hit queda Queued sin trabajo (a salvo en el almacén): barrido de Queued sin trabajo al arrancar o el «Reintentar» de F5.7. Quedan en el emulador dos Draft de prueba (`3bab23d6…`, `e8b03b15…`) y el pendiente 169 en el API local.
 - F5.5: editar un HIT subido 3.x exporta ahora con el mismo `VideoExporter` (error si falla, en vez de subir sin recortar); su «Descarga» recorta sin remux, como antes. Comprobar peso en la revisión crea un segundo ExoPlayer (se libera al cerrar la hoja). Lint: **71 errores**: nueva línea base.
+- F5.6 (cierra el hallazgo F5.2b del refresco): `UploadPipeline.finalize` llama a `RefreshCoordinator.onHitUploaded()` solo al pasar a Published la primera vez.
+- F5.6 → F5.7: el «Ver» de los Toast y de la notificación sigue en «HITS guardados» 3.x (`hitbosss://savedhits` / `Routes.SavedHits`), que sale vacía. «Ver Hit» de la notificación de un Hit cuyo modal ya se cerró hace `getHit` y vuelve a abrir el modal (la notificación no se retira al verlo en la app). Los Toast de error/cancelada pueden lanzarse con la app en segundo plano (`inApp` sale del destino, no del ciclo de vida); lo cubre el heads-up.
+- F5.6 → cierre F5/e2e: resplandor en API 26–27 (anillos con `setShadowLayer` no disponible) sin probar; con letra muy grande el cuerpo de la tarjeta (máx. 666) puede recortar el botón; chip en apaisado y con recorte sin probar en dispositivo. `lintDebug` falla por los 71 errores de base (no hay baseline): decidir antes del cierre de fase.
 
 ## Registro
 
@@ -1383,3 +1391,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-23 | F5.3 done: pantalla Subir Hit (ejercicio y peso con total, nivel y comparación en vivo). 1705 tests, 22 capturas, Figma OK, lint 73. |
 | 2026-11-23 | F5.4 done: grabación en dos pasos (guía, HUD, CameraX) que guarda el Draft antes de revisar; girar o recrear no corta el vídeo. 1729 tests, 9 capturas, Figma OK, lint 72. |
 | 2026-11-24 | F5.5 done: Revisar Hit y publicar (recorte e «Inicio», publicar sin exportar y volver al Ranking; el worker exporta). 1774 tests, 6 capturas, Figma OK, lint 71. |
+| 2026-11-24 | F5.6 done: indicador de subida, avisos de pausa/error/cancelada y modal «Hit publicado» con ANI-HP; refresco del ranking y perfil al publicar. 1843 tests, 33 capturas, Figma OK, lint 71. |

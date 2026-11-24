@@ -1,5 +1,6 @@
 package com.hitbosss.core.upload
 
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.ApiError
 import com.hitbosss.core.network.parseApiError
 import com.hitbosss.core.network.toApiError
@@ -92,6 +93,7 @@ class UploadPipeline @Inject constructor(
     @Named("s3") private val s3: OkHttpClient,
     private val exporter: VideoExporter,
     private val auth: AuthRepository,
+    private val refresh: RefreshCoordinator,
 ) {
     /** Unix s; se cambia en los tests. */
     internal var clock: () -> Long = { System.currentTimeMillis() / 1000 }
@@ -432,10 +434,12 @@ class UploadPipeline @Inject constructor(
 
     /**
      * Paso 5: guarda el `HitDetail` y `Published` y **después** borra el vídeo (y los temporales). Sin el detalle (un
-     * `Published` antiguo) solo limpia. No mira si se canceló: si el servidor lo publicó, está publicado.
+     * `Published` antiguo) solo limpia. No mira si se canceló: si el servidor lo publicó, está publicado. La primera
+     * vez (no al repetir la pasada de uno ya `Published`) invalida ranking y perfil ([RefreshCoordinator]).
      */
     private fun finalize(hit: PendingHit, detail: HitDetailDto?): UploadOutcome.Published {
         val id = hit.clientHitId
+        val newlyPublished = store.get(id)?.state != PendingHitState.Published
         val saved = store.update(id) {
             it.copy(
                 state = PendingHitState.Published,
@@ -447,6 +451,8 @@ class UploadPipeline @Inject constructor(
         store.deleteVideo(id)
         File(store.dir(id), FINAL).delete()
         File(store.dir(id), EXPORT_TMP).delete()
+        // Cambian el ranking y el perfil del usuario: los que estén abiertos recargan (UPL-09.10). Una vez por Hit.
+        if (newlyPublished) refresh.onHitUploaded()
         return UploadOutcome.Published(saved, saved.published?.let { runCatching { it.toDomain() }.getOrNull() })
     }
 

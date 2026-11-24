@@ -300,7 +300,10 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
             is UploadNoticeTarget.ViewHit -> PendingIntent.getActivity(
                 context,
                 requestCode,
-                openApp(Uri.parse("https://${AppLink.WEB_HOST}/hit/${target.hitId}")),
+                openApp(null).apply {
+                    putExtra(AppLink.EXTRA_PUBLISHED_HIT_ID, target.hitId)
+                    putExtra(AppLink.EXTRA_PUBLISHED_CLIENT_HIT_ID, clientHitId)
+                },
                 flags,
             )
             UploadNoticeTarget.PendingHits ->
@@ -309,9 +312,9 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
     }
 
     /**
-     * La app (la instancia abierta, `singleTop`) con [link] como enlace, que abre el shell ([AppLink]).
-     * Provisional: «Ver Hit» abre Ver Hit hasta el modal «Hit publicado» (F5.6), y «Ver», los Hits guardados de la 3.x
-     * hasta Hits pendientes (F5.7).
+     * La app (la instancia abierta, `singleTop`) con [link] como enlace, que abre el shell ([AppLink]). «Ver Hit» va con
+     * los extras de [AppLink.PublishedHit] (abre el modal «Hit publicado», UPL-09.9). Provisional: «Ver» abre los Hits
+     * guardados de la 3.x hasta Hits pendientes (F5.7).
      */
     private fun openApp(link: Uri?): Intent = Intent(context, MainActivity::class.java).apply {
         action = if (link != null) Intent.ACTION_VIEW else Intent.ACTION_MAIN

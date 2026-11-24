@@ -71,4 +71,18 @@
     <string name="upload_review_trim_end">Trim end</string>
     <string name="upload_review_trim_earlier">1 s earlier</string>
     <string name="upload_review_trim_later">1 s later</string>
+    <string name="upload_toast_paused">Upload paused. It will resume on its own when you\'re back online.</string>
+    <string name="upload_toast_failed">We couldn\'t upload your Hit. It\'s in Pending Hits.</string>
+    <string name="upload_toast_cancelled">Upload cancelled. Your Hit is in Pending Hits.</string>
+    <string name="upload_published_record">New personal best</string>
+    <string name="upload_published_position">Rank</string>
+    <string name="upload_published_previous">from #%1$s</string>
+    <string name="upload_published_level">Level</string>
+    <string name="upload_published_view_ranking">See my Hit in the ranking</string>
+    <string name="upload_published_a11y_record">New personal best.</string>
+    <string name="upload_published_a11y_hit_kg">%1$s, %2$s kilos</string>
+    <string name="upload_published_a11y_hit_lbs">%1$s, %2$s pounds</string>
+    <string name="upload_published_a11y_improvement_kg">, %1$s kilos more</string>
+    <string name="upload_published_a11y_improvement_lbs">, %1$s pounds more</string>
+    <string name="upload_published_a11y_position">. Rank %1$s</string>
 </resources>

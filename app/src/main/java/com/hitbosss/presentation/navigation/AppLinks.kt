@@ -20,7 +20,11 @@ import com.hitbosss.presentation.designsystem.components.HbMainTab
  * la actividad parada no se abre: espera a que vuelva a verse (si hay otra ventana de la app delante, la abre ella).
  */
 @Composable
-internal fun AppLinksEffect(navController: NavController, links: AppLinksViewModel) {
+internal fun AppLinksEffect(
+    navController: NavController,
+    links: AppLinksViewModel,
+    onPublishedHit: (AppLink.PublishedHit) -> Unit = { navController.openAppLink(it) },
+) {
     val entry by navController.currentBackStackEntryAsState()
     val visibleEntries by navController.visibleEntries.collectAsState()
     val destination = entry?.destination
@@ -34,7 +38,9 @@ internal fun AppLinksEffect(navController: NavController, links: AppLinksViewMod
     val link by links.toOpen.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(link) {
         val open = link ?: return@LaunchedEffect
-        if (links.take(open)) navController.openAppLink(open)
+        if (!links.take(open)) return@LaunchedEffect
+        // «Ver Hit» de la notificación: el modal «Hit publicado» lo pone el shell encima de lo que haya (UPL-09.9).
+        if (open is AppLink.PublishedHit) onPublishedHit(open) else navController.openAppLink(open)
     }
 }
 
@@ -55,6 +61,8 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
         is AppLink.Hit -> openHit(link.hitId)
+        // Sin el modal (lo abre el shell, [AppLinksEffect]): Ver Hit.
+        is AppLink.PublishedHit -> openHit(link.hitId)
         is AppLink.Profile, AppLink.Ranking -> openRanking()
         is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
         AppLink.SavedHits -> navigate(Routes.SavedHits) { launchSingleTop = true }

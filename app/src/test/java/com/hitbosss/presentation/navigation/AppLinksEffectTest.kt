@@ -43,6 +43,9 @@ class AppLinksEffectTest {
     private val bus = DeepLinkBus()
     private lateinit var nav: TestNavHostController
 
+    /** Lo que [AppLinksEffect] ha mandado al modal «Hit publicado» del shell. */
+    private val publishedOpened = mutableListOf<AppLink.PublishedHit>()
+
     /** El shell arrancando en el splash, que va a [launchTarget] en su primer frame. */
     private fun showShell(launchTarget: Any = Routes.RankingTab) {
         val links = AppLinksViewModel(bus)
@@ -55,7 +58,7 @@ class AppLinksEffectTest {
                 }
             }
             HbTheme {
-                AppLinksEffect(nav, links)
+                AppLinksEffect(nav, links, onPublishedHit = { publishedOpened += it })
                 AppShell(navController = nav, startDestination = Routes.Launch, onUploadHit = {}) {
                     composable<Routes.Launch> {
                         Text("splash")
@@ -170,6 +173,19 @@ class AppLinksEffectTest {
         onUi { bus.post(AppLink.SavedHits) }
 
         assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "SavedHits"), screens())
+        assertNull(bus.pending.value)
+    }
+
+    /** F5.6: «Ver Hit» de la notificación no navega; lo abre el modal del shell. */
+    @Test
+    fun `Ver Hit de la notificacion de publicado va al modal del shell, sin navegar`() {
+        showShell()
+        compose.waitForIdle()
+
+        onUi { bus.post(AppLink.PublishedHit(812, "6F1C2B9E")) }
+
+        assertEquals(listOf(AppLink.PublishedHit(812, "6F1C2B9E")), publishedOpened)
+        assertEquals(listOf("RankingHome"), screens())
         assertNull(bus.pending.value)
     }
 

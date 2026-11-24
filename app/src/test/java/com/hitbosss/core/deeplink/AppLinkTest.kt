@@ -153,6 +153,25 @@ class AppLinkTest {
     }
 
     @Test
+    fun `Ver Hit de la notificacion de publicado abre el modal de ese Hit, no desde Recientes`() {
+        val viewHit = Intent(Intent.ACTION_MAIN)
+            .putExtra(AppLink.EXTRA_PUBLISHED_HIT_ID, 812)
+            .putExtra(AppLink.EXTRA_PUBLISHED_CLIENT_HIT_ID, "6F1C2B9E")
+        assertEquals(AppLink.PublishedHit(812, "6F1C2B9E"), AppLink.from(viewHit))
+
+        // Sin la copia local (o sin decirla): se pedirá el Hit.
+        assertEquals(
+            AppLink.PublishedHit(812, null),
+            AppLink.from(Intent(Intent.ACTION_MAIN).putExtra(AppLink.EXTRA_PUBLISHED_HIT_ID, 812)),
+        )
+        // Un id que no vale no es nada.
+        assertNull(AppLink.from(Intent(Intent.ACTION_MAIN).putExtra(AppLink.EXTRA_PUBLISHED_HIT_ID, 0)))
+
+        viewHit.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        assertNull(AppLink.from(viewHit))
+    }
+
+    @Test
     fun `lo que no es un enlace de la app no hace nada`() {
         assertNull(parse(null))
         assertNull(parse("https://otra.app/tester"))

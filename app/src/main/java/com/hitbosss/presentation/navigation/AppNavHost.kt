@@ -1,9 +1,12 @@
 package com.hitbosss.presentation.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -15,30 +18,43 @@ import com.hitbosss.presentation.feature.metrics.metricsGraph
 import com.hitbosss.presentation.feature.profile.profileGraph
 import com.hitbosss.presentation.feature.ranking.rankingGraph
 import com.hitbosss.presentation.feature.settings.settingsGraph
+import com.hitbosss.presentation.feature.upload.BehindPublishedModal
+import com.hitbosss.presentation.feature.upload.UploadStatusHost
+import com.hitbosss.presentation.feature.upload.UploadStatusViewModel
 import com.hitbosss.presentation.feature.upload.openUploadHit
 import com.hitbosss.presentation.feature.upload.uploadGraph
 
 /**
  * Grafo de la app: el shell ([AppShell]: barra, FAB, Toast) con un grafo por área (A6). Arranca en Launch, que decide
  * el destino. Si caduca la sesión, vuelve a Acceso con un aviso ([SessionExpiryEffect]). Los enlaces (`hitbosss.app` y
- * los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]).
+ * los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]). La subida en segundo plano se ve
+ * encima de todo ([UploadStatusHost]).
  */
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     session: SessionViewModel = hiltViewModel(),
     links: AppLinksViewModel = hiltViewModel(),
+    uploads: UploadStatusViewModel = hiltViewModel(),
 ) {
     val toastHostState = remember { SnackbarHostState() }
-    AppLinksEffect(navController, links)
+    AppLinksEffect(navController, links, onPublishedHit = uploads::onOpenPublished)
     SessionExpiryEffect(navController, session, toastHostState)
-    AppShell(
-        navController = navController,
-        startDestination = Routes.Launch,
-        onUploadHit = navController::openUploadHit,
-        toastHostState = toastHostState,
-    ) {
-        appGraph(navController)
+    val uploadState by uploads.state.collectAsStateWithLifecycle()
+    Box {
+        // Con el modal «Hit publicado» abierto, TalkBack no recorre ni activa lo de debajo.
+        BehindPublishedModal(hidden = uploadState.published != null) {
+            AppShell(
+                navController = navController,
+                startDestination = Routes.Launch,
+                onUploadHit = navController::openUploadHit,
+                toastHostState = toastHostState,
+            ) {
+                appGraph(navController)
+            }
+        }
+        // Encima del shell (01-architecture §3, upload.md UPL-09.9): chip de la subida y modal «Hit publicado».
+        UploadStatusHost(navController, toastHostState, uploads)
     }
 }
 

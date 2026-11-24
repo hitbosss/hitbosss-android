@@ -71,6 +71,24 @@ open class UploadScheduler @Inject constructor(
             }
             .distinctUntilChanged()
 
+    /**
+     * La subida que queda por hacer (UPL-09.7/09.8): `null` si no hay ningún trabajo sin terminar; si lo hay, si está
+     * corriendo y su progreso (0–1). Un trabajo que espera a la red o a su reintento cuenta, sin progreso.
+     */
+    open fun observeActivity(): Flow<UploadActivity?> =
+        workManager.getWorkInfosByTagFlow(TAG)
+            .map { infos ->
+                val pending = infos.filterNot { it.state.isFinished }
+                if (pending.isEmpty()) return@map null
+                val running = pending.firstOrNull { it.state == WorkInfo.State.RUNNING }
+                UploadActivity(
+                    running = running != null,
+                    progress = running?.progress?.takeIf { it.keyValueMap.containsKey(UploadWorker.KEY_PROGRESS) }
+                        ?.getFloat(UploadWorker.KEY_PROGRESS, 0f),
+                )
+            }
+            .distinctUntilChanged()
+
     private suspend fun workInfos(clientHitId: String): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWorkFlow(workName(clientHitId)).first()
 
@@ -90,3 +108,9 @@ open class UploadScheduler @Inject constructor(
         fun workName(clientHitId: String) = "upload-$clientHitId"
     }
 }
+
+/**
+ * Hay una subida sin terminar. [progress] (0–1) solo si está corriendo y ya ha avisado de algún progreso; `null` si
+ * espera (red, reintento) o acaba de arrancar.
+ */
+data class UploadActivity(val running: Boolean, val progress: Float?)

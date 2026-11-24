@@ -411,7 +411,7 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun photoViewerBrandRingDark() = capture(photoViewerBrandRing(), dialog = true)
 
-    private companion object {
+    internal companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
 

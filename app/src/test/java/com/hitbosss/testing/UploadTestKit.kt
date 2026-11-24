@@ -1,5 +1,6 @@
 package com.hitbosss.testing
 
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -47,6 +48,7 @@ object UploadTestKit {
             s3 = s3,
             exporter = CopyExporter,
             auth = SessionOf(UID),
+            refresh = RefreshCoordinator(),
         ).apply { videoNotReceivedDelayMs = 1 }
     }
 

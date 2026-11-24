@@ -40,11 +40,27 @@ sealed interface AppLink {
     /** 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Hasta F6. */
     data class LegacyProfile(val userId: String) : AppLink
 
-    /** 3.x `hitbosss://savedhits` (notificación «Error al subir HIT»). Hasta F5. */
+    /**
+     * «Ver Hit» de la notificación «Hit publicado» (UPL-NOT.3): abre el modal «Hit publicado» (UPL-09.9) de ese Hit. No
+     * es un enlace: llega en los extras del intent de la notificación ([EXTRA_PUBLISHED_HIT_ID],
+     * [EXTRA_PUBLISHED_CLIENT_HIT_ID]).
+     *
+     * @param clientHitId la copia local, si aún está (tiene el `HitDetail` que guardó la subida); si no, se pide el Hit.
+     */
+    data class PublishedHit(val hitId: Int, val clientHitId: String?) : AppLink
+
+    /**
+     * 3.x `hitbosss://savedhits`. **Provisional**: es el «Ver» de los avisos de la subida (notificación y Toast) hasta
+     * Hits pendientes (F5.7).
+     */
     data object SavedHits : AppLink
 
     companion object {
         const val WEB_HOST = "hitbosss.app"
+
+        /** Extras del intent de «Ver Hit» ([PublishedHit]). */
+        const val EXTRA_PUBLISHED_HIT_ID = "com.hitbosss.extra.PUBLISHED_HIT_ID"
+        const val EXTRA_PUBLISHED_CLIENT_HIT_ID = "com.hitbosss.extra.PUBLISHED_CLIENT_HIT_ID"
         private const val LEGACY_SCHEME = "hitbosss"
         private const val HIT_PATH = "hit"
 
@@ -64,7 +80,13 @@ sealed interface AppLink {
         fun from(intent: Intent?): AppLink? {
             intent ?: return null
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+            publishedHit(intent)?.let { return it }
             return from(intent.data)
+        }
+
+        private fun publishedHit(intent: Intent): PublishedHit? {
+            val hitId = intent.getIntExtra(EXTRA_PUBLISHED_HIT_ID, 0).takeIf { it > 0 } ?: return null
+            return PublishedHit(hitId, intent.getStringExtra(EXTRA_PUBLISHED_CLIENT_HIT_ID)?.takeIf { it.isNotBlank() })
         }
 
         /** El destino de [uri]; `null` si no es un enlace de la app (p. ej. el intent del icono, sin datos). */

@@ -1,34 +1,19 @@
 package com.hitbosss.presentation.feature.main
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
-import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.designsystem.theme.HitbosssType
-import com.hitbosss.presentation.designsystem.theme.Primary500
 import com.hitbosss.presentation.feature.metrics.MetricsViewModel
 import com.hitbosss.presentation.feature.profile.ProfileViewModel
 import com.hitbosss.presentation.navigation.LegacyScreen
@@ -41,7 +26,6 @@ import com.hitbosss.presentation.navigation.Routes
  *   antes en la de `MAIN`: se crean los 2 al entrar en cualquiera de ellas, no se recrean al cambiar de pestaña y se
  *   borran al salir (cerrar sesión).
  * - Al abrir la pestaña, recarga en segundo plano si sus datos son viejos (`refreshIfStale`).
- * - El banner de subida en curso, arriba.
  */
 @Composable
 fun LegacyMainTab(
@@ -64,27 +48,7 @@ fun LegacyMainTab(
             }
         }
         LegacyScreen(navigationBarStyle = navigationBarStyle) {
-            Column(Modifier.fillMaxSize()) {
-                LegacyUploadBanner()
-                Box(Modifier.weight(1f)) { content() }
-            }
+            Box(Modifier.fillMaxSize()) { content() }
         }
     }
-}
-
-/** Banner «Subiendo HIT… X %» + barra (iOS MainTabView #649), de la 3.x. */
-@Composable
-private fun LegacyUploadBanner() {
-    val uploadVM: UploadBannerViewModel = hiltViewModel()
-    val progress = uploadVM.progress.collectAsStateWithLifecycle().value ?: return
-    Row(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp)) {
-        Text(stringResource(R.string.upload_notif_title), style = HitbosssType.bodySmallRegular, color = Gray800)
-        Spacer(Modifier.weight(1f))
-        Text("${(progress * 100).toInt()}%", style = HitbosssType.bodySmallRegular, color = Gray800)
-    }
-    LinearProgressIndicator(
-        progress = { progress },
-        color = Primary500,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-    )
 }

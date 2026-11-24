@@ -1,0 +1,590 @@
+package com.hitbosss.presentation.feature.upload
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hitbosss.R
+import com.hitbosss.core.format.formatCount
+import com.hitbosss.core.format.formatHitPoints
+import com.hitbosss.core.format.formatWeight
+import com.hitbosss.core.format.formatWeightValue
+import com.hitbosss.core.format.symbol
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbAvatar
+import com.hitbosss.presentation.designsystem.components.HbAvatarSize
+import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbDivider
+import com.hitbosss.presentation.designsystem.components.HbDividerOrientation
+import com.hitbosss.presentation.designsystem.components.HbLogo
+import com.hitbosss.presentation.designsystem.components.HbLogoVariant
+import com.hitbosss.presentation.designsystem.components.HbStatsUnit
+import com.hitbosss.presentation.designsystem.components.HbTag
+import com.hitbosss.presentation.designsystem.components.HbTagType
+import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbMotion
+import com.hitbosss.presentation.designsystem.theme.HbRadius
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTextStyle
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.ranking.heroTitleRes
+import com.hitbosss.presentation.feature.ranking.nameRes
+import java.util.Locale
+
+/**
+ * Modal «Hit publicado» (upload.md UPL-09.9 y su animación ANI-HP), a pantalla completa sobre lo que haya: velo negro
+ * (≈ 78 %) y tarjeta de 340 × 666 (o lo que quepa) con borde de marca, cabecera con el logo y el sello «Nueva marca
+ * personal», foto por disciplina fundida a oscuro, atleta, ejercicio, peso, mejora, Puesto · HitPoints · Nivel y «Ver
+ * mi Hit en el ranking». Siempre oscuro (el Figma solo lo dibuja así).
+ *
+ * - Animación de 3,0 s de [HitPublishedMotion] (marca personal: contador, golpe, resplandor y sello; si no, zoom,
+ *   contador y acciones). Con «Quitar animaciones» (escala de animaciones 0) aparece con un fundido de 220 ms ya
+ *   compuesto, con el resplandor fijo al 45 % (ANI-HP §9).
+ * - «Ver mi Hit en el ranking» cierra con un fundido de 220 ms y llama a [onViewRanking]; atrás del sistema cierra igual
+ *   y llama a [onDismiss] (Preguntas P2, sin ×: el Flujo 09 no la dibuja). «Compartir» no se muestra hasta F6.6.
+ * - TalkBack lee una sola frase al abrir (título del panel: «Nueva marca personal. Sentadilla, 180 kilos, 7,5 kilos
+ *   más. Puesto 9»).
+ * - Háptica (Preguntas P28, propuesta): un toque por cifra del contador, uno fuerte en el impacto y `CONFIRM` al sellar.
+ *
+ * @param startMs instante de la animación por el que empieza (capturas de los fotogramas del Storyboard).
+ */
+@Composable
+fun HbHitPublishedModal(
+    hit: PublishedHitUi,
+    onViewRanking: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = rememberAnimationsRemoved(),
+) {
+    val time = remember(hit.key) { Animatable(0f) }
+    val enter = remember(hit.key) { Animatable(if (reduceMotion) 0f else 1f) }
+    val exit = remember(hit.key) { Animatable(1f) }
+    var closing by remember(hit.key) { mutableStateOf<Boolean?>(null) }
+    val currentOnViewRanking by rememberUpdatedState(onViewRanking)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val actionFocus = remember(hit.key) { FocusRequester() }
+    val context = LocalContext.current
+
+    LaunchedEffect(hit.key) {
+        if (reduceMotion) {
+            enter.animateTo(1f, tween(HbMotion.durationFastMs, easing = LinearEasing))
+        } else {
+            time.animateTo(
+                HitPublishedMotion.DURATION_MS.toFloat(),
+                tween(HitPublishedMotion.DURATION_MS, easing = LinearEasing),
+            )
+        }
+        // ANI-HP §9: con TalkBack, las acciones reciben el foco al terminar (sin él, no: se vería el anillo de foco).
+        if (context.touchExplorationEnabled()) runCatching { actionFocus.requestFocus() }
+    }
+    LaunchedEffect(closing) {
+        val toRanking = closing ?: return@LaunchedEffect
+        exit.animateTo(0f, tween(HbMotion.durationFastMs, easing = LinearEasing))
+        if (toRanking) currentOnViewRanking() else currentOnDismiss()
+    }
+    BackHandler(enabled = closing == null) { closing = false }
+
+    val frame = if (reduceMotion) {
+        HitPublishedMotion.final(hit.personalBest)
+    } else {
+        HitPublishedMotion.frame(time.value, hit.personalBest)
+    }
+    if (!reduceMotion) PublishedHaptics(frame, hit.personalBest)
+
+    HbTheme(darkTheme = true) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = enter.value * exit.value }
+                .background(HbTheme.colors.bgOverlay.copy(alpha = HitPublishedMotion.VEIL_ALPHA * frame.veilAlpha))
+                // El velo no deja pasar los toques a la pantalla de debajo.
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } },
+            contentAlignment = Alignment.Center,
+        ) {
+            PublishedCard(
+                hit = hit,
+                frame = frame,
+                onViewRanking = { if (closing == null) closing = true },
+                actionFocus = actionFocus,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.systemBars)
+                    .padding(horizontal = CARD_MARGIN, vertical = HbSpacing.xl)
+                    .widthIn(max = CARD_WIDTH)
+                    .heightIn(max = CARD_HEIGHT)
+                    .fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PublishedCard(
+    hit: PublishedHitUi,
+    frame: HitPublishedFrame,
+    onViewRanking: () -> Unit,
+    actionFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val colors = HbTheme.colors
+    val brand = colors.bgBrand
+    val shape = RoundedCornerShape(HbRadius.xl)
+    val announcement = publishedAnnouncement(hit)
+    Box(
+        modifier = modifier
+            .semantics { paneTitle = announcement }
+            .graphicsLayer {
+                alpha = frame.modalAlpha
+                scaleX = frame.modalScale
+                scaleY = frame.modalScale
+                translationX = frame.shakeX.dp.toPx()
+                translationY = frame.shakeY.dp.toPx()
+            }
+            .drawBehind { drawGlow(brand, frame.glowAlpha, frame.glowRadius.dp, HbRadius.xl) }
+            .clip(shape)
+            .background(colors.bgSurface)
+            // Con grosor 0 `border` pinta igual una línea de 1 px (Hairline): antes del impacto, sin borde.
+            .then(if (frame.borderWidth > 0f) Modifier.border(frame.borderWidth.dp, colors.borderBrand, shape) else Modifier),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            // Encima de la foto: el sello, al 180 % y girado, se sale de la franja (Storyboard 10).
+            Box(Modifier.zIndex(1f)) { CardHeader(hit.personalBest, frame) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                HeaderPhoto(Modifier.align(Alignment.TopCenter))
+                CardBody(hit, frame, onViewRanking, actionFocus, Modifier.align(Alignment.BottomStart))
+            }
+        }
+    }
+}
+
+/** Franja de 45 casi negra: logo a la izquierda y, si es marca personal, el sello a la derecha. */
+@Composable
+private fun CardHeader(personalBest: Boolean, frame: HitPublishedFrame) {
+    val colors = HbTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(HEADER_HEIGHT)
+            .background(colors.bgCanvas)
+            .padding(horizontal = HbSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HbLogo(HbLogoVariant.Horizontal, Modifier.width(LOGO_WIDTH))
+        Spacer(Modifier.weight(1f))
+        if (personalBest) {
+            HbText(
+                text = stringResource(R.string.upload_published_record),
+                style = HbTheme.type.labelM,
+                color = colors.contentBrand,
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer {
+                    alpha = frame.sealAlpha
+                    rotationZ = frame.sealRotation
+                    scaleX = frame.sealScale
+                    scaleY = frame.sealScale
+                    // Crece y gira desde su borde derecho: al 180 % no se sale de la tarjeta.
+                    transformOrigin = TransformOrigin(1f, 0.5f)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Foto de cabecera por disciplina (pesas: Powerhit y Crosshit, B3), fundida a la superficie hacia abajo (degradado
+ * «Fundido»). Provisional: la del PDF del Flujo 09 (GA-ASSETS 9).
+ */
+@Composable
+private fun HeaderPhoto(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth()) {
+        Image(
+            painter = painterResource(R.drawable.im_upload_published_lifts),
+            contentDescription = null,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        PHOTO_FADE_START to Color.Transparent,
+                        1f to HbTheme.colors.bgSurface,
+                    ),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun CardBody(
+    hit: PublishedHitUi,
+    frame: HitPublishedFrame,
+    onViewRanking: () -> Unit,
+    actionFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val locale = hbResourceLocale()
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING_BOTTOM),
+    ) {
+        Row(
+            Modifier.fadeUp(frame.athleteAlpha, frame.athleteOffsetY),
+            horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HbAvatar(hit.username, hit.profilePic, HbAvatarSize.S, Modifier.size(AVATAR))
+            HbText(hit.username, HbTheme.type.labelL, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(ATHLETE_GAP))
+        HbText(
+            text = stringResource(heroTitleRes(hit.sport, hit.exercise)),
+            style = HbTheme.type.displayM,
+            maxLines = 1,
+            modifier = Modifier.fadeUp(frame.exerciseAlpha, frame.exerciseOffsetY),
+        )
+        WeightFigure(hit, frame, locale)
+        hit.improvement?.let { improvement ->
+            HbTag(
+                text = stringResource(R.string.upload_published_improvement, formatWeight(improvement, locale)),
+                type = HbTagType.Brand,
+                icon = painterResource(HbIcons.ArrowUpward),
+                modifier = Modifier.fadeUp(frame.improvementAlpha, frame.improvementOffsetY),
+            )
+        }
+        PublishedData(hit, locale, Modifier.padding(top = DATA_TOP).graphicsLayer { alpha = frame.dataAlpha })
+        HbButton(
+            text = stringResource(R.string.upload_published_view_ranking),
+            onClick = onViewRanking,
+            modifier = Modifier
+                .padding(top = HbSpacing.xl)
+                .fillMaxWidth()
+                .focusRequester(actionFocus)
+                .graphicsLayer { alpha = frame.actionsAlpha },
+        )
+        // «Compartir» (secundario) llega con Compartir Hit (F6.6); hasta entonces no se muestra.
+    }
+}
+
+/** La cifra que cuenta (sin «KG» hasta después del golpe) y la unidad pegada a 8 dp, en la misma línea base. */
+@Composable
+private fun WeightFigure(hit: PublishedHitUi, frame: HitPublishedFrame, locale: Locale) {
+    val colors = HbTheme.colors
+    val step = frame.counterStep
+    val value = HitPublishedMotion.counterValue(step.coerceAtLeast(0), hit.total.value)
+    Row(verticalAlignment = Alignment.Bottom) {
+        HbText(
+            text = formatWeightValue(value, locale),
+            style = FigureStyle,
+            maxLines = 1,
+            modifier = Modifier
+                .alignByBaseline()
+                .graphicsLayer {
+                    alpha = if (step >= 0) 1f else 0f
+                    scaleX = frame.figureScale
+                    scaleY = frame.figureScale
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                },
+        )
+        Spacer(Modifier.width(HbSpacing.xs))
+        HbText(
+            text = hit.total.unit.symbol,
+            style = HbTheme.type.titleL,
+            color = colors.contentSecondary,
+            maxLines = 1,
+            modifier = Modifier
+                .alignByBaseline()
+                .graphicsLayer { alpha = frame.unitAlpha },
+        )
+    }
+}
+
+/** Puesto · HitPoints · Nivel con separadores; cada columna solo si hay dato (B17: sin puesto si es `null`). */
+@Composable
+private fun PublishedData(hit: PublishedHitUi, locale: Locale, modifier: Modifier = Modifier) {
+    val columns = buildList<@Composable (Modifier) -> Unit> {
+        hit.position?.let { position ->
+            add { m ->
+                PublishedStat(
+                    label = stringResource(R.string.upload_published_position),
+                    value = stringResource(R.string.upload_published_position_value, formatCount(position, locale)),
+                    note = hit.previousPosition?.let {
+                        stringResource(R.string.upload_published_previous, formatCount(it, locale))
+                    },
+                    modifier = m,
+                )
+            }
+        }
+        hit.hitPoints?.let { hitPoints ->
+            add { m ->
+                PublishedStat(
+                    label = stringResource(R.string.upload_published_hitpoints),
+                    value = formatHitPoints(hitPoints, locale),
+                    unit = HbStatsUnit.HP.symbol,
+                    modifier = m,
+                )
+            }
+        }
+        hit.level?.let { level ->
+            add { m ->
+                PublishedStat(
+                    label = stringResource(R.string.upload_published_level),
+                    value = stringResource(level.nameRes()),
+                    modifier = m,
+                )
+            }
+        }
+    }
+    if (columns.isEmpty()) return
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        columns.forEachIndexed { index, column ->
+            if (index > 0) {
+                HbDivider(Modifier.fillMaxHeight(), HbDividerOrientation.Vertical)
+                Spacer(Modifier.width(HbSpacing.sm))
+            }
+            column(Modifier.weight(1f))
+        }
+        // Siempre tres huecos (como el Figma): con menos datos, las columnas no se estiran.
+        repeat(DATA_COLUMNS - columns.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun PublishedStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    note: String? = null,
+) {
+    val colors = HbTheme.colors
+    Column(modifier) {
+        HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
+        Spacer(Modifier.height(HbSpacing.xs2))
+        Row(verticalAlignment = Alignment.Bottom) {
+            HbText(value, ValueStyle, maxLines = 1, modifier = Modifier.alignByBaseline())
+            unit?.let {
+                Spacer(Modifier.width(HbSpacing.xs2))
+                HbText(it, HbTheme.type.labelM, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
+            }
+        }
+        note?.let {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(HbIcons.ArrowUpward),
+                    contentDescription = null,
+                    tint = colors.contentBrand,
+                    modifier = Modifier.size(NOTE_ICON),
+                )
+                HbText(it, HbTheme.type.labelSSemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** La frase de TalkBack al abrir (ANI-HP §9): sello, ejercicio y peso, mejora y puesto, lo que haya. */
+@Composable
+private fun publishedAnnouncement(hit: PublishedHitUi): String {
+    val locale = hbResourceLocale()
+    val lbs = hit.total.unit == WeightUnit.Lbs
+    val exercise = stringResource(heroTitleRes(hit.sport, hit.exercise))
+    return buildString {
+        if (hit.personalBest) append(stringResource(R.string.upload_published_a11y_record)).append(' ')
+        append(
+            stringResource(
+                if (lbs) R.string.upload_published_a11y_hit_lbs else R.string.upload_published_a11y_hit_kg,
+                exercise,
+                formatWeightValue(hit.total.value, locale),
+            ),
+        )
+        hit.improvement?.let {
+            append(
+                stringResource(
+                    if (lbs) R.string.upload_published_a11y_improvement_lbs else R.string.upload_published_a11y_improvement_kg,
+                    formatWeightValue(it.value, locale),
+                ),
+            )
+        }
+        hit.position?.let { append(stringResource(R.string.upload_published_a11y_position, formatCount(it, locale))) }
+    }
+}
+
+/** Un toque por cifra, uno fuerte en el impacto (marca personal) y `CONFIRM` al sellar (Preguntas P28). */
+@Composable
+private fun PublishedHaptics(frame: HitPublishedFrame, personalBest: Boolean) {
+    val view = LocalView.current
+    val step = frame.counterStep
+    LaunchedEffect(step) {
+        if (step < 0) return@LaunchedEffect
+        if (step == HitPublishedMotion.FINAL_STEP && personalBest) view.hitImpact() else view.hitTick()
+    }
+    val sealed = personalBest && frame.sealAlpha > 0f
+    LaunchedEffect(sealed) { if (sealed) view.hitConfirm() }
+}
+
+private fun View.hitTick() {
+    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+}
+
+private fun View.hitImpact() {
+    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+}
+
+private fun View.hitConfirm() {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+        else HapticFeedbackConstants.CONTEXT_CLICK,
+    )
+}
+
+/**
+ * Resplandor neón de marca alrededor del borde (ANI-HP §6, §10): sombra de color sin desplazamiento. Desde la API 28,
+ * con `setShadowLayer`; antes (el lienzo por hardware no pinta sombras de figuras), unos anillos que se desvanecen.
+ */
+private fun DrawScope.drawGlow(color: Color, alpha: Float, radius: Dp, corner: Dp) {
+    if (alpha <= 0f || radius <= 0.dp) return
+    val radiusPx = radius.toPx()
+    val cornerPx = corner.toPx()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true
+                this.color = color.copy(alpha = alpha).toArgb()
+                setShadowLayer(radiusPx / 2f, 0f, 0f, color.copy(alpha = alpha).toArgb())
+            }
+            canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, cornerPx, cornerPx, paint)
+        }
+    } else {
+        val rings = GLOW_RINGS
+        for (i in 1..rings) {
+            val spread = radiusPx * i / rings
+            drawRoundRect(
+                color = color.copy(alpha = alpha * (1f - i.toFloat() / (rings + 1)) / rings),
+                topLeft = androidx.compose.ui.geometry.Offset(-spread / 2f, -spread / 2f),
+                size = androidx.compose.ui.geometry.Size(size.width + spread, size.height + spread),
+                cornerRadius = CornerRadius(cornerPx + spread / 2f),
+                style = Stroke(width = spread),
+            )
+        }
+    }
+}
+
+private fun Modifier.fadeUp(alpha: Float, offsetY: Float): Modifier = graphicsLayer {
+    this.alpha = alpha
+    translationY = offsetY.dp.toPx()
+}
+
+/** «Quitar animaciones» (Ajustes › Accesibilidad) = escala de animaciones 0 (ANI-HP §9). */
+@Composable
+fun rememberAnimationsRemoved(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { context.animationsRemoved() }
+}
+
+private fun Context.touchExplorationEnabled(): Boolean =
+    getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+
+private fun Context.animationsRemoved(): Boolean =
+    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+/** Cifra del peso: Figure a 96 (la ficha del modal), con cifras tabulares. */
+private val FigureStyle: HbTextStyle
+    @Composable get() = HbTheme.type.figureXl.let { base ->
+        base.copy(style = base.style.copy(fontSize = 96.sp, lineHeight = 96.sp, fontFeatureSettings = TABULAR))
+    }
+
+/** Cifras de Puesto · HitPoints · Nivel: Title/L a ≈ 22 (la ficha del modal; a 24 «AVANZADO» no cabe en su columna). */
+private val ValueStyle: HbTextStyle
+    @Composable get() = HbTheme.type.titleL.let { base ->
+        base.copy(style = base.style.copy(fontSize = 22.sp, lineHeight = 26.sp))
+    }
+
+private const val TABULAR = "tnum"
+private const val DATA_COLUMNS = 3
+private const val GLOW_RINGS = 6
+private const val PHOTO_FADE_START = 0.55f
+
+private val CARD_WIDTH = 340.dp
+private val CARD_HEIGHT = 666.dp
+private val CARD_MARGIN = 25.dp
+private val HEADER_HEIGHT = 45.dp
+private val LOGO_WIDTH = 97.dp
+private val BODY_PADDING = 21.dp
+private val BODY_PADDING_BOTTOM = 22.dp
+private val AVATAR = 24.dp
+private val ATHLETE_GAP = 6.dp
+private val DATA_TOP = 22.dp
+private val NOTE_ICON = 14.dp

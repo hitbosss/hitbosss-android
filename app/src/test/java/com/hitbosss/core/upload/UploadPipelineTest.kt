@@ -3,6 +3,7 @@ package com.hitbosss.core.upload
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -12,9 +13,11 @@ import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.testing.OpenApiFixtures
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -55,6 +58,7 @@ class UploadPipelineTest {
     private lateinit var store: PendingHitStore
     private val exporter = FakeExporter()
     private var sessionUid: String? = UID
+    private val refresh = RefreshCoordinator()
 
     @Before
     fun setUp() {
@@ -87,6 +91,7 @@ class UploadPipelineTest {
             s3 = NetworkModule.s3OkHttpClient(),
             exporter = exporter,
             auth = FakeAuth { sessionUid },
+            refresh = refresh,
         ).apply {
             clock = { NOW }
             videoNotReceivedDelayMs = 1
@@ -189,6 +194,27 @@ class UploadPipelineTest {
         assertEquals(0, s3.requestCount)
         assertEquals(PendingHitState.Published, store.get(ID)!!.state)
         assertFalse(store.videoFile(ID).exists())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `publicar invalida ranking y perfil una sola vez aunque se repita la pasada`() = runTest {
+        val ranking = mutableListOf<Unit>()
+        val profile = mutableListOf<Unit>()
+        val collectors = listOf(
+            launch(UnconfinedTestDispatcher(testScheduler)) { refresh.ranking.collect { ranking += it } },
+            launch(UnconfinedTestDispatcher(testScheduler)) { refresh.profile.collect { profile += it } },
+        )
+        store.create(queued(), recording())
+        enqueueApi(OpenApiFixtures.read("createHit.200.alreadyPublished.json"))
+
+        assertTrue(pipeline().run(ID) is UploadOutcome.Published)
+        // Otra pasada sobre el que ya está `Published` (p. ej. el trabajo repetido): no vuelve a invalidar.
+        assertTrue(pipeline().run(ID) is UploadOutcome.Published)
+
+        assertEquals(1, ranking.size)
+        assertEquals(1, profile.size)
+        collectors.forEach { it.cancel() }
     }
 
     @Test
