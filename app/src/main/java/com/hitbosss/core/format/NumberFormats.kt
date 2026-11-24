@@ -35,6 +35,13 @@ val WeightUnit.symbol: String
 fun formatHitPoints(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 1, maxFractionDigits = 1)
 
+/**
+ * HitPoints del perfil y del vídeo de compartir (profile.md «Formato de números», Q16): hasta 2 decimales sin ceros
+ * sobrantes, como el peso: «12.000», «1.980», «74,2», «158,89».
+ */
+fun formatHitPointsTrimmed(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 2)
+
 /** Cantidades enteras con separador de miles: «1.412» (es), «1,412» (en). */
 fun formatCount(value: Long, locale: Locale): String =
     formatDecimal(BigDecimal.valueOf(value), locale, minFractionDigits = 0, maxFractionDigits = 0)

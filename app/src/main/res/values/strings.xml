@@ -110,32 +110,17 @@
     <string name="category_official">Oficial</string>
 
     <!-- Comunes (perfil) -->
-    <string name="common_see_more">Ver más</string>
-    <string name="common_see_less">Ver menos</string>
     <string name="common_all">Todos</string>
     <string name="common_unexpected_error">Error inesperado</string>
     <string name="common_unexpected_error_msg">Ha ocurrido un problema al procesar tu solicitud. Por favor, vuelve a intentarlo más tarde.</string>
-    <string name="report_sent_title">Denuncia enviada</string>
-    <string name="report_sent_msg">Gracias. Revisaremos el contenido y tomaremos las medidas necesarias.</string>
 
     <!-- Acciones de HIT -->
-    <string name="hit_edit">Editar HIT</string>
-    <string name="hit_delete">Eliminar HIT</string>
-    <string name="hit_hide">Ocultar HIT</string>
 
     <!-- Perfil -->
-    <string name="profile_tab_marks">Marcas</string>
-    <string name="profile_no_mark">SIN MARCA</string>
-    <string name="profile_tab_uploaded">Subidos</string>
-    <string name="profile_tab_on_ranking">En ranking</string>
-    <string name="profile_empty_hits_all">Todavía no has subido ningún HIT.\n¡Anímate a hacerlo ahora!</string>
-    <string name="profile_empty_hits_pl">No tienes ningún HIT de Powerlifting.\n¡Anímate y sube el primero!</string>
-    <string name="profile_empty_hits_cf">No tienes ningún HIT de CrossHIT.\n¡Anímate y sube el primero!</string>
 
     <!-- Configurar perfil (onboarding) -->
     <string name="onboarding_search_country">Buscar país</string>
     <string name="onboarding_username_taken">Este nombre de usuario ya está en uso. Por favor, elige otro.</string>
-    <string name="profile_tab_hits">HITS</string>
     <string name="sport_powerlifting">Powerlifting</string>
     <string name="sport_crosshit">CrossHIT</string>
 
@@ -182,10 +167,6 @@
     <string name="hit_rot1">🔥 Preparando tu HIT para el ranking…</string>
     <string name="hit_rot2">🏆 Tu marca entra en competición…</string>
     <string name="hit_rot3">💪 Tu trayectoria deportiva sigue creciendo en HitBosss…</string>
-    <string name="hit_delete_confirm_title">¿Borrar HIT?</string>
-    <string name="hit_delete_confirm_msg">Si eliminas este HIT, no podrás recuperarlo jamás.</string>
-    <string name="hit_hide_confirm_title">¿Ocultar HIT?</string>
-    <string name="hit_hide_confirm_msg">¿Seguro que quieres ocultar este HIT? Podrás restaurarlo más tarde desde Ajustes &gt; HITs ocultos &gt; Restaurar.</string>
     <string name="hidden_hits_title">HITs ocultos</string>
     <string name="hidden_hits_empty">No tienes HITs ocultos.</string>
     <string name="hit_restore">Restaurar</string>
@@ -256,8 +237,6 @@
     <string name="err_bodyweight_required">Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.</string>
     <string name="err_title_username_invalid">Nombre no válido</string>
     <string name="err_username_invalid">Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.</string>
-    <string name="profile_share">Compartir perfil</string>
-    <string name="profile_share_text">Comparte este perfil para que tus amigos los vean competir en los rankings.\n%1$s</string>
     <string name="level_badge_beginner">PRN</string>
     <string name="level_badge_noob">NOV</string>
     <string name="level_badge_intermediate">INT</string>
@@ -394,10 +373,6 @@
     <string name="metrics_photos_empty">Añade tu primera foto de progreso con el botón +</string>
     <string name="metrics_photo_delete_title">Eliminar foto</string>
     <string name="metrics_photo_delete_msg">¿Seguro que quieres eliminar esta foto de progreso? Esta acción no se puede deshacer.</string>
-    <string name="profile_share_action">Compartir perfil</string>
-    <string name="profile_report_action">Denunciar perfil</string>
-    <string name="profile_report_title">¿Quieres denunciar a este usuario?</string>
-    <string name="profile_report_msg">Si este usuario infringe las normas de la comunidad, puedes enviarnos una denuncia. Revisaremos el contenido y tomaremos las medidas necesarias. Las denuncias son confidenciales.</string>
     <string name="metrics_composition">Composición corporal</string>
     <string name="metrics_other">Otras</string>
     <string name="metrics_add_record">Añadir registro</string>

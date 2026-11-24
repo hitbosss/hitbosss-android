@@ -108,32 +108,17 @@
     <string name="category_official">Official</string>
 
     <!-- Common (profile) -->
-    <string name="common_see_more">See more</string>
-    <string name="common_see_less">See less</string>
     <string name="common_all">All</string>
     <string name="common_unexpected_error">Unexpected error</string>
     <string name="common_unexpected_error_msg">There was a problem processing your request. Please try again later.</string>
-    <string name="report_sent_title">Report sent</string>
-    <string name="report_sent_msg">Thank you. We will review the content and take the necessary action.</string>
 
     <!-- HIT actions -->
-    <string name="hit_edit">Edit HIT</string>
-    <string name="hit_delete">Delete HIT</string>
-    <string name="hit_hide">Hide HIT</string>
 
     <!-- Profile -->
-    <string name="profile_tab_marks">Scores</string>
-    <string name="profile_no_mark">NO SCORES</string>
-    <string name="profile_tab_uploaded">Uploaded</string>
-    <string name="profile_tab_on_ranking">On ranking</string>
-    <string name="profile_empty_hits_all">You haven\'t uploaded any HIT yet.\nGo ahead and do it now!</string>
-    <string name="profile_empty_hits_pl">You don\'t have any Powerlifting HIT.\nGo ahead and upload your first one!</string>
-    <string name="profile_empty_hits_cf">You don\'t have any CrossHIT HIT.\nGo ahead and upload your first one!</string>
 
     <!-- Set up profile (onboarding) -->
     <string name="onboarding_search_country">Search country</string>
     <string name="onboarding_username_taken">This username is already taken. Please try another one.</string>
-    <string name="profile_tab_hits">HITS</string>
     <string name="sport_powerlifting">Powerlifting</string>
     <string name="sport_crosshit">CrossHIT</string>
 
@@ -180,10 +165,6 @@
     <string name="hit_rot1">🔥 Preparing your HIT for the ranking...</string>
     <string name="hit_rot2">🏆 Your mark enters the competition...</string>
     <string name="hit_rot3">💪 Your sporting career keeps growing in HitBosss...</string>
-    <string name="hit_delete_confirm_title">Delete this HIT?</string>
-    <string name="hit_delete_confirm_msg">If you delete this HIT, it can\'t be undone.</string>
-    <string name="hit_hide_confirm_title">Hide HIT?</string>
-    <string name="hit_hide_confirm_msg">Are you sure you want to hide this HIT? You can restore it later from Settings &gt; Hidden HITs &gt; Restore.</string>
     <string name="hidden_hits_title">Hidden HITs</string>
     <string name="hidden_hits_empty">You have no hidden HITs.</string>
     <string name="hit_restore">Restore</string>
@@ -254,8 +235,6 @@
     <string name="err_bodyweight_required">We need your body weight to work out your HIT\'s HitPoints.</string>
     <string name="err_title_username_invalid">Invalid username</string>
     <string name="err_username_invalid">Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.</string>
-    <string name="profile_share">Share profile</string>
-    <string name="profile_share_text">Share this profile so your friends can see them compete in the rankings.\n%1$s</string>
     <string name="level_badge_beginner">BEG</string>
     <string name="level_badge_noob">NOV</string>
     <string name="level_badge_intermediate">INT</string>
@@ -366,10 +345,6 @@
     <string name="metrics_photos_empty">Add your first progress photo with the + button</string>
     <string name="metrics_photo_delete_title">Delete photo</string>
     <string name="metrics_photo_delete_msg">Are you sure you want to delete this progress photo? This action cannot be undone.</string>
-    <string name="profile_share_action">Share profile</string>
-    <string name="profile_report_action">Report profile</string>
-    <string name="profile_report_title">Do you want to report this user?</string>
-    <string name="profile_report_msg">If this user violates the community rules, you can send us a report. We will review the content and take the necessary measures. Reports are confidential.</string>
     <string name="metrics_composition">Body composition</string>
     <string name="metrics_other">Other</string>
     <string name="metrics_add_record">Add record</string>

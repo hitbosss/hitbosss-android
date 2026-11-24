@@ -1,0 +1,324 @@
+package com.hitbosss.presentation.feature.profile
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.hitbosss.R
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.AuthUser
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.ExerciseProgress
+import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.HitStatusFilter
+import com.hitbosss.domain.model.HitSummary
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Page
+import com.hitbosss.domain.model.ReportReason
+import com.hitbosss.domain.model.Segments
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.ProfileRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.IOException
+
+/**
+ * Mi ficha (PRF-01.1, 01.2, B6, B34): carga del perfil propio con el RK de cada disciplina, KG/HP, sin `bests`, errores
+ * (primera carga, refresco con datos, sin sesión), recargas (reintentar, tirar, al publicar) y el perfil de otro (sin RK).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class ProfileViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val refresh = RefreshCoordinator()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private class FakeProfiles(
+        var user: Result<UserSummary> = Result.success(ProfileFixtures.user()),
+        var positions: Map<Sport, Result<Int?>> = ProfileFixtures.positions.mapValues { Result.success(it.value) },
+    ) : ProfileRepository {
+        val userCalls = mutableListOf<String>()
+        val positionCalls = mutableListOf<Sport>()
+        var userGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
+            userCalls += userId
+            userGate?.await()
+            return user
+        }
+
+        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> {
+            positionCalls += sport
+            return positions.getValue(sport)
+        }
+
+        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
+        override suspend fun listUserHits(
+            userId: String,
+            sport: Sport?,
+            status: HitStatusFilter,
+            offset: Int,
+            limit: Int,
+            unit: MeasureSystem?,
+        ): Result<Page<HitSummary>> = error("no usado")
+        override suspend fun countUserHits(userId: String, sport: Sport?, status: HitStatusFilter): Result<Int> = error("no usado")
+        override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> = error("no usado")
+        override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
+        override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
+        override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
+        override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
+        override suspend fun listHiddenHits(offset: Int, limit: Int, unit: MeasureSystem?): Result<Page<HitSummary>> =
+            error("no usado")
+    }
+
+    private class Session(private val uid: String?) : AuthRepository {
+        override fun currentUser() = uid?.let { AuthUser(it, null, null, null) }
+        override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
+        override suspend fun sendPasswordReset(email: String) = error("no usado")
+        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
+        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
+        override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
+        override fun signOut() = Unit
+    }
+
+    private fun viewModel(
+        profiles: FakeProfiles,
+        uid: String? = "uid-marcos",
+        routeUserId: String? = null,
+    ) = ProfileViewModel(
+        SavedStateHandle(routeUserId?.let { mapOf("userId" to it) } ?: emptyMap()),
+        profiles,
+        Session(uid),
+        refresh,
+        context,
+    )
+
+    private fun ProfileUiState.loaded(): ProfileData = (content as ProfileContent.Loaded).data
+
+    @Test
+    fun `carga mi ficha con los totales de la regla Official y el RK de cada disciplina`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles)
+        assertEquals(ProfileContent.Loading, vm.state.value.content)
+
+        advanceUntilIdle()
+
+        val data = vm.state.value.loaded()
+        assertEquals(listOf("uid-marcos"), profiles.userCalls)
+        assertEquals(Sport.entries.toSet(), profiles.positionCalls.toSet())
+        assertEquals(ProfileFixtures.positions, data.positions)
+        // B34: en PowerHIT solo suma el peso muerto de más kilos (625), también en HP.
+        assertEquals(Weight(952.5, WeightUnit.Kg), data.totals.weight)
+        assertEquals(7630.0, data.totals.hitPoints, 0.0)
+        assertEquals(7, data.totals.exerciseCount)
+        assertEquals(ExerciseId.Deadlift, data.totals.starByWeight?.exercise)
+        assertTrue(vm.state.value.isOwn)
+        assertEquals(ProfileTab.Summary, vm.state.value.tab)
+        assertEquals(ProfileStatsMode.Weight, vm.state.value.statsMode)
+    }
+
+    @Test
+    fun `el segmentado cambia entre KG y HP sin volver a pedir nada`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        vm.onAction(ProfileAction.SelectStatsMode(ProfileStatsMode.HitPoints))
+        assertEquals(ProfileStatsMode.HitPoints, vm.state.value.statsMode)
+        vm.onAction(ProfileAction.SelectStatsMode(ProfileStatsMode.Weight))
+        assertEquals(ProfileStatsMode.Weight, vm.state.value.statsMode)
+        advanceUntilIdle()
+
+        assertEquals(1, profiles.userCalls.size)
+    }
+
+    @Test
+    fun `las pestañas cambian la seleccionada`() = runTest(dispatcher) {
+        val vm = viewModel(FakeProfiles())
+        advanceUntilIdle()
+
+        vm.onAction(ProfileAction.SelectTab(ProfileTab.Progress))
+        assertEquals(ProfileTab.Progress, vm.state.value.tab)
+        vm.onAction(ProfileAction.SelectTab(ProfileTab.Summary))
+        assertEquals(ProfileTab.Summary, vm.state.value.tab)
+    }
+
+    @Test
+    fun `sin bests la ficha queda a cero y sin ejercicio estrella`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(
+            user = Result.success(ProfileFixtures.user(bests = emptyList())),
+            positions = Sport.entries.associateWith { Result.success(null) },
+        )
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        val data = vm.state.value.loaded()
+        assertEquals(0.0, data.totals.weight.value, 0.0)
+        assertEquals(0.0, data.totals.hitPoints, 0.0)
+        assertEquals(0, data.totals.exerciseCount)
+        assertNull(data.totals.starByWeight)
+        assertNull(data.totals.starByHitPoints)
+        assertTrue(data.positions.values.all { it == null })
+        // La unidad, la del peso del usuario.
+        assertEquals(WeightUnit.Kg, data.totals.weight.unit)
+    }
+
+    @Test
+    fun `en imperial los totales van en libras`() = runTest(dispatcher) {
+        val lbs = listOf(ProfileFixtures.best(ExerciseId.Squat, 474.0, 1740.0, 9, WeightUnit.Lbs))
+        val vm = viewModel(FakeProfiles(user = Result.success(ProfileFixtures.user(bests = lbs))))
+        advanceUntilIdle()
+
+        assertEquals(Weight(474.0, WeightUnit.Lbs), vm.state.value.loaded().totals.weight)
+    }
+
+    @Test
+    fun `si falla el RK de una disciplina la ficha carga con ese RK vacío`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(
+            positions = mapOf(Sport.Powerlifting to Result.success(3), Sport.Crossfit to Result.failure(IOException("red"))),
+        )
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        assertEquals(mapOf(Sport.Powerlifting to 3, Sport.Crossfit to null), vm.state.value.loaded().positions)
+    }
+
+    @Test
+    fun `si falla la primera carga se ve el error y reintentar vuelve a pedir`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(user = Result.failure(IOException("sin red")))
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        val error = (vm.state.value.content as ProfileContent.Error).error
+        assertTrue(error.offline)
+
+        profiles.user = Result.success(ProfileFixtures.user())
+        vm.onAction(ProfileAction.Retry)
+        assertEquals(ProfileContent.Loading, vm.state.value.content)
+        advanceUntilIdle()
+
+        assertEquals(2, profiles.userCalls.size)
+        assertTrue(vm.state.value.content is ProfileContent.Loaded)
+    }
+
+    @Test
+    fun `tirar para recargar con la ficha cargada que falla deja los datos y avisa con un Toast`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+        val before = vm.state.value.loaded()
+
+        profiles.user = Result.failure(IOException("sin red"))
+        vm.events.test {
+            vm.onAction(ProfileAction.Refresh)
+            assertTrue(vm.state.value.refreshing)
+            advanceUntilIdle()
+
+            val event = awaitItem() as ProfileEvent.ShowError
+            assertTrue(event.error.offline)
+            assertFalse(vm.state.value.refreshing)
+            assertEquals(before, vm.state.value.loaded())
+        }
+    }
+
+    @Test
+    fun `tirar para recargar trae los datos nuevos`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        profiles.user = Result.success(ProfileFixtures.user(bests = ProfileFixtures.bests.take(1)))
+        vm.onAction(ProfileAction.Refresh)
+        advanceUntilIdle()
+
+        assertEquals(1, vm.state.value.loaded().totals.exerciseCount)
+        assertFalse(vm.state.value.refreshing)
+    }
+
+    @Test
+    fun `al publicar un Hit recarga en silencio y una recarga en curso no se repite`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        val gate = CompletableDeferred<Unit>()
+        profiles.userGate = gate
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        // Sin skeleton ni indicador: la ficha sigue a la vista.
+        assertTrue(vm.state.value.content is ProfileContent.Loaded)
+        assertFalse(vm.state.value.refreshing)
+
+        vm.onAction(ProfileAction.Refresh)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(2, profiles.userCalls.size)
+    }
+
+    @Test
+    fun `sin sesión no pide nada y enseña el error`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles, uid = null)
+        advanceUntilIdle()
+
+        val error = (vm.state.value.content as ProfileContent.Error).error
+        assertEquals(context.getString(R.string.err_no_session), error.message)
+        assertTrue(profiles.userCalls.isEmpty())
+    }
+
+    @Test
+    fun `el perfil de otro no pide RK y no escucha las recargas del propio`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(user = Result.success(ProfileFixtures.user(isOwn = false, id = "uid-jorge")))
+        val vm = viewModel(profiles, routeUserId = "uid-jorge")
+        assertFalse(vm.state.value.isOwn)
+        advanceUntilIdle()
+
+        assertEquals(listOf("uid-jorge"), profiles.userCalls)
+        assertTrue(profiles.positionCalls.isEmpty())
+        assertTrue(vm.state.value.loaded().positions.isEmpty())
+        assertFalse(vm.state.value.isOwn)
+
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        assertEquals(1, profiles.userCalls.size)
+    }
+
+    @Test
+    fun `mi ficha abierta desde una ruta de perfil pide el RK cuando el servidor dice que es mía`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = viewModel(profiles, routeUserId = "uid-marcos")
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.isOwn)
+        assertEquals(ProfileFixtures.positions, vm.state.value.loaded().positions)
+    }
+}

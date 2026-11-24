@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Perfil (profile.md). Mi ficha (PRF-01.1, 01.2): cabecera C1, pestañas C2, «Estadísticas» (C3, la ficha del DS)
+         y «Mejores marcas» (C4). Los nombres de ejercicio son los exercise_* de strings.xml; los de disciplina, los
+         ds_discipline_*; el reparto, ds_percent. «—» donde falta un dato (Q8). -->
+    <string name="profile_title">Perfil</string>
+    <string name="profile_action_share">Compartir perfil</string>
+    <string name="profile_action_edit">Editar perfil</string>
+    <string name="profile_action_settings">Ajustes</string>
+    <string name="profile_separator" translatable="false">·</string>
+    <string name="profile_gender_male">Hombre</string>
+    <string name="profile_gender_female">Mujer</string>
+    <string name="profile_weight">Peso</string>
+    <string name="profile_height">Altura</string>
+    <string name="profile_age">Edad</string>
+    <string name="profile_height_meters" translatable="false">m</string>
+    <plurals name="profile_age_years">
+        <item quantity="one">año</item>
+        <item quantity="other">años</item>
+    </plurals>
+    <string name="profile_no_value" translatable="false">—</string>
+    <string name="profile_position" translatable="false">#%1$s</string>
+    <string name="profile_unit_hp" translatable="false">HP</string>
+    <!-- Redes de la cabecera: el botón se anuncia «Abrir Instagram». Nombres de marca, sin traducir. -->
+    <string name="profile_social_open">Abrir %1$s</string>
+    <string name="profile_social_instagram" translatable="false">Instagram</string>
+    <string name="profile_social_tiktok" translatable="false">TikTok</string>
+    <string name="profile_social_facebook" translatable="false">Facebook</string>
+    <string name="profile_social_x" translatable="false">X</string>
+    <string name="profile_social_youtube" translatable="false">YouTube</string>
+    <string name="profile_social_strava" translatable="false">Strava</string>
+    <string name="profile_tab_summary">Resumen</string>
+    <string name="profile_tab_hits">Hits</string>
+    <string name="profile_tab_progress">Progreso</string>
+    <string name="profile_stats_title">Estadísticas</string>
+    <string name="profile_best_marks_title">Mejores marcas</string>
+    <string name="profile_best_marks_exercise">Ejercicio</string>
+    <string name="profile_best_marks_rank">RK</string>
+    <!-- Lectura de una fila de «Mejores marcas» para TalkBack: «Sentadilla: 215 kg, 1.740 HP, puesto 9». -->
+    <string name="profile_best_marks_row_description">%1$s: %2$s, %3$s, %4$s</string>
+    <string name="profile_best_marks_position_spoken">puesto %1$s</string>
+    <string name="profile_best_marks_no_mark_spoken">sin marca</string>
+</resources>

@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: F6.2a ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: F6.2b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -62,7 +62,7 @@
 | F5.7 | Hits pendientes | F5.5 | done | `feature/upload/PendingHits*`: lista local (Draft/NeedsAction/Failed/Cancelled, motivo por `errorCode`), reproducir, «Subir» (`UploadScheduler.retry`: a Queued con `networkRetries` 0; «signed size» cancela antes en el servidor; Draft migrado → Revisar Hit), borrar con Dialog (`discard`: local + `DELETE ?onlyPending=true`). Barrido `resumeOrphans` de activos sin trabajo al entrar en la app y en la lista. Accesos: Subir Hit, Ajustes 3.x, «Ver» de Toast y notificación. Fuera «HITS guardados» 3.x y `LegacyUploadBridge`. 10 capturas, Figma OK |
 | F5.8 | Registros: guardar, editar, convertir | F5.3 | done | «Guardar como registro» → `POST` training con `load` (F6.7 del API local) → hoja «Registro guardado» (nuevo/igual/primero, desglose, «Ver en mi progreso» → `MetricDetail` 3.x hasta F7, «Convertir en Hit» con `trainingId`); «Editar registro» (total y fecha) manda `weight` + `load` (desglose original si el total no cambia; barra original + discos si cambia; solo `weight` si no quedan discos). G4/G5/G10 provisionales (B19, B20). Figma OK |
 | F6.1 | Datos del perfil | F0.2 | done | `ProfileRepository` v2 (perfil por id/username, Hits del usuario con `status`, contador con `limit=1`, progreso, denunciar, editar/ocultar/borrar Hit, ocultos) + `ProfileStats` puro (total y reparto KG/HP con regla Official B34, estrella, RK propio del official sin filtros, ocultos B35). Disciplina incompleta suma lo que tenga (`isComplete`; pendiente José) |
-| F6.2a | Mi ficha: cabecera y Resumen | F6.1 | todo | |
+| F6.2a | Mi ficha: cabecera y Resumen | F6.1 | done | `ProfileRoute`/`ProfileScreen` nuevos sobre `ProfileRepository` v2: `HbProfileHeader` (C1), pestañas C2, Ficha KG/HP (`HbStatsCard`, sin StreetHIT ni ranking global), `HbBestMarksTable` (C4), Ajustes. Fuera el perfil 3.x (grupos/eventos, TOP %). Compartir no-op hasta F6.5. 16 capturas, Figma OK |
 | F6.2b | Mi ficha: Hits y Progreso | F6.2a | todo | |
 | F6.3 | Perfil de otro y opciones | F6.2b, F4.4 | todo | |
 | F6.4 | Gestionar mis Hits (provisional) | F6.2b | todo | Sin Figma: GA-DESIGN (B5) |
@@ -154,6 +154,7 @@ punto 10).
 - F5.3 (placeholders sacados del PDF del Flujo 10): `drawable-nodpi/im_upload_total_weight.jpg` (foto de la tarjeta «Peso total», 1376×768, vale), `im_upload_plates.webp` (discos, fondo blanco quitado a mano) e `im_upload_bar.webp` (barra). Para discos y barra hacen falta PNG con transparencia.
 - F5.4 (placeholders del PDF del Flujo 09): `drawable-nodpi/im_record_step_plates.webp` e `im_record_step_lift.webp` (miniaturas de los pasos de la guía).
 - F5.6 (punto 9): `drawable-nodpi/im_upload_published_lifts.webp`, foto de cabecera de «Hit publicado» recortada del PDF del Flujo 09 (1344×848; solo la zona de cabecera, sin la parte que va detrás de los textos). Falta la definitiva cuadrada ≥ 1024.
+- F6.2a (puntos 4 y 6): cabecera del Perfil (C1) con el `bg/canvas` oscuro liso #111111 en lugar de la textura con tajo rojo (`feature/profile/HbProfileHeader.kt`; definitivo: 390 × 288 dp a sangre → ≥ 1170 × 864 px, mejor 1170 × 1000 para pantallas altas; al llegar, una Image Crop de fondo de la cabecera). Glifos blancos de Instagram y TikTok: `res/drawable/ic_social_instagram.xml` y `ic_social_tiktok.xml` son `photo_camera` y `music_note` de Material Symbols (vector de 24 dp, se pinta a 16; al llegar, se sustituye el fichero). Las demás redes usan `ic_social_link.xml` (el Figma no las dibuja).
 
 ## Para diseño (GA-DESIGN)
 
@@ -323,6 +324,7 @@ punto 10).
 - F5.6 (provisional): Toast de pausa sin «Ver» (un Hit en pausa no está en Hits pendientes); error y cancelada con los textos de la notificación unidos y «Ver»; avisos y modal solo con el usuario en la app, modal aplazado mientras graba; modal sin × (A20.2: manda Flujo 09), atrás cierra sin navegar; tarjeta 340×666 (Flujo 09) frente a ≈340×605 (Storyboard); sin «Compartir» el cuerpo queda ~50 dp más bajo y crece el hueco de la foto; valores a 22 sp (no Title/L 24: «AVANZADO» se cortaba); háptica CLOCK_TICK por cifra, LONG_PRESS en el impacto y CONFIRM al sellar (P28); nivel = `levelWeight` o, si no hay, `levelHitPoints` (P4); marca personal solo con `improvement > 0` (P26); «desde #» solo si el puesto anterior es peor; sello girando −8° → 0° según la tabla de movimiento (el dibujo del Storyboard lo gira al revés: cambiar el signo en `HitPublishedMotion` si manda el dibujo); foco automático a «Ver mi Hit en el ranking» solo con TalkBack (Switch Access y teclado no lo reciben).
 - F5.7 (provisional): motivo de la fila en una tercera línea Body/S `content/error` (sin dibujo, B6); fondo de la lista `bg/subtle` solo en claro (oscuro: `bg/canvas`); fila «Hits pendientes» de la Ajustes 3.x sin badge (el badge es de SET-00.1); Empty State: las filas fantasma difieren entre claro y oscuro (viene del DS: revisar la ficha).
 - F5.8 (provisional): P15 «Guardar como registro» siempre activo; P30 etiquetas nuevo/igual/primero; P32 «Ver en mi progreso» a la métrica 3.x hasta F7; error al guardar como Alert sin dibujo.
+- F6.2a (provisional): Q7 la cabecera se desplaza con el contenido (no hay Header Compact dibujado; profile.md proponía «Compact fijo»), al salir la barra de estado toma `bg/canvas`; Q6 sin marcas → ficha a 0, estrella «—», tabla con guiones; Q8/Q9 dato que falta → «—» sin unidad, altura imperial 5'11", sin país sin bandera; RK de disciplina que falla → «—». Textura de la cabecera lisa y glifos de redes provisionales (GA-ASSETS).
 
 ## Inglés por revisar (GA-COPY)
 
@@ -456,6 +458,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F5.5 — `strings_upload.xml`: `upload_review_title` «Review Hit», `upload_review_start` «Start», `upload_review_minus_second` «−1s», `upload_review_plus_second` «+1s», `upload_review_publish` «Publish Hit», `upload_review_trim_start/end` «Trim start/end», `upload_review_trim_earlier/later` «1 s earlier/later».
 - F5.6 — `strings_upload.xml`: `upload_toast_paused/failed/cancelled`, `upload_published_record` «New personal best», `upload_published_position` «Rank», `upload_published_previous` «from #%1$s», `upload_published_level`, `upload_published_view_ranking` «See my Hit in the ranking», `upload_published_a11y_*` (record, hit kg/lbs, improvement kg/lbs, position).
 - F5.7 — `strings_upload.xml`: `upload_pending_title`, `upload_pending_count` (one/other), `upload_pending_context`, `upload_pending_upload`, `upload_pending_delete`, `upload_pending_delete_title/message`, `upload_pending_empty_title/message`.
+- F6.2a — `strings_profile.xml`: `profile_title`, `profile_action_share/edit/settings`, `profile_gender_male/female`, `profile_weight/height/age`, `profile_age_years` (plural), `profile_social_open`, `profile_tab_summary/hits/progress`, `profile_stats_title` («Stats»), `profile_best_marks_title` («Best marks»), `profile_best_marks_exercise/rank`, `profile_best_marks_row_description`, `profile_best_marks_position_spoken`, `profile_best_marks_no_mark_spoken`.
 - F5.8 — `strings_upload.xml`: `upload_record_saved_title/subtitle`, `upload_record_mark_new/equal/first` (P30), `upload_record_plates`, `upload_record_bar`, `upload_record_note_title/text`, `upload_record_view_progress`, `upload_record_convert`, `upload_record_edit_title/exercise/total/date`, `upload_record_edit_note_title/text`, `upload_record_updated`.
 
 ## Contradicciones del Figma resueltas
@@ -636,6 +639,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.6: 09.10 con «#9» del texto frente a «#16» del dibujo (P3); la fila «Tu posición» lleva HP (componente de F4). 09.9 sin «↑ +6,2» (H1) y con username (H2).
 - F5.7 (Ajustes/Flujo 05): 14.2 sin pestañas Ranking/Grupos/Eventos (B2); «Press banca» (catálogo de la app) frente a «Press de banca»; tarjeta Flat con borde frente a sombra suave; 14.3 play (~40 dp) y × (~33 dp) con los tamaños del IconButton del DS frente a ~54–60 / 36–40 del dibujo (A20.2); 14.4 diálogo centrado (ficha del Dialog); 14.5 vacío arriba con 64 dp.
 - F6.1 (Perfil, Q10): B34/API·D3 mandan sobre el Figma: el total en HP suma el mismo peso muerto (el de más kilos, empate → convencional) que el total en KG, no los cuatro de PowerHIT (12.000 HP del mock). Con sumo las cifras no coinciden con el mock.
+- F6.2a (Perfil): nota del ejercicio estrella «262,5 kg» en minúsculas (ficha del DS, A20) frente a «KG» de la pantalla; tabla de Mejores marcas con borde Flat frente a sombra suave; títulos de sección en Label/M/Bold y tabla en Body/M (con Label/L/Body regular «Peso muerto sumo» se cortaba).
 
 ## Hallazgos
 
@@ -1347,6 +1351,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - Cierre F5: quedan en el API local `hit_upload` 3 (pending, hitId 170) y `strength_log` 3 del e2e; en el emulador el `failed` `0d53539a…` (hitId 170) además de los anteriores. No se borran (§3.2).
 - F6.1 → José: disciplina incompleta (sin todos los levantamientos del Official) suma lo que tenga al total y al reparto (`DisciplineTotals.isComplete = false`); la alternativa estricta («sin todos, no compite», D3) es una línea en `ProfileStats.totals`.
 - F6.1 → F6.2a/F6.2b: los dos % del reparto se redondean por separado (pueden sumar 99/101); `hiddenCount` necesita todas las páginas de `GET /v2/hits/hidden` (sin filtro `sport`; sobra si se resuelve H5 en GA-G2). `socialNetworks` con una entrada mal formada rompe todo el perfil (cumple el OpenAPI; hacerlo tolerante si pasa). Siguen en v1 `HitRepositoryImpl.deleteHit/getHiddenHits`, `ProfileViewModel`, `HiddenHitsViewModel` (A4: los sustituyen F6.2a/F6.4/Ajustes). Sin probar contra el API local: e2e de F6.
+- F6.2a → F6.2b/F6.3/F6.4/F6.5 (regresión temporal aceptada): sin rejilla ni gestión de Hits en el perfil hasta F6.2b/F6.4; sin denunciar perfil, tres puntos, visor de foto ni `USER_NOT_FOUND` en `UserProfile` hasta F6.3; Compartir no hace nada hasta F6.5; `Routes.EditVideo.uploadedHit`/`HitDetail` sin uso desde el perfil. Q16: `formatHitPointsTrimmed` (hasta 2 decimales) convive con `formatHitPoints` (1 fijo) de Ranking/HitCard/modal: unificar con ranking.md Q32. Las redes abren `url` tal cual (sin esquema no abre ni avisa). Los % del reparto se pintan tal cual (pueden sumar 101 en un empate a ,5). Zonas táctiles de 48 dp de redes seguidas se solapan (sin efecto práctico). `im_icon_instagram/x/facebook/tik_tok` siguen en el repo: referencia para GA-ASSETS 6.
+- F5.fix-1 (22815af): `UploadSchedulerTest` (ejecutores reales) se colgaba de vez en cuando en `tearDown`: `closeWorkDatabase()` y el `ForceStopRunnable` de arranque de WorkManager se bloqueaban en el lock de SQLite. Antes de cerrar se espera una consulta por el mismo ejecutor serie. Fue la causa de los cuelgues de la suite (5 h y 1 h).
 
 ## Registro
 
@@ -1413,3 +1419,5 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F5.8 done: guardar como registro, editar (total y fecha, con desglose) y convertir en Hit; 2 vueltas de revisión. 1900 tests, capturas RecordSheets, Figma OK. |
 | 2026-11-24 | Cierre F5: e2e/F5.md OK en emulador contra API local (reintento con `RANK_VIDEO_NOT_RECEIVED` → Failed tras 5, en Hits pendientes con notificación, nada perdido); 1900 tests, Roborazzi OK, lint 71, assemble OK, FakeS3 fuera de release/internal; revisor de fase APROBADO. Tag `a4-f5-done`. |
 | 2026-11-24 | F6.1 done: datos del perfil v2 (`ProfileRepository`, `ProfileStats`). 1936 tests, sin UI. |
+| 2026-11-24 | F5.fix-1: cuelgue intermitente de `UploadSchedulerTest` arreglado (3/3 pasadas, suite 1m27s). |
+| 2026-11-24 | F6.2a done: Mi ficha (cabecera, pestañas, Resumen KG/HP, Mejores marcas) sobre el v2; 2 vueltas de revisión (recorte de la tabla, 48 dp de redes). 1979 tests, 16 capturas, Figma OK. |

@@ -1,224 +1,203 @@
 package com.hitbosss.presentation.feature.profile
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hitbosss.core.network.toUserMessage
-import com.hitbosss.domain.model.SportRanking
-import com.hitbosss.domain.model.UserProfile
-import com.hitbosss.domain.repository.HitRepository
-import com.hitbosss.domain.repository.RankingRepository
-import com.hitbosss.domain.repository.UserRepository
-import com.hitbosss.domain.usecase.GetCurrentUserUseCase
+import com.hitbosss.R
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toUiError
+import com.hitbosss.domain.model.ProfileStats
+import com.hitbosss.domain.model.ProfileTotals
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.hitbosss.R
-import android.content.Context
-import com.hitbosss.domain.model.Participation
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.net.URL
-import kotlinx.coroutines.flow.asSharedFlow
 
+/** Pestañas de la ficha (C2). Hits y Progreso las pinta F6.2b. */
+enum class ProfileTab { Summary, Hits, Progress }
+
+/** Segmentado «KG | HP» de la Ficha de estadísticas (PRF-01.1 / 01.2). */
+enum class ProfileStatsMode { Weight, HitPoints }
+
+/**
+ * Lo cargado de una ficha: el perfil, sus totales (`ProfileStats`, B34) y el RK de cada disciplina (solo el propio;
+ * `null` = sin puesto o no se pudo leer, se pinta «—»).
+ */
+data class ProfileData(
+    val user: UserSummary,
+    val totals: ProfileTotals,
+    val positions: Map<Sport, Int?>,
+)
+
+sealed interface ProfileContent {
+    data object Loading : ProfileContent
+    data class Error(val error: UiError) : ProfileContent
+    data class Loaded(val data: ProfileData) : ProfileContent
+}
+
+/**
+ * @param ownRoute la pestaña Perfil (`true`) o la ruta del perfil de otro (`false`): decide la cabecera mientras no hay
+ *   datos; con datos manda `isOwn` del servidor (profile.md C1).
+ * @param refreshing «tirar para recargar» en curso (la ficha sigue a la vista).
+ */
 data class ProfileUiState(
-    val isLoading: Boolean = false,
-    val isRefreshing: Boolean = false,
-    val profile: UserProfile? = null,
-    val isOtherUser: Boolean = false,
-    // Ranking por deporte (apiValue -> ranking) para calcular TOP% y el TOTAL oficial.
-    val rankings: Map<String, SportRanking> = emptyMap(),
-    val error: String? = null,
-    val isProcessingHit: Boolean = false,   // borrando o preparando edición de un HIT
-    val actionError: String? = null,        // error de borrar/editar (popup "Error inesperado")
-    val reportSent: Boolean = false,        // denuncia de perfil enviada (popup de confirmación)
-    val reportFailed: Boolean = false,
-)
+    val ownRoute: Boolean = true,
+    val content: ProfileContent = ProfileContent.Loading,
+    val tab: ProfileTab = ProfileTab.Summary,
+    val statsMode: ProfileStatsMode = ProfileStatsMode.Weight,
+    val refreshing: Boolean = false,
+) {
+    /** Ficha propia: acciones Compartir · Editar · Ajustes y tabla «Mejores marcas». */
+    val isOwn: Boolean get() = (content as? ProfileContent.Loaded)?.data?.user?.isOwn ?: ownRoute
+}
 
-/** Evento de navegación para editar un HIT ya subido (con el vídeo ya descargado en local). */
-data class EditHitNav(
-    val exercise: String,
-    val weight: Double,
-    val hitId: Int,
-    val performedAt: Double,
-    val localPath: String,
-)
+sealed interface ProfileAction {
+    data class SelectTab(val tab: ProfileTab) : ProfileAction
+    data class SelectStatsMode(val mode: ProfileStatsMode) : ProfileAction
+    data object Refresh : ProfileAction
+    data object Retry : ProfileAction
 
+    /** La pantalla vuelve a verse (al volver a la pestaña): recarga en silencio si los datos son viejos. */
+    data object Appear : ProfileAction
+
+    // Navegación: las resuelve la Route.
+    data object Share : ProfileAction
+    data object EditProfile : ProfileAction
+    data object OpenSettings : ProfileAction
+    data object Back : ProfileAction
+    data class OpenSocial(val url: String) : ProfileAction
+}
+
+sealed interface ProfileEvent {
+    /** Falló un refresco con la ficha ya cargada (B6: Toast de error). */
+    data class ShowError(val error: UiError) : ProfileEvent
+}
+
+/**
+ * Mi ficha (profile.md PRF-01.1, 01.2) y, hasta F6.3, la ficha de otro competidor (ruta con `userId`). Carga
+ * `GET /v2/users/{id}` (unidad del usuario, la decide el servidor) y, en la propia, a la vez el RK de cada disciplina
+ * (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al publicar un Hit (solo la propia,
+ * [RefreshCoordinator]) y al volver a la pestaña si han pasado [STALE_MS]; una recarga en curso no se repite.
+ */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val hitRepository: HitRepository,
-    private val rankingRepository: RankingRepository,
-    private val userRepository: UserRepository,
-    @ApplicationContext private val appContext: Context,
-    private val getCurrentUser: GetCurrentUserUseCase,
-    private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
     savedStateHandle: SavedStateHandle,
+    private val profileRepository: ProfileRepository,
+    authRepository: AuthRepository,
+    refreshCoordinator: RefreshCoordinator,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    // userId presente => perfil ajeno (ruta user_profile/{userId}); null => perfil propio (pestaña).
-    private val otherUserId: String? = savedStateHandle.get<String>("userId")
+    /** `userId` de `Routes.UserProfile`; sin él, la pestaña Perfil (el usuario de la sesión). */
+    private val routeUserId: String? = savedStateHandle.get<String>(USER_ID)
+    private val userId: String? = routeUserId ?: authRepository.currentUser()?.uid
 
-    private val _state = MutableStateFlow(ProfileUiState(isOtherUser = otherUserId != null))
+    private val _state = MutableStateFlow(ProfileUiState(ownRoute = routeUserId == null))
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
-    private val _editEvents = MutableSharedFlow<EditHitNav>(extraBufferCapacity = 1)
-    val editEvents: SharedFlow<EditHitNav> = _editEvents.asSharedFlow()
+    private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
+    val events: Flow<ProfileEvent> = _events.receiveAsFlow()
 
-    private var reloading = false
+    private var loadJob: Job? = null
+    private var lastLoadedAt = 0L
 
     init {
-        load()
-        loadRankings()
-        // Recarga el perfil propio tras acciones (subir HIT, editar perfil). El ajeno no escucha.
-        if (otherUserId == null) {
-            viewModelScope.launch { refreshCoordinator.profile.collect { reloadAll(showRefreshing = false) } }
+        load(Reload.Full)
+        if (routeUserId == null) {
+            viewModelScope.launch { refreshCoordinator.profile.collect { load(Reload.Silent) } }
         }
     }
 
-    /** Pull-to-refresh manual. */
-    fun refresh() = reloadAll(showRefreshing = true)
-
-    /** Denuncia el perfil visitado (solo perfil ajeno). */
-    fun reportUser(comment: String) {
-        val target = otherUserId ?: return
-        viewModelScope.launch {
-            userRepository.reportUser(target, comment.ifBlank { null })
-                .onSuccess { _state.update { it.copy(reportSent = true) } }
-                .onFailure { _state.update { it.copy(reportFailed = true) } }
+    fun onAction(action: ProfileAction) {
+        when (action) {
+            is ProfileAction.SelectTab -> _state.update { it.copy(tab = action.tab) }
+            is ProfileAction.SelectStatsMode -> _state.update { it.copy(statsMode = action.mode) }
+            ProfileAction.Refresh -> load(Reload.Pull)
+            ProfileAction.Retry -> load(Reload.Full)
+            ProfileAction.Appear ->
+                if (System.currentTimeMillis() - lastLoadedAt > STALE_MS) load(Reload.Silent)
+            ProfileAction.Share, ProfileAction.EditProfile, ProfileAction.OpenSettings, ProfileAction.Back,
+            is ProfileAction.OpenSocial -> Unit
         }
     }
 
-    fun clearReportResult() = _state.update { it.copy(reportSent = false, reportFailed = false) }
+    private enum class Reload { Full, Pull, Silent }
 
-    // Refresco por antigüedad (al cambiar a la pestaña tras mucho tiempo), silencioso. Solo perfil propio.
-    private var lastLoadedAt = 0L
-    private val staleMs = 5 * 60 * 1000L
-    fun refreshIfStale() {
-        if (otherUserId == null && System.currentTimeMillis() - lastLoadedAt > staleMs) reloadAll(showRefreshing = false)
-    }
-
-    /** Recarga perfil + rankings sin el spinner de pantalla completa. Guarda de concurrencia. */
-    private fun reloadAll(showRefreshing: Boolean) {
-        if (reloading) return
-        val uid = otherUserId ?: getCurrentUser()?.uid
-        if (uid.isNullOrBlank()) return
-        reloading = true
-        lastLoadedAt = System.currentTimeMillis()
-        viewModelScope.launch {
-            if (showRefreshing) _state.update { it.copy(isRefreshing = true) }
-            val profileD = async { userRepository.getUserProfile(uid) }
-            val pl = async { rankingRepository.getRanking("powerlifting").getOrNull() }
-            val cf = async { rankingRepository.getRanking("crossfit").getOrNull() }
-            profileD.await().onSuccess { p -> _state.update { it.copy(profile = p, error = null) } }
-            val map = buildMap {
-                pl.await()?.let { put("powerlifting", it) }
-                cf.await()?.let { put("crossfit", it) }
-            }
-            _state.update { it.copy(rankings = if (map.isNotEmpty()) it.rankings + map else it.rankings, isRefreshing = false) }
-            reloading = false
+    private fun load(reload: Reload) {
+        if (loadJob?.isActive == true) {
+            if (reload != Reload.Full) return
+            loadJob?.cancel()
         }
-    }
-
-    fun load() {
-        val uid = otherUserId ?: getCurrentUser()?.uid
+        val uid = userId
         if (uid.isNullOrBlank()) {
-            _state.update { it.copy(error = appContext.getString(R.string.err_no_session)) }
+            val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(R.string.err_no_session))
+            _state.update { it.copy(content = ProfileContent.Error(error)) }
             return
         }
         lastLoadedAt = System.currentTimeMillis()
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            userRepository.getUserProfile(uid)
-                .onSuccess { profile -> _state.update { it.copy(isLoading = false, profile = profile) } }
-                .onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUserMessage(appContext)) } }
+        when (reload) {
+            Reload.Full -> _state.update { it.copy(content = ProfileContent.Loading, refreshing = false) }
+            Reload.Pull -> _state.update { it.copy(refreshing = true) }
+            Reload.Silent -> Unit
         }
-    }
-
-    /** Carga el ranking de ambos deportes para calcular TOP% / TOTAL oficial (igual que ProfileRankingStore de iOS). */
-    private fun loadRankings() {
-        viewModelScope.launch {
-            val pl = async { rankingRepository.getRanking("powerlifting").getOrNull() }
-            val cf = async { rankingRepository.getRanking("crossfit").getOrNull() }
-            val map = buildMap {
-                pl.await()?.let { put("powerlifting", it) }
-                cf.await()?.let { put("crossfit", it) }
-            }
-            if (map.isNotEmpty()) _state.update { it.copy(rankings = it.rankings + map) }
-        }
-    }
-
-    fun clearActionError() = _state.update { it.copy(actionError = null) }
-
-    /** Elimina un HIT propio (long-press → Eliminar). Recarga el perfil + ranking al terminar. */
-    fun deleteHit(hitId: Int) {
-        if (_state.value.isProcessingHit) return
-        viewModelScope.launch {
-            _state.update { it.copy(isProcessingHit = true, actionError = null) }
-            hitRepository.deleteHit(hitId)
-                .onSuccess {
-                    refreshCoordinator.onHitUploaded()  // invalida ranking + perfil
-                    reloadAll(showRefreshing = false)
-                    _state.update { it.copy(isProcessingHit = false) }
-                }
-                .onFailure { _state.update { it.copy(isProcessingHit = false, actionError = "delete") } }
-        }
-    }
-
-    /** Oculta/muestra un HIT propio (long-press → Ocultar). Recarga perfil + ranking al terminar. */
-    fun toggleHitVisibility(hitId: Int, hidden: Boolean) {
-        if (_state.value.isProcessingHit) return
-        viewModelScope.launch {
-            _state.update { it.copy(isProcessingHit = true, actionError = null) }
-            hitRepository.toggleHitVisibility(hitId, hidden)
-                .onSuccess {
-                    refreshCoordinator.onHitUploaded()  // invalida ranking + perfil (el hit desaparece/reaparece)
-                    reloadAll(showRefreshing = false)
-                    _state.update { it.copy(isProcessingHit = false) }
-                }
-                .onFailure { _state.update { it.copy(isProcessingHit = false, actionError = "hide") } }
-        }
-    }
-
-    /**
-     * Prepara la edición de un HIT propio: descarga el vídeo remoto a local y emite el evento de
-     * navegación a EditVideo. (La pantalla de edición trabaja con un fichero local.)
-     */
-    fun startEditHit(p: Participation) {
-        if (_state.value.isProcessingHit) return
-        val hitId = p.hitId ?: return
-        val url = p.videoUrl?.takeIf { it.isNotBlank() } ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(isProcessingHit = true, actionError = null) }
-            val file = withContext(Dispatchers.IO) {
-                runCatching {
-                    val dest = File(appContext.cacheDir, "edit_hit_$hitId.mp4")
-                    URL(url).openStream().use { input -> dest.outputStream().use { out -> input.copyTo(out) } }
-                    dest
-                }.getOrNull()
-            }
-            _state.update { it.copy(isProcessingHit = false) }
-            if (file != null) {
-                _editEvents.tryEmit(
-                    EditHitNav(
-                        exercise = p.exercise,
-                        weight = p.maxLift?.value ?: 0.0,
-                        hitId = hitId,
-                        performedAt = p.performedAt,
-                        localPath = file.absolutePath,
-                    ),
-                )
-            } else {
-                _state.update { it.copy(actionError = "edit") }
+        loadJob = viewModelScope.launch {
+            val result = fetch(uid)
+            ensureActive()
+            result.onSuccess { data ->
+                _state.update { it.copy(content = ProfileContent.Loaded(data), refreshing = false) }
+            }.onFailure { failure ->
+                val error = failure.toUiError(context)
+                val hasData = _state.value.content is ProfileContent.Loaded
+                _state.update { if (hasData) it.copy(refreshing = false) else it.copy(content = ProfileContent.Error(error), refreshing = false) }
+                // Con la ficha a la vista, solo se avisa si lo pidió el usuario (tirar); el refresco silencioso calla.
+                if (hasData && reload == Reload.Pull) _events.trySend(ProfileEvent.ShowError(error))
             }
         }
+    }
+
+    /** Perfil y, en la propia, los RK a la vez; un RK que falla queda `null` (no tumba la ficha). */
+    private suspend fun fetch(uid: String): Result<ProfileData> = coroutineScope {
+        val early: Map<Sport, Deferred<Int?>>? = if (routeUserId == null) positionsAsync() else null
+        profileRepository.getUser(uid).map { user ->
+            val positions = when {
+                !user.isOwn -> emptyMap()
+                early != null -> early.mapValues { it.value.await() }
+                // Mi ficha abierta desde una ruta de perfil (ranking, enlace): el servidor dice que es mía.
+                else -> positionsAsync().mapValues { it.value.await() }
+            }
+            ProfileData(user, ProfileStats.totals(user.bests, user.weightUnit()), positions)
+        }.onFailure { early?.values?.forEach { it.cancel() } }
+    }
+
+    private fun kotlinx.coroutines.CoroutineScope.positionsAsync(): Map<Sport, Deferred<Int?>> =
+        Sport.entries.associateWith { sport -> async { profileRepository.getOwnOfficialPosition(sport).getOrNull() } }
+
+    companion object {
+        const val USER_ID = "userId"
+
+        /** Datos viejos al volver a la pestaña (como la 3.x). */
+        const val STALE_MS = 5 * 60 * 1000L
     }
 }
+
+/** Unidad de los totales: la de los `bests` (la de la petición) o, sin marcas, la del peso del usuario. */
+private fun UserSummary.weightUnit(): WeightUnit = bests.firstOrNull()?.total?.unit ?: weight?.unit ?: WeightUnit.Kg

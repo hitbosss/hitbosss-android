@@ -98,4 +98,14 @@ class NumberFormatsTest {
         assertEquals("6'0\"", formatFeetInches(72))
         assertEquals("4'0\"", formatFeetInches(48))
     }
+
+    @Test
+    fun `HitPoints del perfil con hasta 2 decimales sin ceros sobrantes`() {
+        assertEquals("12.000", formatHitPointsTrimmed(12000.0, es))
+        assertEquals("1.980", formatHitPointsTrimmed(1980.00, es))
+        assertEquals("74,2", formatHitPointsTrimmed(74.20, es))
+        assertEquals("158,89", formatHitPointsTrimmed(158.89, es))
+        assertEquals("158.89", formatHitPointsTrimmed(158.89, en))
+        assertEquals("76,9", formatHitPointsTrimmed(76.895, es))
+    }
 }
