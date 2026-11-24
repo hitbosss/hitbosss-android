@@ -134,6 +134,26 @@ internal object HbPalette {
     val GoogleDarkStroke = Color(0xFF8E918F)
     val GoogleDarkText = Color(0xFFE3E3E3)
 
+    // Cromo de compartir el perfil (profile.md C8, Perfil/Flujo 03): medidos en el Figma; no son tokens del DS. Solo los
+    // usa HbProfileCard. Marco: degradado cónico desde las 3 en punto en sentido horario (rojo a la derecha, coral abajo a
+    // la derecha, rosa claro abajo a la izquierda, rojo oscuro a la izquierda, naranja arriba a la derecha).
+    val ProfileCardFrame = listOf(
+        0f to Color(0xFFE5002B),
+        0.17f to Color(0xFFF54A38),
+        0.25f to Color(0xFFFF8E69),
+        0.33f to Color(0xFFFFBDB0),
+        0.39f to Color(0xFFE26978),
+        0.54f to Color(0xFFC00033),
+        0.68f to Color(0xFFE61E59),
+        0.74f to Color(0xFFFF3670),
+        0.83f to Color(0xFFFF8A4B),
+        0.92f to Color(0xFFEF3637),
+        1f to Color(0xFFE5002B),
+    )
+
+    /** Fondo bajo el nombre del cromo, al que funde la foto (un punto más oscuro que [Black]). */
+    val ProfileCardShade = Color(0xFF0A0A0A)
+
     /** alpha-black/100…800: 0.04, 0.08, 0.16, 0.24, 0.40, 0.56, 0.72, 0.88 (§1.1). */
     fun alphaBlack(alpha: Float): Color = Black.copy(alpha = alpha)
 

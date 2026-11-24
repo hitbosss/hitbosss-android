@@ -119,4 +119,16 @@
     <string name="profile_share_copied">Enlace copiado</string>
     <string name="profile_share_text">Mira el perfil de %1$s en HitBosss: %2$s</string>
     <string name="profile_share_chooser_title">%1$s · Perfil</string>
+
+    <!-- Compartir tu perfil con el cromo (PRF-03, C8). -->
+    <string name="profile_card_stories">Stories</string>
+    <string name="profile_card_whatsapp">WhatsApp</string>
+    <string name="profile_card_more">Más</string>
+    <string name="profile_card_save">Guardar</string>
+    <string name="profile_card_saved">Guardado</string>
+    <string name="profile_card_saved_toast">Cromo guardado en la galería</string>
+    <string name="profile_card_save_error">No se pudo guardar. Reinténtalo</string>
+    <string name="profile_card_first_hit">Primer Hit\nen camino</string>
+    <string name="profile_card_description">Cromo de %1$s</string>
+    <string name="profile_card_share_text">Mira mi perfil en HitBosss: %1$s</string>
 </resources>

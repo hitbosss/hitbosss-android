@@ -94,13 +94,13 @@ import kotlinx.coroutines.launch
  * Conecta [ProfileViewModel] con [ProfileScreen]: la navegación de la cabecera va a los callbacks del grafo, abrir una
  * red va al navegador y los fallos de un refresco o de la denuncia salen en el Toast de error del DS. Al volver a verse,
  * recarga si los datos son viejos. En la mía, mantener pulsada una miniatura abre el menú ⋯ del Hit
- * ([OwnHitActionsViewModel], B5; «Editar inicio» → [onEditHitStart]). Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
+ * ([OwnHitActionsViewModel], B5; «Editar inicio» → [onEditHitStart]) y el icono Compartir abre la hoja del cromo
+ * ([ProfileCardHost], PRF-03). Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
  * sistema (`ACTION_SEND`) y copiarlo con háptica de éxito y el Toast «Enlace copiado» (PRF-09.4; en Android 13+ ya
  * avisa el sistema al copiar, así que el Toast solo sale hasta Android 12, Q20).
  */
 @Composable
 fun ProfileRoute(
-    onShare: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
@@ -108,6 +108,7 @@ fun ProfileRoute(
     onEditHitStart: (Int) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
     ownHitActions: OwnHitActionsViewModel = hiltViewModel(),
+    profileCard: ProfileCardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -148,14 +149,17 @@ fun ProfileRoute(
         }
     }
     LaunchedEffect(viewModel) { viewModel.onAction(ProfileAction.Appear) }
-    val share by rememberUpdatedState(onShare)
     val edit by rememberUpdatedState(onEditProfile)
     val settings by rememberUpdatedState(onOpenSettings)
     val back by rememberUpdatedState(onBack)
     val openHit by rememberUpdatedState(onOpenHit)
     ProfileScreen(state = state, onAction = { action ->
         when (action) {
-            ProfileAction.Share -> share()
+            // El icono Compartir de tu ficha: la hoja del cromo (PRF-03.1), con la ficha cargada.
+            ProfileAction.Share -> {
+                val user = (state.content as? ProfileContent.Loaded)?.data?.user
+                if (state.isOwn && user != null) profileCard.onAction(ProfileCardAction.Open(user.ref.username))
+            }
             ProfileAction.EditProfile -> edit()
             ProfileAction.OpenSettings -> settings()
             ProfileAction.Back -> back()
@@ -169,6 +173,9 @@ fun ProfileRoute(
     })
     // Menú ⋯ de tus Hits (B5): la ficha se recarga sola tras cada acción (RefreshCoordinator).
     OwnHitActionsHost(ownHitActions, onEditStart = onEditHitStart)
+    // Compartir tu perfil con el cromo (PRF-03): con los datos de la ficha que se ve.
+    val loaded = (state.content as? ProfileContent.Loaded)?.data?.takeIf { state.isOwn }
+    ProfileCardHost(profileCard, loaded?.let { profileCardContent(it.user, it.totals) })
 }
 
 /**
@@ -561,7 +568,7 @@ private fun previewHeaderContent(user: UserRef): HbProfileHeaderContent.Data {
 
 /** Cabecera con los datos del perfil: «—» donde falta un dato (Q8); «ES · Hombre» solo con lo que haya. */
 @Composable
-private fun headerContent(user: UserSummary): HbProfileHeaderContent.Data {
+internal fun headerContent(user: UserSummary): HbProfileHeaderContent.Data {
     val locale = hbResourceLocale()
     val noValue = stringResource(R.string.profile_no_value)
     val gender = when (user.gender) {

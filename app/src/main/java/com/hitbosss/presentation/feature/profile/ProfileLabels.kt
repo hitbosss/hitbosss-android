@@ -131,6 +131,23 @@ fun profileHeightValue(height: Height?, locale: Locale): String? = height?.let {
     }
 }
 
+/**
+ * Nombre del PNG del cromo (profile.md C8, PRF-03.3): `hitbosss-cromo-<username>.png`, con el usuario tal cual (sus
+ * mayúsculas se conservan, B11). Por si un nombre antiguo trae un carácter que no vale en un fichero, ese se cambia
+ * por `_`.
+ */
+fun profileCardFileName(username: String): String =
+    "hitbosss-cromo-${username.replace(FILE_NAME_FORBIDDEN, "_")}.png"
+
+/**
+ * Ejercicio estrella del cromo (C8): el de más peso de `bests` (C3 en KG) con la cifra sin unidad («262,5») y su unidad
+ * (la de la petición); `null` = sin Hits («Primer Hit en camino», PRF-03.7).
+ */
+data class ProfileCardStar(val exercise: ExerciseId, val value: String, val unit: WeightUnit)
+
+fun ProfileTotals.cardStar(locale: Locale): ProfileCardStar? =
+    starByWeight?.let { ProfileCardStar(it.exercise, formatWeightValue(it.total.value, locale), it.total.unit) }
+
 /** Disciplina del DS para un deporte (B3: PowerHIT y CrossHIT). */
 fun Sport.toHbDiscipline(): HbDiscipline = when (this) {
     Sport.Powerlifting -> HbDiscipline.PowerHit
@@ -234,5 +251,6 @@ fun progressUi(items: List<ExerciseProgress>, locale: Locale): ProgressUi {
 private fun round2(value: Double): Double = (value * 100).roundToLong() / 100.0
 
 private const val HIT_DATE_PATTERN = "dd MMM yyyy"
+private val FILE_NAME_FORBIDDEN = Regex("""[/\\:*?"<>|\p{Cntrl}]""")
 private const val PROGRESS_SCALE_FACTOR = 1.1
 private const val PROGRESS_SCALE_STEP = 10.0

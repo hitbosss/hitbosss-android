@@ -87,4 +87,16 @@
     <string name="profile_share_copied">Link copied</string>
     <string name="profile_share_text">Check out %1$s\'s profile on HitBosss: %2$s</string>
     <string name="profile_share_chooser_title">%1$s · Profile</string>
+
+    <!-- Share your profile with the card (PRF-03, C8). -->
+    <string name="profile_card_stories">Stories</string>
+    <string name="profile_card_whatsapp">WhatsApp</string>
+    <string name="profile_card_more">More</string>
+    <string name="profile_card_save">Save</string>
+    <string name="profile_card_saved">Saved</string>
+    <string name="profile_card_saved_toast">Card saved to your gallery</string>
+    <string name="profile_card_save_error">Couldn\'t save. Try again</string>
+    <string name="profile_card_first_hit">First Hit\non its way</string>
+    <string name="profile_card_description">%1$s\'s card</string>
+    <string name="profile_card_share_text">Check out my profile on HitBosss: %1$s</string>
 </resources>

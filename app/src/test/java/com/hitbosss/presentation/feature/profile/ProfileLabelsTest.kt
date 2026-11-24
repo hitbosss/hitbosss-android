@@ -171,4 +171,35 @@ class ProfileLabelsTest {
         assertEquals("0", ui.totalImprovement)
         assertEquals(emptyList<ProgressRowUi>(), ui.rows)
     }
+
+    // Cromo (C8, PRF-03).
+
+    @Test
+    fun `el PNG del cromo se llama hitbosss-cromo-usuario con sus mayusculas`() {
+        assertEquals("hitbosss-cromo-marcos_vidal.png", profileCardFileName("marcos_vidal"))
+        assertEquals("hitbosss-cromo-Marcos_Vidal.82.png", profileCardFileName("Marcos_Vidal.82"))
+        // Un nombre antiguo con un carácter que no vale en un fichero: ese carácter pasa a «_».
+        assertEquals("hitbosss-cromo-a_b_c.png", profileCardFileName("a/b:c"))
+    }
+
+    @Test
+    fun `el enlace del cromo es hitbosss app usuario exacto`() {
+        assertEquals("https://hitbosss.app/Marcos_Vidal", ProfileCardUiState(username = "Marcos_Vidal").link)
+        assertEquals("https://hitbosss.app/marcos_vidal", ProfileCardUiState(username = "marcos_vidal").link)
+        assertNull(ProfileCardUiState().link)
+    }
+
+    @Test
+    fun `la estrella del cromo es la de mas peso en la unidad de las marcas`() {
+        val star = ProfileFixtures.data().totals.cardStar(es)
+        assertEquals(ProfileCardStar(ExerciseId.Deadlift, "262,5", WeightUnit.Kg), star)
+
+        val lbs = ProfileStats.totals(listOf(ProfileFixtures.best(ExerciseId.Squat, 474.0, null, 1, WeightUnit.Lbs)), WeightUnit.Lbs)
+        assertEquals(ProfileCardStar(ExerciseId.Squat, "474", WeightUnit.Lbs), lbs.cardStar(es))
+    }
+
+    @Test
+    fun `sin Hits el cromo no tiene estrella`() {
+        assertNull(ProfileStats.totals(emptyList(), WeightUnit.Kg).cardStar(es))
+    }
 }

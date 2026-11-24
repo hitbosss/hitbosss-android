@@ -12,13 +12,11 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
     navigation<Routes.ProfileTab>(startDestination = Routes.ProfileHome) {
         composable<Routes.ProfileHome> {
             ProfileRoute(
-                // Compartir perfil (hoja del cromo, PRF-03.1) llega con F6.5: el icono se ve y no hace nada.
-                onShare = {},
                 onEditProfile = { navController.navigate(Routes.EditProfile) },
                 onOpenSettings = { navController.navigate(Routes.Settings) },
                 onBack = { navController.popBackStack() },
                 onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
-            onEditHitStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },
+                onEditHitStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },
             )
         }
     }
@@ -26,7 +24,6 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
     // El ViewModel lee `userId`, `username`, `origin` y la cabecera de reserva de la ruta.
     composable<Routes.UserProfile> {
         ProfileRoute(
-            onShare = {},
             onEditProfile = { navController.navigate(Routes.EditProfile) },
             onOpenSettings = { navController.navigate(Routes.Settings) },
             onBack = { navController.popBackStack() },
