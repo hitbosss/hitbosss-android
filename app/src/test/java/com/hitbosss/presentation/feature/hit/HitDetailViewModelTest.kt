@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
@@ -95,11 +96,7 @@ class HitDetailViewModelTest {
         override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
-        override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
-        override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no usado")
         override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
-        override suspend fun editHit(hitId: Int, performedAt: Double, videoFile: File?, onProgress: ((Float) -> Unit)?):
-            Result<Unit> = error("no usado")
     }
 
     private class FakeUsers(var gender: Result<Gender?> = Result.success(Gender.Male)) : UserRepository {
@@ -152,8 +149,8 @@ class HitDetailViewModelTest {
         Response.error<Any>(code, """{"error":"x","errorCode":"$errorCode"}""".toResponseBody("application/json".toMediaType())),
     )
 
-    private fun viewModel(hits: FakeHits, users: FakeUsers = FakeUsers()) =
-        HitDetailViewModel(SavedStateHandle(mapOf("hitId" to 812)), hits, users, context)
+    private fun viewModel(hits: FakeHits, users: FakeUsers = FakeUsers(), refresh: RefreshCoordinator = RefreshCoordinator()) =
+        HitDetailViewModel(SavedStateHandle(mapOf("hitId" to 812)), hits, users, refresh, context)
 
     private val HitDetailViewModel.loaded get() = state.value.content as HitDetailContent.Loaded
 
@@ -426,5 +423,70 @@ class HitDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<String?>("x".repeat(1000)), hits.comments)
+    }
+
+    // ── Gestionar tu Hit (F6.4, B5) ────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `el menu de gestion solo se ofrece en tu Hit publicado`() {
+        assertTrue(hit(isOwn = true).canManage)
+        assertTrue(hit(isOwn = true, isHidden = true).canManage)
+        assertFalse(hit(isOwn = true, status = HitStatus.Pending).canManage)
+        assertFalse(hit(isOwn = false).canManage)
+    }
+
+    @Test
+    fun `si cambia este HIT se recarga en silencio sin Skeleton y sin volver a pedir el umbral`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit(isOwn = true)))
+        val users = FakeUsers()
+        val refresh = RefreshCoordinator()
+        val vm = viewModel(hits, users, refresh)
+        advanceUntilIdle()
+
+        hits.hit = Result.success(hit(isOwn = true, isHidden = true))
+        refresh.onHitChanged(812)
+        runCurrent()
+        // Mientras llega, se sigue viendo el que había (sin Skeleton).
+        assertTrue(vm.state.value.content is HitDetailContent.Loaded)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812, 812), hits.gets)
+        assertTrue(vm.loaded.hit.isHidden)
+        assertEquals(LevelRange(Level.Advanced, 140, 169), vm.loaded.levelRange)
+        assertEquals(1, users.genderCalls.size)
+    }
+
+    @Test
+    fun `el cambio de otro HIT no recarga este`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit(isOwn = true)))
+        val refresh = RefreshCoordinator()
+        viewModel(hits, refresh = refresh)
+        advanceUntilIdle()
+
+        refresh.onHitChanged(9)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812), hits.gets)
+    }
+
+    @Test
+    fun `una recarga silenciosa que falla deja el HIT a la vista y HIT_NOT_FOUND avisa`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit(isOwn = true)))
+        val refresh = RefreshCoordinator()
+        val vm = viewModel(hits, refresh = refresh)
+        advanceUntilIdle()
+
+        hits.hit = Result.failure(IOException("sin red"))
+        refresh.onHitChanged(812)
+        advanceUntilIdle()
+        assertEquals(hit(isOwn = true), vm.loaded.hit)
+        assertFalse(vm.state.value.notFound)
+
+        hits.hit = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        vm.onAction(HitDetailAction.OpenCheckWeight)
+        refresh.onHitChanged(812)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.notFound)
+        assertNull(vm.state.value.sheet)
     }
 }

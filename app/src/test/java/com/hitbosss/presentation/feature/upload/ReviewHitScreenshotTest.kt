@@ -31,13 +31,17 @@ class ReviewHitScreenshotTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun capture(state: (android.content.Context) -> ReviewHitUiState, screen: Boolean = false) {
+    private fun capture(
+        state: (android.content.Context) -> ReviewHitUiState,
+        screen: Boolean = false,
+        mode: ReviewHitMode = ReviewHitMode.Publish,
+    ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         val content = state(compose.activity)
         compose.setContent {
             HbTheme {
                 HbWindow {
-                    ReviewHitScreen(state = content, onAction = {}, video = { _, _, _ -> StillReviewVideo() })
+                    ReviewHitScreen(state = content, onAction = {}, mode = mode, video = { _, _, _ -> StillReviewVideo() })
                 }
             }
         }
@@ -80,6 +84,21 @@ class ReviewHitScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun checkWeightDark() = capture({ figmaReview(frames = stillFrames(it), checkWeight = true) }, screen = true)
+
+    // F6.4 (B5, sin dibujo): Editar inicio de un Hit publicado, sin recorte (el vídeo entero de 0:34), y bajando el vídeo.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun editStartLight() = capture({ editStart(stillFrames(it)) }, mode = ReviewHitMode.EditStart)
+
+    @Test @Config(qualifiers = DARK)
+    fun editStartDark() = capture({ editStart(stillFrames(it)) }, mode = ReviewHitMode.EditStart)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun editStartLoadingLight() =
+        capture({ figmaReview(timeline = null).copy(video = null) }, mode = ReviewHitMode.EditStart)
+
+    private fun editStart(frames: List<androidx.compose.ui.graphics.ImageBitmap>) =
+        figmaReview(frames = frames, timeline = ReviewTimeline(duration = 34.0, trimStart = 0.0, trimEnd = 34.0, liftStart = 9.7))
 
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"

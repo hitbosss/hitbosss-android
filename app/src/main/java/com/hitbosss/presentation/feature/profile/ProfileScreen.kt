@@ -83,6 +83,9 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.hit.OwnHitAction
+import com.hitbosss.presentation.feature.hit.OwnHitActionsHost
+import com.hitbosss.presentation.feature.hit.OwnHitActionsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -90,7 +93,8 @@ import kotlinx.coroutines.launch
 /**
  * Conecta [ProfileViewModel] con [ProfileScreen]: la navegación de la cabecera va a los callbacks del grafo, abrir una
  * red va al navegador y los fallos de un refresco o de la denuncia salen en el Toast de error del DS. Al volver a verse,
- * recarga si los datos son viejos. Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
+ * recarga si los datos son viejos. En la mía, mantener pulsada una miniatura abre el menú ⋯ del Hit
+ * ([OwnHitActionsViewModel], B5; «Editar inicio» → [onEditHitStart]). Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
  * sistema (`ACTION_SEND`) y copiarlo con háptica de éxito y el Toast «Enlace copiado» (PRF-09.4; en Android 13+ ya
  * avisa el sistema al copiar, así que el Toast solo sale hasta Android 12, Q20).
  */
@@ -101,7 +105,9 @@ fun ProfileRoute(
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
     onOpenHit: (Int) -> Unit,
+    onEditHitStart: (Int) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
+    ownHitActions: OwnHitActionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -154,11 +160,15 @@ fun ProfileRoute(
             ProfileAction.OpenSettings -> settings()
             ProfileAction.Back -> back()
             is ProfileAction.OpenHit -> openHit(action.hitId)
+            is ProfileAction.OpenHitOptions ->
+                if (state.isOwn) ownHitActions.onAction(OwnHitAction.OpenMenu(action.hitId, action.hidden))
             // Un enlace mal formado o sin navegador no tumba la app.
             is ProfileAction.OpenSocial -> runCatching { uriHandler.openUri(action.url) }
             else -> viewModel.onAction(action)
         }
     })
+    // Menú ⋯ de tus Hits (B5): la ficha se recarga sola tras cada acción (RefreshCoordinator).
+    OwnHitActionsHost(ownHitActions, onEditStart = onEditHitStart)
 }
 
 /**

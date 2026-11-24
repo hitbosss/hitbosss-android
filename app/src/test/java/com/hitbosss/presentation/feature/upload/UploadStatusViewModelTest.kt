@@ -112,11 +112,7 @@ class UploadStatusViewModelTest {
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
-        override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> = error("no usado")
         override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
-        override suspend fun editHit(hitId: Int, performedAt: Double, videoFile: File?, onProgress: ((Float) -> Unit)?):
-            Result<Unit> = error("no usado")
     }
 
     @Before

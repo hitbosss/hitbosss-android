@@ -51,8 +51,12 @@ class HitDetailScreenshotTest {
     @After
     fun resetCoil() = Coil.reset()
 
-    private fun capture(state: HitDetailUiState, video: () -> StillHitVideo = { StillHitVideo(progress = 0.33f) }) {
-        val sheet = state.sheet != null || state.notFound
+    private fun capture(
+        state: HitDetailUiState,
+        own: OwnHitActionsUiState? = null,
+        video: () -> StillHitVideo = { StillHitVideo(progress = 0.33f) },
+    ) {
+        val sheet = state.sheet != null || state.notFound || own != null
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -70,6 +74,7 @@ class HitDetailScreenshotTest {
                             onBack = {},
                             video = { _, start, _ -> remember(start) { video() } },
                         )
+                        own?.let { OwnHitActionsSheets(state = it, onAction = {}) }
                     }
                 }
             }
@@ -101,10 +106,33 @@ class HitDetailScreenshotTest {
     @Test @Config(qualifiers = LIGHT)
     fun playingLight() = capture(loaded()) { StillHitVideo(playing = true, progress = 0.6f) }
 
-    // 06.3: tu Hit, sin «Denunciar»
+    // 06.3: tu Hit, sin «Denunciar»; con el ⋯ de gestionar (F6.4, B5: sin dibujo)
 
     @Test @Config(qualifiers = LIGHT)
     fun ownHitLight() = capture(loaded(figmaHit(isOwn = true)))
+
+    @Test @Config(qualifiers = DARK)
+    fun ownHitDark() = capture(loaded(figmaHit(isOwn = true)))
+
+    // F6.4 (B5, sin dibujo): menú ⋯ de tu Hit (visible y oculto) y el Dialog Destructive de eliminar
+
+    @Test @Config(qualifiers = LIGHT)
+    fun ownMenuLight() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, false)))
+
+    @Test @Config(qualifiers = DARK)
+    fun ownMenuDark() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, false)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun ownMenuHiddenLight() =
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, hidden = true)))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun ownDeleteLight() =
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = OwnHitTarget(812, false)))
+
+    @Test @Config(qualifiers = DARK)
+    fun ownDeleteDark() =
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = OwnHitTarget(812, false)))
 
     // 07.2
 

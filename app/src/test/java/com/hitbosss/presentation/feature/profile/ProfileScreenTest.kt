@@ -31,6 +31,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -171,6 +172,28 @@ class ProfileScreenTest {
             listOf(ProfileAction.SelectHitsChip(HitsChip.Beaten), ProfileAction.OpenFilter, ProfileAction.OpenHit(1)),
             actions,
         )
+    }
+
+    @Test
+    fun `en mi ficha mantener pulsada una miniatura abre el menu de ese Hit y en la de otro no`() {
+        show(hits)
+        val thumb = compose.onNodeWithContentDescription("Sentadilla, 215 KG, 28 jul 2026, En ranking")
+        thumb.assert(SemanticsMatcher("con pulsación larga «Opciones del Hit»") {
+            SemanticsActions.OnLongClick in it.config && it.config[SemanticsActions.OnLongClick].label == "Opciones del Hit"
+        })
+        thumb.performSemanticsAction(SemanticsActions.OnLongClick)
+        assertEquals(listOf<ProfileAction>(ProfileAction.OpenHitOptions(1, hidden = false)), actions)
+    }
+
+    @Test
+    fun `en el perfil de otro las miniaturas no tienen pulsacion larga`() {
+        val other = hits.copy(
+            ownRoute = false,
+            content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false), emptyMap())),
+        )
+        show(other)
+        compose.onNodeWithContentDescription("Sentadilla, 215 KG, 28 jul 2026, En ranking")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
     @Test

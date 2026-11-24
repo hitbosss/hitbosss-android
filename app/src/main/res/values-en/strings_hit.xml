@@ -17,4 +17,25 @@
     <string name="hit_check_weight_bar">Bar weight</string>
     <string name="hit_check_weight_total">Total weight</string>
     <string name="hit_check_weight_note">The first seconds of the same video: the plates on the bar before the lift. This way anyone can check the weight.</string>
+    <!-- Manage an own Hit (B5): not designed in the Figma, provisional copy. -->
+    <string name="hit_own_menu_title">Hit options</string>
+    <string name="hit_own_hide">Hide Hit</string>
+    <string name="hit_own_hide_note">It leaves the ranking and your profile. You can show it again.</string>
+    <string name="hit_own_show">Show Hit</string>
+    <string name="hit_own_show_note">It goes back to the ranking and your profile.</string>
+    <string name="hit_own_edit_start">Edit start</string>
+    <string name="hit_own_edit_start_note">Change where the lift starts.</string>
+    <string name="hit_own_delete">Delete Hit</string>
+    <string name="hit_own_delete_note">It is deleted for good.</string>
+    <string name="hit_own_delete_title">Delete this Hit?</string>
+    <string name="hit_own_delete_message">The video and its data are deleted and it leaves the ranking. This can\'t be undone.</string>
+    <string name="hit_own_delete_confirm">Delete</string>
+    <string name="hit_own_hidden">Hit hidden. It no longer shows in the ranking or on your profile.</string>
+    <string name="hit_own_shown">Hit visible again.</string>
+    <string name="hit_own_deleted">Hit deleted.</string>
+    <string name="hit_own_not_found">This Hit no longer exists.</string>
+    <!-- Edit start: the Review Hit screen on the published video. -->
+    <string name="hit_edit_start_title">Edit start</string>
+    <string name="hit_edit_start_save">Save start</string>
+    <string name="hit_edit_start_saved">Start saved.</string>
 </resources>

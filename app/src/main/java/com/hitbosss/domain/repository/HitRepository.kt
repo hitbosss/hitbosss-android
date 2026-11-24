@@ -40,23 +40,10 @@ interface HitRepository {
      */
     suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String? = null): Result<Unit>
 
-    /** Elimina un hit propio. */
-    suspend fun deleteHit(hitId: Int): Result<Unit>
-
-    /** Oculta/muestra un hit propio (reversible; desaparece de ranking y perfil). */
-    suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit>
-
-    /** Lista los hits ocultos del usuario (misma forma que participations). */
-    suspend fun getHiddenHits(unit: String): Result<List<Participation>>
-
     /**
-     * Edita un hit propio: nuevo performedAt y, opcionalmente, un vídeo recortado
-     * (si videoFile es null solo se actualiza performedAt). onProgress: 0..1 de bytes subidos.
+     * Hits ocultos del usuario en v1 (misma forma que participations): solo para Ajustes › HITs ocultos de la 3.x hasta
+     * que F8.4 la rehaga con `ProfileRepository.listHiddenHits` (v2). Ocultar, mostrar, editar y borrar ya van en v2
+     * (`ProfileRepository`, F6.4).
      */
-    suspend fun editHit(
-        hitId: Int,
-        performedAt: Double,
-        videoFile: File?,
-        onProgress: ((Float) -> Unit)? = null,
-    ): Result<Unit>
+    suspend fun getHiddenHits(unit: String): Result<List<Participation>>
 }

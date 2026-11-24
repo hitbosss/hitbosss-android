@@ -3,7 +3,6 @@ package com.hitbosss.data.repository
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.HitbosssApiV2
-import com.hitbosss.data.remote.dto.HitVisibilityRequestDto
 import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
@@ -89,33 +88,6 @@ class HitRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun deleteHit(hitId: Int): Result<Unit> =
-        runCatching { api.deleteHit(hitId); Unit }
-
-    override suspend fun toggleHitVisibility(hitId: Int, hidden: Boolean): Result<Unit> =
-        runCatching { api.toggleHitVisibility(hitId, HitVisibilityRequestDto(hidden)); Unit }
-
     override suspend fun getHiddenHits(unit: String): Result<List<Participation>> =
         runCatching { api.getHiddenHits(unit).hits.orEmpty().map { it.toDomain() } }
-
-    override suspend fun editHit(
-        hitId: Int,
-        performedAt: Double,
-        videoFile: File?,
-        onProgress: ((Float) -> Unit)?,
-    ): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val textType = "text/plain".toMediaTypeOrNull()
-                // performedAt como entero de segundos (igual que iOS Int(performedAt)).
-                val fields = mapOf("performedAt" to performedAt.toInt().toString().toRequestBody(textType))
-                val videoPart = videoFile?.let { file ->
-                    val rawBody = file.asRequestBody("video/mp4".toMediaTypeOrNull())
-                    val body = if (onProgress != null) CountingRequestBody(rawBody, onProgress) else rawBody
-                    MultipartBody.Part.createFormData("video", file.name, body)
-                }
-                api.editHit(hitId, fields, videoPart)
-                Unit
-            }
-        }
 }

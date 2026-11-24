@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.repository.HitRepository
+import com.hitbosss.domain.repository.ProfileRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,9 +22,14 @@ data class HiddenHitsUiState(
     val error: String? = null,
 )
 
+/**
+ * Ajustes › HITs ocultos de la 3.x (la rehace F8.4, B5). La lista sigue en v1; mostrar y borrar ya van en v2
+ * (`ProfileRepository`, F6.4).
+ */
 @HiltViewModel
 class HiddenHitsViewModel @Inject constructor(
     private val hitRepository: HitRepository,
+    private val profileRepository: ProfileRepository,
     private val userRepository: UserRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
@@ -44,10 +50,10 @@ class HiddenHitsViewModel @Inject constructor(
     }
 
     /** Restaura un HIT oculto (lo vuelve a mostrar en el perfil). */
-    fun restore(hitId: Int) = act { hitRepository.toggleHitVisibility(hitId, false) }
+    fun restore(hitId: Int) = act { profileRepository.setHitVisibility(hitId, hidden = false).map { } }
 
     /** Elimina permanentemente un HIT oculto. */
-    fun delete(hitId: Int) = act { hitRepository.deleteHit(hitId) }
+    fun delete(hitId: Int) = act { profileRepository.deleteHit(hitId) }
 
     private fun act(block: suspend () -> Result<Unit>) {
         if (_state.value.isProcessing) return

@@ -6,7 +6,9 @@ import com.hitbosss.core.upload.AndroidUploadNotificationPermission
 import com.hitbosss.core.upload.UploadNotificationPermission
 import com.hitbosss.core.upload.VideoExporter
 import com.hitbosss.core.video.AndroidVideoInspector
+import com.hitbosss.core.video.HttpPublishedVideoDownloader
 import com.hitbosss.core.video.Media3VideoExporter
+import com.hitbosss.core.video.PublishedVideoDownloader
 import com.hitbosss.core.video.VideoInspector
 import dagger.Binds
 import dagger.Module
@@ -25,6 +27,10 @@ abstract class UploadModule {
 
     @Binds
     abstract fun bindVideoInspector(impl: AndroidVideoInspector): VideoInspector
+
+    /** Editar inicio de un HIT publicado (F6.4): su vídeo a la caché. */
+    @Binds
+    abstract fun bindPublishedVideoDownloader(impl: HttpPublishedVideoDownloader): PublishedVideoDownloader
 
     @Binds
     abstract fun bindNotificationPermission(impl: AndroidUploadNotificationPermission): UploadNotificationPermission

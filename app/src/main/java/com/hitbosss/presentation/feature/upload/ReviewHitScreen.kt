@@ -119,11 +119,20 @@ fun ReviewHitRoute(
 }
 
 /**
+ * Para qué se abre la revisión: publicar un borrador (UPL-09.6) o cambiar el «Inicio» de un Hit ya publicado
+ * (`EditHitStartViewModel`, B5, provisional: sin dibujo; misma pantalla con otro título y otro botón).
+ */
+enum class ReviewHitMode { Publish, EditStart }
+
+/**
  * Revisar Hit (upload.md UPL-09.6), pasiva: cabecera «Revisar Hit» con atrás; la previsualización del vídeo local
  * dentro del recorte (278 × 496, `radius/md`) con la capa del visor de Hits (disciplina, ejercicio y peso; ▷ en el
  * centro; «Peso» y, atenuados, compartir y denunciar; tiempo «0:00 / 0:34» y la barra de avance); la fila «−1s» ·
  * «Inicio» · «+1s»; la línea de tiempo ([HbTrimTimeline]) y «Publicar Hit». «Peso» abre Comprobar peso con el vídeo
  * local entero dentro del recorte (H11). Mover el «Inicio» lleva la previsualización a ese fotograma.
+ *
+ * Con [mode] [ReviewHitMode.EditStart]: «Editar inicio» y «Guardar inicio»; mientras se baja el vídeo publicado, el
+ * Spinner en la previsualización (B6).
  *
  * @param video crea el reproductor del recorte ([rememberReviewPlayer]); las capturas ponen un fotograma fijo.
  */
@@ -133,6 +142,7 @@ fun ReviewHitScreen(
     state: ReviewHitUiState,
     onAction: (ReviewHitAction) -> Unit,
     modifier: Modifier = Modifier,
+    mode: ReviewHitMode = ReviewHitMode.Publish,
     video: @Composable (file: File, clipStart: Double, clipEnd: Double) -> ReviewVideo =
         { file, start, end -> rememberReviewPlayer(file, start, end) },
 ) {
@@ -158,7 +168,7 @@ fun ReviewHitScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HbHeader(
-            title = stringResource(R.string.upload_review_title),
+            title = stringResource(if (mode == ReviewHitMode.EditStart) R.string.hit_edit_start_title else R.string.upload_review_title),
             type = HbHeaderType.Nav,
             onBack = { onAction(ReviewHitAction.Back) },
         )
@@ -168,6 +178,7 @@ fun ReviewHitScreen(
             ReviewPreview(
                 state = state,
                 video = player,
+                loading = mode == ReviewHitMode.EditStart && timeline == null,
                 onCheckWeight = { onAction(ReviewHitAction.OpenCheckWeight) },
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -200,7 +211,7 @@ fun ReviewHitScreen(
         }
         Spacer(Modifier.height(BUTTON_GAP))
         HbButton(
-            text = stringResource(R.string.upload_review_publish),
+            text = stringResource(if (mode == ReviewHitMode.EditStart) R.string.hit_edit_start_save else R.string.upload_review_publish),
             onClick = { onAction(ReviewHitAction.Publish) },
             enabled = timeline != null,
             loading = state.publishing,
@@ -226,7 +237,13 @@ fun ReviewHitScreen(
 
 /** La previsualización con la capa del visor de Hits, siempre oscura (B9). */
 @Composable
-private fun ReviewPreview(state: ReviewHitUiState, video: ReviewVideo?, onCheckWeight: () -> Unit, modifier: Modifier) {
+private fun ReviewPreview(
+    state: ReviewHitUiState,
+    video: ReviewVideo?,
+    loading: Boolean,
+    onCheckWeight: () -> Unit,
+    modifier: Modifier,
+) {
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val playLabel = stringResource(if (video?.isPlaying == true) R.string.hit_detail_pause else R.string.hit_detail_play)
@@ -250,9 +267,10 @@ private fun ReviewPreview(state: ReviewHitUiState, video: ReviewVideo?, onCheckW
                 .testTag("review_preview"),
         ) {
             video?.Frame(Modifier.matchParentSize())
-            PreviewTitle(state)
+            // Editar inicio: sin título hasta saber qué Hit es (antes de que llegue, no hay desglose).
+            if (!loading || state.load.isNotEmpty()) PreviewTitle(state)
             when {
-                video == null -> Unit
+                video == null -> if (loading) HbSpinner(Modifier.align(Alignment.Center))
                 video.failed -> Icon(
                     painterResource(HbIcons.Error),
                     contentDescription = stringResource(R.string.ds_empty_retry),

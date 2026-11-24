@@ -82,6 +82,19 @@ class HitDetailScreenTest {
     }
 
     @Test
+    fun `el menu de gestion solo esta en tu Hit publicado y manda su accion`() {
+        val set = show(loaded())
+        compose.onNodeWithTag(OWN_HIT_MENU_TAG).assertDoesNotExist()
+
+        set(loaded(figmaHit(isOwn = true, status = HitStatus.Pending)))
+        compose.onNodeWithTag(OWN_HIT_MENU_TAG).assertDoesNotExist()
+
+        set(loaded(figmaHit(isOwn = true)))
+        compose.onNodeWithContentDescription("Opciones del Hit").performClick()
+        assertEquals(listOf<HitDetailAction>(HitDetailAction.OpenOwnOptions), actions)
+    }
+
+    @Test
     fun `en tu Hit no se ofrece Denunciar`() {
         show(loaded(figmaHit(isOwn = true)))
 

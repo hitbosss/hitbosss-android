@@ -184,7 +184,6 @@ class AppNavGraphTest {
     @Test
     fun `los argumentos de las rutas llegan como texto con el nombre que leen los ViewModels`() {
         enterApp()
-        val path = "/data/user/0/com.hitbosss/files/hits/Hit 1/vídeo #2.mp4"
 
         nav.navigate(Routes.RecordHit("squat", "kg", bar = 20.0, plates = 82.5))
         val record = nav.currentBackStackEntry!!.arguments!!
@@ -196,11 +195,8 @@ class AppNavGraphTest {
         nav.navigate(Routes.ReviewHit("c-1"))
         assertEquals("c-1", nav.currentBackStackEntry!!.arguments!!.getString(Routes.ReviewHit.CLIENT_HIT_ID))
 
-        nav.navigate(Routes.EditVideo.uploadedHit("deadlift", 200.0, hitId = 7, performedAt = 12.5, videoPath = path))
-        val edit = nav.currentBackStackEntry!!.toRoute<Routes.EditVideo>()
-        assertEquals("edit7@12.5", edit.context)
-        assertEquals("200.0", edit.weight)
-        assertEquals(path, edit.video)
+        nav.navigate(Routes.EditHitStart(7))
+        assertEquals(7, nav.currentBackStackEntry!!.arguments!!.getInt(Routes.EditHitStart.HIT_ID))
 
         nav.navigate(Routes.UserProfile("Marcos_82"))
         assertEquals("Marcos_82", nav.currentBackStackEntry!!.arguments!!.getString("userId"))

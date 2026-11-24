@@ -66,13 +66,16 @@ import kotlinx.coroutines.launch
 
 /**
  * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
- * perfil» ([onOpenProfile], la ficha del dueño).
+ * perfil» ([onOpenProfile], la ficha del dueño). En tu Hit publicado, el ⋯ abre el menú de [OwnHitActionsViewModel]
+ * (B5): «Editar inicio» va a [onEditStart] y, tras «Eliminar», atrás.
  */
 @Composable
 fun HitDetailRoute(
     onBack: () -> Unit,
     onOpenProfile: (UserRef) -> Unit,
+    onEditStart: (Int) -> Unit,
     viewModel: HitDetailViewModel = hiltViewModel(),
+    ownActions: OwnHitActionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -91,7 +94,21 @@ fun HitDetailRoute(
             }
         }
     }
-    HitDetailScreen(state = state, onAction = viewModel::onAction, onBack = onBack)
+    HitDetailScreen(
+        state = state,
+        onAction = { action ->
+            if (action == HitDetailAction.OpenOwnOptions) {
+                (state.content as? HitDetailContent.Loaded)?.hit?.takeIf { it.canManage }?.let { hit ->
+                    ownActions.onAction(OwnHitAction.OpenMenu(hit.hitId, hit.isHidden))
+                }
+            } else {
+                viewModel.onAction(action)
+            }
+        },
+        onBack = onBack,
+    )
+    // «No existe» lo dice el Dialog de Ver Hit al recargar: sin Toast.
+    OwnHitActionsHost(ownActions, onEditStart = onEditStart, onDeleted = { currentOnBack() }, notFoundToast = false)
 }
 
 /**
@@ -125,6 +142,7 @@ fun HitDetailScreen(
             user = loaded?.hit?.user,
             onBack = onBack,
             onOpenProfile = { onAction(HitDetailAction.OpenProfile) },
+            onOpenOptions = if (loaded?.hit?.canManage == true) ({ onAction(HitDetailAction.OpenOwnOptions) }) else null,
         )
         when (val content = state.content) {
             HitDetailContent.Loading -> HitCardSkeleton()
@@ -190,15 +208,16 @@ fun HitDetailScreen(
 /**
  * Barra de Ver Hit (RNK-07.1, 56 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
  * (Title/M) y «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el dibujo mide Label/S) y «Ver perfil» (Button S Tertiary) a 16 del borde
- * derecho. Sin [user] (cargando, error) solo la flecha.
+ * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado; no dibujado, B5) el ⋯
+ * del DS (Icon Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde.
  */
 @Composable
-private fun HitTopBar(user: HitUser?, onBack: () -> Unit, onOpenProfile: () -> Unit) {
+private fun HitTopBar(user: HitUser?, onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenOptions: (() -> Unit)?) {
     Row(
         Modifier
             .fillMaxWidth()
             .height(TOP_BAR_HEIGHT)
-            .padding(end = HbSpacing.md),
+            .padding(end = if (onOpenOptions != null && user != null) HbSpacing.xs2 else HbSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(start = HbSpacing.xs2).size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
@@ -242,6 +261,16 @@ private fun HitTopBar(user: HitUser?, onBack: () -> Unit, onOpenProfile: () -> U
             size = HbButtonSize.S,
             modifier = Modifier.testTag("hit_view_profile"),
         )
+        if (onOpenOptions != null) {
+            Box(Modifier.size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
+                HbIconButton(
+                    icon = painterResource(HbIcons.MoreVert),
+                    contentDescription = stringResource(R.string.hit_own_menu_title),
+                    onClick = onOpenOptions,
+                    modifier = Modifier.testTag(OWN_HIT_MENU_TAG),
+                )
+            }
+        }
     }
 }
 

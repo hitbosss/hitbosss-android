@@ -21,4 +21,25 @@
     <string name="hit_check_weight_bar">Peso barra</string>
     <string name="hit_check_weight_total">Peso total</string>
     <string name="hit_check_weight_note">Primeros segundos del mismo vídeo: los discos en la barra antes del levantamiento. Así cualquiera puede comprobar el peso.</string>
+    <!-- Gestionar un Hit propio (profile.md «Gestionar Hits propios», B5): sin diseño en el Figma, textos provisionales. -->
+    <string name="hit_own_menu_title">Opciones del Hit</string>
+    <string name="hit_own_hide">Ocultar Hit</string>
+    <string name="hit_own_hide_note">Sale del ranking y de tu perfil. Puedes volver a mostrarlo.</string>
+    <string name="hit_own_show">Mostrar Hit</string>
+    <string name="hit_own_show_note">Vuelve al ranking y a tu perfil.</string>
+    <string name="hit_own_edit_start">Editar inicio</string>
+    <string name="hit_own_edit_start_note">Cambia dónde empieza el levantamiento.</string>
+    <string name="hit_own_delete">Eliminar Hit</string>
+    <string name="hit_own_delete_note">Se borra para siempre.</string>
+    <string name="hit_own_delete_title">¿Eliminar este Hit?</string>
+    <string name="hit_own_delete_message">Se borran el vídeo y sus datos, y sale del ranking. No se puede deshacer.</string>
+    <string name="hit_own_delete_confirm">Eliminar</string>
+    <string name="hit_own_hidden">Hit oculto. Ya no sale en el ranking ni en tu perfil.</string>
+    <string name="hit_own_shown">Hit visible de nuevo.</string>
+    <string name="hit_own_deleted">Hit eliminado.</string>
+    <string name="hit_own_not_found">Este Hit ya no existe.</string>
+    <!-- Editar inicio: la revisión de Revisar Hit sobre el vídeo publicado. -->
+    <string name="hit_edit_start_title">Editar inicio</string>
+    <string name="hit_edit_start_save">Guardar inicio</string>
+    <string name="hit_edit_start_saved">Inicio guardado.</string>
 </resources>

@@ -18,6 +18,7 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
                 onOpenSettings = { navController.navigate(Routes.Settings) },
                 onBack = { navController.popBackStack() },
                 onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+            onEditHitStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },
             )
         }
     }
@@ -30,6 +31,7 @@ fun NavGraphBuilder.profileGraph(navController: NavController) {
             onOpenSettings = { navController.navigate(Routes.Settings) },
             onBack = { navController.popBackStack() },
             onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+            onEditHitStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },
         )
     }
 }

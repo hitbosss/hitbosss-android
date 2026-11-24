@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.LevelRange
 import com.hitbosss.domain.model.LevelTable
 import com.hitbosss.domain.model.RankingOrder
@@ -74,6 +76,9 @@ sealed interface HitDetailAction {
     data class ChangeReportComment(val text: String) : HitDetailAction
     data object SendReport : HitDetailAction
     data object DismissNotFound : HitDetailAction
+
+    /** El ⋯ de tu Hit publicado ([OwnHitActionsViewModel]; lo atiende la Route). */
+    data object OpenOwnOptions : HitDetailAction
 }
 
 sealed interface HitDetailEvent {
@@ -94,12 +99,15 @@ sealed interface HitDetailEvent {
  * Ver Hit (ranking.md RNK-07.1, RNK-07.2, H14): carga el HIT de la ruta (`GET /v2/hits/{id}`, la unidad del usuario) y,
  * después, el género de su dueño (`GET /v2/users/{id}`) para el umbral de su nivel; si eso falla, el pie va sin umbral.
  * Denunciar manda el motivo elegido y, con «Otro motivo», el comentario si lo hay (Q28); en el HIT propio no se ofrece.
+ * Si el HIT cambia (ocultado, mostrado o con otro «Inicio», [RefreshCoordinator.hit]) se recarga en silencio: lo que se
+ * ve se queda hasta que llega; un fallo que no sea `HIT_NOT_FOUND` no lo tapa.
  */
 @HiltViewModel
 class HitDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val hitRepository: HitRepository,
     private val userRepository: UserRepository,
+    refreshCoordinator: RefreshCoordinator,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -115,6 +123,9 @@ class HitDetailViewModel @Inject constructor(
 
     init {
         load()
+        viewModelScope.launch {
+            refreshCoordinator.hit.collect { changed -> if (changed == hitId) load(silent = true) }
+        }
     }
 
     fun onAction(action: HitDetailAction) {
@@ -133,29 +144,34 @@ class HitDetailViewModel @Inject constructor(
                 _state.update { it.copy(notFound = false) }
                 _events.trySend(HitDetailEvent.Close)
             }
+            HitDetailAction.OpenOwnOptions -> Unit
         }
     }
 
     private fun loadedHit(): HitDetail? = (_state.value.content as? HitDetailContent.Loaded)?.hit
 
-    private fun load() {
+    /** [silent]: con el HIT a la vista, sin Skeleton y sin tapar lo que hay si falla. */
+    private fun load(silent: Boolean = false) {
         loadJob?.cancel()
-        _state.update { it.copy(content = HitDetailContent.Loading) }
+        val previous = _state.value.content as? HitDetailContent.Loaded
+        if (!silent || previous == null) _state.update { it.copy(content = HitDetailContent.Loading) }
         loadJob = viewModelScope.launch {
             val result = hitRepository.getHit(hitId)
             // El repositorio atrapa también la cancelación: una carga vieja no pinta nada.
             ensureActive()
             result.fold(
                 onSuccess = { hit ->
-                    _state.update { it.copy(content = HitDetailContent.Loaded(hit)) }
-                    if (hit.levelWeight != null) loadLevelRange(hit)
+                    // El umbral del nivel no cambia si el nivel es el mismo: no parpadea al recargar.
+                    val range = previous?.levelRange?.takeIf { previous.hit.levelWeight == hit.levelWeight }
+                    _state.update { it.copy(content = HitDetailContent.Loaded(hit, range)) }
+                    if (hit.levelWeight != null && range == null) loadLevelRange(hit)
                 },
                 onFailure = { error ->
                     val apiError = error.toApiError()
-                    if (apiError?.errorCode == HIT_NOT_FOUND) {
-                        _state.update { it.copy(notFound = true) }
-                    } else {
-                        _state.update { it.copy(content = HitDetailContent.Error(error.toUiError(context, apiError))) }
+                    when {
+                        apiError?.errorCode == HIT_NOT_FOUND -> _state.update { it.copy(notFound = true, sheet = null) }
+                        silent && previous != null -> Unit
+                        else -> _state.update { it.copy(content = HitDetailContent.Error(error.toUiError(context, apiError))) }
                     }
                 },
             )
@@ -198,6 +214,9 @@ class HitDetailViewModel @Inject constructor(
         const val HIT_NOT_FOUND = "HIT_NOT_FOUND"
     }
 }
+
+/** Tu Hit publicado: lleva el ⋯ con Ocultar/Mostrar, Editar inicio y Eliminar (B5). Un pendiente, no. */
+val HitDetail.canManage: Boolean get() = isOwn && status == HitStatus.Published
 
 /**
  * Rango del nivel por kilos del HIT para el pie de Ver Hit (B18, `LevelTable`), en la unidad de su total y con los

@@ -263,6 +263,9 @@ sealed interface ProfileAction {
 
     /** Ver Hit (F4.4) desde una miniatura. */
     data class OpenHit(val hitId: Int) : ProfileAction
+
+    /** Mantener pulsada una miniatura de tu ficha: el menú ⋯ del Hit (B5; lo atiende la Route). */
+    data class OpenHitOptions(val hitId: Int, val hidden: Boolean) : ProfileAction
 }
 
 sealed interface ProfileEvent {
@@ -412,7 +415,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.ChangeReportComment -> _state.update { it.copy(report = it.report.withComment(action.text)) }
             ProfileAction.SendReport -> sendReport()
             ProfileAction.Share, ProfileAction.EditProfile, ProfileAction.OpenSettings, ProfileAction.Back,
-            is ProfileAction.OpenSocial, is ProfileAction.OpenHit -> Unit
+            is ProfileAction.OpenSocial, is ProfileAction.OpenHit, is ProfileAction.OpenHitOptions -> Unit
         }
     }
 

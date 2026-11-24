@@ -28,7 +28,6 @@ import com.hitbosss.data.remote.dto.ReportRequestDto
 import com.hitbosss.data.remote.dto.SportRankingDto
 import com.hitbosss.data.remote.dto.UploadHitResponseDto
 import com.hitbosss.data.remote.dto.HiddenHitsResponseDto
-import com.hitbosss.data.remote.dto.HitVisibilityRequestDto
 import com.hitbosss.data.remote.dto.UserProfileDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -107,14 +106,6 @@ interface HitbosssApi {
         @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
     ): UploadHitResponseDto
 
-    /** DELETE /ranking/hit/{hitId} — eliminar un hit propio. Requiere auth. */
-    @DELETE("ranking/hit/{hitId}")
-    suspend fun deleteHit(@Path("hitId") hitId: Int): MessageResponseDto
-
-    /** PATCH /ranking/hit/{hitId}/visibility — ocultar/mostrar un hit propio (reversible). */
-    @PATCH("ranking/hit/{hitId}/visibility")
-    suspend fun toggleHitVisibility(@Path("hitId") hitId: Int, @Body body: HitVisibilityRequestDto): MessageResponseDto
-
     /** GET /ranking/hits/hidden — hits ocultos del usuario (misma forma que participations). */
     @GET("ranking/hits/hidden")
     suspend fun getHiddenHits(
@@ -122,18 +113,6 @@ interface HitbosssApi {
         @Query("limit") limit: Int? = null,
         @Query("offset") offset: Int? = null,
     ): HiddenHitsResponseDto
-
-    /**
-     * PATCH /ranking/hit/{hitId} (multipart) — editar un hit propio: nuevo performedAt y,
-     * opcionalmente, un vídeo recortado. Requiere auth.
-     */
-    @Multipart
-    @PATCH("ranking/hit/{hitId}")
-    suspend fun editHit(
-        @Path("hitId") hitId: Int,
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-        @Part video: MultipartBody.Part?,
-    ): MessageResponseDto
 
     // ============ Métricas (contrato iOS 663: /user/..., usuario del token) ============
 

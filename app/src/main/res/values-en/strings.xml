@@ -143,28 +143,7 @@
     <string name="edit_gender">Gender</string>
 
     <!-- Subir / grabar HIT -->
-    <string name="hit_preview">Preview</string>
-    <string name="hit_save_gallery">Save to gallery</string>
-    <string name="hit_play">Play</string>
-    <string name="hit_pause">Pause</string>
-    <string name="hit_review_title">Check your HIT before uploading it</string>
-    <string name="hit_review_desc">Make sure the video starts playing when you begin the exercise.</string>
     <string name="hit_upload">Upload HIT</string>
-    <string name="hit_split_title">Split the video in two</string>
-    <string name="hit_split_desc">Use the marker to separate the weight check from the start of the exercise.</string>
-    <string name="hit_weight_label">Weight:</string>
-    <string name="hit_exercise_label">Exercise:</string>
-    <string name="hit_preparing">Preparing HIT...</string>
-    <string name="hit_uploading">Uploading HIT</string>
-    <string name="hit_downloaded_title">Video downloaded</string>
-    <string name="hit_downloaded_msg">The video has been successfully saved to your gallery.</string>
-    <string name="hit_perms_save_title">Permissions required</string>
-    <string name="hit_perms_save_msg">To save the hit, go to Settings and grant permission.</string>
-    <string name="hit_updated_title">HIT updated</string>
-    <string name="hit_updated_msg">Your HIT changes have been saved successfully.</string>
-    <string name="hit_rot1">🔥 Preparing your HIT for the ranking...</string>
-    <string name="hit_rot2">🏆 Your mark enters the competition...</string>
-    <string name="hit_rot3">💪 Your sporting career keeps growing in HitBosss...</string>
     <string name="hidden_hits_title">Hidden HITs</string>
     <string name="hidden_hits_empty">You have no hidden HITs.</string>
     <string name="hit_restore">Restore</string>
@@ -174,8 +153,6 @@
     <string name="hit_delete_hidden_confirm_msg">Are you sure you want to delete this hidden HIT?\nThis action is permanent and you cannot recover it.</string>
     <string name="settings_hidden_hits">Hidden HITs</string>
     <string name="common_exit">Exit</string>
-    <string name="hit_exit_edit_title">Exit editing?</string>
-    <string name="hit_exit_edit_msg">If you leave now, your changes will be lost.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No active session</string>

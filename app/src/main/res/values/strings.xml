@@ -145,28 +145,7 @@
     <string name="edit_gender">Género</string>
 
     <!-- Subir / grabar HIT -->
-    <string name="hit_preview">Vista previa</string>
-    <string name="hit_save_gallery">Guardar en galería</string>
-    <string name="hit_play">Reproducir</string>
-    <string name="hit_pause">Pausar</string>
-    <string name="hit_review_title">Revisa tu HIT antes de subir</string>
-    <string name="hit_review_desc">Asegúrate de que la reproducción comience justo en el momento del vídeo en el que inicias el ejercicio.</string>
     <string name="hit_upload">Subir HIT</string>
-    <string name="hit_split_title">Divide el vídeo en dos partes</string>
-    <string name="hit_split_desc">Usa el marcador para separar la comprobación del peso y el inicio del ejercicio.</string>
-    <string name="hit_weight_label">Peso:</string>
-    <string name="hit_exercise_label">Ejercicio:</string>
-    <string name="hit_preparing">Preparando HIT…</string>
-    <string name="hit_uploading">Subiendo HIT</string>
-    <string name="hit_downloaded_title">Video descargado</string>
-    <string name="hit_downloaded_msg">El video se ha guardado correctamente en tu galería.</string>
-    <string name="hit_perms_save_title">Se necesitan permisos</string>
-    <string name="hit_perms_save_msg">Para guardar el hit, ve a Configuración y otorga el permiso.</string>
-    <string name="hit_updated_title">HIT actualizado</string>
-    <string name="hit_updated_msg">Los cambios en tu HIT se han guardado correctamente.</string>
-    <string name="hit_rot1">🔥 Preparando tu HIT para el ranking…</string>
-    <string name="hit_rot2">🏆 Tu marca entra en competición…</string>
-    <string name="hit_rot3">💪 Tu trayectoria deportiva sigue creciendo en HitBosss…</string>
     <string name="hidden_hits_title">HITs ocultos</string>
     <string name="hidden_hits_empty">No tienes HITs ocultos.</string>
     <string name="hit_restore">Restaurar</string>
@@ -176,8 +155,6 @@
     <string name="hit_delete_hidden_confirm_msg">¿Seguro que quieres eliminar este HIT oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
     <string name="settings_hidden_hits">HITs ocultos</string>
     <string name="common_exit">Salir</string>
-    <string name="hit_exit_edit_title">¿Salir de la edición?</string>
-    <string name="hit_exit_edit_msg">Si sales ahora, se perderán los cambios.</string>
 
     <!-- Errores de VMs -->
     <string name="err_no_session">No hay sesión activa</string>

@@ -2,7 +2,8 @@ package com.hitbosss.presentation.feature.profile
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,7 +160,7 @@ private fun LazyListScope.loadedHits(
                         ),
                     )
                 }
-                hitRows("ranked", data.ranked, onAction)
+                hitRows("ranked", data.ranked, state.isOwn, onAction)
             }
             if (view.showBeaten) {
                 item(key = "beatenTitle") {
@@ -178,7 +179,7 @@ private fun LazyListScope.loadedHits(
                         ),
                     )
                 }
-                hitRows("beaten", data.beaten, onAction)
+                hitRows("beaten", data.beaten, state.isOwn, onAction)
                 // Pie siempre presente mientras quedan páginas (con el Spinner solo mientras llega una): el número de
                 // elementos no cambia con `loadingMore` y la condición «al final» de la pantalla no salta sola.
                 if (data.canLoadMore) {
@@ -219,8 +220,11 @@ internal fun NoHitsState(state: ProfileUiState, ghost: HbGhostContent, modifier:
     }
 }
 
-/** Filas de 3 miniaturas (rejilla del Figma: 114 de ancho, 8 entre columnas y 12 entre filas). */
-private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, onAction: (ProfileAction) -> Unit) {
+/**
+ * Filas de 3 miniaturas (rejilla del Figma: 114 de ancho, 8 entre columnas y 12 entre filas). En la ficha propia
+ * ([own]), mantener pulsada una abre el menú ⋯ de ese Hit (B5, el gesto de la 3.x).
+ */
+private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, own: Boolean, onAction: (ProfileAction) -> Unit) {
     items(hits.chunked(GRID_COLUMNS), key = { row -> "$section-${row.first().hitId}" }, contentType = { "hitRow" }) { row ->
         Row(
             Modifier
@@ -231,7 +235,11 @@ private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, onAct
             horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
         ) {
             row.forEach { hit ->
-                HitCell(hit, Modifier.weight(1f)) { onAction(ProfileAction.OpenHit(hit.hitId)) }
+                HitCell(
+                    hit = hit,
+                    modifier = Modifier.weight(1f),
+                    onLongClick = if (own) ({ onAction(ProfileAction.OpenHitOptions(hit.hitId, hit.isHidden)) }) else null,
+                ) { onAction(ProfileAction.OpenHit(hit.hitId)) }
             }
             repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -240,7 +248,7 @@ private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, onAct
 
 /** Una miniatura con sus textos ya resueltos. */
 @Composable
-private fun HitCell(hit: HitSummary, modifier: Modifier, onClick: () -> Unit) {
+private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: (() -> Unit)?, onClick: () -> Unit) {
     val locale = hbResourceLocale()
     val ranked = hit.status == HitRankStatus.Ranked
     HbHitThumbnail(
@@ -259,6 +267,7 @@ private fun HitCell(hit: HitSummary, modifier: Modifier, onClick: () -> Unit) {
         ),
         onClick = onClick,
         modifier = modifier,
+        onLongClick = onLongClick,
     )
 }
 
@@ -269,7 +278,11 @@ private fun HitCell(hit: HitSummary, modifier: Modifier, onClick: () -> Unit) {
  * nombre corto del ejercicio (Label/S/Bold) y la fecha (Label/S, `content/secondary`). Sobre el vídeo los colores son
  * los del tema claro en los dos temas (el vídeo siempre es oscuro); sin vídeo o mientras carga, fondo `bg/inverse`.
  * Se toca entera (abre Ver Hit) y TalkBack la lee de una vez con [description].
+ *
+ * @param onLongClick mantener pulsada (con su háptica; TalkBack: acción «Opciones del Hit»): el menú ⋯ de un Hit
+ *   propio (B5, no dibujado). `null` = sin pulsación larga.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HbHitThumbnail(
     videoUrl: String?,
@@ -281,11 +294,17 @@ fun HbHitThumbnail(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Column(
         modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = if (onLongClick != null) stringResource(R.string.hit_own_menu_title) else null,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
     ) {
         Column(Modifier.clearAndSetSemantics { }) {

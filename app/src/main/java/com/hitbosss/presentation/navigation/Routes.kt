@@ -107,17 +107,13 @@ object Routes {
         }
     }
 
-    // Editar un HIT subido de la 3.x (feature/hit, desde el perfil de la 3.x). El peso va como texto (el ViewModel lo
-    // lee así y lo convierte).
-
     /**
-     * Revisar el vídeo de un HIT ya subido para editarlo. [context]: `edit{hitId}@{performedAt}`. [video]: ruta del
-     * fichero local (la ruta tipada la codifica en la URL).
+     * Editar inicio de un HIT propio publicado (B5, provisional): Revisar Hit sobre el vídeo publicado, desde el ⋯ de Ver
+     * Hit y de la miniatura del perfil. El ViewModel lee [hitId] por su nombre.
      */
-    @Serializable data class EditVideo(val exercise: String, val weight: String, val context: String, val video: String) {
+    @Serializable data class EditHitStart(val hitId: Int) {
         companion object {
-            fun uploadedHit(exercise: String, weight: Double, hitId: Int, performedAt: Double, videoPath: String) =
-                EditVideo(exercise, weight.toString(), context = "edit$hitId@$performedAt", video = videoPath)
+            const val HIT_ID = "hitId"
         }
     }
 
