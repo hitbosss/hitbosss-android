@@ -2,11 +2,9 @@ package com.hitbosss.presentation.feature.metrics
 
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,25 +12,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.core.network.UiError
-import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbEmptyAction
@@ -43,16 +35,13 @@ import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
-import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
-import com.hitbosss.presentation.designsystem.components.HbTextField
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
-import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlinx.coroutines.launch
 
@@ -77,9 +66,11 @@ fun ProgressRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is ProgressEvent.SaveFailed -> scope.launch {
+                    // El de un registro no está dibujado (Pregunta 18): el texto del error.
                     val message = when (event.kind) {
                         PhysicalSaveKind.Measures -> weightError
                         PhysicalSaveKind.Composition -> compositionError
+                        PhysicalSaveKind.Record -> null
                     }
                     errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetrySave(event.update, event.kind)) }, message = message)
                 }
@@ -111,7 +102,7 @@ fun ProgressRoute(
  * Fuerza» (Segmented Control en la banda `bg/canvas`, que se va con el contenido al desplazar, Pregunta 19) y la
  * sub-pestaña. Físico, sobre `bg/subtle` (en oscuro, `bg/canvas`: las tarjetas ya son más claras), lleva sus cuatro
  * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar),
- * Estadísticas (carrusel de M4: «Más detalles» abre el detalle) y, de momento solo con su título, Evolución visual
+ * Estadísticas (carrusel de M4: «Más detalles» abre el detalle; «Añadir registro», su hoja) y, de momento solo con su título, Evolución visual
  * (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
  * «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
@@ -143,6 +134,20 @@ fun ProgressScreen(
         is PhysicalSheet.Measures -> MeasuresSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Composition -> CompositionSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Goal -> GoalSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
+        is PhysicalSheet.Record -> (state.physical as? PhysicalContent.Loaded)?.data?.system?.let { system ->
+            RecordSheet(
+                metric = sheet.metric,
+                system = system,
+                value = sheet.value,
+                date = sheet.date,
+                editing = false,
+                canSave = sheet.canSave,
+                saving = sheet.saving,
+                onValueChange = { onAction(ProgressAction.ChangeRecordValue(it)) },
+                onSave = { onAction(ProgressAction.Save) },
+                onDismiss = { onAction(ProgressAction.CloseSheet) },
+            )
+        }
         null -> Unit
     }
     if (state.goalDeletion != null) {
@@ -321,8 +326,10 @@ private fun MeasuresSheet(sheet: PhysicalSheet.Measures, data: PhysicalData?, on
     PhysicalSheetScaffold(
         title = stringResource(R.string.metrics_measures_title),
         description = stringResource(R.string.metrics_measures_sheet_description),
-        sheet = sheet,
-        onAction = onAction,
+        canSave = sheet.canSave,
+        saving = sheet.saving,
+        onSave = { onAction(ProgressAction.Save) },
+        onDismiss = { onAction(ProgressAction.CloseSheet) },
         fields = listOf(
             SheetField(
                 value = sheet.height,
@@ -345,8 +352,10 @@ private fun CompositionSheet(sheet: PhysicalSheet.Composition, data: PhysicalDat
     PhysicalSheetScaffold(
         title = stringResource(R.string.metrics_composition_title),
         description = stringResource(R.string.metrics_composition_sheet_description),
-        sheet = sheet,
-        onAction = onAction,
+        canSave = sheet.canSave,
+        saving = sheet.saving,
+        onSave = { onAction(ProgressAction.Save) },
+        onDismiss = { onAction(ProgressAction.CloseSheet) },
         fields = listOf(
             SheetField(
                 value = sheet.fat,
@@ -376,8 +385,10 @@ private fun GoalSheet(sheet: PhysicalSheet.Goal, data: PhysicalData?, onAction: 
     PhysicalSheetScaffold(
         title = stringResource(sheet.metric.sheetTitle),
         description = stringResource(R.string.metrics_goal_sheet_description),
-        sheet = sheet,
-        onAction = onAction,
+        canSave = sheet.canSave,
+        saving = sheet.saving,
+        onSave = { onAction(ProgressAction.Save) },
+        onDismiss = { onAction(ProgressAction.CloseSheet) },
         saveLabel = stringResource(R.string.metrics_goal_sheet_save),
         fields = listOf(
             SheetField(
@@ -388,70 +399,4 @@ private fun GoalSheet(sheet: PhysicalSheet.Goal, data: PhysicalData?, onAction: 
             ),
         ),
     )
-}
-
-private data class SheetField(
-    val value: String,
-    val label: String,
-    val onChange: (String) -> Unit,
-    val placeholder: String? = null,
-)
-
-/**
- * Hoja de Físico («Convenciones del área»): Sheet Header con «Cerrar», descripción, los campos lado a lado (12 entre
- * ellos, teclado decimal; uno solo va a todo el ancho) y el botón Primary a ancho completo (desactivado si los campos no
- * valen, B45; cargando mientras guarda). Cerrar, el velo o atrás descartan (no mientras guarda).
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PhysicalSheetScaffold(
-    title: String,
-    description: String,
-    sheet: PhysicalSheet,
-    onAction: (ProgressAction) -> Unit,
-    fields: List<SheetField>,
-    saveLabel: String = stringResource(R.string.metrics_sheet_save),
-) {
-    val save = { if (sheet.canSave) onAction(ProgressAction.Save) }
-    HbModalSheet(
-        onDismissRequest = { onAction(ProgressAction.CloseSheet) },
-        title = title,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.xl),
-        ) {
-            HbText(description, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
-            Spacer(Modifier.height(HbSpacing.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
-                fields.forEachIndexed { index, field ->
-                    HbTextField(
-                        value = field.value,
-                        onValueChange = field.onChange,
-                        label = field.label,
-                        placeholder = field.placeholder,
-                        enabled = !sheet.saving,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Decimal,
-                            imeAction = if (index < fields.lastIndex) ImeAction.Next else ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { save() }),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Spacer(Modifier.height(HbSpacing.lg))
-            HbButton(
-                text = saveLabel,
-                onClick = save,
-                enabled = sheet.canSave,
-                loading = sheet.saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
 }

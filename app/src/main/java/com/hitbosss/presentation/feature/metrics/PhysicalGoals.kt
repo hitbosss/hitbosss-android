@@ -2,7 +2,6 @@ package com.hitbosss.presentation.feature.metrics
 
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.util.BodyFat
-import com.hitbosss.domain.util.BodyLimits
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -128,14 +127,8 @@ internal fun PhysicalData.shownValue(metric: GoalMetric, apiValue: Double): Doub
  * en masa con el último peso, B21) o `null` si no vale (vacío, fuera de los límites de H6 o grasa sin peso: B45).
  */
 internal object GoalForm {
-    fun target(metric: GoalMetric, text: String, data: PhysicalData): Double? {
-        val value = MetricInput.parse(text) ?: return null
-        return when (metric) {
-            GoalMetric.Weight -> value.takeIf { it in BodyLimits.weight(data.system) }
-            GoalMetric.Muscle -> value.takeIf { it in BodyLimits.muscle(data.system) }
-            GoalMetric.Fat -> value.takeIf { it in BodyLimits.fatPercent }?.let { BodyFat.mass(it, data.weight) }
-        }
-    }
+    fun target(metric: GoalMetric, text: String, data: PhysicalData): Double? =
+        MetricField.apiValue(metric, text, data.system, data.weight)
 }
 
 /**

@@ -95,6 +95,18 @@ sealed interface PhysicalSheet {
         override val canSave: Boolean = false,
         override val saving: Boolean = false,
     ) : PhysicalSheet
+
+    /**
+     * «Añadir registro de {métrica}» (MTF-07.2, 07.3): el valor en la unidad de la tarjeta (la grasa en %) y la fecha,
+     * siempre hoy y sin editar (el API guarda en hoy, B22, H2).
+     */
+    data class Record(
+        val metric: GoalMetric,
+        val value: String,
+        val date: LocalDate,
+        override val canSave: Boolean = false,
+        override val saving: Boolean = false,
+    ) : PhysicalSheet
 }
 
 /** Diálogo «¿Eliminar este objetivo?» (MTF-06.3) abierto para la fila [goalId]; [active] = es el objetivo en curso. */
@@ -158,10 +170,14 @@ sealed interface ProgressAction {
 
     /** «Más detalles» de una tarjeta de evolución: abre «Evolución de {métrica}» (MTF-10.2; lo navega la Route). */
     data class OpenEvolution(val metric: GoalMetric) : ProgressAction
+
+    /** «Añadir registro» de una tarjeta de evolución: abre la hoja de esa métrica (MTF-07.2). */
+    data class OpenRecord(val metric: GoalMetric) : ProgressAction
+    data class ChangeRecordValue(val text: String) : ProgressAction
 }
 
 /** De qué hoja era el guardado que falló (el texto del aviso). */
-enum class PhysicalSaveKind { Measures, Composition }
+enum class PhysicalSaveKind { Measures, Composition, Record }
 
 sealed interface ProgressEvent {
     /** Toast de error con «Reintentar» (MTF-01.6). */
@@ -204,7 +220,10 @@ sealed interface ProgressEvent {
  *
  * Estadísticas (M4, MTF-07.1): el historial de peso, grasa y músculo llega con la carga (`GET
  * metrics/body-composition/history?range=3m`) y la tarjeta agrupa en la app la semana o el mes y el anterior
- * ([EvolutionCardModel], H4). «Más detalles» abre el detalle de la métrica (lo navega la Route).
+ * ([EvolutionCardModel], H4). «Más detalles» abre el detalle de la métrica (lo navega la Route). «Añadir registro»
+ * (MTF-07.2) abre la hoja de la métrica con la fecha de hoy (B22) y manda solo esa métrica con `POST
+ * metrics/body-composition` (la grasa, en masa con el último peso, B21); al guardar, se recarga y el punto nuevo sale
+ * en la gráfica (MTF-07.4). Si falla, el aviso con «Reintentar».
  *
  * Objetivos y Estadísticas fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa sección
  * ([SectionRetry]).
@@ -270,6 +289,8 @@ class ProgressViewModel @Inject constructor(
             is ProgressAction.SelectStatsRange ->
                 _state.update { it.copy(statsRanges = it.statsRanges + (action.metric to action.range)) }
             is ProgressAction.OpenEvolution -> Unit
+            is ProgressAction.OpenRecord -> openRecord(action.metric)
+            is ProgressAction.ChangeRecordValue -> editRecord(action.text)
             is ProgressAction.ToggleGoalHistory -> toggleHistory(action.metric)
             is ProgressAction.AskDeleteGoal -> askDelete(action.metric, action.entry)
             ProgressAction.DismissDeleteGoal -> _state.update { it.copy(goalDeletion = null) }
@@ -477,6 +498,13 @@ class ProgressViewModel @Inject constructor(
                 if (!sheet.saving) GoalForm.target(sheet.metric, sheet.target, data)?.let { sendGoal(sheet.metric, it, fromSheet = true) }
                 return
             }
+            is PhysicalSheet.Record -> {
+                if (!sheet.saving) {
+                    MetricField.apiValue(sheet.metric, sheet.value, data.system, data.weight)
+                        ?.let { send(sheet.metric.bodyUpdate(it), PhysicalSaveKind.Record, fromSheet = true) }
+                }
+                return
+            }
             null -> return
         }
         if (_state.value.sheet?.saving == true) return
@@ -640,10 +668,30 @@ class ProgressViewModel @Inject constructor(
         }.invokeOnCompletion { deletesInFlight -= deletion.goalId }
     }
 
+    // Registros
+
+    /** La hoja se abre vacía con la fecha de hoy (MTF-07.2). */
+    private fun openRecord(metric: GoalMetric) {
+        if (data == null) return
+        _state.update { it.copy(sheet = PhysicalSheet.Record(metric, value = "", date = LocalDate.now())) }
+    }
+
+    private fun editRecord(text: String) {
+        val data = data ?: return
+        _state.update { state ->
+            val sheet = state.sheet as? PhysicalSheet.Record ?: return@update state
+            if (sheet.saving) return@update state
+            val value = MetricInput.sanitize(text) ?: sheet.value
+            val canSave = MetricField.apiValue(sheet.metric, value, data.system, data.weight) != null
+            state.copy(sheet = sheet.copy(value = value, canSave = canSave))
+        }
+    }
+
     private fun PhysicalSheet.withSaving(): PhysicalSheet = when (this) {
         is PhysicalSheet.Measures -> copy(saving = true)
         is PhysicalSheet.Composition -> copy(saving = true)
         is PhysicalSheet.Goal -> copy(saving = true)
+        is PhysicalSheet.Record -> copy(saving = true)
     }
 
     private fun PhysicalData.with(update: BodyUpdate) = copy(

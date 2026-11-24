@@ -86,8 +86,27 @@ internal class FakeBodyMetrics(
         return result
     }
     override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> = error("no usado")
-    override suspend fun updateBodyPoint(metric: String, pointId: Long, value: Double, unit: String): Result<Unit> = error("no usado")
-    override suspend fun deleteBodyPoint(metric: String, pointId: Long): Result<Unit> = error("no usado")
+
+    /** `PATCH …/points/{id}` y `DELETE …/points/{id}`: respuestas y lo que se pidió. */
+    var updatePointResult: Result<Unit> = Result.success(Unit)
+    var deletePointResult: Result<Unit> = Result.success(Unit)
+    val pointUpdates = mutableListOf<PointUpdate>()
+    val pointDeletes = mutableListOf<Pair<String, Long>>()
+    var pointGate: CompletableDeferred<Unit>? = null
+
+    data class PointUpdate(val metric: String, val pointId: Long, val value: Double, val unit: String)
+
+    override suspend fun updateBodyPoint(metric: String, pointId: Long, value: Double, unit: String): Result<Unit> {
+        pointUpdates += PointUpdate(metric, pointId, value, unit)
+        pointGate?.await()
+        return updatePointResult
+    }
+
+    override suspend fun deleteBodyPoint(metric: String, pointId: Long): Result<Unit> {
+        pointDeletes += metric to pointId
+        pointGate?.await()
+        return deletePointResult
+    }
 
     /** Objetivo activo por `metric` (sin entrada = sin objetivo). */
     var goals: Map<String, Result<MetricGoal?>> = emptyMap()

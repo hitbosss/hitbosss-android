@@ -109,11 +109,15 @@ object Evolution {
         zone: ZoneId,
     ): List<EvolutionReading> {
         val byDay = readings(weights, zone)
-        return readings(fat, zone) { mass, date ->
-            val weight = byDay.lastOrNull { !it.date.isAfter(date) }?.value ?: currentWeight
-            BodyFat.percent(mass, weight)
-        }
+        return readings(fat, zone) { mass, date -> BodyFat.percent(mass, weightOn(date, byDay, currentWeight)) }
     }
+
+    /**
+     * El peso con que se pasa a % (o a masa) la grasa de [date] (B21): el último de [weights] (registros de peso
+     * ordenados como da [readings]) de ese día o antes; sin ninguno, [currentWeight].
+     */
+    fun weightOn(date: LocalDate, weights: List<EvolutionReading>, currentWeight: Double?): Double? =
+        weights.lastOrNull { !it.date.isAfter(date) }?.value ?: currentWeight
 
     /** Los registros de [metric] en la unidad de la tarjeta (la grasa con [fatReadings], el resto tal cual). */
     fun readingsOf(

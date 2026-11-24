@@ -99,6 +99,30 @@
     <string name="metrics_evolution_chart_description">%1$s from %2$s to %3$s %4$s</string>
     <string name="metrics_evolution_chart_description_goal">%1$s from %2$s to %3$s %4$s. Goal: %5$s %4$s</string>
     <string name="metrics_evolution_chart_description_empty">%1$s: no entries</string>
+    <string name="metrics_evolution_add_record">Add entry</string>
+
+    <string name="metrics_record_sheet_title_weight">Add weight entry</string>
+    <string name="metrics_record_sheet_title_fat">Add body fat entry</string>
+    <string name="metrics_record_sheet_title_muscle">Add muscle entry</string>
+    <string name="metrics_record_sheet_description">Log today\'s measurement to track your progress.</string>
+    <string name="metrics_record_sheet_weight">Weight (%1$s)</string>
+    <string name="metrics_record_sheet_fat" formatted="false">Body fat (%)</string>
+    <string name="metrics_record_sheet_muscle">Muscle (%1$s)</string>
+    <string name="metrics_record_sheet_placeholder">E.g. 70.5</string>
+    <string name="metrics_record_sheet_date">Date</string>
+    <string name="metrics_record_sheet_save">Save entry</string>
+    <string name="metrics_record_edit_title_weight">Edit weight entry</string>
+    <string name="metrics_record_edit_title_fat">Edit body fat entry</string>
+    <string name="metrics_record_edit_title_muscle">Edit muscle entry</string>
+    <string name="metrics_record_edit_description_weight">Change the weight of your entry.</string>
+    <string name="metrics_record_edit_description_fat">Change the body fat of your entry.</string>
+    <string name="metrics_record_edit_description_muscle">Change the muscle of your entry.</string>
+    <string name="metrics_record_edit_save">Save changes</string>
+    <string name="metrics_record_updated">Entry updated</string>
+    <string name="metrics_record_delete_question">Delete this entry?</string>
+    <string name="metrics_record_delete_message">The entry from %1$s (%2$s) will be deleted. This can\'t be undone.</string>
+    <string name="metrics_record_deleted">Entry deleted</string>
+    <string name="metrics_record_options">Options for the entry from %1$s</string>
     <string-array name="metrics_weekday_initials">
         <item>M</item>
         <item>T</item>

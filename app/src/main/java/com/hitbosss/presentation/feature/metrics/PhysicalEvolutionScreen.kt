@@ -1,9 +1,12 @@
 package com.hitbosss.presentation.feature.metrics
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,20 +15,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +46,8 @@ import com.hitbosss.core.format.formatMetricRecord
 import com.hitbosss.core.format.formatMetricValue
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
@@ -48,7 +62,12 @@ import com.hitbosss.presentation.designsystem.components.HbStat
 import com.hitbosss.presentation.designsystem.components.HbStatSize
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -56,12 +75,37 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 import kotlin.math.abs
 
-/** Conecta [PhysicalEvolutionViewModel] con [PhysicalEvolutionScreen]; atrás (flecha o sistema) vuelve a Físico. */
+/**
+ * Conecta [PhysicalEvolutionViewModel] con [PhysicalEvolutionScreen] y enseña sus avisos (Toast de éxito «Registro
+ * actualizado» / «Registro eliminado», de error con «Reintentar»); atrás (flecha o sistema) vuelve a Físico.
+ */
 @Composable
 fun PhysicalEvolutionRoute(onBack: () -> Unit, viewModel: PhysicalEvolutionViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val toasts = LocalHbToastHostState.current
+    val errors = rememberHbErrorToasts()
+    val scope = rememberCoroutineScope()
+    val updatedMessage = stringResource(R.string.metrics_record_updated)
+    val deletedMessage = stringResource(R.string.metrics_record_deleted)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                PhysicalEvolutionEvent.RecordUpdated -> scope.launch { toasts.showHbToast(HbToastType.Success, updatedMessage) }
+                PhysicalEvolutionEvent.RecordDeleted -> scope.launch { toasts.showHbToast(HbToastType.Success, deletedMessage) }
+                is PhysicalEvolutionEvent.UpdateFailed -> scope.launch {
+                    val retry = event.update?.let { update -> { viewModel.onAction(PhysicalEvolutionAction.RetryEdit(update)) } }
+                    errors.show(event.error, onRetry = retry)
+                }
+                is PhysicalEvolutionEvent.DeleteFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(PhysicalEvolutionAction.RetryDelete(event.reading)) })
+                }
+            }
+        }
+    }
     BackHandler(onBack = onBack)
     PhysicalEvolutionScreen(
         state = state,
@@ -75,7 +119,8 @@ fun PhysicalEvolutionRoute(onBack: () -> Unit, viewModel: PhysicalEvolutionViewM
  * registros más antiguos, y la de adelante, en el período de hoy, desactivadas: Pregunta 13), «Media» y «Registros», la
  * tarjeta de la gráfica con su leyenda y la lista «Registros» (más reciente arriba, delta con el anterior). Período sin
  * registros: Empty State en la lista (no dibujado, B6). Cargando: Skeleton; error: Empty State con «Reintentar».
- * El menú ⋮ de cada registro llega con F7.4b.
+ * Cada registro lleva su menú ⋮ «Editar» / «Eliminar» (MTF-11.2), la hoja «Editar registro» (MTF-11.3) y el diálogo
+ * «¿Eliminar este registro?» (MTF-12.3).
  */
 @Composable
 fun PhysicalEvolutionScreen(
@@ -102,6 +147,32 @@ fun PhysicalEvolutionScreen(
                 HbErrorState(content.error, onRetry = { onAction(PhysicalEvolutionAction.Retry) }, modifier = Modifier.weight(1f))
             is EvolutionContent.Loaded -> EvolutionDetail(state, content, onAction)
         }
+    }
+    val loaded = state.content as? EvolutionContent.Loaded ?: return
+    state.edit?.let { edit ->
+        RecordSheet(
+            metric = state.metric,
+            system = loaded.system,
+            value = edit.value,
+            date = edit.reading.date,
+            editing = true,
+            canSave = edit.canSave,
+            saving = edit.saving,
+            onValueChange = { onAction(PhysicalEvolutionAction.ChangeEditValue(it)) },
+            onSave = { onAction(PhysicalEvolutionAction.SaveEdit) },
+            onDismiss = { onAction(PhysicalEvolutionAction.CloseEdit) },
+        )
+    }
+    state.deletion?.let { reading ->
+        val unit = metricUnit(state.metric, loaded.system).uppercase(hbResourceLocale())
+        HbDialog(
+            type = HbDialogType.Destructive,
+            title = stringResource(R.string.metrics_record_delete_question),
+            message = stringResource(R.string.metrics_record_delete_message, recordDate(reading.date), recordValue(reading.value, unit)),
+            confirmText = stringResource(R.string.common_delete),
+            onConfirm = { onAction(PhysicalEvolutionAction.ConfirmDelete) },
+            onDismissRequest = { onAction(PhysicalEvolutionAction.DismissDelete) },
+        )
     }
 }
 
@@ -185,7 +256,7 @@ private fun EvolutionDetail(
             Column(sides.fillMaxWidth().hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))) {
                 summary.records.forEachIndexed { index, record ->
                     if (index > 0) HbDivider()
-                    RecordRow(record, unit.uppercase(locale))
+                    RecordRow(record, unit.uppercase(locale), menuOpen = state.menu == record.reading.id, onAction = onAction)
                 }
             }
         }
@@ -234,16 +305,14 @@ private fun EvolutionStat(label: String, value: String, unit: String?, modifier:
 
 /**
  * Fila de «Registros» (MTF-10.2): fecha «30 jun 2026» a la izquierda; a la derecha el delta con el anterior («−0,2 KG»,
- * verde si baja; si sube («+0,2») o no cambia («0», sin signo), no dibujado: `content/secondary`; sin anterior, sin delta) y el valor con 1 decimal
- * («70,4 KG»). TalkBack la lee de una vez.
+ * verde si baja; si sube («+0,2») o no cambia («0», sin signo), no dibujado: `content/secondary`; sin anterior, sin delta),
+ * el valor con 1 decimal («70,4 KG») y el ⋮ con su menú (MTF-11.2). TalkBack lee el registro de una vez y el ⋮ aparte.
  */
 @Composable
-private fun RecordRow(record: EvolutionRecord, unit: String) {
+private fun RecordRow(record: EvolutionRecord, unit: String, menuOpen: Boolean, onAction: (PhysicalEvolutionAction) -> Unit) {
     val locale = hbResourceLocale()
-    val months = stringArrayResource(R.array.metrics_month_short)
-    val date = record.reading.date
-    val dateText = stringResource(R.string.metrics_evolution_record_date, date.dayOfMonth, months[date.monthValue - 1], date.year)
-    val value = stringResource(R.string.metrics_goal_value, formatMetricRecord(record.reading.value, locale), unit)
+    val dateText = recordDate(record.reading.date)
+    val value = recordValue(record.reading.value, unit)
     val delta = record.delta?.let {
         val amount = formatMetricValue(abs(it), locale)
         when {
@@ -257,21 +326,96 @@ private fun RecordRow(record: EvolutionRecord, unit: String) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = RECORD_ROW_HEIGHT)
-            .clearAndSetSemantics { contentDescription = spoken }
-            .padding(horizontal = HbSpacing.md),
+            .padding(start = HbSpacing.md, end = HbSpacing.xs2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HbText(dateText, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
-        if (delta != null) {
-            val color = if ((record.delta ?: 0.0) < 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
-            HbText(delta, HbTheme.type.labelSBold, color = color, maxLines = 1)
-            Spacer(Modifier.width(HbSpacing.sm))
+        Row(
+            Modifier
+                .weight(1f)
+                .clearAndSetSemantics { contentDescription = spoken },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HbText(dateText, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
+            if (delta != null) {
+                val color = if ((record.delta ?: 0.0) < 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
+                HbText(delta, HbTheme.type.labelSBold, color = color, maxLines = 1)
+                Spacer(Modifier.width(HbSpacing.sm))
+            }
+            HbText(value, HbTheme.type.figureS, maxLines = 1)
         }
-        HbText(value, HbTheme.type.figureS, maxLines = 1)
+        RecordMenu(record.reading, dateText, menuOpen, onAction)
     }
 }
+
+/**
+ * ⋮ de un registro (Icon Button Ghost M) y su menú (MTF-11.2): `DropdownMenu` de Material con la superficie del DS
+ * (`bg/surface` con borde `border/default`, radio 12, sombra), anclado bajo el ⋮ y pegado a la derecha: lápiz + «Editar» y, en
+ * `content/error`, papelera + «Eliminar». Tocar fuera lo cierra.
+ */
+@Composable
+private fun RecordMenu(reading: EvolutionReading, dateText: String, open: Boolean, onAction: (PhysicalEvolutionAction) -> Unit) {
+    val colors = HbTheme.colors
+    Box {
+        HbIconButton(
+            icon = painterResource(HbIcons.MoreVert),
+            contentDescription = stringResource(R.string.metrics_record_options, dateText),
+            onClick = { onAction(PhysicalEvolutionAction.OpenMenu(reading.id)) },
+        )
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { onAction(PhysicalEvolutionAction.CloseMenu) },
+            modifier = Modifier.widthIn(min = MENU_MIN_WIDTH),
+            // MTF-11.2: el borde derecho del menú queda 8 dentro del de la lista.
+            offset = DpOffset(-HbSpacing.xs, HbSpacing.none),
+            shape = RoundedCornerShape(HbRadius.sm),
+            containerColor = colors.bgSurface,
+            tonalElevation = 0.dp,
+            shadowElevation = HbSpacing.xs,
+            border = BorderStroke(HbBorder.thin, colors.borderDefault),
+        ) {
+            RecordMenuItem(
+                icon = HbIcons.EditFill,
+                text = stringResource(R.string.common_edit),
+                color = colors.contentPrimary,
+                onClick = { onAction(PhysicalEvolutionAction.EditRecord(reading.id)) },
+            )
+            RecordMenuItem(
+                icon = HbIcons.DeleteFill,
+                text = stringResource(R.string.common_delete),
+                color = colors.contentError,
+                onClick = { onAction(PhysicalEvolutionAction.AskDelete(reading.id)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecordMenuItem(icon: Int, text: String, color: Color, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { HbText(text, HbTheme.type.bodyMSemiBold, color = color, maxLines = 1) },
+        onClick = onClick,
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(MENU_ICON)) },
+        contentPadding = PaddingValues(horizontal = HbSpacing.md),
+        modifier = Modifier.heightIn(min = MENU_ITEM_HEIGHT),
+    )
+}
+
+/** «30 jun 2026». */
+@Composable
+private fun recordDate(date: LocalDate): String {
+    val months = stringArrayResource(R.array.metrics_month_short)
+    return stringResource(R.string.metrics_evolution_record_date, date.dayOfMonth, months[date.monthValue - 1], date.year)
+}
+
+/** «70,4 KG»: siempre con 1 decimal. */
+@Composable
+private fun recordValue(value: Double, unit: String): String =
+    stringResource(R.string.metrics_goal_value, formatMetricRecord(value, hbResourceLocale()), unit)
 
 /** Medidas del marco MTF-10.2 (en dp). */
 private val DETAIL_CHART_GRID = 165.dp
 private val RECORD_ROW_HEIGHT = 44.dp
+private val MENU_MIN_WIDTH = 218.dp
+private val MENU_ITEM_HEIGHT = 56.dp
+private val MENU_ICON = 24.dp
 private val CHART_TOP_GAP = HbSpacing.sm

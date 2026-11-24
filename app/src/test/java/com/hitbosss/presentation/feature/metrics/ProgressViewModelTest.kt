@@ -31,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.time.LocalDate
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -935,6 +936,119 @@ class ProgressViewModelTest {
         assertEquals(mapOf(GoalMetric.Fat to EvolutionRange.Month), vm.state.value.statsRanges)
         vm.onAction(ProgressAction.SelectStatsRange(GoalMetric.Fat, EvolutionRange.Week))
         assertEquals(EvolutionRange.Week, vm.state.value.statsRanges[GoalMetric.Fat])
+    }
+
+    // Registros (MTF-07.2–09.4)
+
+    @Test
+    fun `anadir registro abre la hoja vacia con la fecha de hoy y no deja guardar hasta que vale`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenRecord(GoalMetric.Weight))
+        assertEquals(PhysicalSheet.Record(GoalMetric.Weight, "", LocalDate.now()), vm.state.value.sheet)
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        assertTrue(metrics.updates.isEmpty())
+        vm.onAction(ProgressAction.ChangeRecordValue("300"))
+        assertFalse(vm.state.value.sheet!!.canSave)
+        vm.onAction(ProgressAction.ChangeRecordValue("72,4"))
+        assertTrue(vm.state.value.sheet!!.canSave)
+        // Una tecla que no vale se ignora.
+        vm.onAction(ProgressAction.ChangeRecordValue("72,45"))
+        assertEquals("72,4", (vm.state.value.sheet as PhysicalSheet.Record).value)
+    }
+
+    @Test
+    fun `guardar un registro de peso manda solo el peso, cierra la hoja, recarga e invalida el perfil`() = runTest(dispatcher) {
+        val invalidations = profileInvalidations()
+        val metrics = FakeBodyMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenRecord(GoalMetric.Weight))
+        vm.onAction(ProgressAction.ChangeRecordValue("72,4"))
+        metrics.updateGate = CompletableDeferred()
+        vm.onAction(ProgressAction.Save)
+        runCurrent()
+        assertTrue(vm.state.value.sheet!!.saving)
+        vm.onAction(ProgressAction.CloseSheet)
+        assertTrue(vm.state.value.sheet is PhysicalSheet.Record)
+        // El servidor ya lo tiene: la recarga lo trae.
+        metrics.composition = Result.success(ProgressFixtures.composition(weight = 72.4))
+        metrics.updateGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(FakeBodyMetrics.Update(72.4, null, null, null, "metric")), metrics.updates)
+        assertNull(vm.state.value.sheet)
+        assertEquals(72.4, vm.data.weight)
+        // Se recarga (la gráfica pinta el punto nuevo, MTF-07.4).
+        assertTrue(metrics.compositionCalls.size >= 2)
+        assertTrue(metrics.historyCalls.count { it.first == "weight" } >= 2)
+        assertEquals(1, invalidations.size)
+    }
+
+    @Test
+    fun `un registro de grasa se escribe en porcentaje y se manda en masa con el ultimo peso`() = runTest(dispatcher) {
+        val invalidations = profileInvalidations()
+        val metrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 80.0)))
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenRecord(GoalMetric.Fat))
+        vm.onAction(ProgressAction.ChangeRecordValue("17,5"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        assertEquals(listOf(FakeBodyMetrics.Update(null, null, null, 14.0, "metric")), metrics.updates)
+        assertTrue(invalidations.isEmpty())
+    }
+
+    @Test
+    fun `un registro de musculo en imperial va en su unidad`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics()
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info("imperial", 180.0, 70.0))))
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenRecord(GoalMetric.Muscle))
+        // 9 lb está por debajo del mínimo imperial (11).
+        vm.onAction(ProgressAction.ChangeRecordValue("9"))
+        assertFalse(vm.state.value.sheet!!.canSave)
+        vm.onAction(ProgressAction.ChangeRecordValue("86"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        assertEquals(listOf(FakeBodyMetrics.Update(null, null, 86.0, null, "imperial")), metrics.updates)
+    }
+
+    @Test
+    fun `sin peso no se puede anadir un registro de grasa`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = null)))
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info(weight = 0.0))))
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenRecord(GoalMetric.Fat))
+        vm.onAction(ProgressAction.ChangeRecordValue("17"))
+        assertFalse(vm.state.value.sheet!!.canSave)
+    }
+
+    @Test
+    fun `si falla guardar un registro se cierra la hoja, se avisa y se puede reintentar`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics(update = Result.failure(IOException()))
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenRecord(GoalMetric.Muscle))
+            vm.onAction(ProgressAction.ChangeRecordValue("39,1"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.SaveFailed
+            assertEquals(PhysicalSaveKind.Record, failed.kind)
+            assertEquals(BodyUpdate(muscle = 39.1), failed.update)
+            assertNull(vm.state.value.sheet)
+            assertEquals(38.9, vm.data.muscle)
+
+            metrics.update = Result.success(Unit)
+            metrics.composition = Result.success(ProgressFixtures.composition(muscle = 39.1))
+            vm.onAction(ProgressAction.RetrySave(failed.update, failed.kind))
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(2, metrics.updates.size)
+        assertEquals(39.1, vm.data.muscle)
     }
 
     private fun TestScope.runCurrent() = testScheduler.runCurrent()

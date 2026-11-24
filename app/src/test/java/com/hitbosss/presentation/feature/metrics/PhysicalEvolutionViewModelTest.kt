@@ -9,10 +9,13 @@ import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
+import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -27,6 +30,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.IOException
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -230,4 +237,266 @@ class PhysicalEvolutionViewModelTest {
         advanceUntilIdle()
         assertEquals(2, vm.loaded.summary.count)
     }
+
+    // Registros (MTF-11.x, 12.x)
+
+    private fun notFound() = HttpException(
+        Response.error<Unit>(
+            404,
+            """{"error":"Point not found","code":6007,"errorCode":"MET_POINT_NOT_FOUND"}"""
+                .toResponseBody("application/json".toMediaType()),
+        ),
+    )
+
+    /** Dos registros de peso: 70,6 (id 1) y, hoy, 70,4 (id 2). */
+    private fun recordMetrics() = FakeBodyMetrics().apply {
+        history = mapOf("weight" to Result.success(listOf(point(1, today.minusDays(5), 70.6), point(2, today, 70.4))))
+    }
+
+    @Test
+    fun `el menu de un registro se abre y se cierra`() = runTest(dispatcher) {
+        val vm = viewModel(metrics = recordMetrics())
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.OpenMenu(2))
+        assertEquals(2L, vm.state.value.menu)
+        vm.onAction(PhysicalEvolutionAction.CloseMenu)
+        assertNull(vm.state.value.menu)
+        // Un registro que no existe no abre nada.
+        vm.onAction(PhysicalEvolutionAction.OpenMenu(99))
+        assertNull(vm.state.value.menu)
+    }
+
+    @Test
+    fun `editar abre la hoja con el valor del registro y cierra el menu`() = runTest(dispatcher) {
+        val vm = viewModel(metrics = recordMetrics())
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.OpenMenu(2))
+        vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+        assertNull(vm.state.value.menu)
+        val edit = vm.state.value.edit!!
+        assertEquals(2L, edit.reading.id)
+        assertEquals(today, edit.reading.date)
+        assertEquals("70,4", edit.value)
+        assertTrue(edit.canSave)
+        vm.onAction(PhysicalEvolutionAction.ChangeEditValue("300"))
+        assertFalse(vm.state.value.edit!!.canSave)
+        vm.onAction(PhysicalEvolutionAction.CloseEdit)
+        assertNull(vm.state.value.edit)
+    }
+
+    @Test
+    fun `guardar cambios manda solo el valor, pone la fila al dia, avisa y recarga`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+            vm.onAction(PhysicalEvolutionAction.ChangeEditValue("70,2"))
+            metrics.pointGate = CompletableDeferred()
+            vm.onAction(PhysicalEvolutionAction.SaveEdit)
+            runCurrent()
+            assertTrue(vm.state.value.edit!!.saving)
+            // Mientras guarda no se cierra ni se edita.
+            vm.onAction(PhysicalEvolutionAction.CloseEdit)
+            vm.onAction(PhysicalEvolutionAction.ChangeEditValue("71"))
+            assertEquals("70,2", vm.state.value.edit!!.value)
+
+            metrics.history = mapOf("weight" to Result.success(listOf(point(1, today.minusDays(5), 70.6), point(2, today, 70.2))))
+            metrics.pointGate!!.complete(Unit)
+            runCurrent()
+            assertEquals(PhysicalEvolutionEvent.RecordUpdated, awaitItem())
+            assertNull(vm.state.value.edit)
+            assertEquals(listOf(FakeBodyMetrics.PointUpdate("weight", 2, 70.2, "metric")), metrics.pointUpdates)
+            assertEquals(70.2, vm.loaded.readings.last().value, 1e-9)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        // Invalida las métricas: este detalle (y Físico) recargan.
+        assertEquals(2, metrics.historyCalls.size)
+        assertEquals(70.2, vm.loaded.readings.last().value, 1e-9)
+    }
+
+    @Test
+    fun `sin cambios guardar cierra la hoja sin llamar al API`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+        vm.onAction(PhysicalEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.edit)
+        assertTrue(metrics.pointUpdates.isEmpty())
+    }
+
+    @Test
+    fun `editar la grasa se escribe en porcentaje y va en masa con el peso de ese dia`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 70.0))).apply {
+            history = mapOf(
+                "weight" to Result.success(listOf(point(1, today.minusDays(10), 80.0), point(3, today, 70.0))),
+                "fat" to Result.success(listOf(point(2, today.minusDays(5), 16.0))),
+            )
+        }
+        val vm = viewModel("fat", metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+        assertEquals("20", vm.state.value.edit!!.value)
+        vm.onAction(PhysicalEvolutionAction.ChangeEditValue("17,5"))
+        vm.onAction(PhysicalEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        // 17,5 % de 80 (el peso de ese día), no de 70 (el actual).
+        val sent = metrics.pointUpdates.single()
+        assertEquals("fat", sent.metric)
+        assertEquals(2L, sent.pointId)
+        assertEquals(14.0, sent.value, 1e-9)
+    }
+
+    @Test
+    fun `si falla editar se cierra la hoja, la fila sigue igual y se puede reintentar`() = runTest(dispatcher) {
+        val metrics = recordMetrics().apply { updatePointResult = Result.failure(IOException()) }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+            vm.onAction(PhysicalEvolutionAction.ChangeEditValue("70,2"))
+            vm.onAction(PhysicalEvolutionAction.SaveEdit)
+            advanceUntilIdle()
+            val failed = awaitItem() as PhysicalEvolutionEvent.UpdateFailed
+            assertTrue(failed.error.offline)
+            assertEquals(RecordUpdate(2, 70.2, 70.2), failed.update)
+            assertNull(vm.state.value.edit)
+            assertEquals(70.4, vm.loaded.readings.last().value, 1e-9)
+
+            metrics.updatePointResult = Result.success(Unit)
+            vm.onAction(PhysicalEvolutionAction.RetryEdit(failed.update!!))
+            advanceUntilIdle()
+            assertEquals(PhysicalEvolutionEvent.RecordUpdated, awaitItem())
+        }
+        assertEquals(2, metrics.pointUpdates.size)
+        assertEquals(metrics.pointUpdates[0], metrics.pointUpdates[1])
+    }
+
+    @Test
+    fun `editar un registro que ya no existe avisa sin reintentar y recarga`() = runTest(dispatcher) {
+        val metrics = recordMetrics().apply { updatePointResult = Result.failure(notFound()) }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+            vm.onAction(PhysicalEvolutionAction.ChangeEditValue("70,2"))
+            vm.onAction(PhysicalEvolutionAction.SaveEdit)
+            advanceUntilIdle()
+            assertNull((awaitItem() as PhysicalEvolutionEvent.UpdateFailed).update)
+        }
+        assertEquals(2, metrics.historyCalls.size)
+    }
+
+    @Test
+    fun `eliminar pide confirmacion, quita la fila, avisa y recarga`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.OpenMenu(2))
+            vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+            assertNull(vm.state.value.menu)
+            assertEquals(2L, vm.state.value.deletion!!.id)
+            assertTrue(metrics.pointDeletes.isEmpty())
+
+            metrics.history = mapOf("weight" to Result.success(listOf(point(1, today.minusDays(5), 70.6))))
+            vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+            assertNull(vm.state.value.deletion)
+            advanceUntilIdle()
+            assertEquals(PhysicalEvolutionEvent.RecordDeleted, awaitItem())
+        }
+        assertEquals(listOf("weight" to 2L), metrics.pointDeletes)
+        assertEquals(listOf(1L), vm.loaded.readings.map { it.id })
+        assertTrue(vm.loaded.summary.records.none { it.reading.id == 2L })
+        assertEquals(2, metrics.historyCalls.size)
+    }
+
+    @Test
+    fun `la fila sale al momento aunque la recarga aun no haya llegado`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        val before = vm.loaded.summary.count
+        vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+        metrics.historyGate = CompletableDeferred()
+        vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+        advanceUntilIdle()
+        assertEquals(before - 1, vm.loaded.summary.count)
+        metrics.historyGate!!.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `cancelar el dialogo no borra`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+        vm.onAction(PhysicalEvolutionAction.DismissDelete)
+        advanceUntilIdle()
+        assertNull(vm.state.value.deletion)
+        assertTrue(metrics.pointDeletes.isEmpty())
+    }
+
+    @Test
+    fun `borrar un registro que ya no existe cuenta como borrado`() = runTest(dispatcher) {
+        val metrics = recordMetrics().apply { deletePointResult = Result.failure(notFound()) }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+            metrics.historyGate = CompletableDeferred()
+            vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+            advanceUntilIdle()
+            assertEquals(PhysicalEvolutionEvent.RecordDeleted, awaitItem())
+            assertEquals(listOf(1L), vm.loaded.readings.map { it.id })
+            metrics.historyGate!!.complete(Unit)
+            advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun `si falla borrar todo sigue igual y se puede reintentar`() = runTest(dispatcher) {
+        val metrics = recordMetrics().apply { deletePointResult = Result.failure(IOException()) }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+            vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+            advanceUntilIdle()
+            val failed = awaitItem() as PhysicalEvolutionEvent.DeleteFailed
+            assertTrue(failed.error.offline)
+            assertEquals(2L, failed.reading.id)
+            assertEquals(listOf(1L, 2L), vm.loaded.readings.map { it.id })
+            assertEquals(1, metrics.historyCalls.size)
+
+            metrics.deletePointResult = Result.success(Unit)
+            vm.onAction(PhysicalEvolutionAction.RetryDelete(failed.reading))
+            advanceUntilIdle()
+            assertEquals(PhysicalEvolutionEvent.RecordDeleted, awaitItem())
+        }
+        assertEquals(2, metrics.pointDeletes.size)
+    }
+
+    @Test
+    fun `un reintentar con el mismo borrado en vuelo no manda otro`() = runTest(dispatcher) {
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+        val reading = vm.state.value.deletion!!
+        metrics.pointGate = CompletableDeferred()
+        vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+        runCurrent()
+        vm.onAction(PhysicalEvolutionAction.RetryDelete(reading))
+        runCurrent()
+        metrics.pointGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, metrics.pointDeletes.size)
+    }
+
+    private fun TestScope.runCurrent() = testScheduler.runCurrent()
 }

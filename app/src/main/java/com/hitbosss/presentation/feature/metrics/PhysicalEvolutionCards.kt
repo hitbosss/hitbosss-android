@@ -70,8 +70,8 @@ internal fun StatsCarousel(
 /**
  * Tarjeta de evolución (M4, MTF-07.1/10.1): «Evolución de {métrica}» con «Más detalles», «Semana | Mes», el período,
  * la gráfica del período con su leyenda, la media del período y la del anterior, y lo que ha cambiado entre las dos
- * (sin período anterior con datos, no se pinta). «Añadir registro» llega con F7.4b; el botón «i» de las cifras no está
- * dibujado (no se pinta).
+ * (sin período anterior con datos, no se pinta) y «Añadir registro» (Button Secondary L a todo el ancho: abre la hoja de
+ * la métrica, MTF-07.2). El botón «i» de las cifras no está dibujado (no se pinta).
  */
 @Composable
 private fun EvolutionCard(
@@ -120,6 +120,12 @@ private fun EvolutionCard(
             StatBox(stringResource(previousLabel), model.previous.average, unit, Modifier.weight(1f), large = true)
         }
         model.change?.let { EvolutionTrend(it, range, metricUnit(metric, data.system).uppercase(locale)) }
+        HbButton(
+            text = stringResource(R.string.metrics_evolution_add_record),
+            onClick = { onAction(ProgressAction.OpenRecord(metric)) },
+            type = HbButtonType.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

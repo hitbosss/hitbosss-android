@@ -128,6 +128,34 @@
     <string name="metrics_evolution_chart_description">%1$s de %2$s a %3$s %4$s</string>
     <string name="metrics_evolution_chart_description_goal">%1$s de %2$s a %3$s %4$s. Objetivo: %5$s %4$s</string>
     <string name="metrics_evolution_chart_description_empty">%1$s: sin registros</string>
+    <string name="metrics_evolution_add_record">Añadir registro</string>
+
+    <!-- Registros (MTF-07.2, 11.2–12.4). Hoja «Añadir registro»: %1$s = unidad («kg»; el estilo la pasa a mayúsculas). -->
+    <string name="metrics_record_sheet_title_weight">Añadir registro de peso</string>
+    <string name="metrics_record_sheet_title_fat">Añadir registro de grasa</string>
+    <string name="metrics_record_sheet_title_muscle">Añadir registro de músculo</string>
+    <string name="metrics_record_sheet_description">Registra tu medición de hoy para ver tu evolución.</string>
+    <string name="metrics_record_sheet_weight">Peso (%1$s)</string>
+    <string name="metrics_record_sheet_fat" formatted="false">Grasa (%)</string>
+    <string name="metrics_record_sheet_muscle">Músculo (%1$s)</string>
+    <string name="metrics_record_sheet_placeholder">Ej. 70,5</string>
+    <string name="metrics_record_sheet_date">Fecha</string>
+    <string name="metrics_record_sheet_save">Guardar registro</string>
+    <!-- Hoja «Editar registro» (MTF-11.3). Sin «o la fecha»: el API no cambia la fecha (B22, H2). -->
+    <string name="metrics_record_edit_title_weight">Editar registro de peso</string>
+    <string name="metrics_record_edit_title_fat">Editar registro de grasa</string>
+    <string name="metrics_record_edit_title_muscle">Editar registro de músculo</string>
+    <string name="metrics_record_edit_description_weight">Cambia el peso de tu registro.</string>
+    <string name="metrics_record_edit_description_fat">Cambia la grasa de tu registro.</string>
+    <string name="metrics_record_edit_description_muscle">Cambia el músculo de tu registro.</string>
+    <string name="metrics_record_edit_save">Guardar cambios</string>
+    <string name="metrics_record_updated">Registro actualizado</string>
+    <!-- Diálogo «¿Eliminar este registro?» (MTF-12.3): %1$s = fecha («30 jun 2026»), %2$s = valor con unidad («70,4 KG»). -->
+    <string name="metrics_record_delete_question">¿Eliminar este registro?</string>
+    <string name="metrics_record_delete_message">Se eliminará el registro del %1$s (%2$s). No se puede deshacer.</string>
+    <string name="metrics_record_deleted">Registro eliminado</string>
+    <!-- Menú ⋮ de un registro (TalkBack): %1$s = fecha del registro. -->
+    <string name="metrics_record_options">Opciones del registro del %1$s</string>
     <string-array name="metrics_weekday_initials">
         <item>L</item>
         <item>M</item>
