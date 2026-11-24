@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.upload
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkManager
@@ -24,23 +25,27 @@ import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Participation
+import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
-import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UploadHitResult
 import com.hitbosss.testing.UploadTestKit
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -56,8 +61,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * La subida vista desde la app (F5.6): chip de la subida en curso (UPL-09.7/09.8), avisos de pausa, error y cancelada
@@ -75,6 +78,7 @@ class UploadStatusViewModelTest {
     private lateinit var workManager: WorkManager
     private val activity = MutableStateFlow<UploadActivity?>(null)
     private val online = MutableStateFlow(true)
+    private val viewModels = CopyOnWriteArrayList<UploadStatusViewModel>()
     private var uid: String? = UploadTestKit.UID
     private val hits = FakeHits()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
@@ -126,6 +130,9 @@ class UploadStatusViewModelTest {
     @After
     fun tearDown() {
         jobs.forEach { it.cancel() }
+        // Sin esto, viewModelScope sigue vivo y un bloque en IO que vuelve a Main al terminar choca con resetMain():
+        // «Dispatchers.Main is used concurrently with setting it». Cancelar no basta: hay que esperar a que acabe.
+        runBlocking { withTimeout(TIMEOUT_MS) { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } } }
         Dispatchers.resetMain()
         WorkManagerTestInitHelper.closeWorkDatabase()
         File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
@@ -181,6 +188,7 @@ class UploadStatusViewModelTest {
 
     private fun viewModel(): Pair<UploadStatusViewModel, MutableList<UploadStatusEvent>> {
         val vm = UploadStatusViewModel(store, scheduler, ConnectivityObserver(online), auth, hits)
+        viewModels += vm
         val events = CopyOnWriteArrayList<UploadStatusEvent>()
         jobs += scope.launch { vm.events.collect { events += it } }
         jobs += scope.launch { vm.state.collect {} }
