@@ -55,10 +55,19 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 
-/** Acciones de la fila superior de la cabecera (C1): las de mi ficha o volver (perfil de otro). */
+/** Acciones de la fila superior de la cabecera (C1): las de mi ficha o las del perfil de otro. */
 sealed interface HbProfileHeaderActions {
     data class Own(val onShare: () -> Unit, val onEdit: () -> Unit, val onSettings: () -> Unit) : HbProfileHeaderActions
-    data class Other(val onBack: () -> Unit) : HbProfileHeaderActions
+
+    /**
+     * Perfil de otro (Header Nav del Figma): volver, la etiqueta de la pantalla de origen ([origin], Q22; `null` = sin
+     * etiqueta) y los tres puntos de «Opciones del perfil» ([onMore]; `null` = sin ellos).
+     */
+    data class Other(
+        val onBack: () -> Unit,
+        val origin: String? = null,
+        val onMore: (() -> Unit)? = null,
+    ) : HbProfileHeaderActions
 }
 
 /** Una cifra de la fila de datos: el valor y su unidad (`null` = sin unidad: «—», «5'11"»). */
@@ -101,8 +110,8 @@ sealed interface HbProfileHeaderContent {
  * - **Fondo**: la textura con el tajo rojo del Figma es GA-ASSETS 4; mientras, el `bg/canvas` oscuro liso (#111111).
  * - **Fila superior** (48; con la barra de estado de 40 del Figma Android, centrada a 64 del borde como el marco): en
  *   la mía, «Perfil» (Title/L) a 16 y Compartir · Editar · Ajustes (botones Ghost de 48 con los centros a 116, 72 y 28
- *   del borde, 44 entre ellos, como el Header del DS); en la de otro, volver (centro a 28). Los tres puntos del perfil
- *   de otro llegan con F6.3.
+ *   del borde, 44 entre ellos, como el Header del DS); en la de otro, volver (centro a 28), la etiqueta del origen
+ *   (Label/M/SemiBold, `content/secondary`, a 60 del borde como el marco PRF-06.1) y los tres puntos (centro a 28 del borde).
  * - **Identidad** (8 debajo): Avatar XL con anillo de marca (104 con el anillo) a 12 del borde y, a 12 de él y centrado
  *   en su alto, el usuario (Display/M), bandera 22 × 16 · 8 · «ES · HOMBRE» (Label/L, `content/secondary`, 8 a cada lado del punto) y las redes
  *   (círculos de 28 en blanco al 20 % con el glifo de 16, 8 entre ellos; se tocan en 48).
@@ -110,6 +119,8 @@ sealed interface HbProfileHeaderContent {
  *   `content/secondary`) y, 4 debajo, la cifra (Figure/L) con la unidad (Label/M, `content/secondary`) en su línea base.
  *
  * Medidas sacadas del marco PRF-01.1 (Perfil/Flujo 01): 248 bajo la barra de estado (con la de 40, 288; el marco, 287).
+ *
+ * @param onOpenPhoto tocar la foto (visor PRF-08.1); `null` = no se puede tocar (sin foto no abre nada, B8).
  */
 @Composable
 fun HbProfileHeader(
@@ -117,6 +128,7 @@ fun HbProfileHeader(
     content: HbProfileHeaderContent,
     modifier: Modifier = Modifier,
     onOpenSocial: (url: String) -> Unit = {},
+    onOpenPhoto: (() -> Unit)? = null,
     windowInsets: WindowInsets = WindowInsets.statusBars,
 ) {
     HbTheme(darkTheme = true) {
@@ -131,7 +143,7 @@ fun HbProfileHeader(
             when (content) {
                 is HbProfileHeaderContent.Data -> {
                     Spacer(Modifier.height(HbSpacing.xs))
-                    Identity(content, onOpenSocial)
+                    Identity(content, onOpenSocial, onOpenPhoto)
                     Spacer(Modifier.height(HbSpacing.md))
                     Figures(content)
                     Spacer(Modifier.height(HbSpacing.lg))
@@ -179,6 +191,16 @@ private fun TopRow(actions: HbProfileHeaderActions) {
                 Box(Modifier.padding(start = SLOT_EDGE)) {
                     ActionSlot(HbIcons.ArrowBack, stringResource(R.string.ds_header_back), actions.onBack)
                 }
+                Box(Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs)) {
+                    if (actions.origin != null) {
+                        HbText(actions.origin, HbTheme.type.labelMSemiBold, color = HbTheme.colors.contentSecondary, maxLines = 1)
+                    }
+                }
+                if (actions.onMore != null) {
+                    Box(Modifier.padding(end = SLOT_EDGE)) {
+                        ActionSlot(HbIcons.MoreVert, stringResource(R.string.profile_options_title), actions.onMore)
+                    }
+                }
             }
         }
     }
@@ -193,7 +215,7 @@ private fun ActionSlot(@DrawableRes icon: Int, label: String, onClick: () -> Uni
 }
 
 @Composable
-private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String) -> Unit) {
+private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String) -> Unit, onOpenPhoto: (() -> Unit)?) {
     val colors = HbTheme.colors
     Row(Modifier.padding(start = AVATAR_START), verticalAlignment = Alignment.CenterVertically) {
         HbAvatar(
@@ -202,6 +224,7 @@ private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String
             size = HbAvatarSize.XL,
             ring = HbAvatarRing.Brand,
             ringGapColor = colors.bgCanvas,
+            onClick = onOpenPhoto,
         )
         Spacer(Modifier.width(HbSpacing.sm))
         Column(Modifier.padding(end = HbSpacing.md)) {
@@ -377,7 +400,7 @@ private fun HbProfileHeaderPreview() {
                 ),
                 windowInsets = WindowInsets(0),
             )
-            HbProfileHeader(HbProfileHeaderActions.Other {}, HbProfileHeaderContent.Loading, windowInsets = WindowInsets(0))
+            HbProfileHeader(HbProfileHeaderActions.Other(onBack = {}, origin = stringResource(R.string.profile_origin_ranking), onMore = {}), HbProfileHeaderContent.Loading, windowInsets = WindowInsets(0))
         }
     }
 }

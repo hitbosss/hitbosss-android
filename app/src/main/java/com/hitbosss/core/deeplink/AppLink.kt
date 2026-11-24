@@ -58,6 +58,12 @@ sealed interface AppLink {
     companion object {
         const val WEB_HOST = "hitbosss.app"
 
+        /**
+         * Enlace del perfil de [username] (`https://hitbosss.app/<usuario>`, profile.md «Enlaces»): el nombre tal cual,
+         * con sus mayúsculas (el API lo busca exacto, H16). Con `https://` también al copiarlo (Q20).
+         */
+        fun profileUrl(username: String): String = "https://$WEB_HOST/$username"
+
         /** Extras del intent de «Ver Hit» ([PublishedHit]). */
         const val EXTRA_PUBLISHED_HIT_ID = "com.hitbosss.extra.PUBLISHED_HIT_ID"
         const val EXTRA_PUBLISHED_CLIENT_HIT_ID = "com.hitbosss.extra.PUBLISHED_CLIENT_HIT_ID"

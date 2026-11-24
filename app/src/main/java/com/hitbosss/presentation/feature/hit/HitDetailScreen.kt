@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
 import com.hitbosss.domain.model.HitUser
+import com.hitbosss.domain.model.UserRef
 import com.hitbosss.presentation.designsystem.components.HbAvatar
 import com.hitbosss.presentation.designsystem.components.HbAvatarSize
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -64,22 +65,29 @@ import com.hitbosss.presentation.feature.report.ReportReasonSheet
 import kotlinx.coroutines.launch
 
 /**
- * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error) y atrás tras «no existe».
+ * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
+ * perfil» ([onOpenProfile], la ficha del dueño).
  */
 @Composable
-fun HitDetailRoute(onBack: () -> Unit, viewModel: HitDetailViewModel = hiltViewModel()) {
+fun HitDetailRoute(
+    onBack: () -> Unit,
+    onOpenProfile: (UserRef) -> Unit,
+    viewModel: HitDetailViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
     val toasts = LocalHbToastHostState.current
     val sentMessage = stringResource(R.string.report_sent)
     val scope = rememberCoroutineScope()
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 HitDetailEvent.Close -> currentOnBack()
                 is HitDetailEvent.ShowError -> scope.launch { errors.show(event.error) }
                 HitDetailEvent.ReportSent -> scope.launch { toasts.showHbToast(HbToastType.Success, sentMessage) }
+                is HitDetailEvent.OpenProfile -> currentOnOpenProfile(event.user)
             }
         }
     }

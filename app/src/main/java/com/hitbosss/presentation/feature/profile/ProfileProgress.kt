@@ -38,9 +38,7 @@ import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.presentation.designsystem.components.HbDivider
-import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateDefaults
-import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
@@ -63,7 +61,8 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
  * registros.
  *
  * La leyenda lleva «Al empezar» y «Tu mejora», sin «Objetivo»: el gris de la barra es la escala común, no un objetivo
- * (`/progress` no trae objetivos; propuesta de Q12).
+ * (`/progress` no trae objetivos; propuesta de Q12). En la de otro (PRF-07.1), en tercera persona: «Mejora total desde su
+ * primer Hit», «Su mejora» y, sin marcas, «Todavía sin Hits».
  */
 internal fun LazyListScope.progressTab(
     state: ProfileUiState,
@@ -99,33 +98,27 @@ internal fun LazyListScope.progressTab(
                     Modifier.fillMaxWidth().heightIn(min = emptyMinHeight).padding(horizontal = HbSpacing.screenHorizontal),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HbEmptyState(
-                        type = HbEmptyStateType.Empty,
-                        title = stringResource(R.string.profile_hits_empty_title),
-                        message = stringResource(R.string.profile_hits_empty_message),
-                        ghost = HbGhostContent.Cards,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    NoHitsState(state, HbGhostContent.Cards)
                 }
             }
         } else {
-            item(key = "progress") { ProgressContentBlock(progressUi(progress.items, hbResourceLocale())) }
+            item(key = "progress") { ProgressContentBlock(progressUi(progress.items, hbResourceLocale()), state.isOwn) }
         }
     }
 }
 
 @Composable
-private fun ProgressContentBlock(ui: ProgressUi) {
+private fun ProgressContentBlock(ui: ProgressUi, own: Boolean) {
     val locale = hbResourceLocale()
     val unit = ui.unit.symbol
     Column(Modifier.padding(horizontal = HbSpacing.screenHorizontal).padding(top = HbSpacing.xl, bottom = HbSpacing.xl2)) {
         HbImprovementCard(
-            title = stringResource(R.string.profile_progress_total_title),
+            title = stringResource(if (own) R.string.profile_progress_total_title else R.string.profile_progress_total_title_other),
             value = stringResource(R.string.profile_progress_plus, ui.totalImprovement),
             caption = stringResource(R.string.profile_progress_total_unit, unit),
         )
         Spacer(Modifier.height(HbSpacing.xl))
-        ProgressLegend()
+        ProgressLegend(own)
         Spacer(Modifier.height(HbSpacing.xl))
         val shape = RoundedCornerShape(HbRadius.sm)
         Column(Modifier.fillMaxWidth().hbElevation(HbElevation.Flat, shape).clip(shape).padding(HbBorder.thin)) {
@@ -182,14 +175,17 @@ fun HbImprovementCard(title: String, value: String, caption: String, modifier: M
 
 /** Leyenda de las barras: punto `bg/inverse` «Al empezar» y punto rojo de marca «Tu mejora» (Label/S/SemiBold). */
 @Composable
-private fun ProgressLegend() {
+private fun ProgressLegend(own: Boolean) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LegendItem(HbTheme.colors.bgInverse, stringResource(R.string.profile_progress_legend_start))
-        LegendItem(HbTheme.colors.bgBrand, stringResource(R.string.profile_progress_legend_improvement))
+        LegendItem(
+            HbTheme.colors.bgBrand,
+            stringResource(if (own) R.string.profile_progress_legend_improvement else R.string.profile_progress_legend_improvement_other),
+        )
     }
 }
 

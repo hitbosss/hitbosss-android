@@ -53,23 +53,32 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
 
 /**
  * Lleva a [link]. El Hit abre Ver Hit apilado encima de lo que haya, sin sacar nada (si ya está abierto ese mismo Hit,
- * no se repite; el formato del enlace de Hit está por confirmar, [AppLink.Hit]). **Provisional (F2.4)**: el perfil por
- * nombre va a la pestaña Ranking hasta que exista el perfil ajeno (`GET /v2/users/by-username/{username}`, F6.3). El de
- * recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un enlace nuevo sustituye a la que ya
- * estuviera abierta.
+ * no se repite; el formato del enlace de Hit está por confirmar, [AppLink.Hit]). El perfil por nombre abre su ficha
+ * apilada encima de lo que haya (`GET /v2/users/by-username/{username}`; si ya se ve esa misma, nada). Un enlace
+ * desconocido va a Ranking. El de recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un enlace
+ * nuevo sustituye a la que ya estuviera abierta.
  */
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
         is AppLink.Hit -> openHit(link.hitId)
         // Sin el modal (lo abre el shell, [AppLinksEffect]): Ver Hit.
         is AppLink.PublishedHit -> openHit(link.hitId)
-        is AppLink.Profile, AppLink.Ranking -> openRanking()
+        is AppLink.Profile -> openProfile(link.username)
+        AppLink.Ranking -> openRanking()
         is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
         AppLink.PendingHits -> navigate(Routes.PendingHits) { launchSingleTop = true }
         is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
             popUpTo<Routes.NewPassword> { inclusive = true }
         }
     }
+}
+
+/** La ficha de [username] encima de lo que haya; si es la que ya se ve (abierta por ese nombre), nada. */
+private fun NavController.openProfile(username: String) {
+    val current = currentBackStackEntry
+    val showing = current?.destination?.hasRoute(Routes.UserProfile::class) == true &&
+        current.toRoute<Routes.UserProfile>().username == username
+    if (!showing) navigate(Routes.UserProfile(username = username))
 }
 
 /** Ver Hit de [hitId] encima de lo que haya; si es el que ya se ve, nada. */

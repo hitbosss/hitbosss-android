@@ -204,6 +204,14 @@ class AppNavGraphTest {
 
         nav.navigate(Routes.UserProfile("Marcos_82"))
         assertEquals("Marcos_82", nav.currentBackStackEntry!!.arguments!!.getString("userId"))
+        nav.navigate(Routes.UserProfile(userId = "u7", username = "Marcos_82", origin = "Ranking", countryCode = "ES"))
+        nav.currentBackStackEntry!!.arguments!!.let { args ->
+            assertEquals("u7", args.getString(Routes.UserProfile.USER_ID))
+            assertEquals("Marcos_82", args.getString(Routes.UserProfile.USERNAME))
+            assertEquals("Ranking", args.getString(Routes.UserProfile.ORIGIN))
+            assertEquals("ES", args.getString(Routes.UserProfile.COUNTRY_CODE))
+            assertNull(args.getString(Routes.UserProfile.PROFILE_PIC))
+        }
         nav.navigate(Routes.MetricDetail("benchPress"))
         assertEquals("benchPress", nav.currentBackStackEntry!!.arguments!!.getString("type"))
         nav.navigate(Routes.ExerciseTutorial("officialPowerlifting"))
@@ -211,26 +219,47 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `un enlace de perfil o desconocido lleva de momento a Ranking y la otra pestaña conserva su pila`() {
-        listOf(AppLink.Profile("Marcos_82"), AppLink.Ranking).forEach { link ->
-            setUp()
-            enterApp()
-            nav.navigateToTab(HbMainTab.Profile)
-            nav.navigate(Routes.Settings)
+    fun `un enlace desconocido lleva a Ranking y la otra pestaña conserva su pila`() {
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
 
-            nav.openAppLink(link)
+        nav.openAppLink(AppLink.Ranking)
 
-            assertEquals("$link", listOf("RankingHome"), screens())
-            nav.navigateToTab(HbMainTab.Profile)
-            assertEquals("$link", listOf("RankingHome", "ProfileHome", "Settings"), screens())
-        }
+        assertEquals(listOf("RankingHome"), screens())
+        nav.navigateToTab(HbMainTab.Profile)
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings"), screens())
+    }
+
+    @Test
+    fun `un enlace de perfil apila su ficha por nombre encima de lo que haya, sin repetir la misma`() {
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
+
+        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile"), screens())
+        val route = nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>()
+        // Con sus mayúsculas (by-username es exacto, H16) y sin id ni origen.
+        assertEquals("Marcos_82", route.username)
+        assertNull(route.userId)
+        assertNull(route.origin)
+        assertNull(nav.currentDestination!!.mainTab())
+
+        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile"), screens())
+        nav.openAppLink(AppLink.Profile("marcos_82"))
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile", "UserProfile"), screens())
+
+        nav.popBackStack()
+        nav.popBackStack()
+        assertCurrent(Routes.Settings::class)
     }
 
     @Test
     fun `un enlace a Ranking estando en Ranking no apila nada`() {
         enterApp()
 
-        nav.openAppLink(AppLink.Profile("tester"))
         nav.openAppLink(AppLink.Ranking)
 
         assertEquals(listOf("RankingHome"), screens())
@@ -244,20 +273,17 @@ class AppNavGraphTest {
         nav.navigate(Routes.ReviewHit("c-1"))
 
         val review = nav.currentBackStackEntry
-        listOf(AppLink.Profile("tester"), AppLink.Ranking).forEach { link ->
-            nav.openAppLink(link)
-            assertEquals("$link", listOf("RankingHome", "RecordHit", "ReviewHit"), screens())
-            assertEquals("c-1", nav.currentBackStackEntry!!.toRoute<Routes.ReviewHit>().clientHitId)
-            // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
-            assertSame("$link", review, nav.currentBackStackEntry)
-        }
+        nav.openAppLink(AppLink.Ranking)
+        assertEquals(listOf("RankingHome", "RecordHit", "ReviewHit"), screens())
+        assertEquals("c-1", nav.currentBackStackEntry!!.toRoute<Routes.ReviewHit>().clientHitId)
+        // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
+        assertSame(review, nav.currentBackStackEntry)
 
-        setUp()
-        enterApp()
-        nav.navigate(Routes.UserProfile("u1"))
+        // Un perfil se apila encima, sin sacar lo que había a medias.
         nav.openAppLink(AppLink.Profile("tester"))
-        assertEquals(listOf("RankingHome", "UserProfile"), screens())
-        assertEquals("u1", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
+        assertEquals(listOf("RankingHome", "RecordHit", "ReviewHit", "UserProfile"), screens())
+        nav.popBackStack()
+        assertSame(review, nav.currentBackStackEntry)
     }
 
     @Test

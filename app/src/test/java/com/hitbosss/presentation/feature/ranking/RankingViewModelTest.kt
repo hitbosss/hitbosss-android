@@ -1245,7 +1245,7 @@ class RankingViewModelTest {
     }
 
     @Test
-    fun `ver perfil desde el visor no navega todavia y deja el visor abierto`() = runTest(dispatcher) {
+    fun `ver perfil desde el visor lo cierra y abre la ficha del competidor con lo que da su fila`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
         val withPhoto = row(4).copy(user = row(4).user.copy(profilePic = "https://cdn.example/u4.jpg"))
@@ -1253,9 +1253,12 @@ class RankingViewModelTest {
 
         vm.events.test {
             vm.onAction(RankingAction.ViewProfile)
+            assertEquals(RankingEvent.OpenProfile(withPhoto.user), awaitItem())
+            // Sin visor abierto no hay a quién abrir.
+            vm.onAction(RankingAction.ViewProfile)
             expectNoEvents()
         }
-        assertEquals(withPhoto, vm.state.value.photo)
+        assertNull(vm.state.value.photo)
     }
 
     private companion object {

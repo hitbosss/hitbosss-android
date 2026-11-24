@@ -79,6 +79,8 @@ private enum class HbFieldState { Default, Focused, Error, Disabled }
  *   `visibility_off` de contorno; «Mostrar contraseña» / «Ocultar contraseña»). El Figma no lo dibuja (ds-forms P16):
  *   provisional. Mostrarla no cambia lo escrito ni el cursor y no se guarda (al recrear la pantalla vuelve a ocultarse).
  *   No admite [trailingIcon] ni [visualTransformation] propios.
+ * @param readOnly el texto se puede seleccionar pero no cambiar (el enlace de Compartir perfil, PRF-09.4); el aspecto es
+ *   el de siempre.
  */
 @Composable
 fun HbTextField(
@@ -99,6 +101,7 @@ fun HbTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource? = null,
     password: Boolean = false,
+    readOnly: Boolean = false,
 ) {
     require(label != null || accessibilityLabel != null) { "Sin etiqueta visible hace falta accessibilityLabel" }
     require(onTrailingIconClick == null || (trailingIcon != null && trailingIconContentDescription != null)) {
@@ -150,6 +153,7 @@ fun HbTextField(
                 if (label == null && accessibilityLabel != null) contentDescription = accessibilityLabel
             },
         enabled = enabled,
+        readOnly = readOnly,
         textStyle = type.bodyM.style.copy(color = colors.value),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,

@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.feature.hit
 
+import com.hitbosss.presentation.feature.report.ReportFormState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,7 +140,7 @@ class HitDetailScreenTest {
         compose.onNodeWithTag("report_reason_spam").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(HitDetailAction.SelectReason(ReportReason.Spam), actions.last())
 
-        update(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Spam)))
+        update(loaded(sheet = HitDetailSheet.Report, report = ReportFormState(reason = ReportReason.Spam)))
         compose.waitForIdle()
         compose.onNodeWithTag("report_send").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(HitDetailAction.SendReport, actions.last())
@@ -147,11 +148,11 @@ class HitDetailScreenTest {
 
     @Test
     fun `el comentario solo aparece con otro motivo y manda lo escrito`() {
-        val update = show(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Spam)))
+        val update = show(loaded(sheet = HitDetailSheet.Report, report = ReportFormState(reason = ReportReason.Spam)))
         compose.waitForIdle()
         compose.onNodeWithTag("report_comment").assertDoesNotExist()
 
-        update(loaded(sheet = HitDetailSheet.Report, report = HitReportState(reason = ReportReason.Other)))
+        update(loaded(sheet = HitDetailSheet.Report, report = ReportFormState(reason = ReportReason.Other)))
         compose.waitForIdle()
         compose.onNodeWithText("COMENTARIO (OPCIONAL)").assertExists()
         compose.onNodeWithText("0/1000").assertExists()
@@ -161,7 +162,7 @@ class HitDetailScreenTest {
         update(
             loaded(
                 sheet = HitDetailSheet.Report,
-                report = HitReportState(reason = ReportReason.Other, comment = "No es suyo", sending = true),
+                report = ReportFormState(reason = ReportReason.Other, comment = "No es suyo", sending = true),
             ),
         )
         compose.waitForIdle()

@@ -88,6 +88,8 @@ import kotlinx.coroutines.launch
  *   las secciones del chip con su título («En ranking · 9 Hits»), su descripción y la rejilla de 3 de [HbHitThumbnail];
  *   al final de Superados, mientras quedan páginas, un pie de alto fijo con el Spinner mientras llega la siguiente.
  *   Disciplina del filtro sin Hits (01.9): Empty State Sin resultados «No tienes Hits de CrossHIT».
+ * - Perfil de otro (no dibujado, Q21): la misma rejilla con los textos en tercera persona y, sin Hits, el vacío de
+ *   PRF-06.3 («Todavía sin Hits»).
  */
 internal fun LazyListScope.hitsTab(
     state: ProfileUiState,
@@ -118,15 +120,7 @@ private fun LazyListScope.loadedHits(
     when (val view = state.hitsView) {
         null -> Unit
         HitsView.NewUser -> item(key = "hitsEmpty") {
-            TabMessage(emptyMinHeight) {
-                HbEmptyState(
-                    type = HbEmptyStateType.Empty,
-                    title = stringResource(R.string.profile_hits_empty_title),
-                    message = stringResource(R.string.profile_hits_empty_message),
-                    ghost = HbGhostContent.Photos,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            TabMessage(emptyMinHeight) { NoHitsState(state, HbGhostContent.Photos) }
         }
         is HitsView.NoResults -> {
             item(key = "hitsChips") { HitsChips(state, onAction) }
@@ -135,7 +129,10 @@ private fun LazyListScope.loadedHits(
                     val discipline = stringResource(view.sport.disciplineName())
                     HbEmptyState(
                         type = HbEmptyStateType.NoResults,
-                        title = stringResource(R.string.profile_hits_no_results_title, discipline),
+                        title = stringResource(
+                            if (state.isOwn) R.string.profile_hits_no_results_title else R.string.profile_hits_no_results_title_other,
+                            discipline,
+                        ),
                         message = stringResource(R.string.profile_hits_no_results_message),
                         ghost = HbGhostContent.Photos,
                         modifier = Modifier.fillMaxWidth(),
@@ -153,7 +150,13 @@ private fun LazyListScope.loadedHits(
                             data.rankedCount,
                             formatCount(data.rankedCount, hbResourceLocale()),
                         ),
-                        description = stringResource(R.string.profile_hits_section_ranked_description),
+                        description = stringResource(
+                            if (state.isOwn) {
+                                R.string.profile_hits_section_ranked_description
+                            } else {
+                                R.string.profile_hits_section_ranked_description_other
+                            },
+                        ),
                     )
                 }
                 hitRows("ranked", data.ranked, onAction)
@@ -166,7 +169,13 @@ private fun LazyListScope.loadedHits(
                             data.beatenCount,
                             formatCount(data.beatenCount, hbResourceLocale()),
                         ),
-                        description = stringResource(R.string.profile_hits_section_beaten_description),
+                        description = stringResource(
+                            if (state.isOwn) {
+                                R.string.profile_hits_section_beaten_description
+                            } else {
+                                R.string.profile_hits_section_beaten_description_other
+                            },
+                        ),
                     )
                 }
                 hitRows("beaten", data.beaten, onAction)
@@ -181,6 +190,32 @@ private fun LazyListScope.loadedHits(
                 }
             }
         }
+    }
+}
+
+/**
+ * Sin Hits (Empty State · Fantasma): en la mía, «Aún no tienes Hits» (PRF-01.8); en la de otro, «Todavía sin Hits» con
+ * su usuario (PRF-06.3). Lo usan Resumen (otro), Hits y Progreso.
+ */
+@Composable
+internal fun NoHitsState(state: ProfileUiState, ghost: HbGhostContent, modifier: Modifier = Modifier) {
+    val username = state.shownUser?.username
+    if (state.isOwn || username.isNullOrBlank()) {
+        HbEmptyState(
+            type = HbEmptyStateType.Empty,
+            title = stringResource(R.string.profile_hits_empty_title),
+            message = stringResource(R.string.profile_hits_empty_message),
+            ghost = ghost,
+            modifier = modifier.fillMaxWidth(),
+        )
+    } else {
+        HbEmptyState(
+            type = HbEmptyStateType.Empty,
+            title = stringResource(R.string.profile_other_empty_title),
+            message = stringResource(R.string.profile_other_empty_message, username),
+            ghost = ghost,
+            modifier = modifier.fillMaxWidth(),
+        )
     }
 }
 

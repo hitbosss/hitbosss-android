@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.feature.hit
 
+import com.hitbosss.presentation.feature.report.ReportFormState
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,7 +99,7 @@ internal fun figmaHit(
 /** Avanzado en Sentadilla, hombre: 140–169 kg («Desde 140 kg»). */
 internal val figmaLevelRange = LevelRange(Level.Advanced, 140, 169)
 
-internal fun loaded(hit: HitDetail = figmaHit(), sheet: HitDetailSheet? = null, report: HitReportState = HitReportState()) =
+internal fun loaded(hit: HitDetail = figmaHit(), sheet: HitDetailSheet? = null, report: ReportFormState = ReportFormState()) =
     HitDetailUiState(
         content = HitDetailContent.Loaded(hit, figmaLevelRange.takeIf { hit.levelWeight != null }),
         sheet = sheet,

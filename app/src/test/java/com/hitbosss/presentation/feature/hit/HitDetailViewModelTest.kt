@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.feature.hit
 
+import com.hitbosss.presentation.feature.report.ReportFormState
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -260,6 +261,19 @@ class HitDetailViewModelTest {
     }
 
     @Test
+    fun `ver perfil abre la ficha del dueño con lo que trae el HIT y mientras carga no hace nada`() = runTest(dispatcher) {
+        val vm = viewModel(FakeHits(Result.success(hit())))
+        vm.events.test {
+            vm.onAction(HitDetailAction.OpenProfile)
+            advanceUntilIdle()
+            expectNoEvents()
+
+            vm.onAction(HitDetailAction.OpenProfile)
+            assertEquals(HitDetailEvent.OpenProfile(UserRef("u-marcos", "marcos_vidal", null, "ES")), awaitItem())
+        }
+    }
+
+    @Test
     fun `Comprobar peso abre y cierra su hoja`() = runTest(dispatcher) {
         val vm = viewModel(FakeHits(Result.success(hit())))
         vm.onAction(HitDetailAction.OpenCheckWeight)
@@ -301,7 +315,7 @@ class HitDetailViewModelTest {
             assertEquals(listOf(812 to ReportReason.OffensiveLanguage), hits.reports)
             assertEquals(HitDetailEvent.ReportSent, awaitItem())
             assertNull(vm.state.value.sheet)
-            assertEquals(HitReportState(), vm.state.value.report)
+            assertEquals(ReportFormState(), vm.state.value.report)
         }
     }
 
@@ -321,7 +335,7 @@ class HitDetailViewModelTest {
             val event = awaitItem() as HitDetailEvent.ShowError
             assertEquals(context.getString(R.string.err_comment_invalid), event.error.message)
             assertEquals(HitDetailSheet.Report, vm.state.value.sheet)
-            assertEquals(HitReportState(reason = ReportReason.Spam, sending = false), vm.state.value.report)
+            assertEquals(ReportFormState(reason = ReportReason.Spam, sending = false), vm.state.value.report)
 
             hits.report = Result.failure(httpError(404, "HIT_NOT_FOUND"))
             vm.onAction(HitDetailAction.SendReport)

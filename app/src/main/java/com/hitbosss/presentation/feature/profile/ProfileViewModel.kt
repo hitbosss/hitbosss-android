@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.deeplink.AppLink
+import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.ExerciseProgress
@@ -14,11 +16,15 @@ import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.Page
 import com.hitbosss.domain.model.ProfileStats
 import com.hitbosss.domain.model.ProfileTotals
+import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ProfileRepository
+import com.hitbosss.presentation.feature.report.ReportFormState
+import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
@@ -47,6 +53,15 @@ enum class HitsChip { All, Ranked, Beaten }
 enum class ProfileStatsMode { Weight, HitPoints }
 
 /**
+ * Pantalla desde la que se abre el perfil de otro: su nombre va junto a la flecha (Q22, «etiqueta = pantalla de
+ * origen»). Sin origen (enlace, Métricas de la 3.x), sin etiqueta.
+ */
+enum class ProfileOrigin { Ranking, Hit }
+
+/** Hojas del perfil de otro: Opciones (PRF-09.1), Compartir perfil por enlace (PRF-09.4) y Denunciar (PRF-09.2). */
+enum class ProfileSheet { Options, Share, Report }
+
+/**
  * Lo cargado de una ficha: el perfil, sus totales (`ProfileStats`, B34) y el RK de cada disciplina (solo el propio;
  * `null` = sin puesto o no se pudo leer, se pinta «—»).
  */
@@ -60,6 +75,9 @@ sealed interface ProfileContent {
     data object Loading : ProfileContent
     data class Error(val error: UiError) : ProfileContent
     data class Loaded(val data: ProfileData) : ProfileContent
+
+    /** `USER_NOT_FOUND` en el perfil de otro (nombre cambiado o cuenta borrada; también de sus Hits o progreso, H17). */
+    data object NotFound : ProfileContent
 }
 
 /**
@@ -117,12 +135,21 @@ sealed interface ProgressContent {
 }
 
 /**
- * @param ownRoute la pestaña Perfil (`true`) o la ruta del perfil de otro (`false`): decide la cabecera mientras no hay
- *   datos; con datos manda `isOwn` del servidor (profile.md C1).
+ * @param ownRoute la pestaña Perfil o una ruta con el id de la sesión (`true`) o la ruta del perfil de otro (`false`):
+ *   decide la cabecera mientras no hay datos; con datos manda `isOwn` del servidor (profile.md C1).
+ * @param origin la pantalla de la que se viene (perfil de otro); `null` = sin etiqueta.
+ * @param preview lo que el origen sabe del competidor (ranking, Ver Hit: id, usuario, foto, país; enlace: solo el
+ *   usuario, con el id vacío): la cabecera mientras no hay datos o si la ficha no carga (H13).
  * @param refreshing «tirar para recargar» en curso (la ficha sigue a la vista).
+ * @param sheet hoja abierta del perfil de otro.
+ * @param report la denuncia en curso (PRF-09.2).
+ * @param linkCopied «Copiar enlace» ya tocado en la hoja abierta: el botón dice «Enlace copiado» (PRF-09.4).
+ * @param photoOpen visor de la foto (PRF-08.1).
  */
 data class ProfileUiState(
     val ownRoute: Boolean = true,
+    val origin: ProfileOrigin? = null,
+    val preview: UserRef? = null,
     val content: ProfileContent = ProfileContent.Loading,
     val tab: ProfileTab = ProfileTab.Summary,
     val statsMode: ProfileStatsMode = ProfileStatsMode.Weight,
@@ -132,9 +159,30 @@ data class ProfileUiState(
     val sportFilter: Set<Sport> = emptySet(),
     val filterDraft: Set<Sport>? = null,
     val progress: ProgressContent? = null,
+    val sheet: ProfileSheet? = null,
+    val report: ReportFormState = ReportFormState(),
+    val linkCopied: Boolean = false,
+    val photoOpen: Boolean = false,
 ) {
     /** Ficha propia: acciones Compartir · Editar · Ajustes y tabla «Mejores marcas». */
     val isOwn: Boolean get() = (content as? ProfileContent.Loaded)?.data?.user?.isOwn ?: ownRoute
+
+    /** El competidor de la ficha: el cargado o, mientras no lo hay, lo que trajo el origen. */
+    val shownUser: UserRef? get() = (content as? ProfileContent.Loaded)?.data?.user?.ref ?: preview
+
+    /**
+     * Los tres puntos (PRF-09.1): solo en el perfil de otro (en el tuyo no existen: así `USER_SELF_REPORT` no puede
+     * ocurrir), con su id y su usuario conocidos y si sigue existiendo.
+     */
+    val canOpenOptions: Boolean
+        get() = !isOwn && content !is ProfileContent.NotFound &&
+            shownUser?.let { it.id.isNotBlank() && it.username.isNotBlank() } == true
+
+    /** Enlace del perfil que se comparte o copia (PRF-09.4). */
+    val profileLink: String? get() = shownUser?.username?.takeIf { it.isNotBlank() }?.let(AppLink::profileUrl)
+
+    /** Foto del competidor para el visor (PRF-08.1); `null` = sin foto, tocar no abre nada (B8). */
+    val photoUrl: String? get() = shownUser?.profilePic?.takeIf { it.isNotBlank() }
 
     /** Qué pinta la pestaña Hits; `null` mientras no hay datos (cargando o error). */
     val hitsView: HitsView?
@@ -183,6 +231,29 @@ sealed interface ProfileAction {
     // Pestaña Progreso.
     data object RetryProgress : ProfileAction
 
+    // Perfil de otro: visor de la foto, opciones, compartir el enlace y denunciar.
+    data object OpenPhoto : ProfileAction
+    data object ClosePhoto : ProfileAction
+    data object OpenOptions : ProfileAction
+
+    /** «Compartir perfil» de Opciones: la hoja del enlace (PRF-09.4). */
+    data object OpenShare : ProfileAction
+
+    /** «Denunciar perfil» de Opciones: la hoja de motivos (PRF-09.2). */
+    data object OpenReport : ProfileAction
+    data object CloseSheet : ProfileAction
+
+    /** «Compartir enlace» (o el icono del campo): la hoja de compartir del sistema. */
+    data object ShareLink : ProfileAction
+
+    /** «Copiar enlace»: al portapapeles; el botón pasa a «Enlace copiado» y la hoja sigue abierta. */
+    data object CopyLink : ProfileAction
+    data class SelectReportReason(val reason: ReportReason) : ProfileAction
+
+    /** Comentario de «Otro motivo» (Q28); se corta en [ReportReason.COMMENT_MAX_LENGTH]. */
+    data class ChangeReportComment(val text: String) : ProfileAction
+    data object SendReport : ProfileAction
+
     // Navegación: las resuelve la Route.
     data object Share : ProfileAction
     data object EditProfile : ProfileAction
@@ -195,13 +266,24 @@ sealed interface ProfileAction {
 }
 
 sealed interface ProfileEvent {
-    /** Falló un refresco con la ficha ya cargada (B6: Toast de error). */
+    /** Falló un refresco con la ficha ya cargada o la denuncia (B6: Toast de error). */
     data class ShowError(val error: UiError) : ProfileEvent
+
+    /** Toast «Denuncia enviada. Gracias por avisarnos.» (PRF-09.3). */
+    data object ReportSent : ProfileEvent
+
+    /** Hoja de compartir del sistema con el enlace de [username] (PRF-09.4, `ACTION_SEND`). */
+    data class ShareLink(val username: String, val url: String) : ProfileEvent
+
+    /** Copiar [url] al portapapeles, con háptica de éxito y el aviso «Enlace copiado» (PRF-09.4). */
+    data class CopyLink(val url: String) : ProfileEvent
 }
 
 /**
- * Mi ficha (profile.md PRF-01.1, 01.2) y, hasta F6.3, la ficha de otro competidor (ruta con `userId`). Carga
- * `GET /v2/users/{id}` (unidad del usuario, la decide el servidor) y, en la propia, a la vez el RK de cada disciplina
+ * Mi ficha (profile.md PRF-01.1, 01.2) y la de otro competidor (PRF-06, 07, 08, 09; `Routes.UserProfile` por `userId` o
+ * por `username` exacto, el enlace `hitbosss.app/<usuario>`). Carga `GET /v2/users/{id}` o
+ * `GET /v2/users/by-username/{username}` (unidad del usuario, la decide el servidor; con el nombre, el id para Hits y
+ * Progreso sale de la respuesta) y, en la propia, a la vez el RK de cada disciplina
  * (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al publicar un Hit (solo la propia,
  * [RefreshCoordinator]) y al volver a la pestaña si han pasado [STALE_MS]; una recarga en curso no se repite.
  *
@@ -209,6 +291,10 @@ sealed interface ProfileEvent {
  * ficha (tirar, al publicar, datos viejos) si ya estaban cargadas. Hits: «En ranking» (una página) y «Superados»
  * (paginado, A21) con el deporte del filtro (H7), los contadores de cada disciplina (`limit=1`, H6) y, en la propia, los
  * ocultos (todas las páginas de `GET /v2/hits/hidden`) para quitarlos de las listas y las cuentas (B35).
+ *
+ * Perfil de otro: `USER_NOT_FOUND` de la ficha, sus Hits o su progreso (H17) → [ProfileContent.NotFound]. Los tres
+ * puntos abren Opciones (Compartir el enlace, Denunciar con motivo y, con «Otro motivo», comentario: Q28); la denuncia
+ * va a `POST /v2/users/{id}/report` y nunca se manda desde tu propia ficha (`USER_SELF_REPORT`).
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
@@ -219,15 +305,35 @@ class ProfileViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    /** `userId` de `Routes.UserProfile`; sin él, la pestaña Perfil (el usuario de la sesión). */
-    private val routeUserId: String? = savedStateHandle.get<String>(USER_ID)
+    /** `userId` o `username` de `Routes.UserProfile`; sin ninguno, la pestaña Perfil (el usuario de la sesión). */
+    private val routeUserId: String? = savedStateHandle.get<String>(Routes.UserProfile.USER_ID)?.takeIf { it.isNotBlank() }
+    private val routeUsername: String? = savedStateHandle.get<String>(Routes.UserProfile.USERNAME)?.takeIf { it.isNotBlank() }
+    private val profileRoute: Boolean = routeUserId != null || routeUsername != null
     private val sessionUid: String? = authRepository.currentUser()?.uid
-    private val userId: String? = routeUserId ?: sessionUid
+
+    /** Id de la ficha: el de la ruta, el de la sesión o, abierta por nombre, el que trae la primera carga. */
+    private var userId: String? = routeUserId ?: if (profileRoute) null else sessionUid
 
     /** Los ocultos solo son del usuario de la sesión: en la ficha de otro no se descuentan. */
-    private val ownHits: Boolean = routeUserId == null || routeUserId == sessionUid
+    private val ownHits: Boolean get() = !profileRoute || (userId != null && userId == sessionUid)
 
-    private val _state = MutableStateFlow(ProfileUiState(ownRoute = routeUserId == null))
+    private val _state = MutableStateFlow(
+        ProfileUiState(
+            ownRoute = !profileRoute || (routeUserId != null && routeUserId == sessionUid),
+            origin = savedStateHandle.get<String>(Routes.UserProfile.ORIGIN)
+                ?.let { name -> ProfileOrigin.entries.firstOrNull { it.name == name } },
+            preview = if (profileRoute) {
+                UserRef(
+                    id = routeUserId.orEmpty(),
+                    username = routeUsername.orEmpty(),
+                    profilePic = savedStateHandle.get<String>(Routes.UserProfile.PROFILE_PIC)?.takeIf { it.isNotBlank() },
+                    countryCode = savedStateHandle.get<String>(Routes.UserProfile.COUNTRY_CODE)?.takeIf { it.isNotBlank() },
+                )
+            } else {
+                null
+            },
+        ),
+    )
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
     private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
@@ -246,8 +352,10 @@ class ProfileViewModel @Inject constructor(
 
     init {
         load(Reload.Full)
-        if (routeUserId == null) {
-            viewModelScope.launch { refreshCoordinator.profile.collect { load(Reload.Silent) } }
+        // Al publicar un Hit se recarga la ficha propia, también apilada (enlace, tu Hit); la de otro, no. Una recarga en
+        // curso no se repite ([load]).
+        viewModelScope.launch {
+            refreshCoordinator.profile.collect { if (!profileRoute || _state.value.isOwn) load(Reload.Silent) }
         }
     }
 
@@ -283,8 +391,92 @@ class ProfileViewModel @Inject constructor(
             ProfileAction.Retry -> load(Reload.Full)
             ProfileAction.Appear ->
                 if (System.currentTimeMillis() - lastLoadedAt > STALE_MS) load(Reload.Silent)
+            ProfileAction.OpenPhoto -> if (_state.value.photoUrl != null) _state.update { it.copy(photoOpen = true) }
+            ProfileAction.ClosePhoto -> _state.update { it.copy(photoOpen = false) }
+            ProfileAction.OpenOptions -> openSheet(ProfileSheet.Options)
+            ProfileAction.OpenShare -> openSheet(ProfileSheet.Share)
+            ProfileAction.OpenReport -> openSheet(ProfileSheet.Report)
+            ProfileAction.CloseSheet -> _state.update { it.copy(sheet = null) }
+            ProfileAction.ShareLink -> {
+                val state = _state.value
+                val username = state.shownUser?.username ?: return
+                val url = state.profileLink ?: return
+                _events.trySend(ProfileEvent.ShareLink(username, url))
+            }
+            ProfileAction.CopyLink -> {
+                val url = _state.value.profileLink ?: return
+                _state.update { it.copy(linkCopied = true) }
+                _events.trySend(ProfileEvent.CopyLink(url))
+            }
+            is ProfileAction.SelectReportReason -> _state.update { it.copy(report = it.report.select(action.reason)) }
+            is ProfileAction.ChangeReportComment -> _state.update { it.copy(report = it.report.withComment(action.text)) }
+            ProfileAction.SendReport -> sendReport()
             ProfileAction.Share, ProfileAction.EditProfile, ProfileAction.OpenSettings, ProfileAction.Back,
             is ProfileAction.OpenSocial, is ProfileAction.OpenHit -> Unit
+        }
+    }
+
+    /** Hojas del perfil de otro: solo con los tres puntos a mano ([ProfileUiState.canOpenOptions]). */
+    private fun openSheet(sheet: ProfileSheet) {
+        if (!_state.value.canOpenOptions) return
+        _state.update { state ->
+            when (sheet) {
+                ProfileSheet.Options -> state.copy(sheet = sheet)
+                ProfileSheet.Share -> state.copy(sheet = sheet, linkCopied = false)
+                ProfileSheet.Report -> state.copy(sheet = sheet, report = ReportFormState())
+            }
+        }
+    }
+
+    /**
+     * «Enviar denuncia» (PRF-09.2): el motivo y, con «Otro motivo», el comentario si lo hay. Bien → se cierra la hoja y
+     * Toast «Denuncia enviada» (PRF-09.3); `USER_NOT_FOUND` → «ya no existe»; otro fallo → Toast de error con la hoja
+     * abierta para reintentar (Q28). Nunca contra tu propia ficha (`USER_SELF_REPORT`).
+     */
+    private fun sendReport() {
+        val state = _state.value
+        val reason = state.report.reason ?: return
+        val target = state.shownUser?.id?.takeIf { it.isNotBlank() } ?: return
+        if (state.report.sending || state.sheet != ProfileSheet.Report || !state.canOpenOptions || target == sessionUid) return
+        _state.update { it.copy(report = it.report.copy(sending = true)) }
+        viewModelScope.launch {
+            profileRepository.reportUser(target, reason, state.report.commentToSend).fold(
+                onSuccess = {
+                    _state.update { it.copy(sheet = null, report = ReportFormState()) }
+                    _events.trySend(ProfileEvent.ReportSent)
+                },
+                onFailure = { failure ->
+                    val error = failure.uiErrorOrNotFound() ?: return@fold showNotFound()
+                    _state.update { it.copy(report = it.report.copy(sending = false)) }
+                    _events.trySend(ProfileEvent.ShowError(error))
+                },
+            )
+        }
+    }
+
+    /**
+     * El fallo para pintarlo, leído una sola vez (el `errorBody` no se puede leer dos), o `null` si es `USER_NOT_FOUND`
+     * en el perfil de otro (H17; en el propio es un error más).
+     */
+    private fun Throwable.uiErrorOrNotFound(): UiError? {
+        val apiError = toApiError()
+        return if (profileRoute && apiError?.errorCode == USER_NOT_FOUND) null else toUiError(context, apiError)
+    }
+
+    /** El competidor ya no existe: fuera las hojas, el visor y las pestañas cargadas; se para lo que esté en camino. */
+    private fun showNotFound() {
+        hitsJob?.cancel()
+        progressJob?.cancel()
+        _state.update {
+            it.copy(
+                content = ProfileContent.NotFound,
+                refreshing = false,
+                sheet = null,
+                report = ReportFormState(),
+                photoOpen = false,
+                hits = null,
+                progress = null,
+            )
         }
     }
 
@@ -296,7 +488,7 @@ class ProfileViewModel @Inject constructor(
             loadJob?.cancel()
         }
         val uid = userId
-        if (uid.isNullOrBlank()) {
+        if (uid.isNullOrBlank() && routeUsername == null) {
             val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(R.string.err_no_session))
             _state.update { it.copy(content = ProfileContent.Error(error)) }
             return
@@ -316,8 +508,17 @@ class ProfileViewModel @Inject constructor(
             ensureActive()
             result.onSuccess { data ->
                 _state.update { it.copy(content = ProfileContent.Loaded(data), refreshing = false) }
+                if (userId == null) {
+                    // Abierta por nombre: con el id ya se puede cargar la pestaña que estuviera abierta.
+                    userId = data.user.ref.id
+                    when (_state.value.tab) {
+                        ProfileTab.Hits -> if (_state.value.hits == null) loadHits(Reload.Full)
+                        ProfileTab.Progress -> if (_state.value.progress == null) loadProgress(Reload.Full)
+                        ProfileTab.Summary -> Unit
+                    }
+                }
             }.onFailure { failure ->
-                val error = failure.toUiError(context)
+                val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
                 val hasData = _state.value.content is ProfileContent.Loaded
                 _state.update { if (hasData) it.copy(refreshing = false) else it.copy(content = ProfileContent.Error(error), refreshing = false) }
                 // Con la ficha a la vista, solo se avisa si lo pidió el usuario (tirar); el refresco silencioso calla.
@@ -326,10 +527,18 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /** Perfil y, en la propia, los RK a la vez; un RK que falla queda `null` (no tumba la ficha). */
-    private suspend fun fetch(uid: String): Result<ProfileData> = coroutineScope {
-        val early: Map<Sport, Deferred<Int?>>? = if (routeUserId == null) positionsAsync() else null
-        profileRepository.getUser(uid).map { user ->
+    /**
+     * Perfil (por [uid] o, sin él, por el nombre de la ruta) y, en la propia, los RK a la vez; un RK que falla queda
+     * `null` (no tumba la ficha).
+     */
+    private suspend fun fetch(uid: String?): Result<ProfileData> = coroutineScope {
+        val early: Map<Sport, Deferred<Int?>>? = if (!profileRoute) positionsAsync() else null
+        val result = if (uid.isNullOrBlank()) {
+            profileRepository.getUserByUsername(checkNotNull(routeUsername))
+        } else {
+            profileRepository.getUser(uid)
+        }
+        result.map { user ->
             val positions = when {
                 !user.isOwn -> emptyMap()
                 early != null -> early.mapValues { it.value.await() }
@@ -372,11 +581,12 @@ class ProfileViewModel @Inject constructor(
                 hidden = newHidden
                 _state.update { it.copy(hits = HitsContent.Loaded(data)) }
             }.onFailure { failure ->
+                val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
                 _state.update { state ->
                     when (val hits = state.hits) {
                         // Recarga silenciosa que falla: se queda lo que había (y se suelta una página que se cortó).
                         is HitsContent.Loaded -> state.copy(hits = HitsContent.Loaded(hits.data.copy(loadingMore = false)))
-                        else -> state.copy(hits = HitsContent.Error(failure.toUiError(context)))
+                        else -> state.copy(hits = HitsContent.Error(error))
                     }
                 }
             }
@@ -424,7 +634,10 @@ class ProfileViewModel @Inject constructor(
             val result = runCatching { hitsData(sectionPages(uid, sport), sport, hidden, loaded.sportCounts) }
             ensureActive()
             result.onSuccess { data -> _state.update { it.copy(hits = HitsContent.Loaded(data)) } }
-                .onFailure { failure -> _state.update { it.copy(hits = HitsContent.Error(failure.toUiError(context))) } }
+                .onFailure { failure ->
+                    val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
+                    _state.update { it.copy(hits = HitsContent.Error(error)) }
+                }
         }
     }
 
@@ -495,8 +708,9 @@ class ProfileViewModel @Inject constructor(
             ensureActive()
             result.onSuccess { items -> _state.update { it.copy(progress = ProgressContent.Loaded(items)) } }
                 .onFailure { failure ->
+                    val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
                     if (_state.value.progress !is ProgressContent.Loaded) {
-                        _state.update { it.copy(progress = ProgressContent.Error(failure.toUiError(context))) }
+                        _state.update { it.copy(progress = ProgressContent.Error(error)) }
                     }
                 }
         }
@@ -506,7 +720,7 @@ class ProfileViewModel @Inject constructor(
         Sport.entries.associateWith { sport -> async { profileRepository.getOwnOfficialPosition(sport).getOrNull() } }
 
     companion object {
-        const val USER_ID = "userId"
+        private const val USER_NOT_FOUND = "USER_NOT_FOUND"
 
         /** Datos viejos al volver a la pestaña (como la 3.x). */
         const val STALE_MS = 5 * 60 * 1000L

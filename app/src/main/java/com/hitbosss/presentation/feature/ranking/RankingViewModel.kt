@@ -19,6 +19,7 @@ import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.UserRepository
@@ -268,7 +269,7 @@ sealed interface RankingAction {
     /** Visor cerrado (X, deslizar o atrás). */
     data object ClosePhoto : RankingAction
 
-    /** «Ver perfil» del visor: el perfil ajeno llega en F6.3; hasta entonces no navega. */
+    /** «Ver perfil» del visor: cierra el visor y abre la ficha del competidor (RNK-08.2 → profile.md PRF-06.1). */
     data object ViewProfile : RankingAction
 }
 
@@ -289,6 +290,9 @@ sealed interface RankingEvent {
 
     /** Abrir Ver Hit (RNK-07.1). */
     data class OpenHit(val hitId: Int) : RankingEvent
+
+    /** Abrir la ficha del competidor (PRF-06.1) con lo que da su fila (cabecera de error, profile.md H13). */
+    data class OpenProfile(val user: UserRef) : RankingEvent
 }
 
 /**
@@ -407,7 +411,11 @@ class RankingViewModel @Inject constructor(
             is RankingAction.OpenPhoto ->
                 if (!action.row.user.profilePic.isNullOrBlank()) _state.update { it.copy(photo = action.row) }
             RankingAction.ClosePhoto -> _state.update { it.copy(photo = null) }
-            RankingAction.ViewProfile -> Unit
+            RankingAction.ViewProfile -> {
+                val row = _state.value.photo ?: return
+                _state.update { it.copy(photo = null) }
+                _events.trySend(RankingEvent.OpenProfile(row.user))
+            }
         }
     }
 

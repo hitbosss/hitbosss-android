@@ -63,7 +63,7 @@ fun ReportReasonSheet(
                 .padding(horizontal = HbSpacing.md)
                 .padding(bottom = HbSpacing.md),
         ) {
-            HbText(stringResource(R.string.report_intro), HbTheme.type.bodyL, color = HbTheme.colors.contentSecondary)
+            HbText(stringResource(R.string.report_intro), HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
             Spacer(Modifier.height(HbSpacing.sm))
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
                 ReportReason.entries.forEach { reason ->

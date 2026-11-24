@@ -119,6 +119,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RankingRoute(
     onOpenHit: (hitId: Int) -> Unit,
+    onOpenProfile: (UserRef) -> Unit,
     onUploadExerciseChange: (ExerciseId) -> Unit,
     requestedExercise: RankingExercise? = null,
     onRequestedExerciseShown: () -> Unit = {},
@@ -132,6 +133,7 @@ fun RankingRoute(
         viewModel.onAction(RankingAction.LocationPermissionResult(granted))
     }
     val currentOnOpenHit by rememberUpdatedState(onOpenHit)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -139,6 +141,7 @@ fun RankingRoute(
                     errors.show(event.error, onRetry = event.retry?.let { retry -> { viewModel.onAction(retry) } })
                 }
                 is RankingEvent.OpenHit -> currentOnOpenHit(event.hitId)
+                is RankingEvent.OpenProfile -> currentOnOpenProfile(event.user)
                 RankingEvent.RequestLocationPermission ->
                     if (context.hasLocationPermission()) {
                         viewModel.onAction(RankingAction.LocationPermissionResult(granted = true))
@@ -261,7 +264,7 @@ fun RankingScreen(
 /**
  * Visor de la foto de un competidor (RNK-08.2): la foto con el anillo de su puesto (oro, plata, bronce y, el resto,
  * marca: nota de Desarrollo del Flujo 08), el usuario, «ES · Élite · #1 en Sentadilla» ([photoDetail]) y «Ver perfil»
- * (no navega hasta F6.3). Datos de la fila tocada, sin llamada nueva.
+ * (su ficha). Datos de la fila tocada, sin llamada nueva.
  */
 @Composable
 private fun RankingPhotoViewer(row: RankingRow, query: RankingQuery, onAction: (RankingAction) -> Unit) {

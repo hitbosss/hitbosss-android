@@ -1,7 +1,12 @@
 package com.hitbosss.presentation.feature.profile
 
+import android.content.Intent
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +22,8 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -33,12 +40,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,9 +58,16 @@ import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HeightUnit
 import com.hitbosss.domain.model.SocialNetwork
+import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.presentation.designsystem.components.HbDivider
+import com.hitbosss.presentation.designsystem.components.HbEmptyAction
+import com.hitbosss.presentation.designsystem.components.HbEmptyState
+import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
+import com.hitbosss.presentation.designsystem.components.HbGhostContent
+import com.hitbosss.presentation.designsystem.components.HbPhotoViewerOrigin
+import com.hitbosss.presentation.designsystem.components.HbProfilePhotoViewer
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSegmentedType
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
@@ -57,7 +75,10 @@ import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.components.HbStatsCard
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -68,8 +89,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Conecta [ProfileViewModel] con [ProfileScreen]: la navegación de la cabecera va a los callbacks del grafo, abrir una
- * red va al navegador y los fallos de un refresco salen en el Toast de error del DS. Al volver a verse, recarga si los
- * datos son viejos.
+ * red va al navegador y los fallos de un refresco o de la denuncia salen en el Toast de error del DS. Al volver a verse,
+ * recarga si los datos son viejos. Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
+ * sistema (`ACTION_SEND`) y copiarlo con háptica de éxito y el Toast «Enlace copiado» (PRF-09.4; en Android 13+ ya
+ * avisa el sistema al copiar, así que el Toast solo sale hasta Android 12, Q20).
  */
 @Composable
 fun ProfileRoute(
@@ -82,12 +105,39 @@ fun ProfileRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
+    val toasts = LocalHbToastHostState.current
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val clipboard = LocalClipboardManager.current
+    val sentMessage = stringResource(R.string.report_sent)
+    val copiedMessage = stringResource(R.string.profile_share_copied)
+    val shareText = stringResource(R.string.profile_share_text)
+    val chooserTitle = stringResource(R.string.profile_share_chooser_title)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is ProfileEvent.ShowError -> scope.launch { errors.show(event.error) }
+                ProfileEvent.ReportSent -> scope.launch { toasts.showHbToast(HbToastType.Success, sentMessage) }
+                is ProfileEvent.ShareLink -> {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText.format(event.username, event.url))
+                        putExtra(Intent.EXTRA_TITLE, chooserTitle.format(event.username))
+                    }
+                    runCatching { context.startActivity(Intent.createChooser(intent, chooserTitle.format(event.username))) }
+                }
+                is ProfileEvent.CopyLink -> {
+                    clipboard.setText(AnnotatedString(event.url))
+                    view.performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                        else HapticFeedbackConstants.CONTEXT_CLICK,
+                    )
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        scope.launch { toasts.showHbToast(HbToastType.Success, copiedMessage) }
+                    }
+                }
             }
         }
     }
@@ -124,6 +174,13 @@ fun ProfileRoute(
  *
  * Pestañas Hits (PRF-01.3–01.9, [hitsTab] y la hoja [ProfileFilterSheet]) y Progreso (PRF-02.1, [progressTab]) en la
  * misma lista; al acercarse al final de la lista de Hits se pide la página siguiente de Superados.
+ *
+ * Perfil de otro (PRF-06.1 sin cara a cara, B4; 06.3, 06.4, 07.1): cabecera con volver, la etiqueta del origen (Q22) y
+ * los tres puntos (Opciones, PRF-09.1, y sus hojas: [ProfileOtherSheets]); tocar la foto abre el visor (PRF-08.1, el
+ * del DS con Origen = Perfil; también en la mía, Q27). Resumen sin «Mejores marcas» y, sin marcas, «Todavía sin Hits»
+ * (06.3). Error sin datos: la cabecera con lo que trajo el origen (usuario, foto, país; «—» en las cifras, H13) y
+ * «No se ha podido cargar» con «Reintentar» (06.4). `USER_NOT_FOUND`: solo volver y el Empty State «Este perfil ya no
+ * existe» (no dibujado, Q30).
  */
 @Composable
 fun ProfileScreen(
@@ -139,11 +196,16 @@ fun ProfileScreen(
             onSettings = { onAction(ProfileAction.OpenSettings) },
         )
     } else {
-        HbProfileHeaderActions.Other(onBack = { onAction(ProfileAction.Back) })
+        HbProfileHeaderActions.Other(
+            onBack = { onAction(ProfileAction.Back) },
+            origin = state.origin?.let { stringResource(it.label()) },
+            onMore = if (state.canOpenOptions) ({ onAction(ProfileAction.OpenOptions) }) else null,
+        )
     }
+    val openPhoto = if (state.photoUrl != null) ({ onAction(ProfileAction.OpenPhoto) }) else null
     Box(modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) {
         when (val content = state.content) {
-            is ProfileContent.Loaded -> LoadedProfile(state, content.data, actions, onAction, listState)
+            is ProfileContent.Loaded -> LoadedProfile(state, content.data, actions, onAction, listState, openPhoto)
             ProfileContent.Loading -> {
                 HbSystemBars(style = HbStatusBarStyle.Light)
                 Column(Modifier.fillMaxSize()) {
@@ -155,16 +217,95 @@ fun ProfileScreen(
             is ProfileContent.Error -> {
                 HbSystemBars(style = HbStatusBarStyle.Light)
                 Column(Modifier.fillMaxSize()) {
-                    HbProfileHeader(actions, HbProfileHeaderContent.None)
-                    ProfileTabs(state.tab, onAction)
-                    HbErrorState(
-                        error = content.error,
-                        onRetry = { onAction(ProfileAction.Retry) },
-                        modifier = Modifier.weight(1f),
+                    val preview = state.preview?.takeIf { !state.isOwn && it.username.isNotBlank() }
+                    HbProfileHeader(
+                        actions = actions,
+                        content = preview?.let { previewHeaderContent(it) } ?: HbProfileHeaderContent.None,
+                        onOpenPhoto = openPhoto,
                     )
+                    ProfileTabs(state.tab, onAction)
+                    if (state.isOwn || content.error.offline) {
+                        HbErrorState(
+                            error = content.error,
+                            onRetry = { onAction(ProfileAction.Retry) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        OtherProfileError(onRetry = { onAction(ProfileAction.Retry) }, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            ProfileContent.NotFound -> {
+                HbSystemBars(style = HbStatusBarStyle.Light)
+                Column(Modifier.fillMaxSize()) {
+                    HbProfileHeader(actions, HbProfileHeaderContent.None)
+                    NotFoundState(Modifier.weight(1f))
                 }
             }
         }
+    }
+    ProfileOtherSheets(state, onAction)
+    val photo = state.photoUrl
+    if (state.photoOpen && photo != null) {
+        HbProfilePhotoViewer(
+            photoUrl = photo,
+            origin = HbPhotoViewerOrigin.Profile,
+            onClose = { onAction(ProfileAction.ClosePhoto) },
+            username = state.shownUser?.username,
+        )
+    }
+}
+
+/** Nombre de la pantalla de origen junto a la flecha (Q22). */
+private fun ProfileOrigin.label(): Int = when (this) {
+    ProfileOrigin.Ranking -> R.string.profile_origin_ranking
+    ProfileOrigin.Hit -> R.string.profile_origin_hit
+}
+
+/**
+ * PRF-06.4: Empty State de error con los textos de la ficha ajena y «Reintentar», centrado en el hueco bajo las pestañas
+ * (con desplazamiento si no cabe). Sin conexión va el del DS.
+ */
+@Composable
+private fun OtherProfileError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    CenteredMessage(modifier) {
+        HbEmptyState(
+            type = HbEmptyStateType.Error,
+            title = stringResource(R.string.profile_other_error_title),
+            message = stringResource(R.string.profile_other_error_message),
+            modifier = Modifier.fillMaxWidth(),
+            primaryAction = HbEmptyAction(stringResource(R.string.ds_empty_retry), onRetry),
+        )
+    }
+}
+
+/** `USER_NOT_FOUND` (no dibujado, Q30): Empty State · Fantasma (Fotos) «Este perfil ya no existe», sin botón. */
+@Composable
+private fun NotFoundState(modifier: Modifier = Modifier) {
+    CenteredMessage(modifier) {
+        HbEmptyState(
+            type = HbEmptyStateType.Empty,
+            title = stringResource(R.string.profile_not_found_title),
+            message = stringResource(R.string.profile_not_found_message),
+            ghost = HbGhostContent.Photos,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Centra [content] en el hueco que le den, a 16 de los lados y con desplazamiento si no cabe (como [HbErrorState]). */
+@Composable
+private fun CenteredMessage(modifier: Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = HbSpacing.md),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { content() }
     }
 }
 
@@ -176,6 +317,7 @@ private fun LoadedProfile(
     actions: HbProfileHeaderActions,
     onAction: (ProfileAction) -> Unit,
     listState: LazyListState,
+    onOpenPhoto: (() -> Unit)?,
 ) {
     val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -228,13 +370,27 @@ private fun LoadedProfile(
                     content = header,
                     modifier = Modifier.onSizeChanged { headerHeight = it.height },
                     onOpenSocial = { onAction(ProfileAction.OpenSocial(it)) },
+                    onOpenPhoto = onOpenPhoto,
                 )
             }
             item(key = "tabs") {
                 ProfileTabs(state.tab, onAction, Modifier.onSizeChanged { tabsHeight = it.height })
             }
             when (state.tab) {
-                ProfileTab.Summary -> summary(data, state.statsMode, state.isOwn, onAction)
+                ProfileTab.Summary -> if (!state.isOwn && data.user.bests.isEmpty()) {
+                    // PRF-06.3: en lugar del Resumen, «Todavía sin Hits».
+                    item(key = "summaryEmpty") {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = emptyMinHeight)
+                                .padding(horizontal = HbSpacing.screenHorizontal),
+                            contentAlignment = Alignment.Center,
+                        ) { NoHitsState(state, HbGhostContent.Photos) }
+                    }
+                } else {
+                    summary(data, state.statsMode, state.isOwn, onAction)
+                }
                 ProfileTab.Hits -> hitsTab(state, onAction, emptyMinHeight)
                 ProfileTab.Progress -> progressTab(state, onAction, emptyMinHeight)
             }
@@ -375,6 +531,22 @@ private fun SummarySkeleton() {
         Spacer(Modifier.height(HbSpacing.md))
         HbSkeleton(HbSkeletonType.Card)
     }
+}
+
+/** Cabecera con lo que trajo el origen (H13): usuario, foto y país; «—» en peso, altura y edad. */
+@Composable
+private fun previewHeaderContent(user: UserRef): HbProfileHeaderContent.Data {
+    val noValue = HbProfileFigure(stringResource(R.string.profile_no_value), null)
+    return HbProfileHeaderContent.Data(
+        username = user.username,
+        photoUrl = user.profilePic,
+        countryCode = user.countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() },
+        gender = null,
+        socials = emptyList(),
+        weight = noValue,
+        height = noValue,
+        age = noValue,
+    )
 }
 
 /** Cabecera con los datos del perfil: «—» donde falta un dato (Q8); «ES · Hombre» solo con lo que haya. */

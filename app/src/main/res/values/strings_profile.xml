@@ -85,4 +85,38 @@
     <string name="profile_progress_today">%1$s hoy</string>
     <!-- Lectura de una fila para TalkBack: «Sentadilla: 150 kg al empezar, 227,5 kg hoy, mejora de 77,5 kg». -->
     <string name="profile_progress_row_description">%1$s: %2$s, %3$s, mejora de %4$s</string>
+    <!-- Perfil de otro competidor (PRF-06, 07, 08, 09). Origen junto a la flecha (Q22: la pantalla de la que se viene;
+         «Hit» = Ver Hit). Textos de Hits y Progreso en tercera persona (Q21). -->
+    <string name="profile_origin_ranking">Ranking</string>
+    <string name="profile_origin_hit">Hit</string>
+    <string name="profile_hits_section_ranked_description_other">Su mejor marca en cada ejercicio. Son las que puntúan.</string>
+    <string name="profile_hits_section_beaten_description_other">Marcas que ya ha batido. Siguen en su historial, pero no puntúan.</string>
+    <string name="profile_hits_no_results_title_other">No tiene Hits de %1$s</string>
+    <string name="profile_progress_total_title_other">Mejora total desde su primer Hit</string>
+    <string name="profile_progress_legend_improvement_other">Su mejora</string>
+    <!-- PRF-06.3 (sin «Síguele para enterarte.»: no hay «seguir» en la app, Q25; nombre = usuario, Q14). También en sus
+         pestañas Hits y Progreso vacías. -->
+    <string name="profile_other_empty_title">Todavía sin Hits</string>
+    <string name="profile_other_empty_message">Cuando %1$s suba su primer Hit lo verás aquí.</string>
+    <!-- PRF-06.4 -->
+    <string name="profile_other_error_title">No se ha podido cargar</string>
+    <string name="profile_other_error_message">La ficha de este competidor no responde ahora mismo. Inténtalo de nuevo en unos segundos.</string>
+    <!-- USER_NOT_FOUND (nombre cambiado o cuenta borrada): no dibujado (Q30), «Para diseño». -->
+    <string name="profile_not_found_title">Este perfil ya no existe</string>
+    <string name="profile_not_found_message">Puede que haya cambiado su nombre de usuario o borrado su cuenta.</string>
+    <!-- PRF-09.1 Opciones del perfil -->
+    <string name="profile_options_title">Opciones del perfil</string>
+    <string name="profile_options_share_note">Envía el enlace de este perfil</string>
+    <string name="profile_options_report">Denunciar perfil</string>
+    <string name="profile_options_report_note">Avisa si incumple las normas</string>
+    <!-- PRF-09.4 Compartir perfil de otro (solo enlace). El campo enseña el enlace sin https:// (se copia con él, Q20).
+         Texto del mensaje: Q29 (el dibujado, «Mira mi perfil…», es el del propio). -->
+    <string name="profile_share_other_message">Comparte el enlace de este perfil para que otros competidores vean sus Hits y su posición en el ranking.</string>
+    <string name="profile_share_link_display" translatable="false">hitbosss.app/%1$s</string>
+    <string name="profile_share_link_label">Enlace del perfil</string>
+    <string name="profile_share_link">Compartir enlace</string>
+    <string name="profile_share_copy">Copiar enlace</string>
+    <string name="profile_share_copied">Enlace copiado</string>
+    <string name="profile_share_text">Mira el perfil de %1$s en HitBosss: %2$s</string>
+    <string name="profile_share_chooser_title">%1$s · Perfil</string>
 </resources>

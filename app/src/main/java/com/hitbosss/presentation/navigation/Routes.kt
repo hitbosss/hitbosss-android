@@ -51,8 +51,28 @@ object Routes {
     /** Detalle de Métricas: `weight` | `fat` | `muscle` (Físico) o la clave del ejercicio (Fuerza). */
     @Serializable data class MetricDetail(val type: String)
 
-    /** Perfil de otro competidor. */
-    @Serializable data class UserProfile(val userId: String)
+    /**
+     * Perfil de otro competidor (profile.md PRF-06), apilado en la pestaña de origen. Se abre por [userId] (ranking, Ver
+     * Hit) o por [username] exacto (enlace `hitbosss.app/<usuario>`, H16). [origin]: la pantalla de la que se viene (el
+     * `name` de `ProfileOrigin`, la etiqueta junto a la flecha, Q22). Con [userId], lo que el origen ya sabe del
+     * competidor ([username], [profilePic], [countryCode]) pinta la cabecera si la ficha no carga (H13). El ViewModel
+     * los lee por su nombre.
+     */
+    @Serializable data class UserProfile(
+        val userId: String? = null,
+        val username: String? = null,
+        val origin: String? = null,
+        val profilePic: String? = null,
+        val countryCode: String? = null,
+    ) {
+        companion object {
+            const val USER_ID = "userId"
+            const val USERNAME = "username"
+            const val ORIGIN = "origin"
+            const val PROFILE_PIC = "profilePic"
+            const val COUNTRY_CODE = "countryCode"
+        }
+    }
 
     /**
      * Subir Hit (upload.md UPL-09.1), a pantalla completa desde el FAB de Ranking. [exercise]: `apiName` del ejercicio

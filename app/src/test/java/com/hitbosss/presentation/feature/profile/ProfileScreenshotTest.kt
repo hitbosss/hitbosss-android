@@ -35,8 +35,8 @@ import org.robolectric.annotation.GraphicsMode
  * insets del Figma Android (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con los datos del Figma
  * sin StreetHIT (B3; totales con la regla de Official, B34): 01.1 Resumen en KG, 01.2 en HP, 04.1 (el mismo punto de
  * partida, para tocar el engranaje), la ficha entera en un lienzo alto (el marco del Figma mide 1.510 sin la barra) y
- * los estados sin dibujo (B6, Q6): cargando, error, sin marcas y el perfil de otro competidor hasta F6.3. La foto es la
- * sintética de los tests.
+ * los estados sin dibujo (B6, Q6): cargando, error y sin marcas. La foto es la sintética de los tests. El perfil de otro
+ * competidor está en [OtherProfileScreenshotTest].
  *
  * F6.2b: pestaña Hits (01.3 Todos, entera en un lienzo alto; 01.4 En ranking; 01.5 Superados; 01.6 la hoja de filtro;
  * 01.7 con CrossHIT; 01.8 usuario nuevo; 01.9 CrossHIT sin Hits; cargando y error) y Progreso (02.1, entera; cargando y
@@ -163,15 +163,6 @@ class ProfileScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h1600dp-night-xxhdpi")
     fun sinMarcasOscuro() = capture(empty)
-
-    private val other = ProfileUiState(
-        ownRoute = false,
-        content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false), positions = emptyMap())),
-    )
-
-    @Test
-    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-    fun perfilDeOtro() = capture(other)
 
     // F6.2b · Hits
 

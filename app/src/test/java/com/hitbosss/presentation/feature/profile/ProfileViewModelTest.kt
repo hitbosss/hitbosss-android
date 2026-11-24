@@ -322,4 +322,16 @@ class ProfileViewModelTest {
         assertTrue(vm.state.value.isOwn)
         assertEquals(ProfileFixtures.positions, vm.state.value.loaded().positions)
     }
+
+    @Test
+    fun `mi ficha apilada tambien se recarga al publicar un Hit`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        viewModel(profiles, routeUserId = "uid-marcos")
+        advanceUntilIdle()
+
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+
+        assertEquals(2, profiles.userCalls.size)
+    }
 }

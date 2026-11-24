@@ -9,6 +9,8 @@ import androidx.navigation.compose.navigation
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.presentation.designsystem.components.HbMainTab
+import com.hitbosss.presentation.feature.profile.ProfileOrigin
+import com.hitbosss.presentation.feature.profile.openUserProfile
 import com.hitbosss.presentation.feature.whatsnew.WhatsNewRoute
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.navigateToTab
@@ -24,6 +26,7 @@ fun NavGraphBuilder.rankingGraph(navController: NavController) {
                 .collectAsStateWithLifecycle()
             RankingRoute(
                 onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+                onOpenProfile = { user -> navController.openUserProfile(user, ProfileOrigin.Ranking) },
                 onUploadExerciseChange = { exercise -> entry.savedStateHandle[RANKING_UPLOAD_EXERCISE] = exercise.apiName },
                 requestedExercise = requested?.let(::parseRankingExercise),
                 onRequestedExerciseShown = { entry.savedStateHandle[RANKING_SHOW_EXERCISE] = null },
