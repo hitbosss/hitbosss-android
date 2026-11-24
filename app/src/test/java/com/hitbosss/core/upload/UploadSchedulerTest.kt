@@ -78,6 +78,9 @@ class UploadSchedulerTest {
 
     @After
     fun tearDown() {
+        // Con ejecutores reales, WorkManager abre la base en su hilo (ForceStopRunnable) al arrancar; cerrarla a la vez
+        // se bloquea para siempre. La consulta va por el mismo ejecutor serie: al volver, ese arranque ya terminó.
+        workManager.getWorkInfosByTag("teardown").get(10, TimeUnit.SECONDS)
         WorkManagerTestInitHelper.closeWorkDatabase()
         api.shutdown()
         File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
