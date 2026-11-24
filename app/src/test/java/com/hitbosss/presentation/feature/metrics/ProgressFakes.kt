@@ -20,6 +20,7 @@ import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
+import com.hitbosss.domain.repository.ProgressPhotoRepository
 import com.hitbosss.domain.repository.UserRepository
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
@@ -45,6 +46,46 @@ internal object ProgressFixtures {
 
     /** Tarjeta de Composición (02.1): 81,2 kg, 17,8 % y 38,9 kg. */
     val composition = PhysicalData(MeasureSystem.Metric, height = 178.0, weight = 81.2, fatMass = 14.4536, muscle = 38.9)
+
+    /** Foto de progreso del Figma (M5): 81,2 kg, 17,8 % de grasa (14,4536 kg) y 38,9 kg de músculo. */
+    fun photo(id: Long, takenAt: Long, weight: Double? = 81.2, fat: Double? = 14.4536, muscle: Double? = 38.9) =
+        ProgressPhoto(id, "https://fotos.example/$id.jpg", takenAt, weight, fat, muscle)
+
+    /** Las fechas de MTF-14.x: 12 oct 2025, 14 dic 2025 y 28 feb 2026 (a mediodía UTC). */
+    const val OCT_12_2025 = 1_760_270_400L
+    const val DEC_14_2025 = 1_765_713_600L
+    const val FEB_28_2026 = 1_772_280_000L
+
+    /** La que devuelve la subida (MTF-13.4: 15 jun 2026). */
+    val uploadedPhoto = photo(99, 1_781_524_800L)
+}
+
+/** Preparación local de la foto de progreso: lo que se preparó y lo que se borró. */
+internal class FakeProgressPhotos(var prepareResult: (String) -> Result<String> = { Result.success("/cache/progress/photo-1.jpg") }) :
+    ProgressPhotoRepository {
+    val prepared = mutableListOf<String>()
+    val deleted = mutableListOf<String>()
+    val existing = mutableSetOf<String>()
+    var prepareGate: CompletableDeferred<Unit>? = null
+
+    override fun cameraTarget(): String = CAMERA
+
+    override suspend fun prepare(source: String): Result<String> {
+        prepared += source
+        prepareGate?.await()
+        return prepareResult(source).onSuccess { existing += it }
+    }
+
+    override suspend fun exists(path: String): Boolean = path in existing
+
+    override suspend fun delete(path: String) {
+        deleted += path
+        existing -= path
+    }
+
+    companion object {
+        const val CAMERA = "content://com.hitbosss.fileprovider/progress/camera.jpg"
+    }
 }
 
 /** Composición y guardado de Físico, con lo que se pidió. */
@@ -147,8 +188,28 @@ internal class FakeBodyMetrics(
         deleteGate?.await()
         return deleteGoalResult
     }
-    override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> = error("no usado")
-    override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<Unit> = error("no usado")
+    /** Fotos de progreso (por defecto, ninguna) y la subida, con lo que se pidió. */
+    var photos: Result<List<ProgressPhoto>> = Result.success(emptyList())
+    val photoCalls = mutableListOf<String>()
+    var photosGate: CompletableDeferred<Unit>? = null
+
+    /** Respuesta de `POST metrics/progress-photos`; `null` = la foto subida con los datos de [uploadedPhoto]. */
+    var uploadResult: Result<ProgressPhoto?>? = null
+    val uploads = mutableListOf<Pair<String, String>>()
+    var uploadGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> {
+        photoCalls += unit
+        val result = photos
+        photosGate?.await()
+        return result
+    }
+
+    override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?> {
+        uploads += photo.path to unit
+        uploadGate?.await()
+        return uploadResult ?: Result.success(ProgressFixtures.uploadedPhoto)
+    }
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> = error("no usado")
     override suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit> =

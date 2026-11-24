@@ -47,7 +47,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Pestaña Progreso: conecta [ProgressViewModel] con [ProgressScreen], enseña los avisos de error (Toast con
- * «Reintentar», MTF-01.6), abre el detalle de evolución de una métrica y, en Fuerza, la pantalla de la 3.x hasta F7.6.
+ * «Reintentar», MTF-01.6), abre el detalle de evolución de una métrica, la cámara y el selector de fotos del sistema
+ * (fotos de progreso) y, en Fuerza, la pantalla de la 3.x hasta F7.6.
  */
 @Composable
 fun ProgressRoute(
@@ -60,6 +61,7 @@ fun ProgressRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
+    val photoSources = rememberPhotoSources(viewModel::onAction)
     val weightError = stringResource(R.string.metrics_save_weight_error)
     val compositionError = stringResource(R.string.metrics_save_composition_error)
     LaunchedEffect(viewModel) {
@@ -80,6 +82,12 @@ fun ProgressRoute(
                 }
                 is ProgressEvent.GoalDeleteFailed -> scope.launch {
                     errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetryDeleteGoal(event.deletion)) })
+                }
+                is ProgressEvent.OpenCamera -> photoSources.openCamera(event.target)
+                ProgressEvent.OpenGallery -> photoSources.openGallery()
+                is ProgressEvent.PhotoFailed -> scope.launch {
+                    val retry = event.retryPath?.let { path -> { viewModel.onAction(ProgressAction.RetryPhotoUpload(path)) } }
+                    errors.show(event.error, onRetry = retry)
                 }
             }
         }
@@ -102,8 +110,8 @@ fun ProgressRoute(
  * Fuerza» (Segmented Control en la banda `bg/canvas`, que se va con el contenido al desplazar, Pregunta 19) y la
  * sub-pestaña. Físico, sobre `bg/subtle` (en oscuro, `bg/canvas`: las tarjetas ya son más claras), lleva sus cuatro
  * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar),
- * Estadísticas (carrusel de M4: «Más detalles» abre el detalle; «Añadir registro», su hoja) y, de momento solo con su título, Evolución visual
- * (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
+ * Estadísticas (carrusel de M4: «Más detalles» abre el detalle; «Añadir registro», su hoja) y Evolución visual (M5, la
+ * tarjeta de fotos con su hoja «Añadir foto de progreso»). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
  * «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
  * @param strength el contenido de Fuerza (la 3.x hasta F7.6).
@@ -134,6 +142,7 @@ fun ProgressScreen(
         is PhysicalSheet.Measures -> MeasuresSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Composition -> CompositionSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Goal -> GoalSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
+        PhysicalSheet.AddPhoto -> AddPhotoSheet(onAction)
         is PhysicalSheet.Record -> (state.physical as? PhysicalContent.Loaded)?.data?.system?.let { system ->
             RecordSheet(
                 metric = sheet.metric,
@@ -206,7 +215,7 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
                         .verticalScroll(rememberScrollState()),
                 ) {
                     ProgressTabs(state.tab, onAction)
-                    PhysicalSections(content, state.statsRanges, onAction)
+                    PhysicalSections(content, state, onAction)
                 }
             }
         }
@@ -214,15 +223,16 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
 }
 
 /**
- * Las secciones de Físico en el orden del Figma. Objetivos y Estadísticas cargan y fallan por separado (Skeleton de
- * tarjeta; error con «Reintentar» de esa sección). Evolución visual (M5, F7.5) lleva por ahora solo su título.
+ * Las secciones de Físico en el orden del Figma. Objetivos, Estadísticas y Evolución visual cargan y fallan por separado
+ * (Skeleton de tarjeta; error con «Reintentar» de esa sección).
  */
 @Composable
 private fun PhysicalSections(
     content: PhysicalContent.Loaded,
-    statsRanges: Map<GoalMetric, EvolutionRange>,
+    state: ProgressUiState,
     onAction: (ProgressAction) -> Unit,
 ) {
+    val statsRanges = state.statsRanges
     val data = content.data
     val goals = content.goals
     Column(Modifier.fillMaxWidth().padding(top = HbSpacing.xs, bottom = HbSpacing.xl)) {
@@ -251,6 +261,19 @@ private fun PhysicalSections(
         }
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_visual))
+        when (val photos = content.photos) {
+            is PhysicalSection.Ready -> PhotosCard(
+                photos = photos.value,
+                system = data.system,
+                view = state.photoView,
+                uploading = state.uploadingPhoto,
+                onAction = onAction,
+                modifier = Modifier.padding(horizontal = HbSpacing.screenHorizontal),
+            )
+            PhysicalSection.Loading ->
+                HbSkeleton(HbSkeletonType.Card, Modifier.padding(horizontal = HbSpacing.screenHorizontal))
+            is PhysicalSection.Error -> SectionError(photos.error, onRetry = { onAction(ProgressAction.RetryPhotos) })
+        }
     }
 }
 

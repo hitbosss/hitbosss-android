@@ -156,6 +156,21 @@
     <string name="metrics_record_deleted">Registro eliminado</string>
     <!-- Menú ⋮ de un registro (TalkBack): %1$s = fecha del registro. -->
     <string name="metrics_record_options">Opciones del registro del %1$s</string>
+    <!-- Evolución visual (M5, MTF-13.x, 14.x). metrics_photos_photo_of: TalkBack, sin Figma. -->
+    <string name="metrics_photos_title">Fotos de progreso</string>
+    <string name="metrics_photos_individual">Individual</string>
+    <string name="metrics_photos_compare">Comparado</string>
+    <string name="metrics_photos_weight">Peso</string>
+    <string name="metrics_photos_fat">Grasa</string>
+    <string name="metrics_photos_muscle">Músculo</string>
+    <string name="metrics_photos_empty_title">Tu evolución visual</string>
+    <string name="metrics_photos_empty_message">Sube tu primera foto para comparar tu cuerpo con el paso del tiempo. Solo la ves tú.</string>
+    <string name="metrics_photos_add_title">Añadir foto de progreso</string>
+    <string name="metrics_photos_add_description">Haz una foto o elige una de tu galería. Se guardará con tu peso, grasa y músculo de ese día.</string>
+    <string name="metrics_photos_add_camera">Hacer una foto</string>
+    <string name="metrics_photos_add_gallery">Elegir de la galería</string>
+    <string name="metrics_photos_photo_of">Foto del %1$s</string>
+
     <string-array name="metrics_weekday_initials">
         <item>L</item>
         <item>M</item>

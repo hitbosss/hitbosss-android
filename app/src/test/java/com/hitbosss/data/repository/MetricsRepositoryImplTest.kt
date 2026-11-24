@@ -171,4 +171,61 @@ class MetricsRepositoryImplTest {
         assertEquals(Result.success(null), repository().getStrengthGoal("squat", "metric"))
         assertEquals("/api/metrics/strength/squat/goal?unit=metric", server.takeRequest().path)
     }
+
+    // Fotos de progreso (F7.5)
+
+    @Test
+    fun `getProgressPhotos pide la unidad del usuario y desenvuelve el snapshot`() = runBlocking {
+        enqueue(
+            """[{"id":2,"photoUrl":"https://s3/p2.jpg?firma","photoUrlExpiresAt":1782003600,"takenAt":1782000000,
+               "weight":{"value":81.2,"unit":"kg"},"fat":{"value":14.45,"unit":"kg"},"muscle":{"value":38.9,"unit":"kg"}},
+               {"id":1,"photoUrl":"https://s3/p1.jpg?firma","takenAt":1781000000,"weight":null,"fat":null,"muscle":null}]""",
+            code = 200,
+        )
+
+        val photos = repository().getProgressPhotos("metric").getOrThrow()
+
+        assertEquals("/api/metrics/progress-photos?unit=metric", server.takeRequest().path)
+        assertEquals(listOf(2L, 1L), photos.map { it.id })
+        assertEquals(81.2, photos[0].weightKg!!, 0.0)
+        assertEquals(17.8, photos[0].fatPercent!!, 0.05)
+        assertNull(photos[1].weightKg)
+    }
+
+    @Test
+    fun `uploadProgressPhoto manda la foto en multipart con la zona y la unidad y lee la foto creada`() = runBlocking {
+        enqueue(
+            """{"id":7,"photoUrl":"https://s3/p7.jpg?firma","takenAt":1782000000,
+               "weight":{"value":179,"unit":"lbs"},"fat":{"value":31.9,"unit":"lbs"},"muscle":{"value":85.8,"unit":"lbs"}}""",
+        )
+        val file = java.io.File.createTempFile("progress", ".jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val photo = repository().uploadProgressPhoto(file, "imperial").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        val url = request.requestUrl!!
+        assertEquals("/api/metrics/progress-photos", url.encodedPath)
+        assertEquals("imperial", url.queryParameter("unit"))
+        assertEquals(true, url.queryParameter("tzOffset")?.toIntOrNull() != null)
+        assertEquals(true, request.getHeader("Content-Type")?.startsWith("multipart/form-data"))
+        val body = request.body.readUtf8()
+        assertEquals(true, body.contains("""name="photo"""") && body.contains("Content-Type: image/jpeg"))
+        assertEquals(7L, photo?.id)
+        assertEquals(179.0, photo!!.weightKg!!, 0.0)
+    }
+
+    @Test
+    fun `uploadProgressPhoto sin medida de hoy o con el limite falla con su errorCode`() = runBlocking {
+        enqueue("""{"error":"Update your body metrics before uploading photos","code":6020,"errorCode":"MET_METRICS_REQUIRED","message":"Update your body metrics before uploading photos"}""", code = 409)
+        enqueue("""{"error":"Maximum 10 photos per day","code":6021,"errorCode":"MET_PHOTO_LIMIT_REACHED","message":"Maximum 10 photos per day"}""", code = 409)
+        val file = java.io.File.createTempFile("progress", ".jpg").apply { writeBytes(byteArrayOf(1)) }
+
+        val required = repository().uploadProgressPhoto(file, "metric").exceptionOrNull()?.toApiError()
+        val limit = repository().uploadProgressPhoto(file, "metric").exceptionOrNull()?.toApiError()
+
+        assertEquals("MET_METRICS_REQUIRED", required?.errorCode)
+        assertEquals(409, required?.httpStatus)
+        assertEquals("MET_PHOTO_LIMIT_REACHED", limit?.errorCode)
+    }
 }

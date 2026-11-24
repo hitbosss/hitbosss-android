@@ -1,14 +1,8 @@
-// El ExifInterface del sistema (no el de androidx, que sería una dependencia nueva): con minSdk 26 lee el EXIF de un
-// InputStream sin los fallos antiguos que motivan el aviso de lint.
-@file:Suppress("ExifInterface")
-
 package com.hitbosss.data.repository
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -69,14 +63,10 @@ class ProfilePhotoRepositoryImpl @Inject constructor(
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val decoded = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(requireNotNull(it), null, options) }
             ?: error("no se pudo leer la imagen")
-        val orientation = runCatching {
-            resolver.openInputStream(uri).use {
-                ExifInterface(requireNotNull(it)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-            }
-        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val orientation = ImageOrientation.read(resolver, uri)
         // Un cuadrado centrado no cambia al girarlo sobre su centro: primero se recorta y después se gira y se escala.
         val side = min(decoded.width, decoded.height)
-        val matrix = orientationMatrix(orientation).apply {
+        val matrix = ImageOrientation.matrix(orientation).apply {
             val scale = min(side, MAX_SIDE).toFloat() / side
             postScale(scale, scale)
         }
@@ -91,25 +81,6 @@ class ProfilePhotoRepositoryImpl @Inject constructor(
         )
         if (square !== decoded) decoded.recycle()
         return square
-    }
-
-    /** Lo que pide la etiqueta EXIF para ver la foto derecha (las cámaras guardan el sensor y apuntan el giro). */
-    private fun orientationMatrix(orientation: Int) = Matrix().apply {
-        when (orientation) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                postRotate(90f)
-                postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                postRotate(-90f)
-                postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(-90f)
-        }
     }
 
     private companion object {

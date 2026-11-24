@@ -173,10 +173,17 @@ interface HitbosssApi {
     @GET("metrics/progress-photos")
     suspend fun getProgressPhotos(@Query("unit") unit: String? = null): List<ProgressPhotoDto>
 
-    /** POST /metrics/progress-photos (multipart) — sube la foto; el servidor snapshotea la composición. */
+    /**
+     * POST /metrics/progress-photos (multipart) — sube la foto; el servidor snapshotea la composición y la devuelve en
+     * [unit] (201).
+     */
     @Multipart
     @POST("metrics/progress-photos")
-    suspend fun uploadProgressPhoto(@Part photo: MultipartBody.Part, @Query("tzOffset") tzOffset: Int? = null): ProgressPhotoDto
+    suspend fun uploadProgressPhoto(
+        @Part photo: MultipartBody.Part,
+        @Query("tzOffset") tzOffset: Int? = null,
+        @Query("unit") unit: String? = null,
+    ): ProgressPhotoDto
 
     /** DELETE /metrics/progress-photos/{photoId} — borra la foto (y su objeto en S3). */
     @DELETE("metrics/progress-photos/{photoId}")

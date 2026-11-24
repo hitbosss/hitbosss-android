@@ -123,6 +123,21 @@
     <string name="metrics_record_delete_message">The entry from %1$s (%2$s) will be deleted. This can\'t be undone.</string>
     <string name="metrics_record_deleted">Entry deleted</string>
     <string name="metrics_record_options">Options for the entry from %1$s</string>
+    <!-- Visual progress (M5, MTF-13.x, 14.x). -->
+    <string name="metrics_photos_title">Progress photos</string>
+    <string name="metrics_photos_individual">Single</string>
+    <string name="metrics_photos_compare">Compare</string>
+    <string name="metrics_photos_weight">Weight</string>
+    <string name="metrics_photos_fat">Fat</string>
+    <string name="metrics_photos_muscle">Muscle</string>
+    <string name="metrics_photos_empty_title">Your visual progress</string>
+    <string name="metrics_photos_empty_message">Upload your first photo to compare your body over time. Only you can see it.</string>
+    <string name="metrics_photos_add_title">Add progress photo</string>
+    <string name="metrics_photos_add_description">Take a photo or choose one from your gallery. It will be saved with that day\'s weight, fat and muscle.</string>
+    <string name="metrics_photos_add_camera">Take a photo</string>
+    <string name="metrics_photos_add_gallery">Choose from gallery</string>
+    <string name="metrics_photos_photo_of">Photo from %1$s</string>
+
     <string-array name="metrics_weekday_initials">
         <item>M</item>
         <item>T</item>

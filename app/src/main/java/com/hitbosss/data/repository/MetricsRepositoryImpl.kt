@@ -78,13 +78,13 @@ class MetricsRepositoryImpl @Inject constructor(
     override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> =
         runCatching { api.getProgressPhotos(unit).mapNotNull { it.toDomain() } }
 
-    override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<Unit> =
+    override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?> =
         runCatching {
             val part = MultipartBody.Part.createFormData(
                 "photo", "progress-${System.currentTimeMillis()}.jpg",
                 photo.asRequestBody("image/jpeg".toMediaTypeOrNull()),
             )
-            api.uploadProgressPhoto(part, tzOffsetMin()); Unit
+            api.uploadProgressPhoto(part, tzOffsetMin(), unit).toDomain()
         }
 
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> =

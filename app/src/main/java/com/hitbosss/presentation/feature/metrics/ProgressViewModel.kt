@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.isOffline
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.BodyHistoryPoint
@@ -13,6 +14,7 @@ import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
+import com.hitbosss.domain.repository.ProgressPhotoRepository
 import com.hitbosss.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -44,6 +47,7 @@ sealed interface PhysicalContent {
         val data: PhysicalData,
         val goals: PhysicalSection<PhysicalGoals> = PhysicalSection.Ready(PhysicalGoals()),
         val stats: PhysicalSection<PhysicalStats> = PhysicalSection.Ready(PhysicalStats()),
+        val photos: PhysicalSection<PhysicalPhotos> = PhysicalSection.Ready(PhysicalPhotos()),
     ) : PhysicalContent
 }
 
@@ -58,7 +62,7 @@ data class PhysicalStats(
 )
 
 /**
- * Una sección secundaria de Físico (Objetivos, Estadísticas; después Evolución visual), que carga y falla por separado:
+ * Una sección secundaria de Físico (Objetivos, Estadísticas, Evolución visual), que carga y falla por separado:
  * si falla, solo ella pinta su error con «Reintentar» (B6) y Estado físico sigue en pie.
  */
 sealed interface PhysicalSection<out T> {
@@ -107,6 +111,12 @@ sealed interface PhysicalSheet {
         override val canSave: Boolean = false,
         override val saving: Boolean = false,
     ) : PhysicalSheet
+
+    /** «Añadir foto de progreso» (MTF-13.2): «Hacer una foto» o «Elegir de la galería». */
+    data object AddPhoto : PhysicalSheet {
+        override val canSave: Boolean = false
+        override val saving: Boolean = false
+    }
 }
 
 /** Diálogo «¿Eliminar este objetivo?» (MTF-06.3) abierto para la fila [goalId]; [active] = es el objetivo en curso. */
@@ -120,6 +130,10 @@ data class ProgressUiState(
     val goalDeletion: GoalDeletion? = null,
     /** Semana o Mes de cada tarjeta de evolución (M4); sin entrada, Semana. */
     val statsRanges: Map<GoalMetric, EvolutionRange> = emptyMap(),
+    /** Modo de la tarjeta de fotos y la foto de la izquierda de Comparado (M5). */
+    val photoView: PhotoView = PhotoView(),
+    /** Se está preparando o subiendo una foto de progreso: el «+» gira y no se puede empezar otra. */
+    val uploadingPhoto: Boolean = false,
 )
 
 sealed interface ProgressAction {
@@ -174,6 +188,39 @@ sealed interface ProgressAction {
     /** «Añadir registro» de una tarjeta de evolución: abre la hoja de esa métrica (MTF-07.2). */
     data class OpenRecord(val metric: GoalMetric) : ProgressAction
     data class ChangeRecordValue(val text: String) : ProgressAction
+
+    /** «Reintentar» del error de la sección Evolución visual: vuelve a pedir solo las fotos. */
+    data object RetryPhotos : ProgressAction
+
+    /** «Individual | Comparado» de la tarjeta de fotos. */
+    data class SelectPhotoMode(val mode: PhotoMode) : ProgressAction
+
+    /** Miniatura [index] de Comparado: pasa a la izquierda (MTF-14.3). */
+    data class ComparePhoto(val index: Int) : ProgressAction
+
+    /** «+» de la tarjeta de fotos: hoja «Añadir foto de progreso» (MTF-13.2). */
+    data object OpenAddPhoto : ProgressAction
+
+    /** «Hacer una foto»: cierra la hoja y abre la cámara del sistema. */
+    data object TakePhoto : ProgressAction
+
+    /** «Elegir de la galería»: cierra la hoja y abre el selector de fotos del sistema (B23, sin permiso). */
+    data object ChoosePhoto : ProgressAction
+
+    /** La cámara volvió: [saved] = hizo la foto (si se canceló, nada). */
+    data class CameraResult(val saved: Boolean) : ProgressAction
+
+    /** El selector de fotos devolvió [uri]. */
+    data class PhotoPicked(val uri: String) : ProgressAction
+
+    /** Se negó el permiso de cámara. */
+    data object CameraDenied : ProgressAction
+
+    /** Ninguna app del móvil atiende la cámara ([camera]) o el selector de fotos. */
+    data class PhotoAppMissing(val camera: Boolean) : ProgressAction
+
+    /** «Reintentar» del aviso de error al subir: vuelve a subir la foto ya preparada de [path]. */
+    data class RetryPhotoUpload(val path: String) : ProgressAction
 }
 
 /** De qué hoja era el guardado que falló (el texto del aviso). */
@@ -197,6 +244,18 @@ sealed interface ProgressEvent {
 
     /** Toast de error con «Reintentar» al borrar un objetivo (no dibujado: B6). */
     data class GoalDeleteFailed(val error: UiError, val deletion: GoalDeletion) : ProgressEvent
+
+    /** Abre la cámara del sistema para que escriba en [target] (pide antes el permiso si hace falta). */
+    data class OpenCamera(val target: String) : ProgressEvent
+
+    /** Abre el selector de fotos del sistema (solo imágenes). */
+    data object OpenGallery : ProgressEvent
+
+    /**
+     * Toast de error de una foto de progreso (no dibujado, H5: B6): el del API o el de la cámara/selector. Con
+     * [retryPath], «Reintentar» vuelve a subir ese fichero (fallo pasajero: sin conexión, 408, 429, 5xx).
+     */
+    data class PhotoFailed(val error: UiError, val retryPath: String? = null) : ProgressEvent
 }
 
 /**
@@ -225,8 +284,16 @@ sealed interface ProgressEvent {
  * metrics/body-composition` (la grasa, en masa con el último peso, B21); al guardar, se recarga y el punto nuevo sale
  * en la gráfica (MTF-07.4). Si falla, el aviso con «Reintentar».
  *
- * Objetivos y Estadísticas fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa sección
- * ([SectionRetry]).
+ * Evolución visual (M5, MTF-13.x, 14.x): las fotos llegan con la carga (`GET metrics/progress-photos`) y se ordenan de la
+ * más antigua a la más reciente. «+» abre la hoja «Añadir foto de progreso»; sus filas abren la cámara o el selector de
+ * fotos del sistema (B23: sin pantalla de permiso de galería ni hoja «Galería» propia). La foto se prepara en local
+ * (EXIF, ≤ 2048 px, JPEG ≤ 5 MB) y se sube (`POST metrics/progress-photos`); la nueva entra en la tarjeta en Individual
+ * (MTF-13.4). Sin conexión o con un fallo pasajero, el aviso trae «Reintentar» (sube el mismo fichero); los 409
+ * (`MET_METRICS_REQUIRED`: sin medida de hoy; `MET_PHOTO_LIMIT_REACHED`: 10 al día) avisan con su texto y sin él. Una
+ * subida a la vez. Sin borrar fotos (B23).
+ *
+ * Objetivos, Estadísticas y Evolución visual fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa
+ * sección ([SectionRetry]).
  *
  * Fuerza sigue siendo la de la 3.x hasta F7.6 (vive en su propio ViewModel).
  */
@@ -236,6 +303,7 @@ class ProgressViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val refreshCoordinator: RefreshCoordinator,
+    private val photoRepository: ProgressPhotoRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -259,6 +327,7 @@ class ProgressViewModel @Inject constructor(
 
     private val goalsRetry = SectionRetry({ it.goals }, { loaded, section -> loaded.copy(goals = section) }) { goalsSection(it) }
     private val statsRetry = SectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { statsSection(it) }
+    private val photosRetry = SectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
 
     /** Idioma de los textos (separador decimal de los campos). */
     private val locale: Locale get() = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
@@ -291,6 +360,18 @@ class ProgressViewModel @Inject constructor(
             is ProgressAction.OpenEvolution -> Unit
             is ProgressAction.OpenRecord -> openRecord(action.metric)
             is ProgressAction.ChangeRecordValue -> editRecord(action.text)
+            ProgressAction.RetryPhotos -> photosRetry.retry()
+            is ProgressAction.SelectPhotoMode -> _state.update { it.copy(photoView = it.photoView.copy(mode = action.mode)) }
+            is ProgressAction.ComparePhoto -> _state.update { it.copy(photoView = it.photoView.select(action.index, photoCount)) }
+            ProgressAction.OpenAddPhoto -> openAddPhoto()
+            ProgressAction.TakePhoto -> choosePhotoSource { ProgressEvent.OpenCamera(photoRepository.cameraTarget()) }
+            ProgressAction.ChoosePhoto -> choosePhotoSource { ProgressEvent.OpenGallery }
+            is ProgressAction.CameraResult -> if (action.saved) uploadPhoto(photoRepository.cameraTarget())
+            is ProgressAction.PhotoPicked -> uploadPhoto(action.uri)
+            ProgressAction.CameraDenied -> photoFailed(R.string.auth_profile_photo_camera_denied)
+            is ProgressAction.PhotoAppMissing ->
+                photoFailed(if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery)
+            is ProgressAction.RetryPhotoUpload -> retryPhoto(action.path)
             is ProgressAction.ToggleGoalHistory -> toggleHistory(action.metric)
             is ProgressAction.AskDeleteGoal -> askDelete(action.metric, action.entry)
             ProgressAction.DismissDeleteGoal -> _state.update { it.copy(goalDeletion = null) }
@@ -336,6 +417,7 @@ class ProgressViewModel @Inject constructor(
                 // Las secciones de la carga son más nuevas que las de un reintento en vuelo: que no las pise.
                 goalsRetry.cancel()
                 statsRetry.cancel()
+                photosRetry.cancel()
                 _state.update {
                     val old = it.physical as? PhysicalContent.Loaded
                     val goals = when (val fresh = loaded.goals) {
@@ -347,7 +429,8 @@ class ProgressViewModel @Inject constructor(
                         else -> fresh.orPrevious(old?.goals, reload)
                     }
                     val stats = loaded.stats.orPrevious(old?.stats, reload)
-                    it.copy(physical = loaded.copy(goals = goals, stats = stats), refreshing = false)
+                    val photos = loaded.photos.orPrevious(old?.photos, reload)
+                    it.copy(physical = loaded.copy(goals = goals, stats = stats, photos = photos), refreshing = false)
                 }
             }.onFailure { failure ->
                 val error = failure.toUiError(context)
@@ -376,9 +459,17 @@ class ProgressViewModel @Inject constructor(
         val composition = async { metricsRepository.getBodyComposition(system.apiName) }
         val goals = async { goalsSection(system) }
         val stats = async { statsSection(system) }
+        val photos = async { photosSection(system) }
         val data = composition.await().getOrElse { return@coroutineScope Result.failure(it) }
-        Result.success(PhysicalContent.Loaded(PhysicalData.of(info, data, system), goals.await(), stats.await()))
+        Result.success(PhysicalContent.Loaded(PhysicalData.of(info, data, system), goals.await(), stats.await(), photos.await()))
     }
+
+    /** Las fotos de progreso (`GET metrics/progress-photos`), de la más antigua a la más reciente; si fallan, en error. */
+    private suspend fun photosSection(system: MeasureSystem): PhysicalSection<PhysicalPhotos> =
+        metricsRepository.getProgressPhotos(system.apiName).fold(
+            onSuccess = { PhysicalSection.Ready(PhysicalPhotos.fromApi(it)) },
+            onFailure = { PhysicalSection.Error(it.toUiError(context)) },
+        )
 
     /** El objetivo activo de cada métrica (`GET metrics/goals`, uno por métrica); si falla uno, la sección en error. */
     private suspend fun goalsSection(system: MeasureSystem): PhysicalSection<PhysicalGoals> = coroutineScope {
@@ -505,7 +596,7 @@ class ProgressViewModel @Inject constructor(
                 }
                 return
             }
-            null -> return
+            PhysicalSheet.AddPhoto, null -> return
         }
         if (_state.value.sheet?.saving == true) return
         when (form) {
@@ -692,7 +783,88 @@ class ProgressViewModel @Inject constructor(
         is PhysicalSheet.Composition -> copy(saving = true)
         is PhysicalSheet.Goal -> copy(saving = true)
         is PhysicalSheet.Record -> copy(saving = true)
+        PhysicalSheet.AddPhoto -> this
     }
+
+    // Fotos de progreso
+
+    private val photoCount: Int
+        get() = (((_state.value.physical as? PhysicalContent.Loaded)?.photos as? PhysicalSection.Ready)?.value)?.photos?.size ?: 0
+
+    private fun openAddPhoto() {
+        if (data == null) return
+        _state.update { if (it.uploadingPhoto) it else it.copy(sheet = PhysicalSheet.AddPhoto) }
+    }
+
+    /** Una fila de la hoja: se cierra y se abre la cámara o el selector ([event]). */
+    private fun choosePhotoSource(event: () -> ProgressEvent) {
+        if (_state.value.sheet != PhysicalSheet.AddPhoto) return
+        _state.update { it.copy(sheet = null) }
+        _events.trySend(event())
+    }
+
+    /** Prepara la foto de [source] (cámara o selector) y la sube; una sola a la vez. */
+    private fun uploadPhoto(source: String) {
+        val system = data?.system ?: return
+        if (_state.value.uploadingPhoto) return
+        _state.update { it.copy(uploadingPhoto = true) }
+        viewModelScope.launch {
+            val path = photoRepository.prepare(source).getOrElse {
+                _state.update { state -> state.copy(uploadingPhoto = false) }
+                photoFailed(R.string.auth_profile_photo_failed)
+                return@launch
+            }
+            sendPhoto(path, system)
+        }
+    }
+
+    /** «Reintentar» de una subida que falló por algo pasajero: la misma foto ya preparada, si sigue en el móvil. */
+    private fun retryPhoto(path: String) {
+        val system = data?.system ?: return
+        if (_state.value.uploadingPhoto) return
+        _state.update { it.copy(uploadingPhoto = true) }
+        viewModelScope.launch {
+            if (photoRepository.exists(path)) {
+                sendPhoto(path, system)
+            } else {
+                _state.update { it.copy(uploadingPhoto = false) }
+                photoFailed(R.string.auth_profile_photo_failed)
+            }
+        }
+    }
+
+    /**
+     * Sube la foto de [path]. Bien: entra en la tarjeta como la más reciente y la tarjeta vuelve a Individual (MTF-13.4);
+     * si la respuesta no trae la foto, se vuelven a pedir las fotos. Mal: aviso con «Reintentar» solo si es pasajero
+     * (entonces el fichero se queda para reintentar; si no, se borra).
+     */
+    private suspend fun sendPhoto(path: String, system: MeasureSystem) {
+        val result = metricsRepository.uploadProgressPhoto(File(path), system.apiName)
+        result.onSuccess { photo ->
+            photoRepository.delete(path)
+            _state.update { state ->
+                val loaded = state.physical as? PhysicalContent.Loaded
+                val ready = loaded?.photos as? PhysicalSection.Ready
+                val physical = if (photo != null && ready != null) loaded.copy(photos = PhysicalSection.Ready(ready.value.plus(photo))) else state.physical
+                state.copy(physical = physical, photoView = PhotoView(), uploadingPhoto = false)
+            }
+            val shown = ((_state.value.physical as? PhysicalContent.Loaded)?.photos as? PhysicalSection.Ready)?.value?.photos
+            if (photo == null || shown?.contains(photo) != true) photosRetry.retry()
+        }.onFailure { failure ->
+            val apiError = failure.toApiError()
+            val transient = if (apiError == null) failure.isOffline() else apiError.httpStatus.isTransient()
+            if (!transient) photoRepository.delete(path)
+            _state.update { it.copy(uploadingPhoto = false) }
+            _events.trySend(ProgressEvent.PhotoFailed(failure.toUiError(context, apiError), retryPath = path.takeIf { transient }))
+        }
+    }
+
+    private fun photoFailed(message: Int) {
+        val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(message))
+        _events.trySend(ProgressEvent.PhotoFailed(error))
+    }
+
+    private fun Int.isTransient() = this == HTTP_TIMEOUT || this == HTTP_TOO_MANY || this >= HTTP_SERVER_ERROR
 
     private fun PhysicalData.with(update: BodyUpdate) = copy(
         weight = update.weight ?: weight,
@@ -711,5 +883,10 @@ class ProgressViewModel @Inject constructor(
         /** El objetivo que se borra ya no existe (404): para la app, borrado. */
         private const val GOAL_NOT_FOUND = "MET_GOAL_NOT_FOUND"
         private const val GOAL_NOT_FOUND_CODE = 6011
+
+        /** Fallos de subida que se pueden reintentar tal cual. */
+        private const val HTTP_TIMEOUT = 408
+        private const val HTTP_TOO_MANY = 429
+        private const val HTTP_SERVER_ERROR = 500
     }
 }

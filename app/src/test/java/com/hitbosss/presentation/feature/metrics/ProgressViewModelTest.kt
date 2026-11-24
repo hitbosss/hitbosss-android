@@ -67,7 +67,7 @@ class ProgressViewModelTest {
         metrics: FakeBodyMetrics = FakeBodyMetrics(),
         users: FakePersonalInfo = FakePersonalInfo(),
         uid: String? = "uid-marcos",
-    ) = ProgressViewModel(metrics, users, FakeSession(uid), refresh, context).also { viewModels += it }
+    ) = ProgressViewModel(metrics, users, FakeSession(uid), refresh, FakeProgressPhotos(), context).also { viewModels += it }
 
     private val ProgressViewModel.data: PhysicalData
         get() = (state.value.physical as PhysicalContent.Loaded).data
