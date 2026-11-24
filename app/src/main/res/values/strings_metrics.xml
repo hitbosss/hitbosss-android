@@ -76,4 +76,108 @@
     <!-- Diálogo «¿Eliminar este objetivo?» (MTF-06.3). -->
     <string name="metrics_goal_delete_question">¿Eliminar este objetivo?</string>
     <string name="metrics_goal_delete_question_message">Perderás el objetivo y todo su progreso. No se puede deshacer.</string>
+
+    <!-- Historial de objetivos desplegado o plegado (TalkBack). -->
+    <string name="metrics_goals_history_expanded">Desplegado</string>
+    <string name="metrics_goals_history_collapsed">Plegado</string>
+
+    <!-- M4 · Tarjeta de evolución (MTF-07.1, 10.1) y detalle «Evolución de {métrica}» (MTF-10.2–10.4). -->
+    <string name="metrics_evolution_title_weight">Evolución de peso</string>
+    <string name="metrics_evolution_title_fat">Evolución de grasa</string>
+    <string name="metrics_evolution_title_muscle">Evolución de músculo</string>
+    <string name="metrics_evolution_more">Más detalles</string>
+    <string name="metrics_evolution_range_week">Semana</string>
+    <string name="metrics_evolution_range_month">Mes</string>
+    <string name="metrics_evolution_range_half_year">6 meses</string>
+    <string name="metrics_evolution_range_year">Año</string>
+    <!-- Semana de la tarjeta: %1$d y %2$d = días, %3$s = mes («Semana del 8 al 14 de junio»); si cruza de mes, con los dos. -->
+    <string name="metrics_evolution_week_label">Semana del %1$d al %2$d de %3$s</string>
+    <string name="metrics_evolution_week_label_cross">Semana del %1$d de %2$s al %3$d de %4$s</string>
+    <!-- «Junio 2026» y «Febrero – julio 2026» (%1$s/%2$s = meses, %3$d = año). -->
+    <string name="metrics_evolution_month_label" translatable="false">%1$s %2$d</string>
+    <string name="metrics_evolution_half_year_label" translatable="false">%1$s – %2$s %3$d</string>
+    <!-- Últimos 6 meses que cruzan de año: «Octubre 2025 – marzo 2026». -->
+    <string name="metrics_evolution_half_year_label_cross" translatable="false">%1$s %2$d – %3$s %4$d</string>
+    <string name="metrics_evolution_legend_weight">Peso</string>
+    <string name="metrics_evolution_legend_fat">Grasa</string>
+    <string name="metrics_evolution_legend_muscle">Músculo</string>
+    <string name="metrics_evolution_legend_goal">Objetivo</string>
+    <string name="metrics_evolution_current_week">Semana actual</string>
+    <string name="metrics_evolution_previous_week">Semana pasada</string>
+    <string name="metrics_evolution_current_month">Mes actual</string>
+    <string name="metrics_evolution_previous_month">Mes pasado</string>
+    <!-- Tendencia: %1$s = cifra, %2$s = unidad («0,1», «KG»). Solo «Has perdido … esta semana» está dibujado. -->
+    <string name="metrics_evolution_lost_week">Has perdido %1$s %2$s esta semana</string>
+    <string name="metrics_evolution_gained_week">Has ganado %1$s %2$s esta semana</string>
+    <string name="metrics_evolution_same_week">Sin cambios esta semana</string>
+    <string name="metrics_evolution_lost_month">Has perdido %1$s %2$s este mes</string>
+    <string name="metrics_evolution_gained_month">Has ganado %1$s %2$s este mes</string>
+    <string name="metrics_evolution_same_month">Sin cambios este mes</string>
+    <string name="metrics_evolution_average">Media</string>
+    <string name="metrics_evolution_records">Registros</string>
+    <!-- Fecha de un registro: %1$d = día, %2$s = mes abreviado, %3$d = año («30 jun 2026»). -->
+    <string name="metrics_evolution_record_date">%1$d %2$s %3$d</string>
+    <!-- Delta de un registro: %1$s = cifra sin signo, %2$s = unidad («−0,2 KG», con el signo menos U+2212). -->
+    <string name="metrics_evolution_delta_down" translatable="false">−%1$s %2$s</string>
+    <string name="metrics_evolution_delta_up" translatable="false">+%1$s %2$s</string>
+    <string name="metrics_evolution_previous_period">Período anterior</string>
+    <string name="metrics_evolution_next_period">Período siguiente</string>
+    <string name="metrics_evolution_empty_title">Sin registros</string>
+    <string name="metrics_evolution_empty_message">No hay registros en este período.</string>
+    <!-- Resumen de la gráfica para TalkBack: %1$s = métrica, %2$s y %3$s = primera y última cifra, %4$s = unidad. -->
+    <string name="metrics_evolution_chart_description">%1$s de %2$s a %3$s %4$s</string>
+    <string name="metrics_evolution_chart_description_goal">%1$s de %2$s a %3$s %4$s. Objetivo: %5$s %4$s</string>
+    <string name="metrics_evolution_chart_description_empty">%1$s: sin registros</string>
+    <string-array name="metrics_weekday_initials">
+        <item>L</item>
+        <item>M</item>
+        <item>X</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string-array name="metrics_month_initials">
+        <item>E</item>
+        <item>F</item>
+        <item>M</item>
+        <item>A</item>
+        <item>M</item>
+        <item>J</item>
+        <item>J</item>
+        <item>A</item>
+        <item>S</item>
+        <item>O</item>
+        <item>N</item>
+        <item>D</item>
+    </string-array>
+    <!-- Meses en minúscula, como van en mitad de frase («de junio»); al empezar una etiqueta se pone la mayúscula. -->
+    <string-array name="metrics_month_names">
+        <item>enero</item>
+        <item>febrero</item>
+        <item>marzo</item>
+        <item>abril</item>
+        <item>mayo</item>
+        <item>junio</item>
+        <item>julio</item>
+        <item>agosto</item>
+        <item>septiembre</item>
+        <item>octubre</item>
+        <item>noviembre</item>
+        <item>diciembre</item>
+    </string-array>
+    <string-array name="metrics_month_short">
+        <item>ene</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>may</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>sep</item>
+        <item>oct</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
 </resources>

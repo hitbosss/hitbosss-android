@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
@@ -662,7 +663,7 @@ class ProgressViewModelTest {
         assertEquals(listOf(Triple("muscle", 42.0, "metric")), metrics.createdGoals)
         assertNull(vm.state.value.sheet)
         assertEquals(ActiveGoal(42.0, false), vm.goals.active[GoalMetric.Muscle])
-        assertTrue(metrics.historyCalls.isEmpty())
+        assertTrue(metrics.goalHistoryCalls.isEmpty())
     }
 
     @Test
@@ -691,7 +692,7 @@ class ProgressViewModelTest {
         vm.onAction(ProgressAction.ChangeGoalTarget("78"))
         vm.onAction(ProgressAction.Save)
         advanceUntilIdle()
-        assertEquals(listOf("weight", "weight"), metrics.historyCalls)
+        assertEquals(listOf("weight", "weight"), metrics.goalHistoryCalls)
     }
 
     @Test
@@ -732,7 +733,7 @@ class ProgressViewModelTest {
         assertEquals(2, (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries.size)
         vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
         assertFalse(GoalMetric.Weight in vm.goals.history)
-        assertEquals(listOf("weight"), metrics.historyCalls)
+        assertEquals(listOf("weight"), metrics.goalHistoryCalls)
     }
 
     @Test
@@ -849,6 +850,91 @@ class ProgressViewModelTest {
         refresh.invalidateMetrics()
         advanceUntilIdle()
         assertTrue(vm.goals.history[GoalMetric.Weight] is GoalHistoryState.Loaded)
+    }
+
+    // Estadísticas (M4)
+
+    private val ProgressViewModel.stats: PhysicalSection<PhysicalStats>
+        get() = (state.value.physical as PhysicalContent.Loaded).stats
+
+    private fun point(id: Long, value: Double) = BodyHistoryPoint(id, value, 1_780_000_000L + id)
+
+    @Test
+    fun `carga el historial de las tres metricas de los ultimos 3 meses en su unidad`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics().apply { history = mapOf("weight" to Result.success(listOf(point(1, 70.0)))) }
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info("imperial", 180.0, 70.0))))
+        advanceUntilIdle()
+        assertEquals(
+            listOf("weight", "fat", "muscle").map { Triple(it, "3m", "imperial") }.toSet(),
+            metrics.historyCalls.toSet(),
+        )
+        val stats = (vm.stats as PhysicalSection.Ready).value
+        assertEquals(listOf(point(1, 70.0)), stats.history[GoalMetric.Weight])
+        assertEquals(emptyList<BodyHistoryPoint>(), stats.history[GoalMetric.Muscle])
+    }
+
+    @Test
+    fun `si falla el historial solo Estadisticas queda en error y reintentar pide solo el historial`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics().apply { history = mapOf("fat" to Result.failure(IOException("sin red"))) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertTrue((vm.stats as PhysicalSection.Error).error.offline)
+        assertEquals(51.0, vm.data.weight)
+
+        metrics.history = emptyMap()
+        vm.onAction(ProgressAction.RetryStats)
+        assertEquals(PhysicalSection.Loading, vm.stats)
+        advanceUntilIdle()
+        assertTrue(vm.stats is PhysicalSection.Ready)
+        assertEquals(1, metrics.compositionCalls.size)
+        assertEquals(6, metrics.historyCalls.size)
+    }
+
+    @Test
+    fun `un reintento viejo no pisa la seccion de una recarga mas nueva`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics().apply { history = mapOf("weight" to Result.failure(IOException())) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertTrue(vm.stats is PhysicalSection.Error)
+
+        // El reintento sale con la respuesta vieja y se queda esperando…
+        metrics.history = mapOf("weight" to Result.success(listOf(point(1, 70.0))))
+        metrics.historyGate = CompletableDeferred()
+        val gate = metrics.historyGate!!
+        vm.onAction(ProgressAction.RetryStats)
+        runCurrent()
+        // …mientras una recarga trae la nueva.
+        metrics.history = mapOf("weight" to Result.success(listOf(point(1, 70.0), point(2, 69.5))))
+        metrics.historyGate = null
+        vm.onAction(ProgressAction.Refresh)
+        advanceUntilIdle()
+        assertEquals(2, (vm.stats as PhysicalSection.Ready).value.history[GoalMetric.Weight]?.size)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(2, (vm.stats as PhysicalSection.Ready).value.history[GoalMetric.Weight]?.size)
+    }
+
+    @Test
+    fun `una recarga en silencio que falla en estadisticas conserva las que se ven`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics().apply { history = mapOf("weight" to Result.success(listOf(point(1, 70.0)))) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        metrics.history = mapOf("weight" to Result.failure(IOException()))
+        refresh.invalidateMetrics()
+        advanceUntilIdle()
+        assertEquals(listOf(point(1, 70.0)), (vm.stats as PhysicalSection.Ready).value.history[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `cada tarjeta de evolucion cambia entre semana y mes`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.statsRanges.isEmpty())
+        vm.onAction(ProgressAction.SelectStatsRange(GoalMetric.Fat, EvolutionRange.Month))
+        assertEquals(mapOf(GoalMetric.Fat to EvolutionRange.Month), vm.state.value.statsRanges)
+        vm.onAction(ProgressAction.SelectStatsRange(GoalMetric.Fat, EvolutionRange.Week))
+        assertEquals(EvolutionRange.Week, vm.state.value.statsRanges[GoalMetric.Fat])
     }
 
     private fun TestScope.runCurrent() = testScheduler.runCurrent()

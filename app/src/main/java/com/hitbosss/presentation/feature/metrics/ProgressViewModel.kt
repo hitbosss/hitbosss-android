@@ -8,6 +8,7 @@ import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
+import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.repository.AuthRepository
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
 
@@ -40,11 +43,22 @@ sealed interface PhysicalContent {
     data class Loaded(
         val data: PhysicalData,
         val goals: PhysicalSection<PhysicalGoals> = PhysicalSection.Ready(PhysicalGoals()),
+        val stats: PhysicalSection<PhysicalStats> = PhysicalSection.Ready(PhysicalStats()),
     ) : PhysicalContent
 }
 
 /**
- * Una sección secundaria de Físico (Objetivos; después Estadísticas y Evolución visual), que carga y falla por separado:
+ * Estadísticas (M4): el historial de cada métrica tal como llega del API (en su unidad; la grasa en masa) y el día y la
+ * zona con que se agrupa (H4). Se pide `range=3m`, que cubre el mes en curso y el anterior.
+ */
+data class PhysicalStats(
+    val history: Map<GoalMetric, List<BodyHistoryPoint>> = emptyMap(),
+    val today: LocalDate = LocalDate.now(),
+    val zone: ZoneId = ZoneId.systemDefault(),
+)
+
+/**
+ * Una sección secundaria de Físico (Objetivos, Estadísticas; después Evolución visual), que carga y falla por separado:
  * si falla, solo ella pinta su error con «Reintentar» (B6) y Estado físico sigue en pie.
  */
 sealed interface PhysicalSection<out T> {
@@ -92,6 +106,8 @@ data class ProgressUiState(
     val refreshing: Boolean = false,
     val sheet: PhysicalSheet? = null,
     val goalDeletion: GoalDeletion? = null,
+    /** Semana o Mes de cada tarjeta de evolución (M4); sin entrada, Semana. */
+    val statsRanges: Map<GoalMetric, EvolutionRange> = emptyMap(),
 )
 
 sealed interface ProgressAction {
@@ -133,6 +149,15 @@ sealed interface ProgressAction {
 
     /** «Reintentar» del aviso de error al borrar un objetivo. */
     data class RetryDeleteGoal(val deletion: GoalDeletion) : ProgressAction
+
+    /** «Semana | Mes» de una tarjeta de evolución (M4). */
+    data class SelectStatsRange(val metric: GoalMetric, val range: EvolutionRange) : ProgressAction
+
+    /** «Reintentar» del error de la sección Estadísticas: vuelve a pedir solo el historial. */
+    data object RetryStats : ProgressAction
+
+    /** «Más detalles» de una tarjeta de evolución: abre «Evolución de {métrica}» (MTF-10.2; lo navega la Route). */
+    data class OpenEvolution(val metric: GoalMetric) : ProgressAction
 }
 
 /** De qué hoja era el guardado que falló (el texto del aviso). */
@@ -177,6 +202,13 @@ sealed interface ProgressEvent {
  * El historial se pide al desplegarlo y se borra con el `id` de su fila (`DELETE metrics/goals/{id}`), tras el diálogo;
  * si era el activo, la tarjeta se queda sin objetivo. Los fallos de guardar y borrar salen en un aviso con «Reintentar».
  *
+ * Estadísticas (M4, MTF-07.1): el historial de peso, grasa y músculo llega con la carga (`GET
+ * metrics/body-composition/history?range=3m`) y la tarjeta agrupa en la app la semana o el mes y el anterior
+ * ([EvolutionCardModel], H4). «Más detalles» abre el detalle de la métrica (lo navega la Route).
+ *
+ * Objetivos y Estadísticas fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa sección
+ * ([SectionRetry]).
+ *
  * Fuerza sigue siendo la de la 3.x hasta F7.6 (vive en su propio ViewModel).
  */
 @HiltViewModel
@@ -206,6 +238,9 @@ class ProgressViewModel @Inject constructor(
     /** Borrados en vuelo (por `id`). */
     private val deletesInFlight = mutableSetOf<Long>()
 
+    private val goalsRetry = SectionRetry({ it.goals }, { loaded, section -> loaded.copy(goals = section) }) { goalsSection(it) }
+    private val statsRetry = SectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { statsSection(it) }
+
     /** Idioma de los textos (separador decimal de los campos). */
     private val locale: Locale get() = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
 
@@ -230,7 +265,11 @@ class ProgressViewModel @Inject constructor(
             is ProgressAction.ChangeGoalTarget -> editGoal { it.copy(target = MetricInput.sanitize(action.text) ?: it.target) }
             is ProgressAction.RetryGoal ->
                 if (goals?.active?.get(action.metric) == action.previous) sendGoal(action.metric, action.target, fromSheet = false)
-            ProgressAction.RetryGoals -> retryGoals()
+            ProgressAction.RetryGoals -> goalsRetry.retry()
+            ProgressAction.RetryStats -> statsRetry.retry()
+            is ProgressAction.SelectStatsRange ->
+                _state.update { it.copy(statsRanges = it.statsRanges + (action.metric to action.range)) }
+            is ProgressAction.OpenEvolution -> Unit
             is ProgressAction.ToggleGoalHistory -> toggleHistory(action.metric)
             is ProgressAction.AskDeleteGoal -> askDelete(action.metric, action.entry)
             ProgressAction.DismissDeleteGoal -> _state.update { it.copy(goalDeletion = null) }
@@ -273,15 +312,21 @@ class ProgressViewModel @Inject constructor(
             val result = fetch(uid)
             ensureActive()
             result.onSuccess { loaded ->
+                // Las secciones de la carga son más nuevas que las de un reintento en vuelo: que no las pise.
+                goalsRetry.cancel()
+                statsRetry.cancel()
                 _state.update {
-                    val previous = ((it.physical as? PhysicalContent.Loaded)?.goals as? PhysicalSection.Ready)?.value
+                    val old = it.physical as? PhysicalContent.Loaded
                     val goals = when (val fresh = loaded.goals) {
                         // El historial desplegado se queda como estaba (se vuelve a pedir al guardar o borrar).
-                        is PhysicalSection.Ready -> fresh.copy(value = fresh.value.copy(history = previous?.history.orEmpty()))
-                        // Una recarga que falla con los objetivos ya a la vista los conserva.
-                        else -> if (previous != null && reload != Reload.Full) PhysicalSection.Ready(previous) else fresh
+                        is PhysicalSection.Ready -> {
+                            val history = (old?.goals as? PhysicalSection.Ready)?.value?.history.orEmpty()
+                            fresh.copy(value = fresh.value.copy(history = history))
+                        }
+                        else -> fresh.orPrevious(old?.goals, reload)
                     }
-                    it.copy(physical = loaded.copy(goals = goals), refreshing = false)
+                    val stats = loaded.stats.orPrevious(old?.stats, reload)
+                    it.copy(physical = loaded.copy(goals = goals, stats = stats), refreshing = false)
                 }
             }.onFailure { failure ->
                 val error = failure.toUiError(context)
@@ -295,6 +340,10 @@ class ProgressViewModel @Inject constructor(
         }
     }
 
+    /** Una recarga que falla con la sección ya a la vista la conserva (salvo la carga completa, que empieza de cero). */
+    private fun <T> PhysicalSection<T>.orPrevious(previous: PhysicalSection<T>?, reload: Reload): PhysicalSection<T> =
+        if (this !is PhysicalSection.Ready && previous is PhysicalSection.Ready && reload != Reload.Full) previous else this
+
     /**
      * El sistema de medida primero (la composición y los objetivos se piden en él: si no, llegarían en otra unidad que
      * la de las etiquetas) y después, a la vez, la composición y las secciones secundarias. Si fallan `personal-info` o
@@ -305,8 +354,9 @@ class ProgressViewModel @Inject constructor(
         val system = MeasureSystem.fromApi(info.measurementSystem) ?: MeasureSystem.Metric
         val composition = async { metricsRepository.getBodyComposition(system.apiName) }
         val goals = async { goalsSection(system) }
+        val stats = async { statsSection(system) }
         val data = composition.await().getOrElse { return@coroutineScope Result.failure(it) }
-        Result.success(PhysicalContent.Loaded(PhysicalData.of(info, data, system), goals.await()))
+        Result.success(PhysicalContent.Loaded(PhysicalData.of(info, data, system), goals.await(), stats.await()))
     }
 
     /** El objetivo activo de cada métrica (`GET metrics/goals`, uno por métrica); si falla uno, la sección en error. */
@@ -320,21 +370,55 @@ class ProgressViewModel @Inject constructor(
         PhysicalSection.Ready(PhysicalGoals(active))
     }
 
-    /** «Reintentar» de la sección Objetivos: la pone cargando y vuelve a pedir solo los objetivos. */
-    private fun retryGoals() {
-        val system = data?.system ?: return
-        if (goalsSection == PhysicalSection.Loading) return
-        setGoalsSection(PhysicalSection.Loading)
-        viewModelScope.launch { setGoalsSection(goalsSection(system)) }
+    /**
+     * El historial de peso, grasa y músculo de los últimos 3 meses (`GET metrics/body-composition/history`, uno por
+     * métrica); si falla uno, la sección en error.
+     */
+    private suspend fun statsSection(system: MeasureSystem): PhysicalSection<PhysicalStats> = coroutineScope {
+        val requests = GoalMetric.entries.associateWith {
+            async { metricsRepository.getBodyCompositionHistory(it.apiKey, STATS_RANGE, system.apiName) }
+        }
+        val history = requests.mapValues { (_, request) ->
+            request.await().getOrElse { return@coroutineScope PhysicalSection.Error(it.toUiError(context)) }
+        }
+        PhysicalSection.Ready(PhysicalStats(history))
     }
 
-    private val goalsSection: PhysicalSection<PhysicalGoals>?
+    /**
+     * «Reintentar» de una sección secundaria: la pone cargando y vuelve a pedir solo ella. El trabajo se guarda para
+     * cortarlo cuando llega una carga entera (más nueva): así una respuesta vieja no pisa la sección fresca.
+     */
+    private inner class SectionRetry<T>(
+        private val read: (PhysicalContent.Loaded) -> PhysicalSection<T>,
+        private val write: (PhysicalContent.Loaded, PhysicalSection<T>) -> PhysicalContent.Loaded,
+        private val fetch: suspend (MeasureSystem) -> PhysicalSection<T>,
+    ) {
+        private var job: Job? = null
+
+        fun retry() {
+            val loaded = _state.value.physical as? PhysicalContent.Loaded ?: return
+            if (read(loaded) == PhysicalSection.Loading) return
+            set(PhysicalSection.Loading)
+            job = viewModelScope.launch {
+                val section = fetch(loaded.data.system)
+                ensureActive()
+                set(section)
+            }
+        }
+
+        fun cancel() {
+            job?.cancel()
+            job = null
+        }
+
+        private fun set(section: PhysicalSection<T>) = _state.update { state ->
+            val loaded = state.physical as? PhysicalContent.Loaded ?: return@update state
+            state.copy(physical = write(loaded, section))
+        }
+    }
+
+    private val shownGoals: PhysicalSection<PhysicalGoals>?
         get() = (_state.value.physical as? PhysicalContent.Loaded)?.goals
-
-    private fun setGoalsSection(section: PhysicalSection<PhysicalGoals>) = _state.update { state ->
-        val loaded = state.physical as? PhysicalContent.Loaded ?: return@update state
-        state.copy(physical = loaded.copy(goals = section))
-    }
 
     private fun openMeasures() {
         val data = data ?: return
@@ -438,7 +522,7 @@ class ProgressViewModel @Inject constructor(
 
     // Objetivos
 
-    private val goals: PhysicalGoals? get() = (goalsSection as? PhysicalSection.Ready)?.value
+    private val goals: PhysicalGoals? get() = (shownGoals as? PhysicalSection.Ready)?.value
 
     /** Cambia los objetivos si la sección está a la vista (no en carga ni en error). */
     private fun updateGoals(change: (PhysicalGoals) -> PhysicalGoals) = _state.update { state ->
@@ -572,6 +656,9 @@ class ProgressViewModel @Inject constructor(
     companion object {
         /** A partir de aquí, volver a la pestaña recarga en silencio. */
         const val STALE_MS = 5 * 60 * 1000L
+
+        /** Ventana del historial de las tarjetas de evolución: cubre el mes en curso y el anterior (M4). */
+        const val STATS_RANGE = "3m"
 
         /** El objetivo que se borra ya no existe (404): para la app, borrado. */
         private const val GOAL_NOT_FOUND = "MET_GOAL_NOT_FOUND"

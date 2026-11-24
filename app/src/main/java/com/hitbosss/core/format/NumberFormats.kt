@@ -31,6 +31,12 @@ fun formatWeightValue(value: Double, locale: Locale): String =
 fun formatMetricValue(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 1)
 
+/**
+ * Cifra de la lista de registros de Progreso (metrics-physical.md MTF-10.2): siempre con 1 decimal («71,0», «70,4»).
+ */
+fun formatMetricRecord(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 1, maxFractionDigits = 1)
+
 /** Símbolo de la unidad. Es el mismo en todos los idiomas (no es un texto traducible). */
 val WeightUnit.symbol: String
     get() = when (this) {

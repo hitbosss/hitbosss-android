@@ -29,6 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.core.format.formatMetricValue
@@ -173,12 +175,13 @@ private fun GoalBar(progress: Float, color: Color) {
 }
 
 /**
- * Fila «Historial de objetivos» con el chevron (▾ plegado, ▴ desplegado), toda tocable. Ocupa 32 en la tarjeta (el
+ * Fila «Historial de objetivos» con el chevron (▾ plegado, ▴ desplegado), toda tocable; TalkBack dice si está desplegada. Ocupa 32 en la tarjeta (el
  * dibujo de MTF-03.4) y su zona táctil mide 48: sobresale 8 por arriba y por abajo, dentro del padding de 16 de la
  * tarjeta.
  */
 @Composable
 private fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.metrics_goals_history_expanded else R.string.metrics_goals_history_collapsed)
     Row(
         Modifier
             .fillMaxWidth()
@@ -189,6 +192,7 @@ private fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
                 layout(placeable.width, height) { placeable.place(0, (height - touch) / 2) }
             }
             .clickable(role = Role.Button, onClick = onClick)
+            .semantics { stateDescription = state }
             .padding(horizontal = HbSpacing.xs2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -236,7 +240,7 @@ private fun GoalHistoryCard(
 private fun GoalHistoryRow(metric: GoalMetric, data: PhysicalData, entry: GoalHistoryEntry, onDelete: () -> Unit) {
     val locale = hbResourceLocale()
     val noValue = stringResource(R.string.metrics_no_value)
-    val value = data.goalValue(metric, entry.targetValue)?.let { formatMetricValue(it, locale) } ?: noValue
+    val value = data.shownValue(metric, entry.targetValue)?.let { formatMetricValue(it, locale) } ?: noValue
     val (start, end) = GoalDates.of(entry)
     val dates = end?.let { stringResource(R.string.metrics_goal_dates, start, it) } ?: start
     Row(

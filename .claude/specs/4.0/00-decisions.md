@@ -70,6 +70,10 @@ Las marcadas **(revisable)** son valores por defecto que José puede cambiar sin
    en el emulador, con el S3 falso de A25. **Ojo: el API local usa las credenciales reales de `.env.pre`**: contra él,
    en el emulador **no** se sube ni se cambia ninguna foto (perfil ni progreso), **no** se borra un HIT publicado,
    **no** se cancela una subida pendiente y **no** se borra la cuenta (todo eso escribe o borra en el bucket real).
+   **Autorización de José (2026-11-24, GA-PRE):** con el API ya en PRE, se puede probar contra PRE desde la build
+   `staging` (sin DEV_HOOKS: S3 real), incluida una subida real de Hit, guardar datos, ocultar/mostrar y denunciar, con
+   una cuenta de pruebas que **ya exista** en PRE (nunca se crean usuarios en Firebase, §3.3). Sigue prohibido contra PRE:
+   borrar HITs publicados, cancelar pendientes ajenos a la prueba y borrar la cuenta. Nada contra PRO.
    Esos caminos se prueban con MockWebServer.
 3. **Nunca se crean usuarios en Firebase** (es el mismo proyecto que PRO). La sesión de pruebas es la del usuario de
    pruebas que ya existe (`.claude/tools/dev-login.sh`). En el emulador nunca se tocan los botones de Google/Apple ni

@@ -64,7 +64,7 @@ data class GoalProgress(
          */
         fun of(metric: GoalMetric, goal: ActiveGoal, data: PhysicalData): GoalProgress {
             val current = data.current(metric)?.let(::rounded)
-            val target = data.goalValue(metric, goal.target)?.let(::rounded)
+            val target = data.shownValue(metric, goal.target)?.let(::rounded)
             if (current == null || target == null) {
                 return GoalProgress(current, target, if (goal.reached == true) 1f else 0f, null, goal.reached == true)
             }
@@ -114,8 +114,11 @@ internal fun PhysicalData.current(metric: GoalMetric): Double? = when (metric) {
     GoalMetric.Muscle -> muscle
 }
 
-/** Un objetivo del API ([apiValue]) en la unidad de la tarjeta: la masa de grasa pasa a % con el último peso (B21). */
-internal fun PhysicalData.goalValue(metric: GoalMetric, apiValue: Double): Double? = when (metric) {
+/**
+ * Un valor del API ([apiValue]: un objetivo, un registro del historial) en la unidad de la tarjeta: la masa de grasa pasa
+ * a % con el último peso (B21).
+ */
+internal fun PhysicalData.shownValue(metric: GoalMetric, apiValue: Double): Double? = when (metric) {
     GoalMetric.Fat -> BodyFat.percent(apiValue, weight)
     GoalMetric.Weight, GoalMetric.Muscle -> apiValue
 }

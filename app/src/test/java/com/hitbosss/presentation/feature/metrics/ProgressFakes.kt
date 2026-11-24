@@ -72,8 +72,19 @@ internal class FakeBodyMetrics(
         return update
     }
 
-    override suspend fun getBodyCompositionHistory(metric: String, range: String, unit: String): Result<List<BodyHistoryPoint>> =
-        error("no usado")
+    /** Historial por `metric` (sin entrada = vacío). */
+    var history: Map<String, Result<List<BodyHistoryPoint>>> = emptyMap()
+    val historyCalls = mutableListOf<Triple<String, String, String>>()
+
+    /** Si está, cada petición de historial espera a que se abra (la respuesta es la de cuando se pidió). */
+    var historyGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun getBodyCompositionHistory(metric: String, range: String, unit: String): Result<List<BodyHistoryPoint>> {
+        historyCalls += Triple(metric, range, unit)
+        val result = history[metric] ?: Result.success(emptyList())
+        historyGate?.await()
+        return result
+    }
     override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> = error("no usado")
     override suspend fun updateBodyPoint(metric: String, pointId: Long, value: Double, unit: String): Result<Unit> = error("no usado")
     override suspend fun deleteBodyPoint(metric: String, pointId: Long): Result<Unit> = error("no usado")
@@ -87,7 +98,7 @@ internal class FakeBodyMetrics(
     var deleteGoalResult: Result<Unit> = Result.success(Unit)
     val goalCalls = mutableListOf<Pair<String, String>>()
     val createdGoals = mutableListOf<Triple<String, Double, String>>()
-    val historyCalls = mutableListOf<String>()
+    val goalHistoryCalls = mutableListOf<String>()
     val deletedGoals = mutableListOf<Long>()
     var deleteGate: CompletableDeferred<Unit>? = null
 
@@ -108,7 +119,7 @@ internal class FakeBodyMetrics(
     }
 
     override suspend fun getGoalHistory(metric: String, unit: String): Result<List<GoalHistoryEntry>> {
-        historyCalls += metric
+        goalHistoryCalls += metric
         return goalHistory[metric] ?: Result.success(emptyList())
     }
 

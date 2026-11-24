@@ -48,6 +48,16 @@ object Routes {
     @Serializable data object ProfileTab
     @Serializable data object ProfileHome
 
+    /**
+     * «Evolución de {métrica}» de Físico (metrics-physical.md MTF-10.2), apilada en Progreso: [metric] = `weight`, `fat` o
+     * `muscle` (la lee su ViewModel por su nombre).
+     */
+    @Serializable data class PhysicalEvolution(val metric: String) {
+        companion object {
+            const val METRIC = "metric"
+        }
+    }
+
     /** Detalle de Fuerza (3.x): la clave del ejercicio en `type` (la lee su ViewModel). */
     @Serializable data class MetricDetail(val type: String)
 

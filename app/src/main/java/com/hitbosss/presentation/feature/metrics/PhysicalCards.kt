@@ -99,11 +99,14 @@ internal fun MetricsSectionTitle(title: String, modifier: Modifier = Modifier) {
  * 10 entre ellas y la siguiente asomando 24), con *snap* por tarjeta y el Page Indicator debajo. Las tarjetas pueden
  * medir distinto: el carrusel toma el alto de la que se ve (interpolando al deslizar), así el indicador queda pegado bajo
  * ella (MTF-02.1). TalkBack anuncia «x de n».
+ *
+ * @param showIndicator sin Page Indicator en Estadísticas (el Figma no lo dibuja en esa sección).
  */
 @Composable
 internal fun MetricsCarousel(
     pageCount: Int,
     modifier: Modifier = Modifier,
+    showIndicator: Boolean = true,
     page: @Composable (Int) -> Unit,
 ) {
     val pagerState = rememberPagerState { pageCount }
@@ -138,8 +141,10 @@ internal fun MetricsCarousel(
                     .onSizeChanged { heights[index] = it.height },
             ) { page(index) }
         }
-        Spacer(Modifier.height(CAROUSEL_TO_INDICATOR))
-        HbPageIndicator(pageCount = pageCount, currentPage = pagerState.currentPage)
+        if (showIndicator) {
+            Spacer(Modifier.height(CAROUSEL_TO_INDICATOR))
+            HbPageIndicator(pageCount = pageCount, currentPage = pagerState.currentPage)
+        }
     }
 }
 
@@ -201,16 +206,10 @@ internal fun PhysicalCard(
     actionDescription: String = stringResource(R.string.common_edit),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(HbRadius.sm)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .hbElevation(HbElevation.Flat, shape)
-            .padding(HbSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
-    ) {
-        Row(Modifier.fillMaxWidth().height(CARD_HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-            HbText(title, HbTheme.type.titleS, Modifier.weight(1f).semantics { heading() }, maxLines = 1)
+    PhysicalCardFrame(
+        title = title,
+        modifier = modifier,
+        action = {
             Box(Modifier.size(CARD_HEADER_HEIGHT), contentAlignment = Alignment.Center) {
                 Box(Modifier.wrapContentSize(unbounded = true)) {
                     HbIconButton(
@@ -222,23 +221,50 @@ internal fun PhysicalCard(
                     )
                 }
             }
+        },
+        content = content,
+    )
+}
+
+/** Marco de [PhysicalCard] con la acción de la cabecera libre (el link «Más detalles» de Estadísticas). */
+@Composable
+internal fun PhysicalCardFrame(
+    title: String,
+    action: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(HbRadius.sm)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .hbElevation(HbElevation.Flat, shape)
+            .padding(HbSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
+    ) {
+        Row(Modifier.fillMaxWidth().height(CARD_HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+            HbText(title, HbTheme.type.titleS, Modifier.weight(1f).semantics { heading() }, maxLines = 1)
+            action()
         }
         content()
     }
 }
 
-/** Caja con borde (radio 12) con un Stat S: etiqueta, cifra y unidad; sin dato, «—» sin unidad. */
+/**
+ * Caja con borde (radio 12) con un Stat: etiqueta, cifra y unidad; sin dato, «—» sin unidad. Stat S en Estado físico;
+ * [large] = Stat M con 12 arriba y abajo (las medias de la tarjeta de evolución, MTF-07.1: cajas de 78).
+ */
 @Composable
-private fun StatBox(label: String, value: Double?, unit: String, modifier: Modifier = Modifier) {
+internal fun StatBox(label: String, value: Double?, unit: String, modifier: Modifier = Modifier, large: Boolean = false) {
     val locale = hbResourceLocale()
     HbStat(
         value = value?.let { formatMetricValue(it, locale) } ?: stringResource(R.string.metrics_no_value),
-        size = HbStatSize.S,
+        size = if (large) HbStatSize.M else HbStatSize.S,
         label = label,
         unit = unit.takeIf { value != null },
         modifier = modifier
             .border(HbBorder.thin, HbTheme.colors.borderDefault, RoundedCornerShape(HbRadius.sm))
-            .padding(horizontal = HbSpacing.sm, vertical = STAT_BOX_VERTICAL_PADDING),
+            .padding(horizontal = HbSpacing.sm, vertical = if (large) HbSpacing.sm else STAT_BOX_VERTICAL_PADDING),
     )
 }
 

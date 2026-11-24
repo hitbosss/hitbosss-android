@@ -74,6 +74,8 @@ enum class HbSegmentedType { Segment, Underline }
  * @param items textos en frase, de 2 a 4.
  * @param selectedIndex la opción seleccionada, en `items.indices`.
  * @param modifier el control ocupa todo el ancho que le den.
+ * @param showTrack Segment sin el contenedor `bg/subtle` (el selector de rango del detalle de evolución, MTF-10.2, va
+ *   «sin contenedor» sobre el fondo gris); misma medida.
  */
 @Composable
 fun HbSegmentedControl(
@@ -82,6 +84,7 @@ fun HbSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     type: HbSegmentedType = HbSegmentedType.Segment,
+    showTrack: Boolean = true,
 ) {
     require(items.size in MIN_ITEMS..MAX_ITEMS) { "Segmented Control admite de 2 a 4 opciones (ds-actions.md 3.02)" }
     require(selectedIndex in items.indices) { "selectedIndex fuera de las opciones" }
@@ -112,7 +115,7 @@ fun HbSegmentedControl(
             modifier = modifier
                 .fillMaxWidth()
                 .height(SEGMENT_HEIGHT)
-                .background(colors.bgSubtle, RoundedCornerShape(HbRadius.xs))
+                .then(if (showTrack) Modifier.background(colors.bgSubtle, RoundedCornerShape(HbRadius.xs)) else Modifier)
                 .padding(HbSpacing.xs2)
                 .hbTabSelection(type, items.size, colors.bgInverse) { position }
                 .then(group),

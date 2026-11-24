@@ -17,6 +17,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -82,7 +85,7 @@ class ProgressScreenTest {
         val firstPage = SemanticsMatcher("en la primera página") { it.boundsInRoot.width > 0f && it.boundsInRoot.left < 100f }
         val row = compose.onNode(hasClickAction() and hasText("Historial de objetivos", ignoreCase = true) and firstPage)
         row.assertHeightIsAtLeast(48.dp)
-        // El borde de la zona (4 dp por encima del texto de 32) también despliega.
+        // A 2 px del borde de arriba de la zona de 48 (fuera de la fila de 32 que se ve) también despliega.
         row.performTouchInput { click(Offset(centerX, 2f)) }
         compose.waitForIdle()
         assertEquals(listOf<ProgressAction>(ProgressAction.ToggleGoalHistory(GoalMetric.Weight)), actions)
@@ -94,6 +97,38 @@ class ProgressScreenTest {
         show(ProgressUiState(physical = PhysicalContent.Loaded(ProgressFixtures.measures, PhysicalSection.Error(error))))
         compose.onNodeWithText("Reintentar", ignoreCase = true).performScrollTo().performClick()
         assertEquals(listOf<ProgressAction>(ProgressAction.RetryGoals), actions)
+    }
+
+    @Test
+    fun `el historial de objetivos anuncia si esta desplegado`() {
+        show(loaded)
+        compose.onNodeWithText("Estadísticas", ignoreCase = true).performScrollTo()
+        compose.onAllNodes(hasClickAction() and hasText("Historial de objetivos", ignoreCase = true)).onFirst()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Plegado"))
+    }
+
+    @Test
+    fun `mas detalles abre la evolucion de la metrica`() {
+        show(loaded)
+        compose.onAllNodesWithText("Más detalles", ignoreCase = true).onFirst().performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf<ProgressAction>(ProgressAction.OpenEvolution(GoalMetric.Weight)), actions)
+    }
+
+    @Test
+    fun `mes cambia la tarjeta de evolucion`() {
+        show(loaded)
+        compose.onAllNodesWithText("Mes", ignoreCase = true).onFirst().performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf<ProgressAction>(ProgressAction.SelectStatsRange(GoalMetric.Weight, EvolutionRange.Month)), actions)
+    }
+
+    @Test
+    fun `el error de estadisticas reintenta solo las estadisticas`() {
+        val error = com.hitbosss.core.network.UiError("Sin conexión", "Sin red", offline = true)
+        show(ProgressUiState(physical = PhysicalContent.Loaded(ProgressFixtures.measures, stats = PhysicalSection.Error(error))))
+        compose.onNodeWithText("Reintentar", ignoreCase = true).performScrollTo().performClick()
+        assertEquals(listOf<ProgressAction>(ProgressAction.RetryStats), actions)
     }
 
     @Test

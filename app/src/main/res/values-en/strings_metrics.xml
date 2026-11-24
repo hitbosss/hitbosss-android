@@ -61,4 +61,93 @@
 
     <string name="metrics_goal_delete_question">Delete this goal?</string>
     <string name="metrics_goal_delete_question_message">You\'ll lose the goal and all its progress. This can\'t be undone.</string>
+
+    <string name="metrics_goals_history_expanded">Expanded</string>
+    <string name="metrics_goals_history_collapsed">Collapsed</string>
+
+    <string name="metrics_evolution_title_weight">Weight progress</string>
+    <string name="metrics_evolution_title_fat">Body fat progress</string>
+    <string name="metrics_evolution_title_muscle">Muscle progress</string>
+    <string name="metrics_evolution_more">More details</string>
+    <string name="metrics_evolution_range_week">Week</string>
+    <string name="metrics_evolution_range_month">Month</string>
+    <string name="metrics_evolution_range_half_year">6 months</string>
+    <string name="metrics_evolution_range_year">Year</string>
+    <string name="metrics_evolution_week_label">Week of %3$s %1$d–%2$d</string>
+    <string name="metrics_evolution_week_label_cross">Week of %2$s %1$d – %4$s %3$d</string>
+    <string name="metrics_evolution_legend_weight">Weight</string>
+    <string name="metrics_evolution_legend_fat">Body fat</string>
+    <string name="metrics_evolution_legend_muscle">Muscle</string>
+    <string name="metrics_evolution_legend_goal">Goal</string>
+    <string name="metrics_evolution_current_week">This week</string>
+    <string name="metrics_evolution_previous_week">Last week</string>
+    <string name="metrics_evolution_current_month">This month</string>
+    <string name="metrics_evolution_previous_month">Last month</string>
+    <string name="metrics_evolution_lost_week">You\'ve lost %1$s %2$s this week</string>
+    <string name="metrics_evolution_gained_week">You\'ve gained %1$s %2$s this week</string>
+    <string name="metrics_evolution_same_week">No change this week</string>
+    <string name="metrics_evolution_lost_month">You\'ve lost %1$s %2$s this month</string>
+    <string name="metrics_evolution_gained_month">You\'ve gained %1$s %2$s this month</string>
+    <string name="metrics_evolution_same_month">No change this month</string>
+    <string name="metrics_evolution_average">Average</string>
+    <string name="metrics_evolution_records">Entries</string>
+    <string name="metrics_evolution_record_date">%2$s %1$d, %3$d</string>
+    <string name="metrics_evolution_previous_period">Previous period</string>
+    <string name="metrics_evolution_next_period">Next period</string>
+    <string name="metrics_evolution_empty_title">No entries</string>
+    <string name="metrics_evolution_empty_message">There are no entries in this period.</string>
+    <string name="metrics_evolution_chart_description">%1$s from %2$s to %3$s %4$s</string>
+    <string name="metrics_evolution_chart_description_goal">%1$s from %2$s to %3$s %4$s. Goal: %5$s %4$s</string>
+    <string name="metrics_evolution_chart_description_empty">%1$s: no entries</string>
+    <string-array name="metrics_weekday_initials">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="metrics_month_initials">
+        <item>J</item>
+        <item>F</item>
+        <item>M</item>
+        <item>A</item>
+        <item>M</item>
+        <item>J</item>
+        <item>J</item>
+        <item>A</item>
+        <item>S</item>
+        <item>O</item>
+        <item>N</item>
+        <item>D</item>
+    </string-array>
+    <string-array name="metrics_month_names">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="metrics_month_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
 </resources>

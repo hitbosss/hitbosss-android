@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
@@ -151,11 +153,15 @@ data class HbChartScale(val min: Double, val step: Double, val tickCount: Int) {
  * detalle.
  *
  * @param points serie (registros y Hits); vacía → solo rejilla si hay objetivo, nada si tampoco.
- * @param xLabels etiquetas del eje X («L»…«D», «1»…«30»), centradas en `x = i / (n − 1)`.
+ * @param xLabels etiquetas del eje X («L»…«D», «1» «5»…«30»), centradas en `x = i / (n − 1)` o en [xLabelPositions].
  * @param color color de la métrica (B52).
  * @param goal valor del objetivo activo; `null` → sin línea de objetivo.
  * @param highlightedIndex índice en [points] del punto con halo; por defecto, el último (el de mayor `x`).
  * @param tickCount marcas del eje Y (5 en Físico; Fuerza dibuja 4).
+ * @param xLabelPositions dónde va cada etiqueta X (fracción 0–1, como `x` de los puntos) si no se reparten por igual: el
+ *   mes pinta solo «1 5 10 15 20 25 30» (todas no caben) en el día que les toca.
+ * @param contentDescription resumen para TalkBack («Peso de 72,6 a 71 kg…»): la gráfica es un solo nodo; `null` = la
+ *   gráfica no se anuncia.
  */
 @Composable
 fun HbLineChart(
@@ -166,7 +172,10 @@ fun HbLineChart(
     goal: Double? = null,
     highlightedIndex: Int? = points.indices.maxByOrNull { points[it].x },
     tickCount: Int = HbChartScale.DEFAULT_TICKS,
+    xLabelPositions: List<Float>? = null,
+    contentDescription: String? = null,
 ) {
+    require(xLabelPositions == null || xLabelPositions.size == xLabels.size) { "Una posición por etiqueta X" }
     val colors = HbTheme.colors
     val labelStyle = HbTheme.type.labelM.style.copy(color = colors.contentTertiary)
     val measurer = rememberTextMeasurer()
@@ -174,7 +183,12 @@ fun HbLineChart(
     val scale = remember(points, goal, tickCount) { HbChartScale.of(points.map { it.value }, goal, tickCount) }
     val line = color.line(colors)
 
-    Canvas(modifier) {
+    val semantics = if (contentDescription != null) {
+        Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
+    } else {
+        Modifier
+    }
+    Canvas(modifier.then(semantics)) {
         if (scale == null) return@Canvas
         val yLabels = scale.ticks.map { measurer.measure(HbChartScale.label(it, locale), labelStyle) }
         val gutter = maxOf(Y_GUTTER.toPx(), yLabels.maxOf { it.size.width } + Y_LABEL_GAP.toPx())
@@ -197,7 +211,7 @@ fun HbLineChart(
         val labelTop = fillBottom + X_LABEL_GAP.toPx()
         xLabels.forEachIndexed { i, text ->
             val layout = measurer.measure(text, labelStyle)
-            val fraction = if (xLabels.size == 1) 0.5f else i / (xLabels.size - 1f)
+            val fraction = xLabelPositions?.get(i) ?: if (xLabels.size == 1) 0.5f else i / (xLabels.size - 1f)
             drawText(layout, topLeft = Offset(xOf(fraction) - layout.size.width / 2f, labelTop))
         }
 

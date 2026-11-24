@@ -58,10 +58,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Pestaña Progreso: conecta [ProgressViewModel] con [ProgressScreen], enseña los avisos de error (Toast con
- * «Reintentar», MTF-01.6) y, en Fuerza, la pantalla de la 3.x hasta F7.6.
+ * «Reintentar», MTF-01.6), abre el detalle de evolución de una métrica y, en Fuerza, la pantalla de la 3.x hasta F7.6.
  */
 @Composable
 fun ProgressRoute(
+    onOpenEvolution: (GoalMetric) -> Unit,
     onOpenStrengthDetail: (String) -> Unit,
     onOpenUserProfile: (String) -> Unit,
     onOpenHit: (Int) -> Unit,
@@ -93,7 +94,10 @@ fun ProgressRoute(
         }
     }
     LaunchedEffect(viewModel) { viewModel.onAction(ProgressAction.Appear) }
-    ProgressScreen(state = state, onAction = viewModel::onAction) {
+    ProgressScreen(
+        state = state,
+        onAction = { action -> if (action is ProgressAction.OpenEvolution) onOpenEvolution(action.metric) else viewModel.onAction(action) },
+    ) {
         LegacyStrengthTab(
             onOpenDetail = onOpenStrengthDetail,
             onOpenUserProfile = onOpenUserProfile,
@@ -106,9 +110,10 @@ fun ProgressRoute(
  * Progreso (metrics-physical.md MTF-01.1), pasiva: Header Large «Progreso» fijo y, debajo, el selector «Físico |
  * Fuerza» (Segmented Control en la banda `bg/canvas`, que se va con el contenido al desplazar, Pregunta 19) y la
  * sub-pestaña. Físico, sobre `bg/subtle` (en oscuro, `bg/canvas`: las tarjetas ya son más claras), lleva sus cuatro
- * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar) y,
- * de momento solo con su título, Estadísticas (F7.4a) y Evolución visual (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo
- * ha fallado» con «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
+ * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar),
+ * Estadísticas (carrusel de M4: «Más detalles» abre el detalle) y, de momento solo con su título, Evolución visual
+ * (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
+ * «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
  * @param strength el contenido de Fuerza (la 3.x hasta F7.6).
  */
@@ -167,7 +172,7 @@ private fun ProgressTabs(tab: ProgressTab, onAction: (ProgressAction) -> Unit) {
 
 /** Fondo de Físico: gris en claro; en oscuro, el lienzo (las tarjetas `bg/surface` ya son más claras). */
 @Composable
-private fun physicalBackground() = if (HbTheme.colors.isDark) HbTheme.colors.bgCanvas else HbTheme.colors.bgSubtle
+internal fun physicalBackground() = if (HbTheme.colors.isDark) HbTheme.colors.bgCanvas else HbTheme.colors.bgSubtle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,7 +201,7 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
                         .verticalScroll(rememberScrollState()),
                 ) {
                     ProgressTabs(state.tab, onAction)
-                    PhysicalSections(content.data, content.goals, onAction)
+                    PhysicalSections(content, state.statsRanges, onAction)
                 }
             }
         }
@@ -204,11 +209,17 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
 }
 
 /**
- * Las secciones de Físico en el orden del Figma. Estadísticas (M4, F7.4a) y Evolución visual (M5, F7.5) llevan por
- * ahora solo su título.
+ * Las secciones de Físico en el orden del Figma. Objetivos y Estadísticas cargan y fallan por separado (Skeleton de
+ * tarjeta; error con «Reintentar» de esa sección). Evolución visual (M5, F7.5) lleva por ahora solo su título.
  */
 @Composable
-private fun PhysicalSections(data: PhysicalData, goals: PhysicalSection<PhysicalGoals>, onAction: (ProgressAction) -> Unit) {
+private fun PhysicalSections(
+    content: PhysicalContent.Loaded,
+    statsRanges: Map<GoalMetric, EvolutionRange>,
+    onAction: (ProgressAction) -> Unit,
+) {
+    val data = content.data
+    val goals = content.goals
     Column(Modifier.fillMaxWidth().padding(top = HbSpacing.xs, bottom = HbSpacing.xl)) {
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_state))
         MetricsCarousel(pageCount = 2) { page ->
@@ -227,6 +238,12 @@ private fun PhysicalSections(data: PhysicalData, goals: PhysicalSection<Physical
         }
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_stats))
+        when (val stats = content.stats) {
+            is PhysicalSection.Ready -> StatsCarousel(data, goals, stats.value, statsRanges, onAction)
+            PhysicalSection.Loading ->
+                HbSkeleton(HbSkeletonType.Card, Modifier.padding(horizontal = HbSpacing.screenHorizontal))
+            is PhysicalSection.Error -> SectionError(stats.error, onRetry = { onAction(ProgressAction.RetryStats) })
+        }
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_visual))
     }
