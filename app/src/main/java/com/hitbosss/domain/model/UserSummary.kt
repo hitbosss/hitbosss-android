@@ -1,13 +1,15 @@
 package com.hitbosss.domain.model
 
 /**
- * Resumen del perfil de un usuario (`GET /v2/users/{id}`): sin fecha de nacimiento (solo la edad) ni portada. Pesos en
- * la unidad pedida. F6.1 añade la altura y las redes al pintar el perfil.
+ * Resumen del perfil de un usuario (`GET /v2/users/{id}` o `by-username`): sin fecha de nacimiento (solo la edad) ni
+ * portada. Pesos y altura en la unidad pedida.
  *
  * @param gender `null` si no tiene o no es uno que la app conozca (el servidor clasifica entonces con los umbrales de
  *   hombre).
  * @param weight último peso corporal; `null` si no tiene (sin él no se puede subir un Hit: `USER_BODYWEIGHT_REQUIRED`).
  * @param bests el HIT que cuenta en cada ejercicio con HITs.
+ * @param height `null` si no la tiene; en `in` llega como pulgadas totales ([HeightUnit.Ft]).
+ * @param socialNetworks redes del usuario en el orden del servidor ([SocialNetwork.name] en crudo: `instagram`, `tiktok`…).
  */
 data class UserSummary(
     val ref: UserRef,
@@ -16,6 +18,8 @@ data class UserSummary(
     val age: Int?,
     val bests: List<UserBest>,
     val isOwn: Boolean,
+    val height: Height? = null,
+    val socialNetworks: List<SocialNetwork> = emptyList(),
 ) {
     /** El HIT que cuenta en [exercise], o `null` si no tiene ninguno (su récord en ese ejercicio). */
     fun bestIn(exercise: ExerciseId): UserBest? = bests.firstOrNull { it.exercise == exercise }
@@ -31,4 +35,18 @@ data class UserBest(
     val position: Int?,
     val levelWeight: Level?,
     val levelHitPoints: Level?,
+)
+
+/** Una marca de la pestaña Progreso: su total (en la unidad pedida) y su fecha (segundos Unix). */
+data class ProgressPoint(val total: Weight, val date: Long)
+
+/**
+ * Progreso en un ejercicio (`GET /v2/users/{id}/progress`): [first] = primera marca y [current] = la **mejor** hasta hoy
+ * (API·D13). En el propio incluye entrenamientos sin vídeo y Hits ocultos; en el ajeno, solo Hits publicados visibles.
+ */
+data class ExerciseProgress(
+    val exercise: ExerciseId,
+    val sport: Sport,
+    val first: ProgressPoint,
+    val current: ProgressPoint,
 )

@@ -6,6 +6,7 @@ import com.hitbosss.data.repository.HitRepositoryImpl
 import com.hitbosss.data.repository.LoginRepositoryImpl
 import com.hitbosss.data.repository.MetricsRepositoryImpl
 import com.hitbosss.data.repository.ProfilePhotoRepositoryImpl
+import com.hitbosss.data.repository.ProfileRepositoryImpl
 import com.hitbosss.data.repository.RankingRepositoryImpl
 import com.hitbosss.data.repository.TermsRepositoryImpl
 import com.hitbosss.data.repository.UserRepositoryImpl
@@ -17,6 +18,7 @@ import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.LoginRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.ProfilePhotoRepository
+import com.hitbosss.domain.repository.ProfileRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.UserRepository
@@ -55,6 +57,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindHitRepository(impl: HitRepositoryImpl): HitRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProfileRepository(impl: ProfileRepositoryImpl): ProfileRepository
 
     @Binds
     @Singleton

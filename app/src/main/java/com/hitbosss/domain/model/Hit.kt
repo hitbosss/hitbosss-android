@@ -54,3 +54,39 @@ data class HitDetail(
  */
 val Segments.weighIn: ClosedFloatingPointRange<Double>?
     get() = (weighInStart..weighInEnd).takeIf { weighInEnd > weighInStart }
+
+/** Estado de un Hit en las listas del perfil: `ranked` = el que cuenta en su ejercicio; `beaten` = superado u oculto. */
+enum class HitRankStatus(override val apiName: String) : ApiEnum {
+    Ranked("ranked"),
+    Beaten("beaten");
+
+    companion object {
+        fun fromApi(value: String?): HitRankStatus? = apiEnumOf<HitRankStatus>(value)
+    }
+}
+
+/** Filtro `status` de `GET /v2/users/{id}/hits` (chips Todos · En ranking · Superados). */
+enum class HitStatusFilter(override val apiName: String) : ApiEnum {
+    All("all"),
+    Ranked("ranked"),
+    Beaten("beaten"),
+}
+
+/**
+ * Un Hit de una lista (`HitSummary`: pestaña Hits del perfil y Hits ocultos). Lo da el servidor tal cual: [position]
+ * (ranking sin filtros) solo cuando es [HitRankStatus.Ranked]; un oculto llega como `beaten` con [isHidden] (solo lo ve
+ * su dueño). [videoUrl] `null` si no tiene vídeo (la miniatura sale de él, B36). Fechas en segundos Unix.
+ */
+data class HitSummary(
+    val hitId: Int,
+    val sport: Sport,
+    val exercise: ExerciseId,
+    val total: Weight,
+    val hitPoints: Double?,
+    val videoUrl: String?,
+    val performedAt: Long,
+    val publishedAt: Long,
+    val status: HitRankStatus,
+    val position: Int?,
+    val isHidden: Boolean,
+)

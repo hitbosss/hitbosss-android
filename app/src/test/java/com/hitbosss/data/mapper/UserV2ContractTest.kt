@@ -5,9 +5,12 @@ import com.hitbosss.data.remote.dto.v2.LastLoadResponseDto
 import com.hitbosss.data.remote.dto.v2.UserProfileDto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Height
+import com.hitbosss.domain.model.HeightUnit
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.SocialNetwork
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserBest
 import com.hitbosss.domain.model.UserRef
@@ -49,6 +52,8 @@ class UserV2ContractTest {
                     UserBest(Sport.Powerlifting, ExerciseId.Deadlift, 808, Weight(190.0, kg), 126.73, 9, Level.Elite, Level.Elite),
                 ),
                 isOwn = false,
+                height = Height(180, HeightUnit.Cm),
+                socialNetworks = listOf(SocialNetwork(name = "instagram", url = "https://www.instagram.com/laser", username = "laser")),
             ),
             user(OpenApiFixtures.read("getUser.200.laser.json")),
         )

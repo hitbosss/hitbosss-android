@@ -46,3 +46,34 @@ data class ReportRequestV2Dto(val reason: String, val comment: String? = null)
 /** `ReportResponse`. */
 @Serializable
 data class ReportResponseDto(val reportId: Int? = null)
+
+/**
+ * `HitSummary` (`listUserHits`, `listHiddenHits`): un Hit de una lista. `position` solo en `ranked`; un oculto llega
+ * como `beaten` con `isHidden` (solo a su dueño). `videoUrl` `null` si no tiene vídeo.
+ */
+@Serializable
+data class HitSummaryDto(
+    val hitId: Int,
+    val sport: String? = null,
+    val exercise: String? = null,
+    val total: WeightDto? = null,
+    val hitPoints: Double? = null,
+    val videoUrl: String? = null,
+    val performedAt: Long? = null,
+    val publishedAt: Long? = null,
+    val status: String? = null,
+    val position: Int? = null,
+    val isHidden: Boolean = false,
+)
+
+/** `EditHitRequest` (`editHit`): solo los segmentos (el peso no se edita, API·D12); `unit` de la respuesta, opcional. */
+@Serializable
+data class EditHitRequestDto(val segments: SegmentsDto, val unit: String? = null)
+
+/** `VisibilityRequest` (`setHitVisibility`). */
+@Serializable
+data class VisibilityRequestDto(val hidden: Boolean)
+
+/** `VisibilityResponse` (`setHitVisibility`): la visibilidad nueva. */
+@Serializable
+data class VisibilityResponseDto(val hitId: Int, val hidden: Boolean)

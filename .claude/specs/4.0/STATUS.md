@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: F6 (primera tarea `todo`) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: F6.2a ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -61,7 +61,7 @@
 | F5.6 | Subida en curso, Hit publicado y errores | F5.5 | done | `feature/upload/`: `UploadStatusViewModel`/`UploadStatusHost` en la raíz (chip `HbUploadChip`, Toasts de pausa/error/cancelada, modal `HbHitPublishedModal` + `HitPublishedMotion` ANI-HP, una sola vez; la copia Published se borra al cerrarlo); `finalize` llama a `RefreshCoordinator.onHitUploaded()`; «Ver Hit» de la notificación → modal (`AppLink.PublishedHit`); «Ver mi Hit en el ranking» → `showRankingOf`. Fuera el banner 3.x (`UploadBannerViewModel`). 33 capturas, Figma/Storyboard OK. 2 vueltas de revisión |
 | F5.7 | Hits pendientes | F5.5 | done | `feature/upload/PendingHits*`: lista local (Draft/NeedsAction/Failed/Cancelled, motivo por `errorCode`), reproducir, «Subir» (`UploadScheduler.retry`: a Queued con `networkRetries` 0; «signed size» cancela antes en el servidor; Draft migrado → Revisar Hit), borrar con Dialog (`discard`: local + `DELETE ?onlyPending=true`). Barrido `resumeOrphans` de activos sin trabajo al entrar en la app y en la lista. Accesos: Subir Hit, Ajustes 3.x, «Ver» de Toast y notificación. Fuera «HITS guardados» 3.x y `LegacyUploadBridge`. 10 capturas, Figma OK |
 | F5.8 | Registros: guardar, editar, convertir | F5.3 | done | «Guardar como registro» → `POST` training con `load` (F6.7 del API local) → hoja «Registro guardado» (nuevo/igual/primero, desglose, «Ver en mi progreso» → `MetricDetail` 3.x hasta F7, «Convertir en Hit» con `trainingId`); «Editar registro» (total y fecha) manda `weight` + `load` (desglose original si el total no cambia; barra original + discos si cambia; solo `weight` si no quedan discos). G4/G5/G10 provisionales (B19, B20). Figma OK |
-| F6.1 | Datos del perfil | F0.2 | todo | |
+| F6.1 | Datos del perfil | F0.2 | done | `ProfileRepository` v2 (perfil por id/username, Hits del usuario con `status`, contador con `limit=1`, progreso, denunciar, editar/ocultar/borrar Hit, ocultos) + `ProfileStats` puro (total y reparto KG/HP con regla Official B34, estrella, RK propio del official sin filtros, ocultos B35). Disciplina incompleta suma lo que tenga (`isComplete`; pendiente José) |
 | F6.2a | Mi ficha: cabecera y Resumen | F6.1 | todo | |
 | F6.2b | Mi ficha: Hits y Progreso | F6.2a | todo | |
 | F6.3 | Perfil de otro y opciones | F6.2b, F4.4 | todo | |
@@ -635,6 +635,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.6 — **pendiente de José**: UPL-09.7/09.8 nota Android «Lo pinta el sistema, no la app. En Android 8–15 no hay chip» (B30) frente al Figma que dibuja el chip. Provisional: la app pinta el chip en la franja de la barra de estado a 64 dp del borde izquierdo físico (también en RTL), apartándose del recorte de cámara. Tapa la franja x 64–126 dp (los primeros 3–4 iconos de notificación tras la hora, incluido el de la subida); no tapa batería, cobertura, reloj ni la app. No se puede tocar; en oscuro, el «sin conexión» es `bg/subtle`. Alternativa si José no lo acepta: bajo la barra de estado.
 - F5.6: 09.10 con «#9» del texto frente a «#16» del dibujo (P3); la fila «Tu posición» lleva HP (componente de F4). 09.9 sin «↑ +6,2» (H1) y con username (H2).
 - F5.7 (Ajustes/Flujo 05): 14.2 sin pestañas Ranking/Grupos/Eventos (B2); «Press banca» (catálogo de la app) frente a «Press de banca»; tarjeta Flat con borde frente a sombra suave; 14.3 play (~40 dp) y × (~33 dp) con los tamaños del IconButton del DS frente a ~54–60 / 36–40 del dibujo (A20.2); 14.4 diálogo centrado (ficha del Dialog); 14.5 vacío arriba con 64 dp.
+- F6.1 (Perfil, Q10): B34/API·D3 mandan sobre el Figma: el total en HP suma el mismo peso muerto (el de más kilos, empate → convencional) que el total en KG, no los cuatro de PowerHIT (12.000 HP del mock). Con sumo las cifras no coinciden con el mock.
 
 ## Hallazgos
 
@@ -1344,6 +1345,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.8 (capturas): en Robolectric las hojas no reciben el inset de navegación: bajo el último botón quedan ~25 dp frente a ~49 en el dispositivo (≈ Figma). No es un fallo; no «arreglarlo» en revisiones de hojas.
 - Cierre F5 (revisor de fase, menores, sin F5.fix): (1) e2e: atrás con el teclado abierto en Subir Hit cerró la pantalla (2/2, emulador con Gboard flotante): casi seguro del emulador; confirmar en GA-PRE y solo entonces `BackHandler(enabled = focused) { clearFocus() }`. (2) `UploadStatusViewModel.kt:151-158`: entre reintentos el chip sigue en «Subiendo tu Hit · 100 %» (guarda el último %); José: ¿poner 0 / chip sin % con red y sin trabajo activo? (3) Motivo genérico «No se pudo subir tu Hit» para `RANK_VIDEO_NOT_RECEIVED`/reintentos agotados (B6): pedir texto a diseño si se quiere. El Hit que se está subiendo no sale en Hits pendientes hasta fallar: es lo diseñado. `LegacySavedHitMigration.runOnce()` y `savedHitStore.reconcile()` en el hilo principal (F10 borra `SavedHitStore`). Lint: 71 errores sin baseline, los mismos que en F4; se deja así (sin `lint-baseline.xml`) hasta que José decida.
 - Cierre F5: quedan en el API local `hit_upload` 3 (pending, hitId 170) y `strength_log` 3 del e2e; en el emulador el `failed` `0d53539a…` (hitId 170) además de los anteriores. No se borran (§3.2).
+- F6.1 → José: disciplina incompleta (sin todos los levantamientos del Official) suma lo que tenga al total y al reparto (`DisciplineTotals.isComplete = false`); la alternativa estricta («sin todos, no compite», D3) es una línea en `ProfileStats.totals`.
+- F6.1 → F6.2a/F6.2b: los dos % del reparto se redondean por separado (pueden sumar 99/101); `hiddenCount` necesita todas las páginas de `GET /v2/hits/hidden` (sin filtro `sport`; sobra si se resuelve H5 en GA-G2). `socialNetworks` con una entrada mal formada rompe todo el perfil (cumple el OpenAPI; hacerlo tolerante si pasa). Siguen en v1 `HitRepositoryImpl.deleteHit/getHiddenHits`, `ProfileViewModel`, `HiddenHitsViewModel` (A4: los sustituyen F6.2a/F6.4/Ajustes). Sin probar contra el API local: e2e de F6.
 
 ## Registro
 
@@ -1409,3 +1412,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F5.7 done: Hits pendientes (lista, reproducir, reintentar, borrar) y barrido de subidas sin trabajo; fuera «HITS guardados» 3.x. 1872 tests, 10 capturas, Figma OK, lint 71. |
 | 2026-11-24 | F5.8 done: guardar como registro, editar (total y fecha, con desglose) y convertir en Hit; 2 vueltas de revisión. 1900 tests, capturas RecordSheets, Figma OK. |
 | 2026-11-24 | Cierre F5: e2e/F5.md OK en emulador contra API local (reintento con `RANK_VIDEO_NOT_RECEIVED` → Failed tras 5, en Hits pendientes con notificación, nada perdido); 1900 tests, Roborazzi OK, lint 71, assemble OK, FakeS3 fuera de release/internal; revisor de fase APROBADO. Tag `a4-f5-done`. |
+| 2026-11-24 | F6.1 done: datos del perfil v2 (`ProfileRepository`, `ProfileStats`). 1936 tests, sin UI. |

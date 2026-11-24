@@ -3,10 +3,8 @@ package com.hitbosss.data.remote.dto.v2
 import kotlinx.serialization.Serializable
 
 /**
- * `UserProfile` (`getUser`): el resumen del perfil. Lo que usa la app hasta ahora: el género (umbral de nivel en Ver
- * Hit, F4.4), el último peso corporal y los `bests` (Subir Hit, F5.3: comprobación previa del peso, B40, y el récord del
- * tag, H4). `height` y `socialNetworks` los añade la tarea que los pinte (F6.1); el `Json` de la app ignora las claves
- * que no están aquí.
+ * `UserProfile` (`getUser`, `getUserByUsername`): el resumen del perfil. Lo usan Ver Hit (género, F4.4), Subir Hit
+ * (peso corporal y `bests`, F5.3) y el Perfil (todo, F6).
  */
 @Serializable
 data class UserProfileDto(
@@ -17,7 +15,9 @@ data class UserProfileDto(
     val gender: String? = null,
     /** Último peso corporal, o `null` si no hay. */
     val weight: WeightDto? = null,
+    val height: HeightDto? = null,
     val age: Int? = null,
+    val socialNetworks: List<SocialNetworkDto> = emptyList(),
     val bests: List<BestDto> = emptyList(),
     val isOwn: Boolean = false,
 )
@@ -38,3 +38,27 @@ data class BestDto(
 /** `LastLoadResponse` (`getLastLoad`): el desglose del último HIT publicado en el ejercicio, o `null` si no hay. */
 @Serializable
 data class LastLoadResponseDto(val load: List<LoadItemDto>? = null)
+
+/** `Height`: `{ value, unit: "cm" | "in" }`. */
+@Serializable
+data class HeightDto(val value: Double, val unit: String)
+
+/** `SocialNetwork`: `name` (`instagram`, `tiktok`…), `username` y `url`. */
+@Serializable
+data class SocialNetworkDto(val name: String, val username: String, val url: String)
+
+/** `ProgressResponse` (`getUserProgress`): una fila por ejercicio con alguna marca. */
+@Serializable
+data class ProgressResponseDto(val items: List<ProgressItemDto> = emptyList())
+
+@Serializable
+data class ProgressItemDto(
+    val exercise: String? = null,
+    val sport: String? = null,
+    val first: ProgressPointDto? = null,
+    val current: ProgressPointDto? = null,
+)
+
+/** `ProgressPoint`: total y fecha (segundos Unix). */
+@Serializable
+data class ProgressPointDto(val total: WeightDto, val date: Long)

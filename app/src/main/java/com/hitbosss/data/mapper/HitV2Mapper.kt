@@ -1,10 +1,13 @@
 package com.hitbosss.data.mapper
 
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
+import com.hitbosss.data.remote.dto.v2.HitSummaryDto
 import com.hitbosss.data.remote.dto.v2.HitUserDto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.domain.model.HitRankStatus
 import com.hitbosss.domain.model.HitStatus
+import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.HitUser
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.Segments
@@ -41,6 +44,27 @@ fun HitDetailDto.toDomain(): HitDetail = HitDetail(
     isOwn = isOwn,
     isHidden = isHidden,
 )
+
+/**
+ * Un Hit de una lista, o `null` (fila descartada con `PageDto.toDomain`) si la app no lo sabe pintar: deporte,
+ * ejercicio o estado desconocidos, o total sin unidad conocida. Un `position` solo vale en `ranked`.
+ */
+fun HitSummaryDto.toDomain(): HitSummary? {
+    val status = HitRankStatus.fromApi(status) ?: return null
+    return HitSummary(
+        hitId = hitId,
+        sport = Sport.fromApi(sport) ?: return null,
+        exercise = ExerciseId.fromApi(exercise)?.takeIf { it != ExerciseId.Official } ?: return null,
+        total = total?.toDomain() ?: return null,
+        hitPoints = hitPoints,
+        videoUrl = videoUrl?.takeIf { it.isNotBlank() },
+        performedAt = performedAt ?: 0L,
+        publishedAt = publishedAt ?: 0L,
+        status = status,
+        position = position?.takeIf { status == HitRankStatus.Ranked && it >= 1 },
+        isHidden = isHidden,
+    )
+}
 
 private fun HitUserDto.toDomain() = HitUser(UserRef(id, username, profilePic, countryCode), hitsCount ?: 0)
 
