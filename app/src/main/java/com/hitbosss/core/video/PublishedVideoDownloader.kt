@@ -13,10 +13,11 @@ import kotlin.coroutines.coroutineContext
 /** Baja el vídeo publicado de un HIT a un fichero local (Editar inicio, Compartir Hit). */
 interface PublishedVideoDownloader {
     /**
-     * Escribe el vídeo de [url] en [target] (lo reemplaza). Si falla, [IOException]; si se cancela la corrutina, para
-     * en el siguiente bloque. En los dos casos, sin fichero a medias.
+     * Escribe el vídeo de [url] en [target] (lo reemplaza). Fallo de red (conexión, timeout, cuerpo cortado):
+     * [IOException]; respuesta fuera de 2xx, pasa del tope o no se puede guardar: [VideoUnavailableException]. Si se
+     * cancela la corrutina, para en el siguiente bloque. En todos los casos, sin fichero a medias.
      */
-    @Throws(IOException::class)
+    @Throws(IOException::class, VideoUnavailableException::class)
     suspend fun download(url: String, target: File)
 }
 
@@ -37,9 +38,9 @@ class HttpPublishedVideoDownloader internal constructor(private val maxBytes: Lo
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             val code = connection.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code")
+            if (code !in 200..299) throw VideoUnavailableException(code, "HTTP $code")
             val expected = connection.contentLengthLong
-            if (expected > maxBytes) throw IOException("Vídeo demasiado grande")
+            if (expected > maxBytes) throw VideoUnavailableException(message = "Vídeo demasiado grande")
             connection.inputStream.use { input ->
                 partial.outputStream().use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
@@ -49,7 +50,7 @@ class HttpPublishedVideoDownloader internal constructor(private val maxBytes: Lo
                         val read = input.read(buffer)
                         if (read < 0) break
                         copied += read
-                        if (copied > maxBytes) throw IOException("Vídeo demasiado grande")
+                        if (copied > maxBytes) throw VideoUnavailableException(message = "Vídeo demasiado grande")
                         output.write(buffer, 0, read)
                     }
                     // Una conexión cortada puede acabar el flujo sin error: con `Content-Length`, tiene que estar entero.
@@ -59,7 +60,7 @@ class HttpPublishedVideoDownloader internal constructor(private val maxBytes: Lo
             coroutineContext.ensureActive()
             if (!partial.renameTo(target)) {
                 target.delete()
-                if (!partial.renameTo(target)) throw IOException("No se pudo guardar el vídeo")
+                if (!partial.renameTo(target)) throw VideoUnavailableException(message = "No se pudo guardar el vídeo")
             }
         } catch (e: Throwable) {
             // También al cancelar (CancellationException).

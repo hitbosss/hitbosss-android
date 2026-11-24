@@ -211,6 +211,7 @@ fun ProfileScreen(
             onShare = { onAction(ProfileAction.Share) },
             onEdit = { onAction(ProfileAction.EditProfile) },
             onSettings = { onAction(ProfileAction.OpenSettings) },
+            onBack = if (state.stacked) ({ onAction(ProfileAction.Back) }) else null,
         )
     } else {
         HbProfileHeaderActions.Other(

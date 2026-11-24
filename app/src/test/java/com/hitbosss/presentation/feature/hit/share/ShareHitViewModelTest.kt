@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.LoadPart
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,7 +45,8 @@ import java.io.IOException
 
 /**
  * Compartir Hit: el total «de N» de `/summary` sin filtros (y sin él si falla o el Hit no cuenta), el vídeo a la hoja del
- * sistema, el avance mientras se genera, cancelar y los errores (Hit que no se lee, sin vídeo).
+ * sistema, el avance mientras se genera, cancelar y los errores (Hit que no se lee, sin vídeo, sin red; un 403 relee el
+ * Hit y reintenta una vez).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -100,6 +103,9 @@ class ShareHitViewModelTest {
         val calls = mutableListOf<Pair<HitDetail, Int?>>()
         var gate: CompletableDeferred<Unit>? = null
         var failure: Exception? = null
+
+        /** Lo que lanza cada llamada, por orden, antes de [failure]. */
+        val failures = ArrayDeque<Exception>()
         var cancelled = false
         val file = File("hitbosss-hit-812.mp4")
 
@@ -112,6 +118,7 @@ class ShareHitViewModelTest {
                 cancelled = true
                 throw e
             }
+            failures.removeFirstOrNull()?.let { throw it }
             failure?.let { throw it }
             return ShareHitVideo(file, branded = true)
         }
@@ -195,13 +202,66 @@ class ShareHitViewModelTest {
     }
 
     @Test
-    fun `si el video no se puede bajar avisa del error`() = runTest(dispatcher) {
-        val generator = FakeGenerator().apply { failure = IOException("Hit sin vídeo") }
+    fun `un video que no esta disponible avisa con el error generico, no sin conexion`() = runTest(dispatcher) {
+        listOf(
+            VideoUnavailableException(message = "Hit sin vídeo"),
+            VideoUnavailableException(404, "HTTP 404"),
+            VideoUnavailableException(message = "Vídeo demasiado grande"),
+        ).forEach { unavailable ->
+            val hits = FakeHits()
+            val generator = FakeGenerator().apply { failure = unavailable }
+            val vm = vm(hits = hits, generator = generator)
+            vm.events.test {
+                vm.share(figmaHit())
+                val failed = awaitItem() as ShareHitEvent.Failed
+                assertFalse(failed.error.offline)
+            }
+            // Solo un 403 relee el Hit.
+            assertTrue(hits.gets.isEmpty())
+            assertEquals(1, generator.calls.size)
+            assertNull(vm.state.value.preparing)
+        }
+    }
+
+    @Test
+    fun `sin red al bajar el video avisa como sin conexion`() = runTest(dispatcher) {
+        val generator = FakeGenerator().apply { failure = IOException("timeout") }
         val vm = vm(generator = generator)
         vm.events.test {
             vm.share(figmaHit())
-            assertTrue(awaitItem() is ShareHitEvent.Failed)
+            val failed = awaitItem() as ShareHitEvent.Failed
+            assertTrue(failed.error.offline)
         }
+        assertNull(vm.state.value.preparing)
+    }
+
+    @Test
+    fun `un 403 relee el Hit y lo genera con la URL nueva`() = runTest(dispatcher) {
+        val fresh = figmaHit().copy(videoUrl = "https://cdn.test/v2.mp4")
+        val hits = FakeHits(Result.success(fresh))
+        val generator = FakeGenerator().apply { failures += VideoUnavailableException(403, "HTTP 403") }
+        val vm = vm(hits = hits, generator = generator)
+        vm.events.test {
+            vm.share(figmaHit())
+            assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+        }
+        assertEquals(listOf(812), hits.gets)
+        assertEquals(listOf(figmaHit(), fresh), generator.calls.map { it.first })
+        assertEquals(10_482, generator.calls.last().second)
+    }
+
+    @Test
+    fun `un segundo 403 no reintenta mas`() = runTest(dispatcher) {
+        val hits = FakeHits()
+        val generator = FakeGenerator().apply { failure = VideoUnavailableException(403, "HTTP 403") }
+        val vm = vm(hits = hits, generator = generator)
+        vm.events.test {
+            vm.share(figmaHit())
+            val failed = awaitItem() as ShareHitEvent.Failed
+            assertFalse(failed.error.offline)
+        }
+        assertEquals(listOf(812), hits.gets)
+        assertEquals(2, generator.calls.size)
         assertNull(vm.state.value.preparing)
     }
 

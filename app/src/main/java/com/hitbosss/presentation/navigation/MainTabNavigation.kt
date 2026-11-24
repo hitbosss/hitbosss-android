@@ -13,15 +13,59 @@ internal val HbMainTab.graphRoute: Any
         HbMainTab.Profile -> Routes.ProfileTab
     }
 
+/** Pantalla raíz de la pestaña. */
+internal val HbMainTab.homeRoute: Any
+    get() = when (this) {
+        HbMainTab.Ranking -> Routes.RankingHome
+        HbMainTab.Progress -> Routes.ProgressHome
+        HbMainTab.Profile -> Routes.ProfileHome
+    }
+
 /**
- * La pestaña de la barra si este destino la muestra; `null` en las pantallas a pantalla completa (sin barra). Hoy, las
- * tres pantallas raíz de las pestañas; las fases que apilen pantallas con barra dentro de una pestaña las añaden aquí.
+ * La pestaña de la barra si este destino la muestra por sí mismo; `null` en el resto. Son las tres pantallas raíz de
+ * las pestañas; las que se apilan con barra dentro de una pestaña (la ficha, `Routes.UserProfile`) toman la de debajo,
+ * [tabOf].
  */
 fun NavDestination.mainTab(): HbMainTab? = when {
     hasRoute(Routes.RankingHome::class) -> HbMainTab.Ranking
     hasRoute(Routes.ProgressHome::class) -> HbMainTab.Progress
     hasRoute(Routes.ProfileHome::class) -> HbMainTab.Profile
     else -> null
+}
+
+/** Pantallas que se apilan dentro de la pestaña de origen con su barra (profile.md PRF-06.1, PRF-07.1). */
+internal fun NavDestination.stacksInTab(): Boolean = hasRoute(Routes.UserProfile::class)
+
+/**
+ * La pestaña que muestra la barra en [destination]: la suya si es una raíz ([mainTab]); en una pantalla que se apila en
+ * la pestaña ([stacksInTab]), la de la raíz que haya debajo (Ranking está siempre al fondo y, encima, como mucho
+ * Progreso o Perfil, [navigateToTab]), o Ranking si no hay ninguna (abierta en frío por un enlace); `null` = a pantalla
+ * completa, sin barra. Sin leer la pila entera (`currentBackStack` es API restringida, F2.fix-1).
+ */
+internal fun NavController.tabOf(destination: NavDestination): HbMainTab? {
+    destination.mainTab()?.let { return it }
+    if (!destination.stacksInTab()) return null
+    return when {
+        hasEntry<Routes.ProfileHome>() -> HbMainTab.Profile
+        hasEntry<Routes.ProgressHome>() -> HbMainTab.Progress
+        else -> HbMainTab.Ranking
+    }
+}
+
+private inline fun <reified T : Any> NavController.hasEntry(): Boolean = runCatching { getBackStackEntry<T>() }.isSuccess
+
+/**
+ * Tocar en la barra [tab] estando en [current] (la pestaña que se ve, [tabOf]): otra pestaña la abre
+ * ([navigateToTab]); la misma, en su raíz, no hace nada, y en una pantalla apilada en ella vuelve a su raíz. Si la raíz
+ * no está en la pila (ficha abierta en frío), abre la pestaña quitando todo lo de debajo: atrás no vuelve a la ficha.
+ */
+fun NavController.selectTab(tab: HbMainTab, current: HbMainTab?) {
+    when {
+        tab != current -> navigateToTab(tab)
+        currentDestination?.mainTab() == tab -> Unit
+        popBackStack(tab.homeRoute, inclusive = false) -> Unit
+        else -> navigate(tab.graphRoute) { popUpTo(graph.id) { inclusive = true } }
+    }
 }
 
 /**

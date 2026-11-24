@@ -123,6 +123,16 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `mi ficha apilada sobre otra pestaña lleva volver ademas de sus acciones`() {
+        show(loaded.copy(stacked = true))
+
+        compose.onNodeWithContentDescription("Ajustes").assertExists()
+        compose.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(listOf(ProfileAction.Back), actions)
+    }
+
+    @Test
     fun `el perfil de otro lleva volver y no tiene acciones propias ni Mejores marcas`() {
         val other = ProfileUiState(
             ownRoute = false,

@@ -39,7 +39,8 @@ import org.robolectric.annotation.Config
 /**
  * El shell ([AppShell]: barra, FAB, Toast y transiciones) con `TestNavHostController` y las rutas reales de las
  * pestañas; en vez de las pantallas de la 3.x (piden Hilt), una por pestaña con un contador que se guarda
- * (`rememberSaveable`), para ver que cambiar de pestaña conserva el estado de cada una.
+ * (`rememberSaveable`), para ver que cambiar de pestaña conserva el estado de cada una, y la ficha apilada
+ * (`Routes.UserProfile`) con la barra de la pestaña de origen.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -68,7 +69,10 @@ class AppShellTest {
                     }
                     navigation<Routes.RankingTab>(startDestination = Routes.RankingHome) {
                         composable<Routes.RankingHome> {
-                            Counter("ranking") { Button(onClick = { nav.navigate(Routes.Settings) }) { Text("ajustes") } }
+                            Counter("ranking") {
+                                Button(onClick = { nav.navigate(Routes.Settings) }) { Text("ajustes") }
+                                Button(onClick = { nav.navigate(Routes.UserProfile("u1", origin = "Ranking")) }) { Text("ficha") }
+                            }
                         }
                     }
                     navigation<Routes.ProgressTab>(startDestination = Routes.ProgressHome) {
@@ -77,6 +81,7 @@ class AppShellTest {
                     navigation<Routes.ProfileTab>(startDestination = Routes.ProfileHome) {
                         composable<Routes.ProfileHome> { Counter("perfil") }
                     }
+                    composable<Routes.UserProfile> { Text("pantalla ficha") }
                     composable<Routes.Settings> {
                         val toasts = LocalHbToastHostState.current
                         Column {
@@ -186,6 +191,22 @@ class AppShellTest {
 
         compose.onNodeWithText("ranking: 2").assertExists()
         assertEquals(stack, nav.currentBackStack.value.size)
+    }
+
+    @Test
+    fun `la ficha apilada lleva la barra con su pestaña de origen, sin FAB, y tocarla vuelve a la raiz`() {
+        showShell()
+        tapPlus("ranking", 2)
+        compose.onNodeWithText("ficha").performClick()
+
+        compose.onNodeWithText("pantalla ficha").assertExists()
+        tab("Ranking").assertIsSelected()
+        compose.onNodeWithContentDescription("Subir Hit").assertDoesNotExist()
+
+        tab("Ranking").performClick()
+        compose.onNodeWithText("ranking: 2").assertExists()
+        assertTrue(nav.currentDestination!!.hasRoute(Routes.RankingHome::class))
+        compose.onNodeWithContentDescription("Subir Hit").assertExists()
     }
 
     @Test

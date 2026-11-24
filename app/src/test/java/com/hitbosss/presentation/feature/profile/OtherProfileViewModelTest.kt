@@ -181,6 +181,7 @@ class OtherProfileViewModelTest {
 
         val initial = vm.state.value
         assertFalse(initial.isOwn)
+        assertTrue(initial.stacked)
         assertEquals(ProfileOrigin.Ranking, initial.origin)
         assertEquals(UserRef("uid-jorge", "Jorge_Ruiz", "https://cdn.test/jorge.jpg", "ES"), initial.shownUser)
         assertTrue(initial.canOpenOptions)
@@ -433,8 +434,9 @@ class OtherProfileViewModelTest {
         )
         val profiles = FakeProfiles(Result.success(ProfileFixtures.user()))
         val vm = viewModel(profiles, own)
-        // Ya antes de cargar: el id de la ruta es el de la sesión.
+        // Ya antes de cargar: el id de la ruta es el de la sesión. Apilada: con flecha atrás.
         assertTrue(vm.state.value.isOwn)
+        assertTrue(vm.state.value.stacked)
         assertFalse(vm.state.value.canOpenOptions)
         advanceUntilIdle()
 

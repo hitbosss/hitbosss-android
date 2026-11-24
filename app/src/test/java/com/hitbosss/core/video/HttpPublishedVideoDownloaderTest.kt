@@ -24,7 +24,10 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Bajar el vídeo publicado: completo y renombrado, o nada (ni `.part`) si falla, se pasa del tope o se cancela. */
+/**
+ * Bajar el vídeo publicado: completo y renombrado, o nada (ni `.part`) si falla, se pasa del tope o se cancela. Fuera de
+ * 2xx o pasado el tope, [VideoUnavailableException] (no es «sin conexión»); cuerpo cortado, [IOException].
+ */
 class HttpPublishedVideoDownloaderTest {
 
     @get:Rule
@@ -78,10 +81,31 @@ class HttpPublishedVideoDownloaderTest {
         assertEquals("nuevo", target.readText())
     }
 
+    private fun assertUnavailable(block: suspend () -> Unit): VideoUnavailableException = runBlocking {
+        try {
+            block()
+            fail("debía fallar")
+            error("inalcanzable")
+        } catch (e: VideoUnavailableException) {
+            e
+        }
+    }
+
     @Test
-    fun `404 no deja ni video ni temporal`() {
+    fun `404 no deja ni video ni temporal y no es un fallo de red`() {
         server.enqueue(MockResponse().setResponseCode(404).setBody("no"))
-        assertFailsWithIo { HttpPublishedVideoDownloader().download(url, target) }
+        val e = assertUnavailable { HttpPublishedVideoDownloader().download(url, target) }
+        assertEquals(404, e.httpCode)
+        assertFalse(e is IOException)
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `403 de una URL caducada da VideoUnavailableException sin temporal`() {
+        server.enqueue(MockResponse().setResponseCode(403).setBody("<Error>AccessDenied</Error>"))
+        val e = assertUnavailable { HttpPublishedVideoDownloader().download(url, target) }
+        assertEquals(403, e.httpCode)
+        assertTrue(e.isForbidden)
         assertNothingLeft()
     }
 
@@ -99,14 +123,14 @@ class HttpPublishedVideoDownloaderTest {
     @Test
     fun `un Content-Length por encima del tope falla sin bajar nada`() {
         server.enqueue(MockResponse().setBody(Buffer().write(bytes(2_000))))
-        assertFailsWithIo { HttpPublishedVideoDownloader(maxBytes = 1_000).download(url, target) }
+        assertUnavailable { HttpPublishedVideoDownloader(maxBytes = 1_000).download(url, target) }
         assertNothingLeft()
     }
 
     @Test
     fun `sin Content-Length el tope corta durante la copia`() {
         server.enqueue(MockResponse().setChunkedBody(Buffer().write(bytes(300_000)), 8_192))
-        assertFailsWithIo { HttpPublishedVideoDownloader(maxBytes = 100_000).download(url, target) }
+        assertUnavailable { HttpPublishedVideoDownloader(maxBytes = 100_000).download(url, target) }
         assertNothingLeft()
     }
 

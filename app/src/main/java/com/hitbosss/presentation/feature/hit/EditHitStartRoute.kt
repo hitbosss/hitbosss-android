@@ -37,7 +37,6 @@ fun EditHitStartRoute(
     val savedMessage = stringResource(R.string.hit_edit_start_saved)
     val notFoundMessage = stringResource(R.string.hit_own_not_found)
     LaunchedEffect(viewModel) {
-        viewModel.start()
         viewModel.events.collect { event ->
             when (event) {
                 EditHitStartEvent.Saved -> {

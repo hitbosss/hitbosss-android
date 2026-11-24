@@ -10,6 +10,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.hitbosss.R
 import com.hitbosss.core.video.PublishedVideoDownloader
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.HitDetail
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -33,7 +34,8 @@ data class ShareHitVideo(val file: File, val branded: Boolean)
 interface ShareHitVideoGenerator {
     /**
      * Baja el vídeo de [hit], lo monta y lo deja en la caché que publica el FileProvider (`shared/`). Si el montaje
-     * falla, devuelve el vídeo sin capas (`branded = false`). Sin vídeo (o si no se puede bajar), [IOException].
+     * falla, devuelve el vídeo sin capas (`branded = false`). Sin vídeo, o si el servidor no lo da (403 = URL caducada),
+     * [VideoUnavailableException]; sin red, [IOException].
      *
      * @param rankingTotal competidores «de N» del ejercicio (`/summary`, H10), o `null`.
      * @param onProgress de 0 a 1.
@@ -76,7 +78,7 @@ class Media3ShareHitVideoGenerator internal constructor(
     private val turn = Mutex()
 
     override suspend fun generate(hit: HitDetail, rankingTotal: Int?, onProgress: (Float) -> Unit): ShareHitVideo {
-        val url = hit.videoUrl?.takeIf { it.isNotBlank() } ?: throw IOException("Hit sin vídeo")
+        val url = hit.videoUrl?.takeIf { it.isNotBlank() } ?: throw VideoUnavailableException(message = "Hit sin vídeo")
         return turn.withLock {
             val root = File(context.cacheDir, WORK_DIR)
             val sharedDir = File(context.cacheDir, SHARED_DIR)

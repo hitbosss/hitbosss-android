@@ -59,13 +59,13 @@ class ProfileScreenshotTest {
     private val loaded = ProfileUiState(content = ProfileContent.Loaded(ProfileFixtures.data(user)))
     private val error = UiError(title = "Algo ha fallado", message = "Inténtalo de nuevo en unos segundos.")
 
-    private fun capture(state: ProfileUiState, sheet: Boolean = false) {
+    private fun capture(state: ProfileUiState, sheet: Boolean = false, tab: HbMainTab = HbMainTab.Profile) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
                 HbWindow {
                     MainScaffold(
-                        selectedTab = HbMainTab.Profile,
+                        selectedTab = tab,
                         onSelectTab = {},
                         showUploadHit = false,
                         onUploadHit = {},
@@ -89,6 +89,18 @@ class ProfileScreenshotTest {
         compose.waitForIdle()
         if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
+
+    // 01.1 apilada (sin dibujo; F6.fix-1): mi ficha abierta desde el ranking, con flecha atrás y la barra en Ranking
+    // (lo que pinta `AppShell` en `Routes.UserProfile`, AppShellTest).
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun apiladaEnRanking() = capture(loaded.copy(stacked = true, origin = ProfileOrigin.Ranking), tab = HbMainTab.Ranking)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun apiladaEnRankingOscuro() =
+        capture(loaded.copy(stacked = true, origin = ProfileOrigin.Ranking), tab = HbMainTab.Ranking)
 
     // 01.1
 

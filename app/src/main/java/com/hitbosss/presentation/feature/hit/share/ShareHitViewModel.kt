@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.repository.HitRepository
@@ -40,7 +41,8 @@ sealed interface ShareHitEvent {
 /**
  * Compartir Hit (profile.md ANI-SH) desde Ver Hit y desde el modal «Hit publicado»: lee el total «de N» del ejercicio
  * (`GET /v2/ranking/{sport}/summary` sin filtros, H10; si falla, el puesto va sin «de N»), genera el vídeo y lo manda a
- * la hoja del sistema. Un vídeo a la vez; cancelar para la descarga o el montaje y no comparte nada.
+ * la hoja del sistema. Si el vídeo da 403 (URL firmada caducada), relee el Hit y lo intenta una vez más. Un vídeo a la
+ * vez; cancelar para la descarga o el montaje y no comparte nada.
  */
 @HiltViewModel
 class ShareHitViewModel @Inject constructor(
@@ -79,8 +81,15 @@ class ShareHitViewModel @Inject constructor(
             try {
                 val hit = load()
                 val total = hit.position?.let { rankingTotal(hit) }
-                val video = generator.generate(hit, total) { progress ->
+                val onProgress: (Float) -> Unit = { progress ->
                     if (job === self) _state.update { it.copy(preparing = progress.coerceIn(0f, 1f)) }
+                }
+                val video = try {
+                    generator.generate(hit, total, onProgress)
+                } catch (e: VideoUnavailableException) {
+                    if (!e.isForbidden) throw e
+                    // La URL firmada caducó: se relee el Hit (su `videoUrl` vigente) y se reintenta una sola vez.
+                    generator.generate(hits.getHit(hit.hitId).getOrThrow(), total, onProgress)
                 }
                 ensureActive()
                 _events.send(ShareHitEvent.Share(video.file))

@@ -57,7 +57,13 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 
 /** Acciones de la fila superior de la cabecera (C1): las de mi ficha o las del perfil de otro. */
 sealed interface HbProfileHeaderActions {
-    data class Own(val onShare: () -> Unit, val onEdit: () -> Unit, val onSettings: () -> Unit) : HbProfileHeaderActions
+    /** Mi ficha. [onBack]: la flecha atrás cuando está apilada (`Routes.UserProfile`); `null` en la pestaña Perfil. */
+    data class Own(
+        val onShare: () -> Unit,
+        val onEdit: () -> Unit,
+        val onSettings: () -> Unit,
+        val onBack: (() -> Unit)? = null,
+    ) : HbProfileHeaderActions
 
     /**
      * Perfil de otro (Header Nav del Figma): volver, la etiqueta de la pantalla de origen ([origin], Q22; `null` = sin
@@ -109,7 +115,7 @@ sealed interface HbProfileHeaderContent {
  *
  * - **Fondo**: la textura con el tajo rojo del Figma es GA-ASSETS 4; mientras, el `bg/canvas` oscuro liso (#111111).
  * - **Fila superior** (48; con la barra de estado de 40 del Figma Android, centrada a 64 del borde como el marco): en
- *   la mía, «Perfil» (Title/L) a 16 y Compartir · Editar · Ajustes (botones Ghost de 48 con los centros a 116, 72 y 28
+ *   la mía, «Perfil» (Title/L) a 16 (apilada, tras la flecha atrás de la de otro) y Compartir · Editar · Ajustes (botones Ghost de 48 con los centros a 116, 72 y 28
  *   del borde, 44 entre ellos, como el Header del DS); en la de otro, volver (centro a 28), la etiqueta del origen
  *   (Label/M/SemiBold, `content/secondary`, a 60 del borde como el marco PRF-06.1) y los tres puntos (centro a 28 del borde).
  * - **Identidad** (8 debajo): Avatar XL con anillo de marca (104 con el anillo) a 12 del borde y, a 12 de él y centrado
@@ -169,12 +175,18 @@ private fun TopRow(actions: HbProfileHeaderActions) {
     ) {
         when (actions) {
             is HbProfileHeaderActions.Own -> {
+                // Apilada: la flecha como en la de otro (centro a 28) y el título a 8 de ella.
+                if (actions.onBack != null) {
+                    Box(Modifier.padding(start = SLOT_EDGE)) {
+                        ActionSlot(HbIcons.ArrowBack, stringResource(R.string.ds_header_back), actions.onBack)
+                    }
+                }
                 HbText(
                     stringResource(R.string.profile_title),
                     HbTheme.type.titleL,
                     Modifier
                         .weight(1f)
-                        .padding(start = HbSpacing.screenHorizontal)
+                        .padding(start = if (actions.onBack != null) HbSpacing.xs else HbSpacing.screenHorizontal)
                         .semantics { heading() },
                     maxLines = 1,
                 )

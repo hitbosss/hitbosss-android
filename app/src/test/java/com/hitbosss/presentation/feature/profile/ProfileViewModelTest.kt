@@ -127,6 +127,8 @@ class ProfileViewModelTest {
     fun `carga mi ficha con los totales de la regla Official y el RK de cada disciplina`() = runTest(dispatcher) {
         val profiles = FakeProfiles()
         val vm = viewModel(profiles)
+        // La pestaña Perfil no está apilada: sin flecha atrás.
+        assertFalse(vm.state.value.stacked)
         assertEquals(ProfileContent.Loading, vm.state.value.content)
 
         advanceUntilIdle()

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.video.PublishedVideoDownloader
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.presentation.feature.hit.figmaHit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -105,7 +106,8 @@ class Media3ShareHitVideoGeneratorTest {
         try {
             generator(Montage()).generate(figmaHit().copy(videoUrl = null), null) {}
             error("debía fallar")
-        } catch (_: IOException) {
+        } catch (_: VideoUnavailableException) {
+            // No es un fallo de red: el ViewModel no lo pinta como «Sin conexión».
         }
     }
 

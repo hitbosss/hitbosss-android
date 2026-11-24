@@ -10,6 +10,7 @@ import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.video.PublishedVideoDownloader
 import com.hitbosss.core.video.VideoInspector
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatus
@@ -72,8 +73,13 @@ class EditHitStartViewModelTest {
         File(context.cacheDir, "edit-hit").deleteRecursively()
     }
 
-    private class FakeHits(var hit: Result<HitDetail>) : HitRepository {
-        override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> = hit
+    /** Devuelve [hit]; tras el primer `getHit`, [reread] si lo hay (el Hit con su `videoUrl` nuevo). */
+    private class FakeHits(var hit: Result<HitDetail>, var reread: Result<HitDetail>? = null) : HitRepository {
+        var gets = 0
+        override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> {
+            gets++
+            return if (gets > 1) reread ?: hit else hit
+        }
         override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
@@ -81,12 +87,15 @@ class EditHitStartViewModelTest {
         override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
     }
 
-    /** Escribe unos bytes en el destino (nunca sale a la red). */
-    private class Downloader(var fails: Boolean = false) : PublishedVideoDownloader {
+    /** Escribe unos bytes en el destino (nunca sale a la red); [failures] = lo que lanza en cada llamada, por orden. */
+    private class Downloader(vararg failures: Exception) : PublishedVideoDownloader {
+        constructor(fails: Boolean) : this(*if (fails) arrayOf(IOException("sin red")) else emptyArray())
+
+        private val pending = ArrayDeque(failures.toList())
         val urls = mutableListOf<String>()
         override suspend fun download(url: String, target: File) {
             urls += url
-            if (fails) throw IOException("sin red")
+            pending.removeFirstOrNull()?.let { throw it }
             target.parentFile?.mkdirs()
             target.writeBytes(ByteArray(1024))
         }
@@ -103,10 +112,12 @@ class EditHitStartViewModelTest {
         val profiles: FakeOwnHits,
         val downloader: Downloader,
         val log: RefreshLog,
+        val hits: FakeHits,
     )
 
     private fun TestScope.setUpVm(
         hit: Result<HitDetail> = Result.success(figmaHit(isOwn = true)),
+        reread: Result<HitDetail>? = null,
         duration: Double? = 20.0,
         downloader: Downloader = Downloader(),
         profiles: FakeOwnHits = FakeOwnHits().apply { edit = Result.success(figmaHit(isOwn = true)) },
@@ -114,23 +125,24 @@ class EditHitStartViewModelTest {
         val refresh = RefreshCoordinator()
         val log = RefreshLog(backgroundScope, refresh)
         runCurrent()
+        val hits = FakeHits(hit, reread)
         val vm = EditHitStartViewModel(
             SavedStateHandle(mapOf(Routes.EditHitStart.HIT_ID to 812)),
-            FakeHits(hit),
+            hits,
             profiles,
             downloader,
             Inspector(duration),
             refresh,
             context,
-        ).apply { io = dispatcher }
+            dispatcher,
+        )
         viewModels += vm
-        return Setup(vm, profiles, downloader, log)
+        return Setup(vm, profiles, downloader, log, hits)
     }
 
     @Test
     fun `abre la revision con el video publicado bajado a la cache y el Inicio guardado, sin recorte`() = runTest(dispatcher) {
         val s = setUpVm()
-        s.vm.start()
         advanceUntilIdle()
 
         val state = s.vm.state.value
@@ -147,7 +159,6 @@ class EditHitStartViewModelTest {
     @Test
     fun `un Hit antiguo sin segmentos abre con el Inicio en medio`() = runTest(dispatcher) {
         val s = setUpVm(hit = Result.success(figmaHit(isOwn = true, segments = Segments(0.0, 0.0, 0.0))))
-        s.vm.start()
         advanceUntilIdle()
 
         assertEquals(10.0, s.vm.state.value.timeline!!.liftStart, 1e-9)
@@ -156,7 +167,6 @@ class EditHitStartViewModelTest {
     @Test
     fun `las asas no se mueven y el Inicio si, tambien con menos y mas un segundo`() = runTest(dispatcher) {
         val s = setUpVm()
-        s.vm.start()
         advanceUntilIdle()
 
         s.vm.onAction(ReviewHitAction.MoveTrimStart(3.0))
@@ -174,7 +184,6 @@ class EditHitStartViewModelTest {
     fun `guardar manda solo los segmentos con el pesaje hasta el Inicio, recarga el Hit y cierra`() = runTest(dispatcher) {
         val s = setUpVm()
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
             s.vm.onAction(ReviewHitAction.StepLiftStart(1))
             s.vm.onAction(ReviewHitAction.Publish)
@@ -197,7 +206,6 @@ class EditHitStartViewModelTest {
         }
         val s = setUpVm(profiles = profiles)
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
             s.vm.onAction(ReviewHitAction.Publish)
             runCurrent()
@@ -219,7 +227,6 @@ class EditHitStartViewModelTest {
         val profiles = FakeOwnHits().apply { edit = Result.failure(apiFailure(429, "RATE_LIMITED")) }
         val s = setUpVm(profiles = profiles)
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
             s.vm.onAction(ReviewHitAction.Publish)
             advanceUntilIdle()
@@ -236,7 +243,6 @@ class EditHitStartViewModelTest {
         val profiles = FakeOwnHits().apply { edit = Result.failure(apiFailure(404, "HIT_NOT_FOUND")) }
         val s = setUpVm(profiles = profiles)
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
             s.vm.onAction(ReviewHitAction.Publish)
             advanceUntilIdle()
@@ -250,7 +256,6 @@ class EditHitStartViewModelTest {
     fun `HIT_NOT_FOUND al abrir avisa sin bajar nada`() = runTest(dispatcher) {
         val s = setUpVm(hit = Result.failure(apiFailure(404, "HIT_NOT_FOUND")))
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
 
             assertEquals(EditHitStartEvent.NotFound, awaitItem())
@@ -263,7 +268,6 @@ class EditHitStartViewModelTest {
     fun `sin red al bajar el video avisa como sin conexion y no hay revision`() = runTest(dispatcher) {
         val s = setUpVm(downloader = Downloader(fails = true))
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
 
             val failed = awaitItem() as EditHitStartEvent.LoadFailed
@@ -281,7 +285,6 @@ class EditHitStartViewModelTest {
         )
         cases.forEach { s ->
             s.vm.events.test {
-                s.vm.start()
                 advanceUntilIdle()
                 val failed = awaitItem() as EditHitStartEvent.LoadFailed
                 assertFalse(failed.error.offline)
@@ -292,10 +295,55 @@ class EditHitStartViewModelTest {
     }
 
     @Test
+    fun `un video que el servidor no da no es sin conexion`() = runTest(dispatcher) {
+        val cases = listOf(
+            VideoUnavailableException(404, "HTTP 404"),
+            VideoUnavailableException(message = "Vídeo demasiado grande"),
+        )
+        cases.forEach { failure ->
+            val s = setUpVm(downloader = Downloader(failure))
+            s.vm.events.test {
+                advanceUntilIdle()
+                val failed = awaitItem() as EditHitStartEvent.LoadFailed
+                assertFalse(failed.error.offline)
+            }
+            // Solo un 403 relee el Hit.
+            assertEquals(1, s.hits.gets)
+            assertNull(s.vm.state.value.timeline)
+        }
+    }
+
+    @Test
+    fun `un 403 relee el Hit y baja el video con la URL nueva`() = runTest(dispatcher) {
+        val fresh = figmaHit(isOwn = true).copy(videoUrl = "https://cdn.test/v2.mp4")
+        val s = setUpVm(reread = Result.success(fresh), downloader = Downloader(VideoUnavailableException(403, "HTTP 403")))
+        s.vm.events.test {
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(2, s.hits.gets)
+        assertEquals(listOf("https://cdn.test/v.mp4", "https://cdn.test/v2.mp4"), s.downloader.urls)
+        assertNotNull(s.vm.state.value.timeline)
+    }
+
+    @Test
+    fun `un 403 tras releer el Hit no reintenta mas y es un error generico`() = runTest(dispatcher) {
+        val forbidden = VideoUnavailableException(403, "HTTP 403")
+        val s = setUpVm(downloader = Downloader(forbidden, forbidden, forbidden))
+        s.vm.events.test {
+            advanceUntilIdle()
+            val failed = awaitItem() as EditHitStartEvent.LoadFailed
+            assertFalse(failed.error.offline)
+        }
+        assertEquals(2, s.hits.gets)
+        assertEquals(2, s.downloader.urls.size)
+        assertNull(s.vm.state.value.timeline)
+    }
+
+    @Test
     fun `atras sale sin guardar`() = runTest(dispatcher) {
         val s = setUpVm()
         s.vm.events.test {
-            s.vm.start()
             advanceUntilIdle()
             s.vm.onAction(ReviewHitAction.StepLiftStart(-1))
             s.vm.onAction(ReviewHitAction.Back)

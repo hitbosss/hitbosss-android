@@ -123,19 +123,79 @@ class AppNavGraphTest {
         assertEquals("weight", nav.currentBackStackEntry!!.toRoute<Routes.MetricDetail>().type)
     }
 
-    @Test
-    fun `la barra sale solo en las tres pantallas raiz de las pestañas`() {
-        enterApp()
-        assertEquals(HbMainTab.Ranking, nav.currentDestination!!.mainTab())
-        nav.navigateToTab(HbMainTab.Progress)
-        assertEquals(HbMainTab.Progress, nav.currentDestination!!.mainTab())
-        nav.navigateToTab(HbMainTab.Profile)
-        assertEquals(HbMainTab.Profile, nav.currentDestination!!.mainTab())
+    /** La pestaña que pinta el shell ([AppShell]) en la pantalla actual. */
+    private fun shownTab(): HbMainTab? = nav.tabOf(nav.currentDestination!!)
 
-        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.MetricDetail("fat"), Routes.PendingHits).forEach { route ->
+    @Test
+    fun `la barra sale en las tres pantallas raiz y en la ficha apilada, no a pantalla completa`() {
+        enterApp()
+        assertEquals(HbMainTab.Ranking, shownTab())
+        nav.navigateToTab(HbMainTab.Progress)
+        assertEquals(HbMainTab.Progress, shownTab())
+        nav.navigateToTab(HbMainTab.Profile)
+        assertEquals(HbMainTab.Profile, shownTab())
+
+        listOf(Routes.Settings, Routes.MetricDetail("fat"), Routes.PendingHits).forEach { route ->
             nav.navigate(route)
-            assertNull("con barra: ${nav.currentDestination!!.route}", nav.currentDestination!!.mainTab())
+            assertNull("con barra: ${nav.currentDestination!!.route}", shownTab())
         }
+        // Las raíces no cambian: la ficha toma la pestaña de la pila, no la suya.
+        nav.navigate(Routes.UserProfile("u1"))
+        assertNull(nav.currentDestination!!.mainTab())
+        assertEquals(HbMainTab.Profile, shownTab())
+    }
+
+    @Test
+    fun `la ficha apilada lleva la pestaña de origen, tambien detras de Ver Hit o de otra ficha`() {
+        enterApp()
+        nav.navigate(Routes.UserProfile("u1", origin = "Ranking"))
+        assertEquals(HbMainTab.Ranking, shownTab())
+        nav.navigate(Routes.HitDetail(7))
+        assertNull(shownTab())
+        nav.navigate(Routes.UserProfile("u2", origin = "Hit"))
+        assertEquals(HbMainTab.Ranking, shownTab())
+        nav.navigate(Routes.UserProfile("u3"))
+        assertEquals(HbMainTab.Ranking, shownTab())
+
+        nav.navigateToTab(HbMainTab.Progress)
+        nav.navigate(Routes.UserProfile("u4"))
+        assertEquals(HbMainTab.Progress, shownTab())
+    }
+
+    @Test
+    fun `una ficha abierta en frio sin pestaña debajo lleva Ranking`() {
+        nav.navigate(Routes.UserProfile(username = "Marcos_82")) { popUpTo<Routes.Launch> { inclusive = true } }
+        assertEquals(listOf("UserProfile"), screens())
+        assertEquals(HbMainTab.Ranking, shownTab())
+
+        // Tocar Ranking abre su raíz sin la ficha debajo: atrás no vuelve a ella.
+        nav.selectTab(HbMainTab.Ranking, shownTab())
+        assertCurrent(Routes.RankingHome::class)
+        assertEquals(listOf("RankingHome"), screens())
+    }
+
+    @Test
+    fun `tocar la pestaña de origen desde la ficha vuelve a su raiz y en la raiz no hace nada`() {
+        enterApp()
+        nav.navigate(Routes.HitDetail(7))
+        nav.navigate(Routes.UserProfile("u1", origin = "Hit"))
+        nav.navigate(Routes.UserProfile("u2"))
+
+        nav.selectTab(HbMainTab.Ranking, shownTab())
+        assertEquals(listOf("RankingHome"), screens())
+        val home = nav.currentBackStackEntry
+        nav.selectTab(HbMainTab.Ranking, shownTab())
+        assertSame(home, nav.currentBackStackEntry)
+
+        // Desde la ficha, otra pestaña se abre como siempre y, al volver, la ficha sigue apilada en la suya.
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.UserProfile("u3"))
+        nav.selectTab(HbMainTab.Progress, shownTab())
+        assertCurrent(Routes.ProgressHome::class)
+        nav.navigateToTab(HbMainTab.Profile)
+        assertEquals(listOf("RankingHome", "ProfileHome", "UserProfile"), screens())
+        nav.selectTab(HbMainTab.Profile, shownTab())
+        assertEquals(listOf("RankingHome", "ProfileHome"), screens())
     }
 
     @Test

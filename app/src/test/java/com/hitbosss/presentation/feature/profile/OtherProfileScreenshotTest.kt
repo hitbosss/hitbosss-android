@@ -81,6 +81,7 @@ class OtherProfileScreenshotTest {
                 HbWindow {
                     val toasts = remember { SnackbarHostState() }
                     if (toast != null) LaunchedEffect(Unit) { toasts.showHbToast(HbToastType.Success, toast) }
+                    // Lo que pinta `AppShell` en `Routes.UserProfile` apilada en Ranking: su barra, sin FAB (AppShellTest).
                     MainScaffold(
                         selectedTab = HbMainTab.Ranking,
                         onSelectTab = {},

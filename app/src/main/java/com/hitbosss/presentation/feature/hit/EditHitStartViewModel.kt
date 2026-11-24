@@ -6,12 +6,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.di.IoDispatcher
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.core.upload.PendingSegments
 import com.hitbosss.core.video.PublishedVideoDownloader
 import com.hitbosss.core.video.VideoInspector
+import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.repository.HitRepository
@@ -23,7 +25,6 @@ import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,8 +57,9 @@ sealed interface EditHitStartEvent {
 /**
  * Editar inicio de un HIT propio publicado (B5, provisional; API·D12: solo se editan los segmentos): la revisión de
  * Revisar Hit (F5.5, [ReviewHitUiState] y [ReviewHitAction]) sobre el vídeo publicado, bajado a la caché. Lee el HIT
- * (`GET /v2/hits/{id}`), baja su vídeo y pone el «Inicio» guardado (sin él, Hits antiguos B50, en medio). El vídeo
- * publicado no cambia: no hay recorte (las asas no se mueven) y «Cambiar el vídeo» no existe.
+ * (`GET /v2/hits/{id}`) al crearse, baja su vídeo y pone el «Inicio» guardado (sin él, Hits antiguos B50, en medio);
+ * si el vídeo da 403 (URL firmada caducada), relee el HIT y lo intenta una vez más. El vídeo publicado no cambia: no
+ * hay recorte (las asas no se mueven) y «Cambiar el vídeo» no existe.
  *
  * «Guardar inicio» manda `PATCH /v2/hits/{id}` con `segments` (`weighInStart = 0`, `weighInEnd = liftStart`, B55) y,
  * bien, [RefreshCoordinator.onHitChanged] (Ver Hit, ranking y perfil recargan). La copia del vídeo se borra al salir.
@@ -71,6 +73,7 @@ class EditHitStartViewModel @Inject constructor(
     private val inspector: VideoInspector,
     private val refreshCoordinator: RefreshCoordinator,
     @ApplicationContext private val context: Context,
+    @IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val hitId: Int = checkNotNull(savedStateHandle.get<Int>(Routes.EditHitStart.HIT_ID)) { "Editar inicio sin hitId" }
@@ -81,56 +84,72 @@ class EditHitStartViewModel @Inject constructor(
     private val _events = Channel<EditHitStartEvent>(Channel.BUFFERED)
     val events: Flow<EditHitStartEvent> = _events.receiveAsFlow()
 
-    /** Bajar el vídeo y leerlo; se cambia en los tests. */
-    internal var io: CoroutineDispatcher = Dispatchers.IO
-
     /** La copia local del vídeo publicado (una por HIT; se reemplaza al volver a abrir). */
     private val videoFile = File(File(context.cacheDir, CACHE_DIR), "$hitId.mp4")
 
-    private var started = false
+    init {
+        load()
+    }
 
-    /** Lee el HIT y baja su vídeo (la `Route` lo llama al entrar; los tests, tras cambiar [io]). */
-    fun start() {
-        if (started) return
-        started = true
+    /** Lee el HIT y baja su vídeo (al crearse el ViewModel). */
+    private fun load() {
         viewModelScope.launch {
-            val hit = hitRepository.getHit(hitId).getOrElse { failure ->
-                val apiError = failure.toApiError()
-                if (apiError?.errorCode == OwnHitActionsViewModel.HIT_NOT_FOUND) {
-                    refreshCoordinator.onHitChanged(hitId)
-                    _events.trySend(EditHitStartEvent.NotFound)
-                } else {
-                    _events.trySend(EditHitStartEvent.LoadFailed(failure.toUiError(context, apiError)))
-                }
-                return@launch
-            }
-            val url = hit.videoUrl
-            if (!hit.canManage || url.isNullOrBlank()) {
+            val hit = readHit() ?: return@launch
+            if (!hit.isEditable()) {
                 _events.trySend(EditHitStartEvent.LoadFailed(IllegalStateException("Hit no editable").toUiError(context)))
                 return@launch
             }
             // El título de la previsualización mientras baja el vídeo.
             _state.update { it.copy(sport = hit.sport, exercise = hit.exercise, total = hit.total, load = hit.load) }
-            val duration = withContext(io) {
-                runCatching {
-                    downloader.download(url, videoFile)
-                    // Un vídeo ilegible no es «sin conexión»: error genérico.
-                    inspector.durationSeconds(videoFile) ?: throw IllegalStateException("No se pudo leer la duración")
+            var current = hit
+            var duration = downloadAndInspect(current)
+            val unavailable = duration.exceptionOrNull() as? VideoUnavailableException
+            if (unavailable?.isForbidden == true) {
+                // La URL firmada caducó: se relee el HIT (su `videoUrl` vigente) y se reintenta una sola vez.
+                current = readHit() ?: return@launch
+                if (!current.isEditable()) {
+                    _events.trySend(EditHitStartEvent.LoadFailed(unavailable.toUiError(context)))
+                    return@launch
                 }
-            }.getOrElse { failure ->
+                duration = downloadAndInspect(current)
+            }
+            val seconds = duration.getOrElse { failure ->
                 _events.trySend(EditHitStartEvent.LoadFailed(failure.toUiError(context)))
                 return@launch
             }
             _state.update {
                 it.copy(
                     video = videoFile,
-                    timeline = ReviewTimeline.initial(duration, trim = null, segments = hit.savedStart()),
+                    timeline = ReviewTimeline.initial(seconds, trim = null, segments = current.savedStart()),
                 )
             }
             val frames = withContext(io) {
                 runCatching { inspector.frames(videoFile, FRAME_COUNT, FRAME_WIDTH, FRAME_HEIGHT) }.getOrDefault(emptyList())
             }
             _state.update { it.copy(frames = frames.map { bitmap -> bitmap.asImageBitmap() }) }
+        }
+    }
+
+    /** `GET /v2/hits/{id}`; si falla, manda el evento (`NotFound` o `LoadFailed`) y `null`. */
+    private suspend fun readHit(): HitDetail? = hitRepository.getHit(hitId).getOrElse { failure ->
+        val apiError = failure.toApiError()
+        if (apiError?.errorCode == OwnHitActionsViewModel.HIT_NOT_FOUND) {
+            refreshCoordinator.onHitChanged(hitId)
+            _events.trySend(EditHitStartEvent.NotFound)
+        } else {
+            _events.trySend(EditHitStartEvent.LoadFailed(failure.toUiError(context, apiError)))
+        }
+        null
+    }
+
+    private fun HitDetail.isEditable() = canManage && !videoUrl.isNullOrBlank()
+
+    /** Baja el vídeo de [hit] y lee su duración (segundos). */
+    private suspend fun downloadAndInspect(hit: HitDetail): Result<Double> = withContext(io) {
+        runCatching {
+            downloader.download(checkNotNull(hit.videoUrl), videoFile)
+            // Un vídeo ilegible no es «sin conexión»: error genérico.
+            inspector.durationSeconds(videoFile) ?: throw IllegalStateException("No se pudo leer la duración")
         }
     }
 

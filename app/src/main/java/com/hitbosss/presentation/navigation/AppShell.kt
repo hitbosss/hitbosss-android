@@ -30,8 +30,10 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlin.math.sign
 
 /**
- * El `NavHost` de la app dentro de [MainScaffold]: la barra y su pestaña salen del destino actual ([mainTab]), el FAB
- * solo en Ranking (B1) y la cola de Toast global en [LocalHbToastHostState]. Tocar la pestaña activa no hace nada.
+ * El `NavHost` de la app dentro de [MainScaffold]: la barra y su pestaña salen del destino actual y la pila ([tabOf]: la
+ * ficha apilada lleva la pestaña de origen), el FAB solo en la raíz de Ranking (B1) y la cola de Toast global en
+ * [LocalHbToastHostState]. Tocar la pestaña activa no hace nada en su raíz y vuelve a ella desde la ficha apilada
+ * ([selectTab]).
  * Mientras haya pantallas de la 3.x compuestas ([LegacyScreen]), el fondo es el blanco de la 3.x.
  *
  * Transiciones (las de la 3.x; el Figma no las define, Q6 de ds-navigation-feedback): entre pestañas, barrido
@@ -55,13 +57,16 @@ internal fun AppShell(
     // splash se ha ido, no encima de él.
     val visibleEntries by navController.visibleEntries.collectAsState()
     val splashShown = visibleEntries.any { it.isLaunch() }
-    val currentTab = currentEntry?.destination?.mainTab()?.takeUnless { splashShown }
+    // La ficha apilada (`Routes.UserProfile`) lleva la barra con la pestaña de origen (la raíz de debajo).
+    val currentTab = currentEntry?.let { navController.tabOf(it.destination) }?.takeUnless { splashShown }
     val legacyScreens = remember { LegacyScreensState() }
     CompositionLocalProvider(LocalHbToastHostState provides toastHostState, LocalLegacyScreens provides legacyScreens) {
         MainScaffold(
             selectedTab = currentTab,
-            onSelectTab = { tab -> if (tab != currentTab) navController.navigateToTab(tab) },
-            showUploadHit = currentTab == HbMainTab.Ranking,
+            onSelectTab = { tab -> navController.selectTab(tab, currentTab) },
+            // El FAB, solo en la raíz de Ranking (B1): no sobre la ficha apilada en ella.
+            showUploadHit = currentTab == HbMainTab.Ranking &&
+                currentEntry?.destination?.hasRoute(Routes.RankingHome::class) == true,
             onUploadHit = onUploadHit,
             toastHostState = toastHostState,
             modifier = modifier,

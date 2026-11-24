@@ -138,6 +138,7 @@ sealed interface ProgressContent {
  * @param ownRoute la pestaña Perfil o una ruta con el id de la sesión (`true`) o la ruta del perfil de otro (`false`):
  *   decide la cabecera mientras no hay datos; con datos manda `isOwn` del servidor (profile.md C1).
  * @param origin la pantalla de la que se viene (perfil de otro); `null` = sin etiqueta.
+ * @param stacked la ficha está apilada en una pestaña (`Routes.UserProfile`, también la propia): lleva flecha atrás.
  * @param preview lo que el origen sabe del competidor (ranking, Ver Hit: id, usuario, foto, país; enlace: solo el
  *   usuario, con el id vacío): la cabecera mientras no hay datos o si la ficha no carga (H13).
  * @param refreshing «tirar para recargar» en curso (la ficha sigue a la vista).
@@ -149,6 +150,7 @@ sealed interface ProgressContent {
 data class ProfileUiState(
     val ownRoute: Boolean = true,
     val origin: ProfileOrigin? = null,
+    val stacked: Boolean = false,
     val preview: UserRef? = null,
     val content: ProfileContent = ProfileContent.Loading,
     val tab: ProfileTab = ProfileTab.Summary,
@@ -325,6 +327,7 @@ class ProfileViewModel @Inject constructor(
             ownRoute = !profileRoute || (routeUserId != null && routeUserId == sessionUid),
             origin = savedStateHandle.get<String>(Routes.UserProfile.ORIGIN)
                 ?.let { name -> ProfileOrigin.entries.firstOrNull { it.name == name } },
+            stacked = profileRoute,
             preview = if (profileRoute) {
                 UserRef(
                     id = routeUserId.orEmpty(),
