@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,8 @@ enum class HbButtonSize(
  * @param leadingIcon, trailingIcon `painterResource(HbIcons.X)`; p. ej. «Grabar Hit →» con `VideocamFill` y
  *   `ArrowForward`.
  * @param interactionSource para observar o simular pulsado y foco (capturas); si es `null`, uno propio.
+ * @param maxLines 1 por defecto (alto fijo). Con más, la etiqueta parte línea centrada y el botón crece a partir de su
+ *   alto (con letra grande, donde la etiqueta no cabe; p. ej. «Ver mi Hit en el ranking», F5.fix-5).
  */
 @Composable
 fun HbButton(
@@ -99,6 +103,7 @@ fun HbButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    maxLines: Int = 1,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -130,7 +135,13 @@ fun HbButton(
                 onClick = { if (!loading) onClick() },
             )
             .then(if (loading) Modifier.semantics { stateDescription = loadingLabel } else Modifier)
-            .height(size.height)
+            .then(
+                if (maxLines == 1) {
+                    Modifier.height(size.height)
+                } else {
+                    Modifier.heightIn(min = size.height).padding(vertical = HbSpacing.xs)
+                },
+            )
             .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -140,7 +151,14 @@ fun HbButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leadingIcon?.let { ButtonIcon(it, size.iconSize, colors.content) }
-            HbText(text = text, style = labelStyle(type, size), color = colors.content, maxLines = 1)
+            HbText(
+                text = text,
+                style = labelStyle(type, size),
+                color = colors.content,
+                maxLines = maxLines,
+                textAlign = if (maxLines == 1) null else TextAlign.Center,
+                modifier = if (maxLines == 1) Modifier else Modifier.weight(1f, fill = false),
+            )
             trailingIcon?.let { ButtonIcon(it, size.iconSize, colors.content) }
         }
         if (loading) HbSpinnerIndicator(colors.content, diameter = size.iconSize, stroke = SPINNER_STROKE)

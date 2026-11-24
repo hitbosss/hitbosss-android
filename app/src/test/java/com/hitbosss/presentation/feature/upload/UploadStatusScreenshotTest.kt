@@ -352,6 +352,43 @@ class UploadStatusScreenshotTest {
         ),
     )
 
+    // F5.fix-5: el nivel y la acción nunca se cortan (a 360 dp y letra al 130 %). Sin Puesto (el caso visto en PRE: «INTERMEDI») y
+    // con las tres columnas, con el nivel más largo («Principiante»; «Intermediate» en inglés).
+    private fun narrow(level: Level, position: Boolean) = capture(
+        advanceMs = 4_000,
+        overlay = modal(
+            FIGMA_HIT.copy(
+                improvement = null,
+                position = if (position) 9 else null,
+                previousPosition = if (position) 16 else null,
+                hitPoints = 72.5,
+                level = level,
+            ),
+        ),
+    )
+
+    @Test @Config(qualifiers = NARROW_LIGHT, fontScale = 1.3f)
+    fun publishedNarrowIntermediateTwoColumnsLight() = narrow(Level.Intermediate, position = false)
+
+    @Test @Config(qualifiers = NARROW_LIGHT, fontScale = 1.3f)
+    fun publishedNarrowBeginnerTwoColumnsLight() = narrow(Level.Beginner, position = false)
+
+    @Test @Config(qualifiers = NARROW_DARK, fontScale = 1.3f)
+    fun publishedNarrowBeginnerTwoColumnsDark() = narrow(Level.Beginner, position = false)
+
+    @Test @Config(qualifiers = NARROW_LIGHT, fontScale = 1.3f)
+    fun publishedNarrowBeginnerThreeColumnsLight() = narrow(Level.Beginner, position = true)
+
+    @Test @Config(qualifiers = NARROW_DARK, fontScale = 1.3f)
+    fun publishedNarrowBeginnerThreeColumnsDark() = narrow(Level.Beginner, position = true)
+
+    @Test @Config(qualifiers = NARROW_EN_LIGHT, fontScale = 1.3f)
+    fun publishedNarrowIntermediateThreeColumnsEnLight() = narrow(Level.Intermediate, position = true)
+
+    // Letra al 200 %: cifras al mínimo (60 %) y etiquetas o cifras partiendo línea en vez de desaparecer.
+    @Test @Config(qualifiers = NARROW_LIGHT, fontScale = 2f)
+    fun publishedNarrowBeginnerThreeColumnsHugeFontLight() = narrow(Level.Beginner, position = true)
+
     // «Quitar animaciones»: fundido de 220 ms ya compuesto, resplandor fijo
 
     @Test @Config(qualifiers = LIGHT)
@@ -396,6 +433,9 @@ class UploadStatusScreenshotTest {
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
+        const val NARROW_LIGHT = "es-rES-w360dp-h800dp-xxhdpi"
+        const val NARROW_DARK = "es-rES-w360dp-h800dp-night-xxhdpi"
+        const val NARROW_EN_LIGHT = "en-rUS-w360dp-h800dp-xxhdpi"
         const val CHIP_LIGHT = "es-rES-w200dp-h140dp-xxhdpi"
         const val CHIP_DARK = "es-rES-w200dp-h140dp-night-xxhdpi"
 

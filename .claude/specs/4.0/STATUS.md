@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: prueba en PRE (staging), F7.4b ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: F7.4b ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -107,6 +107,8 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 - **«6 meses» en Evolución del Físico** (F7.4a, MTF-10.3): José, 2026-11-24 → manda la nota del Figma: **últimos 6 meses** (ventana móvil), no semestre natural.
 - **Color de la ganancia en Evolución** (F7.4a, Pregunta 11): hoy ganar/sin cambio en `content/secondary` con su flecha; José, 2026-11-24 → comprobarlo en las pruebas generales.
 - **Botón «i» junto a las cifras de Evolución** (F7.4a): José, 2026-11-24 → no se pone.
+- **Eje de «Evolución de peso» sin datos en la semana** (prueba en PRE): con objetivo 300 kg y sin pesos esa semana, el eje queda en 298–302 y solo se ve la línea del objetivo. Decidir si la escala debe incluir el último peso conocido.
+- **Modal «Hit publicado» con letra muy grande** (F5.fix-5): a 360 dp ×2,0 se parten palabras («PUES/TO», «PRINCIPIA/NTE»); a ×1,3 con 3 columnas la nota «desde #16» va en 2 líneas. Si se quiere otro diseño (columnas apiladas), es de diseño.
 
 ## Puertas
 
@@ -1409,6 +1411,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F7.2 → F7.3 (próxima que toque `ProgressViewModel`): `RetrySave` se ignora si hay *cualquier* envío en vuelo (no solo el mismo): con dos avisos en cola, reintentar B mientras A va en vuelo pierde B sin aviso. Ignorar solo si el `BodyUpdate` en vuelo es el mismo; test de «el envío en vuelo falla → SaveFailed». `ProgressPhoto.fatPercent` sin uso en main hasta F7.5. El `refreshIfStale` de Fuerza 3.x no lo llama nadie (resto previo).
 - F7.3 → F7.4a/F7.5: reutilizar `PhysicalSection<T>` + `SectionError` + Skeleton Card; antes, sacar a un helper común el reintento de sección con su `Job` cancelable (hoy `retryGoals()` no guarda el Job: una respuesta vieja podría pisar la sección fresca). Menores abiertos: el estado desplegado/plegado del historial no se anuncia en TalkBack (añadir `stateDescription`); al tirar para recargar con solo objetivos fallando no hay aviso (la composición sí lo da: valorar `RefreshFailed` en Pull); comentario «4 dp» de `ProgressScreenTest` habla de píxeles. Grasa en % (B21): los objetivos de grasa, también archivados, se pasan a % con el peso actual. El Empty State «Sin conexión» del DS en claro no lleva el círculo del icono (en oscuro sí): revisar la ficha del DS.
 - F7.4a: la carga de Físico son 8 peticiones (personal-info, composición, 3 goals, 3 history): vigilar el límite de 50/min de A21 con tirones repetidos. La tarjeta convierte la grasa con el peso de la ventana de 3m (una grasa anterior al primer peso usa el actual; no llega a la tarjeta, que solo pinta mes actual y anterior). `today` de la tarjeta fijado al cargar (pasada la medianoche no cambia hasta recargar; aceptado). F7.4b: «Añadir registro» en la tarjeta y ⋮ en `RecordRow`; tras guardar, `invalidateMetrics()` ya recarga detalle y Físico. Cierra los menores de F7.3 (`SectionRetry`, `stateDescription`, comentario del test).
+- Prueba en PRE (GA-PRE, build `staging`, 2026-11-24): Ranking, Perfil (Resumen/Hits/Superados), Progreso › Físico OK; subida real de Hit (Sentadilla 120 kg, por debajo de la marca para no mover el ranking) completa, modal «Hit publicado», vídeo reproduce desde S3 de PRE; ocultar/mostrar OK (15→14→15); denuncia `POST /v2/hits/449/report` → 201 (sin ver el aviso «Denuncia enviada»: comprobar en dispositivo). Sin crashes. Bug: nivel cortado en el modal → F5.fix-5. No probado: chip «Reintentando» (requería otra subida real), guardar datos de Físico, atrás con teclado abierto en Subir Hit.
+- F5.fix-5: `publishedDataLayout` puro (tercios del Figma si caben; si no, reparto por necesidad; encoge solo las cifras más anchas, suelo `MIN_VALUE_SCALE` 0,6; último recurso: partir etiquetas y luego cifras), margen `xs2` antes de cada separador, `HbButton(maxLines = 1)` nuevo (el modal usa 2). Menores: `scaledValueStyle` no escala `lineHeight` (hueco extra a ×2,0); la aserción «no se corta» solo a ×1,3 (×2,0 solo por captura); «PROGRE…» de la barra inferior a ×2,0 sale con «…» (anterior).
 - F5.fix-4: `HbUploadChip(compact)` + `chipPlacement` puro + `UploadChipOverlay` con `SubcomposeLayout` (mide y coloca en una pasada); `Clock` inyectado (`DispatchersModule`) y `@Named(DEFAULT_DISPATCHER)`; `UploadActivity.retrying/nextRunAt`. Menores: en forma corta el chip entero se compone sin colocar (comprobar que TalkBack no lo lee dos veces: `onAllNodesWithContentDescription` → 1); `chipPlacement` no comprueba que la forma corta tras un recorte lateral quede antes de la reserva (raro).
 - F5.fix-3: `PendingHitsViewModelTest` intermitente («Dispatchers.Main is used concurrently with setting it») arreglado con el patrón de F5.fix-2 (`cancelAndJoin` del viewModelScope antes de `resetMain()`; 5/5 pasadas).
 - F6.6 → e2e: al reintentar tras un 403 la barra de «Preparando el vídeo» vuelve a empezar (cosmético).
@@ -1495,3 +1499,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F7.3 done: objetivos del Físico (tarjetas, historial, añadir, borrar) con fallo por sección; 2 vueltas (48 dp, sección degradada, borrado idempotente, carreras). 2407 tests, 25 capturas, Figma OK. |
 | 2026-11-24 | F7.4a done: Estadísticas del Físico y detalle de evolución (Semana/Mes/6 meses/Año); 2 vueltas (grasa con el peso del día; «6 meses» = últimos 6 por José). 2481 tests, 27 capturas, Figma OK. |
 | 2026-11-24 | F5.fix-4: chip «Reintentando en m:ss» / «Reintentando…» entre reintentos con red (decisión de José), forma corta si no cabe con recorte; 2 vueltas. 2503 tests. |
+| 2026-11-24 | Prueba en PRE (staging): subida real, ocultar/mostrar, denuncia OK. F5.fix-5: valores y botón del modal «Hit publicado» sin cortarse (360 dp, letra ×1,3/×2,0); 2 vueltas. 2519 tests. |

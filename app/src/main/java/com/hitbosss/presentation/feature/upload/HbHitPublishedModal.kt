@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -44,10 +45,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -63,15 +62,20 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
 import com.hitbosss.core.format.formatHitPoints
@@ -91,6 +95,7 @@ import com.hitbosss.presentation.designsystem.components.HbStatsUnit
 import com.hitbosss.presentation.designsystem.components.HbTag
 import com.hitbosss.presentation.designsystem.components.HbTagType
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -333,6 +338,8 @@ private fun CardBody(
         HbButton(
             text = stringResource(R.string.upload_published_view_ranking),
             onClick = onViewRanking,
+            // Con letra grande no cabe en una línea (F5.fix-5): parte en dos en vez de cortarse.
+            maxLines = 2,
             modifier = Modifier
                 .padding(top = HbSpacing.xl)
                 .fillMaxWidth()
@@ -345,6 +352,7 @@ private fun CardBody(
             onClick = onShare,
             // «Secundario contorno» del Figma = el Tertiary del DS (borde gris, fondo de la superficie).
             type = HbButtonType.Tertiary,
+            maxLines = 2,
             modifier = Modifier
                 .padding(top = HbSpacing.xs)
                 .fillMaxWidth()
@@ -387,76 +395,225 @@ private fun WeightFigure(hit: PublishedHitUi, frame: HitPublishedFrame, locale: 
     }
 }
 
-/** Puesto · HitPoints · Nivel con separadores; cada columna solo si hay dato (B17: sin puesto si es `null`). */
+/** Un dato de Puesto · HitPoints · Nivel. */
+private data class PublishedStatUi(val label: String, val value: String, val unit: String? = null, val note: String? = null)
+
+/**
+ * Puesto · HitPoints · Nivel con separadores; cada columna solo si hay dato (B17: sin puesto si es `null`). Como el
+ * Figma, tres huecos iguales aunque falte alguno; si un dato no cabe en el suyo (F5.fix-5: «PRINCIPIANTE» a 360 dp o
+ * con la letra grande), las columnas que hay se reparten todo el ancho y, si aun así no cabe, encogen las cifras más
+ * anchas (hasta el 60 %); si no basta, etiquetas y notas parten línea por palabras y, como último recurso, también las
+ * cifras. Nunca se cortan.
+ */
 @Composable
 private fun PublishedData(hit: PublishedHitUi, locale: Locale, modifier: Modifier = Modifier) {
-    val columns = buildList<@Composable (Modifier) -> Unit> {
+    val stats = buildList {
         hit.position?.let { position ->
-            add { m ->
-                PublishedStat(
+            add(
+                PublishedStatUi(
                     label = stringResource(R.string.upload_published_position),
                     value = stringResource(R.string.upload_published_position_value, formatCount(position, locale)),
                     note = hit.previousPosition?.let {
                         stringResource(R.string.upload_published_previous, formatCount(it, locale))
                     },
-                    modifier = m,
-                )
-            }
+                ),
+            )
         }
         hit.hitPoints?.let { hitPoints ->
-            add { m ->
-                PublishedStat(
+            add(
+                PublishedStatUi(
                     label = stringResource(R.string.upload_published_hitpoints),
                     value = formatHitPoints(hitPoints, locale),
                     unit = HbStatsUnit.HP.symbol,
-                    modifier = m,
-                )
-            }
+                ),
+            )
         }
         hit.level?.let { level ->
-            add { m ->
+            add(PublishedStatUi(label = stringResource(R.string.upload_published_level), value = stringResource(level.nameRes())))
+        }
+    }
+    if (stats.isEmpty()) return
+    val type = HbTheme.type
+    val valueStyle = ValueStyle
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val layout = remember(stats, constraints.maxWidth, density, locale, valueStyle) {
+            fun width(text: String, style: HbTextStyle) = measurer.measure(
+                if (style.allCaps) text.uppercase(locale) else text,
+                style.style,
+                maxLines = 1,
+                softWrap = false,
+            ).size.width
+            with(density) {
+                val gap = (HbBorder.thin + HbSpacing.sm).roundToPx()
+                val unitGap = HbSpacing.xs2.roundToPx()
+                // Lo que no encoge: unidad, etiqueta y nota; y aire antes del separador de la derecha.
+                val units = stats.map { stat -> stat.unit?.let { width(it, type.labelM) + unitGap } ?: 0 }
+                val fixed = stats.map { stat ->
+                    maxOf(
+                        width(stat.label, type.labelSSemiBold),
+                        stat.note?.let { NOTE_ICON.roundToPx() + unitGap + width(it, type.labelSSemiBold) } ?: 0,
+                    )
+                }
+                // Partiendo línea por palabras: la palabra más ancha.
+                fun widestWord(text: String, style: HbTextStyle) = text.split(' ').maxOf { width(it, style) }
+                val fixedWrapped = stats.map { stat ->
+                    maxOf(
+                        widestWord(stat.label, type.labelSSemiBold),
+                        stat.note?.let { NOTE_ICON.roundToPx() + unitGap + widestWord(it, type.labelSSemiBold) } ?: 0,
+                    )
+                }
+                val margins = stats.indices.map { if (it < stats.lastIndex) unitGap else 0 }
+                publishedDataLayout(
+                    available = constraints.maxWidth - gap * (stats.size - 1),
+                    units = units,
+                    fixed = fixed,
+                    fixedWrapped = fixedWrapped,
+                    margins = margins,
+                    slots = DATA_COLUMNS,
+                ) { index, scale -> width(stats[index].value, scaledValueStyle(valueStyle, scale)) }
+            }
+        }
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            stats.forEachIndexed { index, stat ->
+                if (index > 0) {
+                    HbDivider(Modifier.fillMaxHeight(), HbDividerOrientation.Vertical)
+                    Spacer(Modifier.width(HbSpacing.sm))
+                }
                 PublishedStat(
-                    label = stringResource(R.string.upload_published_level),
-                    value = stringResource(level.nameRes()),
-                    modifier = m,
+                    stat = stat,
+                    valueStyle = with(density) { scaledValueStyle(valueStyle, layout.valueScales[index]) },
+                    wrapLabels = layout.wrapLabels,
+                    wrapValues = layout.wrapValues,
+                    modifier = Modifier
+                        .width(with(density) { layout.widths[index].toDp() })
+                        .padding(end = with(density) { layout.margins[index].toDp() }),
                 )
             }
         }
-    }
-    if (columns.isEmpty()) return
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        columns.forEachIndexed { index, column ->
-            if (index > 0) {
-                HbDivider(Modifier.fillMaxHeight(), HbDividerOrientation.Vertical)
-                Spacer(Modifier.width(HbSpacing.sm))
-            }
-            column(Modifier.weight(1f))
-        }
-        // Siempre tres huecos (como el Figma): con menos datos, las columnas no se estiran.
-        repeat(DATA_COLUMNS - columns.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
+/**
+ * Anchos (px, con su margen derecho) de las columnas de [publishedDataLayout], escala de cada cifra (1 = sin encoger)
+ * y si etiquetas y notas, o también las cifras (último recurso), tienen que partir línea.
+ */
+internal data class PublishedDataLayout(
+    val widths: List<Int>,
+    val valueScales: List<Float>,
+    val margins: List<Int>,
+    val wrapLabels: Boolean = false,
+    val wrapValues: Boolean = false,
+)
+
+/**
+ * Reparte [available] px entre las columnas que hay. La columna `i` necesita su cifra (`valueWidth(i, escala)`, px)
+ * más [units], al menos [fixed] (etiqueta y nota en una línea), y además [margins] (aire antes del separador).
+ * 1. Si todas caben en `available / slots`: huecos iguales de ese ancho (el Figma; sobra el resto a la derecha).
+ * 2. Si no, pero caben todas juntas: cada una lo suyo y lo que sobra, a partes iguales.
+ * 3. Si ni así: encogen solo las cifras más anchas que un tope (el mayor con el que todo cabe), nunca por debajo de
+ *    [MIN_VALUE_SCALE].
+ * 4. Si ni con todas al mínimo: lo mismo con etiquetas y notas partiendo línea por palabras ([fixedWrapped]).
+ * 5. Si ni así: cifras al mínimo, anchos proporcionales y todo parte línea.
+ *
+ * Las escalas se comprueban midiendo: con la letra grande del sistema el ancho no es proporcional al tamaño.
+ */
+internal fun publishedDataLayout(
+    available: Int,
+    units: List<Int>,
+    fixed: List<Int>,
+    fixedWrapped: List<Int>,
+    margins: List<Int>,
+    slots: Int,
+    valueWidth: (index: Int, scale: Float) -> Int,
+): PublishedDataLayout {
+    val columns = units.indices
+    val natural = columns.map { valueWidth(it, 1f) }
+    fun need(i: Int, value: Int, minimum: List<Int>) = maxOf(value + units[i], minimum[i]) + margins[i]
+    fun spread(widths: List<Int>, scales: List<Float>, wrapLabels: Boolean): PublishedDataLayout {
+        val extra = (available - widths.sum()) / widths.size
+        return PublishedDataLayout(widths.map { it + extra }, scales, margins, wrapLabels)
+    }
+
+    val needs = columns.map { need(it, natural[it], fixed) }
+    val slot = available / slots
+    if (needs.all { it <= slot }) return PublishedDataLayout(List(needs.size) { slot }, List(needs.size) { 1f }, margins)
+    if (needs.sum() <= available) return spread(needs, List(needs.size) { 1f }, wrapLabels = false)
+
+    // Mayor escala (≥ el mínimo) con la que la cifra `i` no pasa de `cap` px: estimada y comprobada midiendo.
+    fun scaleFor(i: Int, cap: Int): Pair<Float, Int> {
+        if (natural[i] <= cap) return 1f to natural[i]
+        var scale = (cap.toFloat() / natural[i]).coerceAtLeast(MIN_VALUE_SCALE)
+        var width = valueWidth(i, scale)
+        while (width > cap && scale > MIN_VALUE_SCALE) {
+            scale = (scale * FIT_STEP).coerceAtLeast(MIN_VALUE_SCALE)
+            width = valueWidth(i, scale)
+        }
+        return scale to width
+    }
+    fun fit(cap: Int) = columns.map { scaleFor(it, cap) }
+    val floor = fit(0)
+
+    // Pasos 3 y 4: el mayor tope de cifra con el que todo cabe, o null si ni con todas al mínimo.
+    fun shrink(minimum: List<Int>, wrapLabels: Boolean): PublishedDataLayout? {
+        fun total(fit: List<Pair<Float, Int>>) = columns.sumOf { need(it, fit[it].second, minimum) }
+        if (total(floor) > available) return null
+        var low = 0
+        var high = natural.max()
+        repeat(FIT_STEPS) {
+            val mid = (low + high + 1) / 2
+            if (total(fit(mid)) <= available) low = mid else high = mid - 1
+        }
+        val best = fit(low)
+        return spread(columns.map { need(it, best[it].second, minimum) }, best.map { it.first }, wrapLabels)
+    }
+    shrink(fixed, wrapLabels = false)?.let { return it }
+    shrink(fixedWrapped, wrapLabels = true)?.let { return it }
+
+    val needsAtFloor = columns.map { need(it, floor[it].second, fixedWrapped) }
+    val sum = needsAtFloor.sum()
+    return PublishedDataLayout(
+        widths = needsAtFloor.map { (it.toLong() * available / sum).toInt() },
+        valueScales = floor.map { it.first },
+        margins = margins,
+        wrapLabels = true,
+        wrapValues = true,
+    )
+}
+
+/** [base] con la letra a [scale] de su tamaño en px (no en sp: con la letra grande del sistema no es lo mismo). */
+private fun Density.scaledValueStyle(base: HbTextStyle, scale: Float): HbTextStyle =
+    if (scale >= 1f) base else base.copy(style = base.style.copy(fontSize = (base.style.fontSize.toPx() * scale).toSp()))
+
 @Composable
 private fun PublishedStat(
-    label: String,
-    value: String,
+    stat: PublishedStatUi,
+    valueStyle: HbTextStyle,
+    wrapLabels: Boolean,
+    wrapValues: Boolean,
     modifier: Modifier = Modifier,
-    unit: String? = null,
-    note: String? = null,
 ) {
     val colors = HbTheme.colors
+    val lines = if (wrapLabels) Int.MAX_VALUE else 1
     Column(modifier) {
-        HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
+        HbText(stat.label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = lines)
         Spacer(Modifier.height(HbSpacing.xs2))
         Row(verticalAlignment = Alignment.Bottom) {
-            HbText(value, ValueStyle, maxLines = 1, modifier = Modifier.alignByBaseline())
-            unit?.let {
+            HbText(
+                text = stat.value,
+                style = valueStyle,
+                maxLines = if (wrapValues) Int.MAX_VALUE else 1,
+                softWrap = wrapValues,
+                // Sin `fill`: la unidad conserva su sitio si la cifra parte línea.
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+            )
+            stat.unit?.let {
                 Spacer(Modifier.width(HbSpacing.xs2))
                 HbText(it, HbTheme.type.labelM, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
             }
         }
-        note?.let {
+        stat.note?.let {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
                 verticalAlignment = Alignment.CenterVertically,
@@ -467,7 +624,7 @@ private fun PublishedStat(
                     tint = colors.contentBrand,
                     modifier = Modifier.size(NOTE_ICON),
                 )
-                HbText(it, HbTheme.type.labelSSemiBold, maxLines = 1)
+                HbText(it, HbTheme.type.labelSSemiBold, Modifier.weight(1f, fill = false), maxLines = lines)
             }
         }
     }
@@ -592,6 +749,10 @@ private val ValueStyle: HbTextStyle
 
 private const val TABULAR = "tnum"
 private const val DATA_COLUMNS = 3
+private const val FIT_STEPS = 8
+/** Las cifras de Puesto · HitPoints · Nivel no encogen por debajo del 60 % (F5.fix-5). */
+internal const val MIN_VALUE_SCALE = 0.6f
+private const val FIT_STEP = 0.97f
 private const val GLOW_RINGS = 6
 private const val PHOTO_FADE_START = 0.55f
 

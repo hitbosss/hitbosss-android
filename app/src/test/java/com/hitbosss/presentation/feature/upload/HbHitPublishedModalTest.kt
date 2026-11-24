@@ -4,6 +4,11 @@ import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -17,12 +22,17 @@ import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.ranking.nameRes
+import java.util.Locale
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Accesibilidad e interacción del modal «Hit publicado» (ANI-HP §9, §11): lo de debajo sale del árbol de TalkBack; con
@@ -125,6 +135,48 @@ class HbHitPublishedModalTest {
             }
         }
         compose.onNodeWithText("ranking de debajo").assertExists()
+    }
+
+    /**
+     * El valor de Puesto · HitPoints · Nivel nunca se corta (F5.fix-5: «INTERMEDI» en un móvil de 360): cada nivel, con
+     * y sin Puesto, a 360 dp y letra al 130 % (con la letra real: `GraphicsMode.NATIVE`).
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi", fontScale = 1.3f)
+    fun `el nivel cabe entero en espanol a 360 dp y letra al 130 por ciento`() = assertLevelsFit(Locale.forLanguageTag("es"))
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "en-rUS-w360dp-h800dp-xxhdpi", fontScale = 1.3f)
+    fun `el nivel cabe entero en ingles a 360 dp y letra al 130 por ciento`() = assertLevelsFit(Locale.ENGLISH)
+
+    private fun assertLevelsFit(locale: Locale) {
+        var hit by mutableStateOf(HIT)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            HbTheme { HbHitPublishedModal(hit, onViewRanking = {}, onShare = {}, onDismiss = {}, reduceMotion = true) }
+        }
+        for (level in Level.entries) {
+            for (withPosition in listOf(true, false)) {
+                hit = HIT.copy(
+                    improvement = null,
+                    position = if (withPosition) 9 else null,
+                    previousPosition = if (withPosition) 16 else null,
+                    hitPoints = 72.5,
+                    level = level,
+                )
+                compose.mainClock.advanceTimeBy(500)
+                val name = context.getString(level.nameRes()).uppercase(locale)
+                val hitPoints = if (locale.language == "es") "72,5" else "72.5"
+                for (text in listOfNotNull(name, hitPoints, "#9".takeIf { withPosition })) {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+                        .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                    // Con `softWrap = false` el párrafo se maqueta al ancho máximo: cabe si su ancho natural cabe en la caja.
+                    val layout = layouts.single()
+                    val fits = layout.lineCount == 1 && !layout.didOverflowHeight &&
+                        ceil(layout.multiParagraph.intrinsics.maxIntrinsicWidth) <= layout.size.width
+                    assertTrue("«$text» se corta ($level, puesto: $withPosition)", fits)
+                }
+            }
+        }
     }
 
     private companion object {
