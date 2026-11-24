@@ -71,6 +71,16 @@ se borra tras Published; `UploadWorker` (WorkManager, FGS dataSync) + `UploadSch
 (recorte y segmentos), `UploadStatusHost` (chip + modal «Hit publicado»), `PendingHits*`, `RecordSheets`/`SavedRecord`
 (guardar como registro, editar, convertir en Hit con `trainingId`).
 
+4.0 (F6) perfil: `ProfileRepository` v2 + `domain/model/ProfileStats` (totales y reparto KG/HP con la regla Official B34,
+estrella, RK, ocultos B35). `feature/profile/`: `ProfileRoute`/`ProfileScreen`/`ProfileViewModel` (propia y ajena, por id o
+por nombre; pestañas Resumen/Hits/Progreso; paginación de Superados con `failedBeatenOffset`/`RetryMoreHits`), `HbProfileHeader`,
+`HbBestMarksTable`, `ProfileHits` (`HbHitThumbnail`, filtro), `ProfileProgress`, `ProfileOtherSheets` (opciones, compartir enlace,
+denunciar con `feature/report/ReportFormState`), `HbProfileCard` + `ProfileCardSheet`/`ViewModel` (cromo 1080×1920,
+`core/media/ImageExporter`). `feature/hit/`: `OwnHitActions*` (ocultar/mostrar, eliminar), `EditHitStart*` (sobre `ReviewHitScreen`),
+`share/` (vídeo de Compartir Hit: `ShareHitStoryboard` puro, `ShareHitFrameRenderer`, `ShareHitVideoComposer` Media3,
+`ShareHitVideoGenerator` `@Singleton` + Mutex). `core/video/PublishedVideoDownloader` (tope 210 MB, cancelable,
+`VideoUnavailableException`). Navegación: `Routes.UserProfile` se apila en la pestaña de origen (`NavController.tabOf`).
+
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).

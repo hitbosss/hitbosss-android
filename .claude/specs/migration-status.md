@@ -62,6 +62,13 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   pendientes (reintentar, borrar) y registros (guardar, editar, convertir en Hit; depende de F6.7 del API). Fuera de la 3.x:
   `HitUploadManager`/`HitUploadService`, `RecordHit`, `EditVideo` nuevo, «HITS guardados». Pendiente: GA-PRE (subida real
   en PRE), huérfanos sin meta, P33, editar el peso de un pendiente.
+- **F6 Perfil** (`a4-f6-done`): mi ficha sobre el API v2 (cabecera, Resumen KG/HP con la regla Official, Mejores marcas,
+  Hits con filtro y paginación, Progreso), perfil de otro competidor (desde Ranking, Ver Hit o enlace `hitbosss.app/<usuario>`,
+  visor de foto, compartir enlace, denunciar, «ya no existe»), gestionar mis Hits (ocultar/mostrar, editar inicio, eliminar;
+  provisional sin Figma), compartir perfil con el cromo (galería, Stories/WhatsApp/Más) y vídeo de Compartir Hit (Media3, sin
+  música). Fuera de la 3.x: perfil viejo (grupos/eventos, TOP %), `EditVideo`, `HitActions`/`HitVideoBranding/Effects`, acciones
+  v1 de Hit. Pendiente: «HITs ocultos» de Ajustes sigue 3.x (F8.4); assets del vídeo y del cromo (GA-DESIGN/GA-ASSETS); decisiones
+  de José (disciplina incompleta, «Objetivo», B51 en Hits 3.x).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

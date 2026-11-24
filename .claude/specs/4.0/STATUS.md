@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F6 · **Último tag**: `a4-f5-done` · **Siguiente**: cierre F6 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: F7 (primera tarea `todo`) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1454,3 +1454,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F6.5 done: compartir perfil con el cromo (guardar en galería, copiar enlace, Stories/WhatsApp/Más). 2158 tests, 17 capturas, Figma OK. |
 | 2026-11-24 | F6.6 done: vídeo de Compartir Hit (Media3, ANI-SH) en Ver Hit y modal; fuera el export 3.x; descarga con tope y cancelable; 2 vueltas (carrera entre trabajos de compartir). 2212 tests, 18 capturas, Figma OK. |
 | 2026-11-24 | F6.fix-1 done: errores de vídeo sin «Sin conexión» falso + reintento por 403; barra de pestañas de origen en la ficha apilada y flecha en la propia; `@IoDispatcher`. 2 vueltas (API restringida). 2226 tests, lint 28. |
+| 2026-11-24 | Cierre F6: e2e/F6.md OK en el emulador contra el API local (a63891f y, tras F6.fix-1, ded6076: mi perfil, perfil ajeno, denuncia `report` 2, ocultar/mostrar hit 4 con estado final visible, cromo guardado y borrado, enlaces, Compartir Hit con error genérico); 2226 tests, Roborazzi OK, lint 28 (antes 71), assemble OK, FakeS3 y DevShareHitSample fuera de release/internal; revisor de fase → F6.fix-1 → APROBADO. Tag `a4-f6-done`. |
