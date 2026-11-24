@@ -9,6 +9,7 @@ import com.hitbosss.core.format.formatHitPointsTrimmed
 import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.ExerciseProgress
 import com.hitbosss.domain.model.Height
 import com.hitbosss.domain.model.HeightUnit
 import com.hitbosss.domain.model.ProfileTotals
@@ -18,7 +19,12 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbDiscipline
 import com.hitbosss.presentation.designsystem.components.HbDisciplineShare
 import com.hitbosss.presentation.designsystem.components.HbStatsUnit
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.roundToLong
 
 // Cifras del Perfil ya formateadas (profile.md «Formato de números», A19): miles con «.» y coma decimal en español;
 // pesos y HitPoints con hasta 2 decimales sin ceros (Q16). Los cálculos son de `ProfileStats` (B34); aquí solo se pintan.
@@ -155,3 +161,78 @@ private fun WeightUnit.toStatsUnit(): HbStatsUnit = when (this) {
     WeightUnit.Kg -> HbStatsUnit.KG
     WeightUnit.Lbs -> HbStatsUnit.LBS
 }
+
+/** Nombre corto de un ejercicio bajo la miniatura de un Hit (C5): «P. muerto sumo»; el resto, el de siempre. */
+@StringRes
+fun ExerciseId.shortExerciseName(): Int = when (this) {
+    ExerciseId.SumoDeadlift -> R.string.profile_hits_exercise_sumo_short
+    else -> exerciseName()
+}
+
+/**
+ * Fecha de un Hit bajo su miniatura (C5, «Formato de números»): día con 2 cifras, mes abreviado y año en el idioma de
+ * la app («28 jul 2026»; el estilo lo pasa a mayúsculas), sin el punto que pone CLDR en algunas abreviaturas.
+ */
+fun hitDate(epochSeconds: Long, locale: Locale, zone: ZoneId = ZoneId.systemDefault()): String =
+    Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate()
+        .format(DateTimeFormatter.ofPattern(HIT_DATE_PATTERN, locale))
+        .replace(".", "")
+
+/** Peso sobre la miniatura (C5): «215 KG», «147,5 KG» (la cifra del servidor, sin ceros, y la unidad en mayúsculas). */
+fun hitWeightLabel(weight: Weight, locale: Locale): String = formatWeight(weight, locale).uppercase(locale)
+
+/**
+ * Pestaña Progreso (C6) ya calculada.
+ *
+ * @param totalImprovement «414» = suma de las mejoras (`current − first`) de todos los ejercicios, sin signo.
+ * @param unit la de las marcas (la de la petición).
+ * @param rows una por ejercicio con marca, en orden de catálogo.
+ */
+data class ProgressUi(val totalImprovement: String, val unit: WeightUnit, val rows: List<ProgressRowUi>)
+
+/**
+ * Una fila de Progreso: la mejora, la primera marca y la de hoy (se formatean al pintar con `formatWeight` /
+ * `hitWeightLabel`) y la barra como fracciones de la escala común: negro de 0 a [startFraction], rojo de ahí a
+ * [currentFraction] y gris hasta el final.
+ */
+data class ProgressRowUi(
+    val exercise: ExerciseId,
+    val improvement: Weight,
+    val start: Weight,
+    val today: Weight,
+    val startFraction: Float,
+    val currentFraction: Float,
+)
+
+/**
+ * Progreso (C6) desde `GET /v2/users/{id}/progress`. Mejora de un ejercicio = `current − first` (D13: `current` es la
+ * mejor marca, nunca menor que la primera; si lo fuera, 0). Escala de las barras común a todas las filas (en el Figma
+ * todas usan la misma, ≈300 kg; Q12): la mayor marca actual × 1,1 redondeada hacia arriba a la decena.
+ */
+fun progressUi(items: List<ExerciseProgress>, locale: Locale): ProgressUi {
+    val sorted = items.sortedBy { it.exercise.ordinal }
+    val unit = sorted.firstOrNull()?.current?.total?.unit ?: WeightUnit.Kg
+    val maxCurrent = sorted.maxOfOrNull { it.current.total.value } ?: 0.0
+    val scale = (ceil(maxCurrent * PROGRESS_SCALE_FACTOR / PROGRESS_SCALE_STEP) * PROGRESS_SCALE_STEP).takeIf { it > 0 } ?: 1.0
+    val improvements = sorted.map { round2((it.current.total.value - it.first.total.value).coerceAtLeast(0.0)) }
+    val rows = sorted.mapIndexed { index, item ->
+        val first = item.first.total.value
+        val current = item.current.total.value.coerceAtLeast(first)
+        ProgressRowUi(
+            exercise = item.exercise,
+            improvement = Weight(improvements[index], item.current.total.unit),
+            start = item.first.total,
+            today = item.current.total,
+            startFraction = (first / scale).toFloat().coerceIn(0f, 1f),
+            currentFraction = (current / scale).toFloat().coerceIn(0f, 1f),
+        )
+    }
+    return ProgressUi(formatWeightValue(round2(improvements.sum()), locale), unit, rows)
+}
+
+/** Las marcas llegan con 2 decimales: las sumas se dejan en 2 para no arrastrar errores de coma flotante. */
+private fun round2(value: Double): Double = (value * 100).roundToLong() / 100.0
+
+private const val HIT_DATE_PATTERN = "dd MMM yyyy"
+private const val PROGRESS_SCALE_FACTOR = 1.1
+private const val PROGRESS_SCALE_STEP = 10.0

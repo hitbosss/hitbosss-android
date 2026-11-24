@@ -88,7 +88,8 @@ class ProfileViewModelTest {
             unit: MeasureSystem?,
         ): Result<Page<HitSummary>> = error("no usado")
         override suspend fun countUserHits(userId: String, sport: Sport?, status: HitStatusFilter): Result<Int> = error("no usado")
-        override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> = error("no usado")
+        override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> =
+            Result.success(emptyList())
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")

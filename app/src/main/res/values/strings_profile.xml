@@ -40,4 +40,49 @@
     <string name="profile_best_marks_row_description">%1$s: %2$s, %3$s, %4$s</string>
     <string name="profile_best_marks_position_spoken">puesto %1$s</string>
     <string name="profile_best_marks_no_mark_spoken">sin marca</string>
+    <!-- Pestaña Hits (PRF-01.3–01.9): chips, secciones, miniatura C5 y hoja «Filtrar por disciplina». «Todos» es
+         common_all. -->
+    <string name="profile_hits_chip_ranked">En ranking</string>
+    <string name="profile_hits_chip_beaten">Superados</string>
+    <plurals name="profile_hits_section_ranked">
+        <item quantity="one">En ranking · %1$s Hit</item>
+        <item quantity="other">En ranking · %1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_section_ranked_description">Tu mejor marca en cada ejercicio. Son las que puntúan.</string>
+    <plurals name="profile_hits_section_beaten">
+        <item quantity="one">Superados · %1$s Hit</item>
+        <item quantity="other">Superados · %1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_section_beaten_description">Marcas que ya has batido. Siguen en tu historial, pero no puntúan.</string>
+    <string name="profile_hits_tag_ranked">En ranking</string>
+    <string name="profile_hits_tag_beaten">Superado</string>
+    <string name="profile_hits_exercise_sumo_short">P. muerto sumo</string>
+    <!-- Lectura de una miniatura para TalkBack: «Sentadilla, 215 KG, 28 jul 2026, En ranking». -->
+    <string name="profile_hits_thumbnail_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="profile_hits_filter">Filtrar por disciplina</string>
+    <plurals name="profile_hits_filter_active">
+        <item quantity="one">%1$d activa</item>
+        <item quantity="other">%1$d activas</item>
+    </plurals>
+    <string name="profile_hits_filter_title">Filtrar por disciplina</string>
+    <plurals name="profile_hits_filter_count">
+        <item quantity="one">%1$s Hit</item>
+        <item quantity="other">%1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_filter_apply">Aplicar filtro</string>
+    <string name="profile_hits_filter_clear">Limpiar</string>
+    <string name="profile_hits_empty_title">Aún no tienes Hits</string>
+    <string name="profile_hits_empty_message">Sube tu primer Hit y empieza a sumar HitPoints en tu ficha.</string>
+    <string name="profile_hits_no_results_title">No tienes Hits de %1$s</string>
+    <string name="profile_hits_no_results_message">Prueba con otra disciplina o quita el filtro.</string>
+    <!-- Pestaña Progreso (PRF-02.1, C6). Sin marcas, el vacío de Hits (profile_hits_empty_*). -->
+    <string name="profile_progress_total_title">Mejora total desde tu primer Hit</string>
+    <string name="profile_progress_plus" translatable="false">+%1$s</string>
+    <string name="profile_progress_total_unit">%1$s entre todos los ejercicios</string>
+    <string name="profile_progress_legend_start">Al empezar</string>
+    <string name="profile_progress_legend_improvement">Tu mejora</string>
+    <string name="profile_progress_start">%1$s al empezar</string>
+    <string name="profile_progress_today">%1$s hoy</string>
+    <!-- Lectura de una fila para TalkBack: «Sentadilla: 150 kg al empezar, 227,5 kg hoy, mejora de 77,5 kg». -->
+    <string name="profile_progress_row_description">%1$s: %2$s, %3$s, mejora de %4$s</string>
 </resources>

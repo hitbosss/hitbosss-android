@@ -153,7 +153,7 @@ internal val mostUsedIcons: List<Pair<String, Int>> = listOf(
 
 /**
  * Variantes de contorno que el Figma no dibuja pero la tabla pide generar (P9), el ojo de los campos de contraseña
- * (ds-forms P16, sin dibujo) y los que solo dibuja una pantalla (`check_circle`, LOG-06.4; el play relleno y el «Peso» propio de Ver Hit, RNK-07.1), con el nombre de su acceso.
+ * (ds-forms P16, sin dibujo) y los que solo dibuja una pantalla (`check_circle`, LOG-06.4; el play relleno y el «Peso» propio de Ver Hit, RNK-07.1; el filtro de la pestaña Hits, PRF-01.3), con el nombre de su acceso.
  */
 internal val outlineOnlyIcons: List<Pair<String, Int>> = listOf(
     "Person" to HbIcons.Person,
@@ -166,4 +166,5 @@ internal val outlineOnlyIcons: List<Pair<String, Int>> = listOf(
     "CheckCircle" to HbIcons.CheckCircle,
     "PlayArrowFill" to HbIcons.PlayArrowFill,
     "WeightCheck" to HbIcons.WeightCheck,
+    "FilterList" to HbIcons.FilterList,
 )

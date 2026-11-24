@@ -24,4 +24,43 @@
     <string name="profile_best_marks_row_description">%1$s: %2$s, %3$s, %4$s</string>
     <string name="profile_best_marks_position_spoken">rank %1$s</string>
     <string name="profile_best_marks_no_mark_spoken">no mark</string>
+    <string name="profile_hits_chip_ranked">Ranked</string>
+    <string name="profile_hits_chip_beaten">Beaten</string>
+    <plurals name="profile_hits_section_ranked">
+        <item quantity="one">Ranked · %1$s Hit</item>
+        <item quantity="other">Ranked · %1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_section_ranked_description">Your best mark in each exercise. These are the ones that score.</string>
+    <plurals name="profile_hits_section_beaten">
+        <item quantity="one">Beaten · %1$s Hit</item>
+        <item quantity="other">Beaten · %1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_section_beaten_description">Marks you have already beaten. They stay in your history, but they don\'t score.</string>
+    <string name="profile_hits_tag_ranked">Ranked</string>
+    <string name="profile_hits_tag_beaten">Beaten</string>
+    <string name="profile_hits_exercise_sumo_short">Sumo deadlift</string>
+    <string name="profile_hits_thumbnail_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="profile_hits_filter">Filter by discipline</string>
+    <plurals name="profile_hits_filter_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="profile_hits_filter_title">Filter by discipline</string>
+    <plurals name="profile_hits_filter_count">
+        <item quantity="one">%1$s Hit</item>
+        <item quantity="other">%1$s Hits</item>
+    </plurals>
+    <string name="profile_hits_filter_apply">Apply filter</string>
+    <string name="profile_hits_filter_clear">Clear</string>
+    <string name="profile_hits_empty_title">No Hits yet</string>
+    <string name="profile_hits_empty_message">Upload your first Hit and start adding HitPoints to your profile.</string>
+    <string name="profile_hits_no_results_title">You have no %1$s Hits</string>
+    <string name="profile_hits_no_results_message">Try another discipline or clear the filter.</string>
+    <string name="profile_progress_total_title">Total improvement since your first Hit</string>
+    <string name="profile_progress_total_unit">%1$s across all exercises</string>
+    <string name="profile_progress_legend_start">At the start</string>
+    <string name="profile_progress_legend_improvement">Your improvement</string>
+    <string name="profile_progress_start">%1$s at the start</string>
+    <string name="profile_progress_today">%1$s today</string>
+    <string name="profile_progress_row_description">%1$s: %2$s, %3$s, improvement of %4$s</string>
 </resources>

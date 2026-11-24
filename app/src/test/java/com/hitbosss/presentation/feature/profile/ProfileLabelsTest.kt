@@ -13,6 +13,7 @@ import com.hitbosss.presentation.designsystem.components.HbStatsUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZoneOffset
 import java.util.Locale
 
 /** Cifras de la ficha ya formateadas (C1, C3, C4, «Formato de números»): KG/HP, sin marcas, imperial, nulos. */
@@ -110,5 +111,64 @@ class ProfileLabelsTest {
         assertEquals("1,83", profileHeightValue(Height(183, HeightUnit.Cm), es))
         assertEquals("5'11\"", profileHeightValue(Height(71, HeightUnit.Ft), es))
         assertNull(profileHeightValue(null, es))
+    }
+
+    // Pestaña Hits (C5)
+
+    @Test
+    fun `la fecha de una miniatura lleva dos cifras de día, el mes corto sin punto y el año`() {
+        assertEquals("28 jul 2026", hitDate(1_785_240_000, es, ZoneOffset.UTC))
+        assertEquals("04 ago 2026", hitDate(1_785_844_800, es, ZoneOffset.UTC))
+        assertEquals("02 Jun 2026", hitDate(1_780_401_600, Locale.ENGLISH, ZoneOffset.UTC))
+    }
+
+    @Test
+    fun `el peso de una miniatura va con la unidad en mayúsculas y sin ceros`() {
+        assertEquals("215 KG", hitWeightLabel(Weight(215.0, WeightUnit.Kg), es))
+        assertEquals("147,5 KG", hitWeightLabel(Weight(147.5, WeightUnit.Kg), es))
+        assertEquals("325,25 LBS", hitWeightLabel(Weight(325.25, WeightUnit.Lbs), es))
+    }
+
+    @Test
+    fun `el sumo tiene nombre corto y el resto el de siempre`() {
+        assertEquals(com.hitbosss.R.string.profile_hits_exercise_sumo_short, ExerciseId.SumoDeadlift.shortExerciseName())
+        assertEquals(ExerciseId.Squat.exerciseName(), ExerciseId.Squat.shortExerciseName())
+    }
+
+    // Pestaña Progreso (C6)
+
+    @Test
+    fun `el progreso suma las mejoras y escala las barras a la mayor marca por 1,1 en decenas`() {
+        val ui = progressUi(ProfileFixtures.progressItems.reversed(), es)
+
+        // 77,5 + 25 + 75 + 57,5 + 27,5 + 32,5 + 20
+        assertEquals("315", ui.totalImprovement)
+        assertEquals(WeightUnit.Kg, ui.unit)
+        assertEquals(ExerciseId.entries.filter { it != ExerciseId.Official }, ui.rows.map { it.exercise })
+        val squat = ui.rows.first()
+        assertEquals(Weight(77.5, WeightUnit.Kg), squat.improvement)
+        assertEquals(Weight(150.0, WeightUnit.Kg), squat.start)
+        assertEquals(Weight(227.5, WeightUnit.Kg), squat.today)
+        // Escala: 270 × 1,1 = 297 → 300.
+        assertEquals(0.5f, squat.startFraction, 0.001f)
+        assertEquals(227.5f / 300f, squat.currentFraction, 0.001f)
+        assertEquals(0.9f, ui.rows.first { it.exercise == ExerciseId.Deadlift }.currentFraction, 0.001f)
+    }
+
+    @Test
+    fun `sin mejora la barra no tiene rojo y la mejora es 0`() {
+        val ui = progressUi(listOf(ProfileFixtures.progress(ExerciseId.Snatch, 80.0, 80.0)), es)
+
+        assertEquals("0", ui.totalImprovement)
+        assertEquals(Weight(0.0, WeightUnit.Kg), ui.rows.single().improvement)
+        assertEquals(ui.rows.single().startFraction, ui.rows.single().currentFraction, 0f)
+    }
+
+    @Test
+    fun `sin marcas no hay filas ni división por cero`() {
+        val ui = progressUi(emptyList(), es)
+
+        assertEquals("0", ui.totalImprovement)
+        assertEquals(emptyList<ProgressRowUi>(), ui.rows)
     }
 }

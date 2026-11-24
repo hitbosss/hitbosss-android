@@ -1,9 +1,13 @@
 package com.hitbosss.presentation.feature.profile
 
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.ExerciseProgress
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.Height
 import com.hitbosss.domain.model.HeightUnit
+import com.hitbosss.domain.model.HitRankStatus
+import com.hitbosss.domain.model.HitSummary
+import com.hitbosss.domain.model.ProgressPoint
 import com.hitbosss.domain.model.ProfileStats
 import com.hitbosss.domain.model.SocialNetwork
 import com.hitbosss.domain.model.Sport
@@ -65,4 +69,61 @@ internal object ProfileFixtures {
 
     fun data(user: UserSummary = user(), positions: Map<Sport, Int?> = ProfileFixtures.positions) =
         ProfileData(user, ProfileStats.totals(user.bests, WeightUnit.Kg), positions)
+
+    fun hit(
+        id: Int,
+        exercise: ExerciseId,
+        kg: Double,
+        performedAt: Long,
+        status: HitRankStatus = HitRankStatus.Ranked,
+        hidden: Boolean = false,
+        videoUrl: String? = null,
+    ) = HitSummary(
+        hitId = id,
+        sport = checkNotNull(exercise.sport),
+        exercise = exercise,
+        total = Weight(kg, WeightUnit.Kg),
+        hitPoints = null,
+        videoUrl = videoUrl,
+        performedAt = performedAt,
+        publishedAt = performedAt + 3600,
+        status = if (hidden) HitRankStatus.Beaten else status,
+        position = if (status == HitRankStatus.Ranked && !hidden) 9 else null,
+        isHidden = hidden,
+    )
+
+    /** «En ranking» del Figma (PRF-01.3) sin StreetHIT: seis marcas con sus fechas (28 jul 2026…). */
+    fun rankedHits(videoUrl: String? = null) = listOf(
+        hit(1, ExerciseId.Squat, 215.0, 1_785_240_000, videoUrl = videoUrl),
+        hit(2, ExerciseId.BenchPress, 147.5, 1_785_844_800, videoUrl = videoUrl),
+        hit(3, ExerciseId.Deadlift, 262.5, 1_786_536_000, videoUrl = videoUrl),
+        hit(4, ExerciseId.SumoDeadlift, 250.0, 1_785_412_800, videoUrl = videoUrl),
+        hit(5, ExerciseId.Snatch, 92.5, 1_782_129_600, videoUrl = videoUrl),
+        hit(6, ExerciseId.Clean, 120.0, 1_783_252_800, videoUrl = videoUrl),
+    )
+
+    /** «Superados» del Figma: 205, 140 y 250 kg (02 jun, 18 may y 11 may 2026). */
+    fun beatenHits(videoUrl: String? = null) = listOf(
+        hit(11, ExerciseId.Squat, 205.0, 1_780_401_600, HitRankStatus.Beaten, videoUrl = videoUrl),
+        hit(12, ExerciseId.BenchPress, 140.0, 1_779_105_600, HitRankStatus.Beaten, videoUrl = videoUrl),
+        hit(13, ExerciseId.Deadlift, 250.0, 1_778_500_800, HitRankStatus.Beaten, videoUrl = videoUrl),
+    )
+
+    fun progress(exercise: ExerciseId, first: Double, current: Double) = ExerciseProgress(
+        exercise = exercise,
+        sport = checkNotNull(exercise.sport),
+        first = ProgressPoint(Weight(first, WeightUnit.Kg), 1_760_000_000),
+        current = ProgressPoint(Weight(current, WeightUnit.Kg), 1_785_000_000),
+    )
+
+    /** «Mi progreso» del Figma (PRF-02.1) sin StreetHIT. */
+    val progressItems = listOf(
+        progress(ExerciseId.Squat, 150.0, 227.5),
+        progress(ExerciseId.BenchPress, 115.0, 140.0),
+        progress(ExerciseId.Deadlift, 195.0, 270.0),
+        progress(ExerciseId.SumoDeadlift, 185.0, 242.5),
+        progress(ExerciseId.Snatch, 72.5, 100.0),
+        progress(ExerciseId.Clean, 100.0, 132.5),
+        progress(ExerciseId.CleanAndJerk, 95.0, 115.0),
+    )
 }

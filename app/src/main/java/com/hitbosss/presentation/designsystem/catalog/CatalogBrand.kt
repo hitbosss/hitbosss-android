@@ -96,7 +96,7 @@ private val catalogIcons: List<Pair<String, Int>> = listOf(
     "PlayArrow" to HbIcons.PlayArrow, "PlayArrowFill" to HbIcons.PlayArrowFill,
     "WeightCheck" to HbIcons.WeightCheck, "Upload" to HbIcons.Upload, "Groups" to HbIcons.Groups,
     "GroupsFill" to HbIcons.GroupsFill, "ImageFill" to HbIcons.ImageFill, "PhotoFill" to HbIcons.PhotoFill,
-    "SendFill" to HbIcons.SendFill, "LocationOnFill" to HbIcons.LocationOnFill, "List" to HbIcons.List,
+    "SendFill" to HbIcons.SendFill, "LocationOnFill" to HbIcons.LocationOnFill, "List" to HbIcons.List, "FilterList" to HbIcons.FilterList,
     "AccountCircleFill" to HbIcons.AccountCircleFill, "CheckIndeterminateSmall" to HbIcons.CheckIndeterminateSmall,
     "Remove" to HbIcons.Remove, "MicFill" to HbIcons.MicFill, "RadioButtonChecked" to HbIcons.RadioButtonChecked,
     "CheckBox" to HbIcons.CheckBox, "CheckBoxOutlineBlank" to HbIcons.CheckBoxOutlineBlank, "Wifi" to HbIcons.Wifi,

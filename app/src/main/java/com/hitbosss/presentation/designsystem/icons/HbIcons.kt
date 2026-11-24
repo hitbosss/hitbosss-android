@@ -67,6 +67,9 @@ object HbIcons {
     @DrawableRes val SendFill = R.drawable.ic_ms_send_fill
     @DrawableRes val LocationOnFill = R.drawable.ic_ms_location_on_fill
     @DrawableRes val List = R.drawable.ic_ms_list_o48
+
+    /** Botón de filtrar de la pestaña Hits del Perfil (PRF-01.3). */
+    @DrawableRes val FilterList = R.drawable.ic_ms_filter_list_o48
     @DrawableRes val AccountCircleFill = R.drawable.ic_ms_account_circle_fill
     @DrawableRes val CheckIndeterminateSmall = R.drawable.ic_ms_check_indeterminate_small_o48
     @DrawableRes val Remove = R.drawable.ic_ms_remove_o48

@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -60,6 +62,8 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
@@ -73,6 +77,7 @@ fun ProfileRoute(
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
+    onOpenHit: (Int) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,12 +96,14 @@ fun ProfileRoute(
     val edit by rememberUpdatedState(onEditProfile)
     val settings by rememberUpdatedState(onOpenSettings)
     val back by rememberUpdatedState(onBack)
+    val openHit by rememberUpdatedState(onOpenHit)
     ProfileScreen(state = state, onAction = { action ->
         when (action) {
             ProfileAction.Share -> share()
             ProfileAction.EditProfile -> edit()
             ProfileAction.OpenSettings -> settings()
             ProfileAction.Back -> back()
+            is ProfileAction.OpenHit -> openHit(action.hitId)
             // Un enlace mal formado o sin navegador no tumba la app.
             is ProfileAction.OpenSocial -> runCatching { uriHandler.openUri(action.url) }
             else -> viewModel.onAction(action)
@@ -115,7 +122,8 @@ fun ProfileRoute(
  * (Ajustes sigue a mano), las pestañas y el Empty State de error con «Reintentar» (como PRF-06.4); sin marcas = la ficha a
  * cero, «—» en el ejercicio estrella y la tabla con guiones (como el cromo «Sin Hits», PRF-03.7).
  *
- * Las pestañas Hits y Progreso se pintan en F6.2b.
+ * Pestañas Hits (PRF-01.3–01.9, [hitsTab] y la hoja [ProfileFilterSheet]) y Progreso (PRF-02.1, [progressTab]) en la
+ * misma lista; al acercarse al final de la lista de Hits se pide la página siguiente de Superados.
  */
 @Composable
 fun ProfileScreen(
@@ -178,6 +186,36 @@ private fun LoadedProfile(
     }
     HbSystemBars(style = if (headerUnderStatusBar) HbStatusBarStyle.Light else HbStatusBarStyle.Default)
     val header = headerContent(data.user)
+    var tabsHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    // Hueco bajo las pestañas con la cabecera arriba del todo: ahí se centran los vacíos y errores de Hits y Progreso.
+    // derivedStateOf: el alto del viewport no cambia al desplazar, así que el scroll no recompone la ficha.
+    val viewportHeight by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
+    val emptyMinHeight = with(density) { (viewportHeight - headerHeight - tabsHeight).coerceAtLeast(0).toDp() }
+    val currentOnAction by rememberUpdatedState(onAction)
+    // Solo se pagina Superados cuando se ve (no con el chip «En ranking», A21). Al llegar al final se pide la página
+    // siguiente: si el usuario estaba desplazando la lista, como reintento ([ProfileAction.RetryMoreHits]); si no (la
+    // lista cambió sola), como petición automática, que el ViewModel no repite si esa página ya falló. Con el `offset`
+    // en la clave, al llegar una página y seguir al final se pide la siguiente.
+    val hitsData = (state.hits as? HitsContent.Loaded)?.data
+    val pagingHits = state.tab == ProfileTab.Hits && state.hitsChip != HitsChip.Ranked && hitsData?.canLoadMore == true
+    val loadingMore by rememberUpdatedState(hitsData?.loadingMore == true)
+    LaunchedEffect(listState, pagingHits, hitsData?.beatenNextOffset) {
+        if (!pagingHits) return@LaunchedEffect
+        // Un fotograma antes de mirar: al llegar los datos, `layoutInfo` aún es el de antes (p. ej. el Skeleton, con su
+        // final a la vista) y se pediría una página sin estar al final.
+        withFrameNanos { }
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
+        }
+            .distinctUntilChanged()
+            .filter { it && !loadingMore }
+            .collect {
+                currentOnAction(if (listState.isScrollInProgress) ProfileAction.RetryMoreHits else ProfileAction.LoadMoreHits)
+            }
+    }
     PullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = { onAction(ProfileAction.Refresh) },
@@ -192,13 +230,17 @@ private fun LoadedProfile(
                     onOpenSocial = { onAction(ProfileAction.OpenSocial(it)) },
                 )
             }
-            item(key = "tabs") { ProfileTabs(state.tab, onAction) }
+            item(key = "tabs") {
+                ProfileTabs(state.tab, onAction, Modifier.onSizeChanged { tabsHeight = it.height })
+            }
             when (state.tab) {
                 ProfileTab.Summary -> summary(data, state.statsMode, state.isOwn, onAction)
-                ProfileTab.Hits, ProfileTab.Progress -> Unit
+                ProfileTab.Hits -> hitsTab(state, onAction, emptyMinHeight)
+                ProfileTab.Progress -> progressTab(state, onAction, emptyMinHeight)
             }
         }
     }
+    ProfileFilterSheet(state, onAction)
     if (!headerUnderStatusBar) {
         Box(
             Modifier
@@ -211,8 +253,9 @@ private fun LoadedProfile(
 
 /** Pestañas Resumen · Hits · Progreso (C2): Segmented Control Underline a todo el ancho (la ficha manda: 45 de alto). */
 @Composable
-private fun ProfileTabs(selected: ProfileTab, onAction: (ProfileAction) -> Unit) {
+private fun ProfileTabs(selected: ProfileTab, onAction: (ProfileAction) -> Unit, modifier: Modifier = Modifier) {
     HbSegmentedControl(
+        modifier = modifier,
         items = listOf(
             stringResource(R.string.profile_tab_summary),
             stringResource(R.string.profile_tab_hits),
@@ -240,7 +283,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.summary(
         val stats = data.totals.toStatsUi(mode, locale, hp)
         Column(Modifier.padding(horizontal = HbSpacing.screenHorizontal)) {
             Spacer(Modifier.height(HbSpacing.xl))
-            SectionTitle(stringResource(R.string.profile_stats_title)) {
+            ProfileSectionTitle(stringResource(R.string.profile_stats_title)) {
                 HbSegmentedControl(
                     items = listOf(data.totals.weight.unit.symbol, hp),
                     selectedIndex = mode.ordinal,
@@ -265,7 +308,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.summary(
             val locale = hbResourceLocale()
             Column(Modifier.padding(horizontal = HbSpacing.screenHorizontal)) {
                 Spacer(Modifier.height(HbSpacing.lg))
-                SectionTitle(stringResource(R.string.profile_best_marks_title))
+                ProfileSectionTitle(stringResource(R.string.profile_best_marks_title))
                 HbBestMarksTable(
                     weightHeader = data.totals.weight.unit.symbol,
                     hitPointsHeader = stringResource(R.string.profile_unit_hp),
@@ -306,7 +349,7 @@ private fun BestMarkRowUi.resolve(data: ProfileData): HbBestMarksRow {
  * el Figma lo dibuja sin caja.
  */
 @Composable
-private fun SectionTitle(title: String, trailing: (@Composable () -> Unit)? = null) {
+internal fun ProfileSectionTitle(title: String, trailing: (@Composable () -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -381,3 +424,6 @@ private fun SocialNetwork.toHeaderSocial(): HbProfileSocial? {
 /** Medidas del marco PRF-01.1. */
 private val STATS_SEGMENT_WIDTH = 112.dp
 private val SECTION_TITLE_HEIGHT = 40.dp
+
+/** Filas de la lista antes del final a las que se pide la página siguiente de Superados. */
+private const val LOAD_MORE_THRESHOLD = 3
