@@ -164,7 +164,7 @@ internal enum class CatalogSection(val title: String, val components: String) {
     TagsAndBadges("Tags and badges", "Tag, Badge"),
     FormControls("Form Controls", "Text Field, Search Field, Checkbox, Radio, Switch, Option Row, Exercise Selector"),
     Lists("Lists", "Avatar, List Item, Section Header, Divider, hueco de imagen"),
-    Cards("Cards", "Stat, Ficha de estadísticas, Hero, Visor · Foto de perfil"),
+    Cards("Cards", "Stat, Ficha de estadísticas, Gráfica de evolución, Hero, Visor · Foto de perfil"),
     Navigation("Navigation", "Header, Sheet Header, Modal Sheet, Tab Bar, Page Indicator, Status Bar"),
     Feedback("Feedback", "Alert, Toast, Dialog, Empty State, Fantasma, Skeleton, Spinner, Progress Bar"),
     Ranking("Ranking", "Ranking Card, País, Nivel, Banderas, Tu posición"),

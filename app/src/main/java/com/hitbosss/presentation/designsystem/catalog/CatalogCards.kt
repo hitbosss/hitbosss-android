@@ -4,6 +4,7 @@
 package com.hitbosss.presentation.designsystem.catalog
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,9 +13,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.hitbosss.presentation.designsystem.components.HbAvatarRing
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonType
+import com.hitbosss.presentation.designsystem.components.HbChartColor
+import com.hitbosss.presentation.designsystem.components.HbChartGlyph
+import com.hitbosss.presentation.designsystem.components.HbChartLegend
+import com.hitbosss.presentation.designsystem.components.HbChartLegendEntry
+import com.hitbosss.presentation.designsystem.components.HbChartMarker
+import com.hitbosss.presentation.designsystem.components.HbChartPoint
+import com.hitbosss.presentation.designsystem.components.HbLineChart
 import com.hitbosss.presentation.designsystem.components.HbDiscipline
 import com.hitbosss.presentation.designsystem.components.HbDisciplineShare
 import com.hitbosss.presentation.designsystem.components.HbHero
@@ -24,8 +33,12 @@ import com.hitbosss.presentation.designsystem.components.HbStat
 import com.hitbosss.presentation.designsystem.components.HbStatSize
 import com.hitbosss.presentation.designsystem.components.HbStatsCard
 import com.hitbosss.presentation.designsystem.components.HbStatsUnit
+import com.hitbosss.presentation.designsystem.components.hbLineChartHeight
 
-/** Cards (ds-content.md): Stat, Ficha de estadísticas, Hero y Visor · Foto de perfil (sin Group/Event Card). */
+/**
+ * Cards (ds-content.md): Stat, Ficha de estadísticas, Hero y Visor · Foto de perfil (sin Group/Event Card). Más la
+ * gráfica de evolución (metrics-physical.md M4), que no tiene ficha propia.
+ */
 @Composable
 internal fun CatalogCards() {
     CatalogComponent("Stat") {
@@ -49,6 +62,45 @@ internal fun CatalogCards() {
             HbStatsCard(HbStatsUnit.HP, "12.000", 9, shares(56, 22), "Peso muerto", "1.980 HP")
             HbStatsCard(HbStatsUnit.LBS, "2.099,5", 7, shares(66, 34), "Peso muerto sumo", "573,2 lbs")
             HbStatsCard(HbStatsUnit.HP, "0", 0, shares(0, 0), "—", "—")
+        }
+    }
+
+    CatalogComponent("Gráfica de evolución") {
+        val week = listOf("L", "M", "X", "J", "V", "S", "D")
+        val goal = HbChartLegendEntry(HbChartGlyph.Goal, "Objetivo")
+        val points = listOf(0 to 72.5, 1 to 70.6, 3 to 70.6, 4 to 71.0).map { (d, v) -> HbChartPoint(d / 6f, v) }
+        listOf(HbChartColor.Weight to "Peso", HbChartColor.Fat to "Grasa", HbChartColor.Muscle to "Músculo").forEach {
+            (color, label) ->
+            CatalogVariant("$label · semana con objetivo") {
+                HbLineChart(
+                    points, week, color, Modifier.fillMaxWidth().height(hbLineChartHeight(132.dp)), goal = 75.0,
+                )
+                HbChartLegend(listOf(HbChartLegendEntry(HbChartGlyph.Record, label), goal), color)
+            }
+        }
+        CatalogVariant("Fuerza · registros y Hit, 4 marcas") {
+            val strength = listOf(
+                HbChartPoint(0f, 120.0), HbChartPoint(1 / 6f, 118.0), HbChartPoint(3 / 6f, 124.0, HbChartMarker.Hit),
+                HbChartPoint(4 / 6f, 121.0), HbChartPoint(1f, 125.0),
+            )
+            HbLineChart(
+                strength, week, HbChartColor.Strength, Modifier.fillMaxWidth().height(hbLineChartHeight(139.dp)),
+                goal = 135.0, tickCount = 4,
+            )
+            HbChartLegend(
+                listOf(
+                    HbChartLegendEntry(HbChartGlyph.Record, "Registro"),
+                    HbChartLegendEntry(HbChartGlyph.Hit, "Hit"),
+                    goal,
+                ),
+                HbChartColor.Strength,
+            )
+        }
+        CatalogVariant("Mes · un solo punto sin objetivo") {
+            HbLineChart(
+                listOf(HbChartPoint(0.4f, 70.4)), listOf("1", "5", "10", "15", "20", "25", "30"), HbChartColor.Weight,
+                Modifier.fillMaxWidth().height(hbLineChartHeight(132.dp)),
+            )
         }
     }
 
