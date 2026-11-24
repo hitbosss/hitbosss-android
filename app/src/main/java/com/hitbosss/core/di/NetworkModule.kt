@@ -4,6 +4,7 @@ import com.hitbosss.BuildConfig
 import com.hitbosss.core.dev.FakeS3Interceptor
 import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.Environment
+import com.hitbosss.core.network.NullBodyConverterFactory
 import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.HitbosssApiV2
@@ -70,16 +71,20 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(json: Json, client: OkHttpClient): Retrofit =
+    fun provideHitbosssApi(json: Json, client: OkHttpClient): HitbosssApi = hitbosssApi(Environment.baseUrl, json, client)
+
+    /**
+     * Monta la v1 sobre [apiBaseUrl] (`…/api/`); separado del `@Provides` para probarlo contra MockWebServer. Lleva
+     * [NullBodyConverterFactory] para los `200 null` (objetivos sin activo).
+     */
+    fun hitbosssApi(apiBaseUrl: String, json: Json, client: OkHttpClient): HitbosssApi =
         Retrofit.Builder()
-            .baseUrl(Environment.baseUrl)
+            .baseUrl(apiBaseUrl)
             .client(client)
+            .addConverterFactory(NullBodyConverterFactory)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-
-    @Provides
-    @Singleton
-    fun provideHitbosssApi(retrofit: Retrofit): HitbosssApi = retrofit.create(HitbosssApi::class.java)
+            .create(HitbosssApi::class.java)
 
     /** API v2 (A7): mismo OkHttp y `Json` que v1, base `<API_BASE_URL>v2/`. */
     @Provides

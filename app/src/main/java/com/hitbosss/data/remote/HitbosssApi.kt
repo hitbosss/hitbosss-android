@@ -31,6 +31,7 @@ import com.hitbosss.data.remote.dto.HiddenHitsResponseDto
 import com.hitbosss.data.remote.dto.UserProfileDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -152,9 +153,12 @@ interface HitbosssApi {
         @Query("tzOffset") tzOffset: Int? = null,
     ): TrendDto
 
-    /** GET /metrics/goals — objetivo activo de una body-metric (weight/fat/muscle). Null si no hay. */
+    /**
+     * GET /metrics/goals — objetivo activo de una body-metric (weight/fat/muscle). Sin activo responde `200 null`:
+     * `Response` para leer `body()` nulo (un `suspend fun …: GoalDto?` no lo admite; ver NullBodyConverterFactory).
+     */
     @GET("metrics/goals")
-    suspend fun getGoal(@Query("metric") metric: String, @Query("unit") unit: String? = null): GoalDto?
+    suspend fun getGoal(@Query("metric") metric: String, @Query("unit") unit: String? = null): Response<GoalDto>
 
     @POST("metrics/goals")
     suspend fun createGoal(@Body body: CreateGoalRequestDto, @Query("tzOffset") tzOffset: Int? = null): GoalDto
@@ -214,8 +218,9 @@ interface HitbosssApi {
     suspend fun getStrengthBests(@Query("unit") unit: String? = null): List<StrengthBestDto>
 
     // --- Objetivo de fuerza por ejercicio ---
+    /** Sin objetivo responde `200 null`, como [getGoal]. */
     @GET("metrics/strength/{exercise}/goal")
-    suspend fun getStrengthGoal(@Path("exercise") exercise: String, @Query("unit") unit: String? = null): GoalDto?
+    suspend fun getStrengthGoal(@Path("exercise") exercise: String, @Query("unit") unit: String? = null): Response<GoalDto>
 
     @POST("metrics/strength/{exercise}/goal")
     suspend fun createStrengthGoal(@Path("exercise") exercise: String, @Body body: CreateStrengthGoalRequestDto, @Query("tzOffset") tzOffset: Int? = null): GoalDto

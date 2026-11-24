@@ -7,16 +7,14 @@ import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
-import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.MetricGoal
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.testing.OpenApiFixtures
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -25,12 +23,12 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import retrofit2.Retrofit
 
 /**
  * Registros de fuerza de la 4.0 (F5.8) contra MockWebServer: «Guardar como registro» (`POST
  * /metrics/strength/{exercise}/trainings` con `load` en la unidad del usuario, API·P14) y editar el total con la fecha
- * (`PATCH /metrics/strength/trainings/{id}`, B20). Robolectric solo para `toApiError()`.
+ * (`PATCH /metrics/strength/trainings/{id}`, B20); objetivo activo (`GET /metrics/goals`, y el de fuerza), que sin
+ * objetivo responde `200 null`. Robolectric solo para `toApiError()`.
  */
 @RunWith(AndroidJUnit4::class)
 class MetricsRepositoryImplTest {
@@ -49,11 +47,7 @@ class MetricsRepositoryImplTest {
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
         )
-        val api = Retrofit.Builder().baseUrl(server.url("/api/").toString()).client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(HitbosssApi::class.java)
-        return MetricsRepositoryImpl(api)
+        return MetricsRepositoryImpl(NetworkModule.hitbosssApi(server.url("/api/").toString(), json, client))
     }
 
     private fun enqueue(body: String, code: Int = 201) {
@@ -128,5 +122,53 @@ class MetricsRepositoryImplTest {
         assertEquals("/api/metrics/strength/trainings/42", first.path)
         assertEquals("""{"weight":182.5,"unit":"metric","performedAt":1782000000}""", first.body.readUtf8())
         assertEquals("""{"weight":182.5,"unit":"metric"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun `getGoal sin objetivo activo responde 200 null y es exito sin objetivo`() = runBlocking {
+        // Lo que devuelve el API (`res.status(200).json(null)`) cuando la métrica no tiene objetivo.
+        enqueue("null", code = 200)
+
+        val goal = repository().getGoal("weight", "metric")
+
+        assertEquals(Result.success(null), goal)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/metrics/goals?metric=weight&unit=metric", request.path)
+    }
+
+    @Test
+    fun `getGoal con 204 o cuerpo vacio tambien es exito sin objetivo`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        enqueue("", code = 200)
+
+        assertEquals(Result.success(null), repository().getGoal("fat", "metric"))
+        assertEquals(Result.success(null), repository().getGoal("fat", "metric"))
+    }
+
+    @Test
+    fun `getGoal con objetivo activo lo lee en la unidad pedida`() = runBlocking {
+        enqueue("""{"metric":"weight","target":{"value":165.3,"unit":"lbs"},"reached":false,"createdAt":1782000000}""", code = 200)
+
+        val goal = repository().getGoal("weight", "imperial").getOrThrow()
+
+        assertEquals(MetricGoal("weight", 165.3, reached = false), goal)
+    }
+
+    @Test
+    fun `getGoal con un error del API sigue siendo fallo con su errorCode`() = runBlocking {
+        enqueue("""{"error":"metric must be weight|fat|muscle","code":6008,"errorCode":"MET_GOAL_METRIC_INVALID"}""", code = 400)
+
+        val error = repository().getGoal("height", "metric").exceptionOrNull()
+
+        assertEquals("MET_GOAL_METRIC_INVALID", error?.toApiError()?.errorCode)
+    }
+
+    @Test
+    fun `getStrengthGoal sin objetivo responde 200 null y es exito sin objetivo`() = runBlocking {
+        enqueue("null", code = 200)
+
+        assertEquals(Result.success(null), repository().getStrengthGoal("squat", "metric"))
+        assertEquals("/api/metrics/strength/squat/goal?unit=metric", server.takeRequest().path)
     }
 }

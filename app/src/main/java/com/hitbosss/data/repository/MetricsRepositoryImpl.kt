@@ -28,8 +28,13 @@ import com.hitbosss.domain.repository.MetricsRepository
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.File
 import javax.inject.Inject
+
+/** Cuerpo de un `Response` que puede venir `null` (`200 null`, 204); un código de error falla como el resto (HttpException). */
+private fun <T> Response<T>.bodyOrNull(): T? = if (isSuccessful) body() else throw HttpException(this)
 
 class MetricsRepositoryImpl @Inject constructor(
     private val api: HitbosssApi,
@@ -59,7 +64,7 @@ class MetricsRepositoryImpl @Inject constructor(
         runCatching { api.deleteBodyPoint(metric, pointId) }
 
     override suspend fun getGoal(metric: String, unit: String): Result<MetricGoal?> =
-        runCatching { api.getGoal(metric, unit)?.toDomain() }
+        runCatching { api.getGoal(metric, unit).bodyOrNull()?.toDomain() }
 
     override suspend fun createGoal(metric: String, target: Double, unit: String): Result<MetricGoal> =
         runCatching { api.createGoal(CreateGoalRequestDto(metric, target, unit), tzOffsetMin()).toDomain() ?: error("Invalid goal") }
@@ -129,7 +134,7 @@ class MetricsRepositoryImpl @Inject constructor(
         runCatching { api.getStrengthBests(unit).toBestsMap() }
 
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> =
-        runCatching { api.getStrengthGoal(exercise, unit)?.toStrengthDomain() }
+        runCatching { api.getStrengthGoal(exercise, unit).bodyOrNull()?.toStrengthDomain() }
 
     override suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal> =
         runCatching { api.createStrengthGoal(exercise, CreateStrengthGoalRequestDto(target, unit), tzOffsetMin()).toStrengthDomain() ?: error("Invalid goal") }

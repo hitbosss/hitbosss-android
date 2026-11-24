@@ -502,6 +502,18 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `sin ningun objetivo activo la seccion queda lista y vacia, no en error`() = runTest(dispatcher) {
+        // El repositorio da éxito sin objetivo (`200 null` del API) para las tres métricas.
+        val metrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 70.0, fat = 13.02))).apply {
+            goals = GoalMetric.entries.associate { it.apiKey to Result.success(null) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertEquals(3, metrics.goalCalls.size)
+        assertTrue(vm.goals.active.isEmpty())
+    }
+
+    @Test
     fun `si falla un objetivo solo cae la seccion y reintentar pide solo los objetivos`() = runTest(dispatcher) {
         val metrics = goalMetrics().apply { goals = goals + ("muscle" to Result.failure(IOException())) }
         val vm = viewModel(metrics)
