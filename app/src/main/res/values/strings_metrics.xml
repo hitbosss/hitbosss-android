@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Progreso (metrics-physical.md MTF-01.1): cabecera y sub-pestañas. -->
+    <string name="metrics_title">Progreso</string>
+    <string name="metrics_segment_physical">Físico</string>
+    <string name="metrics_segment_strength">Fuerza</string>
+    <string name="metrics_no_value" translatable="false">—</string>
+    <string name="metrics_unit_percent" translatable="false" formatted="false">%</string>
+
+    <!-- Secciones de Físico. -->
+    <string name="metrics_physical_section_state">Estado físico</string>
+    <string name="metrics_physical_section_goals">Objetivos</string>
+    <string name="metrics_physical_section_stats">Estadísticas</string>
+    <string name="metrics_physical_section_visual">Evolución visual</string>
+
+    <!-- M1 · Medidas corporales. -->
+    <string name="metrics_measures_title">Medidas corporales</string>
+    <string name="metrics_measures_height">Altura</string>
+    <string name="metrics_measures_weight">Peso</string>
+    <string name="metrics_bmi">IMC</string>
+    <string name="metrics_bmi_low_title">IMC bajo</string>
+    <string name="metrics_bmi_low_message">Tu IMC está por debajo de 18,5. Consúltalo con un especialista y revisa tu alimentación.</string>
+    <string name="metrics_bmi_healthy_title">IMC saludable</string>
+    <string name="metrics_bmi_healthy_message">Tu IMC está dentro del rango recomendado (18,5 – 24,9). ¡Sigue así!</string>
+
+    <!-- M2 · Composición corporal. %1$s = cifra con su unidad («17,8 %», «38,9 kg»). -->
+    <string name="metrics_composition_title">Composición corporal</string>
+    <string name="metrics_composition_fat">Grasa corporal</string>
+    <string name="metrics_composition_muscle">Masa muscular</string>
+    <string name="metrics_split_title">Reparto del peso</string>
+    <string name="metrics_split_fat">Grasa %1$s</string>
+    <string name="metrics_split_muscle">Músculo %1$s</string>
+    <string name="metrics_split_other">Otros</string>
+
+    <!-- Hojas (MTF-01.2, MTF-02.2). %1$s = unidad («cm», «kg»; el estilo la pasa a mayúsculas). -->
+    <string name="metrics_measures_sheet_description">Actualiza tu altura y tu peso para recalcular tu IMC.</string>
+    <string name="metrics_measures_sheet_height">Altura (%1$s)</string>
+    <string name="metrics_measures_sheet_weight">Peso (%1$s)</string>
+    <string name="metrics_composition_sheet_description">Escribe tu porcentaje de grasa y tu masa muscular.</string>
+    <string name="metrics_composition_sheet_fat" formatted="false">Grasa corporal (%)</string>
+    <string name="metrics_composition_sheet_muscle">Masa muscular (%1$s)</string>
+    <string name="metrics_sheet_save">Guardar</string>
+
+    <!-- Vacío (MTF-01.5) y errores al guardar (MTF-01.6; el de composición no está dibujado). -->
+    <string name="metrics_empty_title">Empieza a registrar</string>
+    <string name="metrics_empty_message">Añade tu peso y tus medidas para ver tu evolución y compararte con la comunidad.</string>
+    <string name="metrics_empty_action">Añadir medidas</string>
+    <string name="metrics_save_weight_error">No se ha podido guardar el peso</string>
+    <string name="metrics_save_composition_error">No se ha podido guardar la composición corporal</string>
+</resources>

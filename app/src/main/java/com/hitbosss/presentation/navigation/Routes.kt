@@ -48,7 +48,7 @@ object Routes {
     @Serializable data object ProfileTab
     @Serializable data object ProfileHome
 
-    /** Detalle de Métricas: `weight` | `fat` | `muscle` (Físico) o la clave del ejercicio (Fuerza). */
+    /** Detalle de Fuerza (3.x): la clave del ejercicio en `type` (la lee su ViewModel). */
     @Serializable data class MetricDetail(val type: String)
 
     /**

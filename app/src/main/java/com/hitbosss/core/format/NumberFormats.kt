@@ -24,6 +24,13 @@ fun formatWeight(weight: Weight, locale: Locale): String =
 fun formatWeightValue(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 2)
 
+/**
+ * Cifra de Progreso › Físico (metrics-physical.md «Números»): como mucho 1 decimal y sin «,0» final («70», «70,1»,
+ * «17,8»): pesos, alturas, % de grasa e IMC.
+ */
+fun formatMetricValue(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 1)
+
 /** Símbolo de la unidad. Es el mismo en todos los idiomas (no es un texto traducible). */
 val WeightUnit.symbol: String
     get() = when (this) {

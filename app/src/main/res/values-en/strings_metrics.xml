@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metrics_title">Progress</string>
+    <string name="metrics_segment_physical">Physical</string>
+    <string name="metrics_segment_strength">Strength</string>
+
+    <string name="metrics_physical_section_state">Body status</string>
+    <string name="metrics_physical_section_goals">Goals</string>
+    <string name="metrics_physical_section_stats">Statistics</string>
+    <string name="metrics_physical_section_visual">Visual progress</string>
+
+    <string name="metrics_measures_title">Body measurements</string>
+    <string name="metrics_measures_height">Height</string>
+    <string name="metrics_measures_weight">Weight</string>
+    <string name="metrics_bmi">BMI</string>
+    <string name="metrics_bmi_low_title">Low BMI</string>
+    <string name="metrics_bmi_low_message">Your BMI is below 18.5. Check with a specialist and review your diet.</string>
+    <string name="metrics_bmi_healthy_title">Healthy BMI</string>
+    <string name="metrics_bmi_healthy_message">Your BMI is within the recommended range (18.5 – 24.9). Keep it up!</string>
+
+    <string name="metrics_composition_title">Body composition</string>
+    <string name="metrics_composition_fat">Body fat</string>
+    <string name="metrics_composition_muscle">Muscle mass</string>
+    <string name="metrics_split_title">Weight breakdown</string>
+    <string name="metrics_split_fat">Fat %1$s</string>
+    <string name="metrics_split_muscle">Muscle %1$s</string>
+    <string name="metrics_split_other">Other</string>
+
+    <string name="metrics_measures_sheet_description">Update your height and weight to recalculate your BMI.</string>
+    <string name="metrics_measures_sheet_height">Height (%1$s)</string>
+    <string name="metrics_measures_sheet_weight">Weight (%1$s)</string>
+    <string name="metrics_composition_sheet_description">Enter your body fat percentage and your muscle mass.</string>
+    <string name="metrics_composition_sheet_fat" formatted="false">Body fat (%)</string>
+    <string name="metrics_composition_sheet_muscle">Muscle mass (%1$s)</string>
+    <string name="metrics_sheet_save">Save</string>
+
+    <string name="metrics_empty_title">Start tracking</string>
+    <string name="metrics_empty_message">Add your weight and measurements to see your progress and compare yourself with the community.</string>
+    <string name="metrics_empty_action">Add measurements</string>
+    <string name="metrics_save_weight_error">Couldn\'t save your weight</string>
+    <string name="metrics_save_composition_error">Couldn\'t save your body composition</string>
+</resources>

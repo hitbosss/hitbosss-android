@@ -23,7 +23,7 @@ class MetricsContractTest {
     private val json = Json { ignoreUnknownKeys = true }
     private fun near(a: Double?, b: Double) = a != null && kotlin.math.abs(a - b) < 0.05
 
-    @Test fun bodyComposition_unwraps_and_derives() {
+    @Test fun bodyComposition_unwraps() {
         val payload = """
             {"weight":{"value":78.5,"unit":"kg"},"height":{"value":180.0,"unit":"cm"},
              "muscle":{"value":38.9,"unit":"kg"},"fat":{"value":14.2,"unit":"kg"},
@@ -33,17 +33,13 @@ class MetricsContractTest {
         val d = json.decodeFromString<BodyCompositionDto>(payload).toDomain()
         assertTrue(near(d.weightKg, 78.5)); assertTrue(near(d.heightCm, 180.0))
         assertTrue(near(d.muscleKg, 38.9)); assertTrue(near(d.fatKg, 14.2))
-        // derivados de mobile
-        assertTrue("fat% = 14.2/78.5*100", near(d.fatPercent, 18.09))
-        assertTrue("other = 78.5-38.9-14.2", near(d.otherKg, 25.4))
         assertEquals(1780500000L, d.fatMeasuredAt)
     }
 
     @Test fun bodyComposition_nullFields_areNull() {
         val d = json.decodeFromString<BodyCompositionDto>("""{"weight":null,"fat":{"value":10.0,"unit":"kg"}}""").toDomain()
         assertNull(d.weightKg)
-        assertNull("sin peso no hay %", d.fatPercent)
-        assertNull("sin peso/músculo no hay otras", d.otherKg)
+        assertTrue(near(d.fatKg, 10.0))
     }
 
     @Test fun goal_onlyTarget() {
@@ -81,13 +77,13 @@ class MetricsContractTest {
         assertEquals(1, t.size); assertTrue(near(t[0].weight?.value, 117.5)); assertEquals(1782000000L, t[0].performedAt)
     }
 
-    @Test fun progressPhoto_fatPercentDerived() {
+    @Test fun progressPhoto_unwrapsSnapshot() {
         val p = json.decodeFromString<List<ProgressPhotoDto>>(
             """[{"id":1,"photoUrl":"http://x/p.jpg","takenAt":1782000000,
                  "weight":{"value":80.0,"unit":"kg"},"fat":{"value":16.0,"unit":"kg"},"muscle":{"value":35.0,"unit":"kg"}}]""",
         ).mapNotNull { it.toDomain() }
         assertEquals(1L, p[0].id); assertTrue(near(p[0].weightKg, 80.0))
-        assertTrue("fat% = 16/80*100 = 20", near(p[0].fatPercent, 20.0))
+        assertTrue(near(p[0].fatKg, 16.0)); assertTrue(near(p[0].muscleKg, 35.0))
     }
 
     // El `id` (fila de body_log) es obligatorio: sin él no se puede editar ni borrar el punto

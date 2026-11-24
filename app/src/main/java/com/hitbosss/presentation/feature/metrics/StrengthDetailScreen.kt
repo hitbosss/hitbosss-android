@@ -1,5 +1,7 @@
 package com.hitbosss.presentation.feature.metrics
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,22 +17,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import com.hitbosss.domain.model.RankingCategory
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
-import com.hitbosss.presentation.feature.ranking.titleRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -233,4 +230,18 @@ private fun LegendMark(label: String, diamond: Boolean) {
         Spacer(Modifier.width(4.dp))
         Text(label, style = HitbosssType.bodySmallRegular, color = Gray500)
     }
+}
+
+/** Rangos del detalle de Fuerza 3.x (chips 1M/3M/6M/1A/Total → range del servidor), hasta F7.7. */
+enum class DetailRange(val apiRange: String) {
+    M1("month"), M3("3m"), M6("6m"), Y1("1y"), Total("all")
+}
+
+@Composable
+fun DetailRange.label(): String = when (this) {
+    DetailRange.M1 -> stringResource(R.string.metrics_range_1m)
+    DetailRange.M3 -> stringResource(R.string.metrics_range_3m)
+    DetailRange.M6 -> stringResource(R.string.metrics_range_6m)
+    DetailRange.Y1 -> stringResource(R.string.metrics_range_1y)
+    DetailRange.Total -> stringResource(R.string.metrics_range_total)
 }

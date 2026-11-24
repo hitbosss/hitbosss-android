@@ -1,6 +1,5 @@
 package com.hitbosss.presentation.feature.metrics
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
@@ -24,26 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.hitbosss.presentation.designsystem.theme.Error400
-import com.hitbosss.presentation.designsystem.theme.Red500
 import com.hitbosss.presentation.designsystem.theme.Gray100
-import com.hitbosss.presentation.designsystem.theme.Gray300
 import com.hitbosss.presentation.designsystem.theme.Gray400
 import com.hitbosss.presentation.designsystem.theme.Gray500
 import com.hitbosss.presentation.designsystem.theme.Gray800
 import com.hitbosss.presentation.designsystem.theme.HitbosssType
-import com.hitbosss.presentation.designsystem.theme.Orange300
-import com.hitbosss.presentation.designsystem.theme.Secondary500
-import com.hitbosss.presentation.designsystem.theme.Success400
-import com.hitbosss.presentation.designsystem.theme.Success500
 
 /** Etiqueta de sección en mayúsculas (ESTADO FÍSICO, OBJETIVOS, ...). */
 @Composable
@@ -161,64 +148,6 @@ fun StatTile(
                 Text(value, style = HitbosssType.titleSubsection, color = Gray800)
                 Spacer(Modifier.width(4.dp))
                 Text(unit, style = HitbosssType.bodySmallRegular, color = Gray500, modifier = Modifier.padding(bottom = 4.dp))
-            }
-        }
-    }
-}
-
-/** Dots de pager. */
-@Composable
-fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(count) { i ->
-            Box(
-                Modifier
-                    .size(if (i == current) 8.dp else 6.dp)
-                    .clip(CircleShape)
-                    .background(if (i == current) Gray500 else Gray400),
-            )
-        }
-    }
-}
-
-/**
- * Slider de IMC (16–35): barra con franjas de color (bajo azul / normal verde /
- * sobrepeso naranja / obesidad rojo) y marcador circular en el valor del usuario.
- */
-@Composable
-fun BmiSlider(bmi: Double?, modifier: Modifier = Modifier) {
-    val minBmi = 16f
-    val maxBmi = 35f
-    Column(modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(16.dp)) {
-            val barH = 9.dp.toPx()
-            val y = size.height / 2f
-            val bands = listOf(
-                Triple(minBmi, 18.5f, Secondary500),
-                Triple(18.5f, 25f, Success500),
-                Triple(25f, 30f, Orange300),
-                Triple(30f, maxBmi, Red500),
-            )
-            fun xOf(v: Float) = (v - minBmi) / (maxBmi - minBmi) * size.width
-            bands.forEach { (from, to, color) ->
-                drawRoundRect(
-                    color,
-                    topLeft = Offset(xOf(from), y - barH / 2),
-                    size = Size(xOf(to) - xOf(from), barH),
-
-                )
-            }
-            // Marcador del usuario: círculo blanco con borde del color de su franja. Sin datos → sin marcador.
-            if (bmi != null) {
-                val clamped = bmi.toFloat().coerceIn(minBmi, maxBmi)
-                val bandColor = bands.first { clamped < it.second || it.second == maxBmi }.third
-                drawCircle(Color.White, radius = 7.dp.toPx(), center = Offset(xOf(clamped), y))
-                drawCircle(bandColor, radius = 7.dp.toPx(), center = Offset(xOf(clamped), y), style = Stroke(2.dp.toPx()))
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("16", "20", "25", "30", "35").forEach {
-                Text(it, style = HitbosssType.bodySmallRegular, color = Gray500)
             }
         }
     }

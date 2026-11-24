@@ -1,5 +1,7 @@
 package com.hitbosss.domain.model
 
+import com.hitbosss.domain.util.BodyFat
+
 /**
  * Modelos de Métricas (contrato /api/metrics). El servidor devuelve cada medida en la unidad pedida
  * (kg/lbs, cm/in); el mapper la desenvuelve a Double (los campos `*Kg`/`*Cm` guardan el valor en la
@@ -7,7 +9,7 @@ package com.hitbosss.domain.model
  * los calcula mobile, no la API.
  */
 
-/** Composición corporal: peso, altura, músculo y grasa (todo masa/longitud). "Otras" y % se derivan. */
+/** Composición corporal: peso, altura, músculo y grasa (todo masa/longitud). El % y «Otros» los calcula la UI (B21). */
 data class BodyComposition(
     val weightKg: Double?,
     val heightCm: Double?,
@@ -17,17 +19,7 @@ data class BodyComposition(
     val heightMeasuredAt: Long?,
     val muscleMeasuredAt: Long?,
     val fatMeasuredAt: Long?,
-) {
-    // % sobre el peso total (ratio → independiente de la unidad). "Otras" = peso − músculo − grasa.
-    val fatPercent: Double? get() = pctOf(fatKg)
-    val musclePercent: Double? get() = pctOf(muscleKg)
-    val otherKg: Double? get() =
-        if (weightKg != null && muscleKg != null && fatKg != null) (weightKg - muscleKg - fatKg).coerceAtLeast(0.0) else null
-    val otherPercent: Double? get() = pctOf(otherKg)
-
-    private fun pctOf(v: Double?): Double? =
-        if (v != null && weightKg != null && weightKg > 0) v / weightKg * 100 else null
-}
+)
 
 /** Punto de la serie temporal de una métrica (weight/fat/muscle). */
 data class BodyHistoryPoint(val id: Long, val value: Double, val measuredAt: Long)
@@ -110,6 +102,6 @@ data class ProgressPhoto(
     val fatKg: Double?,
     val muscleKg: Double?,
 ) {
-    val fatPercent: Double? get() =
-        if (fatKg != null && weightKg != null && weightKg > 0) fatKg / weightKg * 100 else null
+    /** % de grasa con el peso de la foto (B21: la conversión vive en [BodyFat]). */
+    val fatPercent: Double? get() = fatKg?.let { BodyFat.percent(it, weightKg) }
 }

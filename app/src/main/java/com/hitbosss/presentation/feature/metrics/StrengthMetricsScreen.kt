@@ -1,5 +1,7 @@
 package com.hitbosss.presentation.feature.metrics
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.ShowChart
@@ -40,22 +40,17 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
-import com.hitbosss.presentation.feature.settings.tutorialCardDrawable
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +72,9 @@ import com.hitbosss.presentation.designsystem.components.placeholderPainter
 import com.hitbosss.presentation.designsystem.theme.Error500
 import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.Gray200
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HitbosssTheme
+import androidx.compose.material3.Surface
 import com.hitbosss.presentation.designsystem.theme.Gray300
 import com.hitbosss.presentation.designsystem.theme.Gray400
 import com.hitbosss.presentation.designsystem.theme.Gray500
@@ -98,6 +96,25 @@ import java.time.ZoneId
 
 /** Un punto de la gráfica de fuerza (valor ya en unidad del usuario). */
 private data class StrengthPoint(val performedAt: Long, val value: Double)
+
+/**
+ * Fuerza de la 3.x dentro de Progreso de la 4.0 (hasta F7.6, A4): siempre en claro, sobre su fondo gris, como se veía
+ * bajo el selector viejo. La cabecera y el selector son ya los de la 4.0 (`ProgressScreen`).
+ */
+@Composable
+fun LegacyStrengthTab(
+    onOpenDetail: (String) -> Unit,
+    onOpenUserProfile: (String) -> Unit,
+    onOpenHit: (hitId: Int) -> Unit,
+) {
+    HbTheme(darkTheme = false) {
+        HitbosssTheme {
+            Surface(Modifier.fillMaxSize(), color = Gray200) {
+                StrengthContent(onOpenDetail = onOpenDetail, onOpenUserProfile = onOpenUserProfile, onOpenHit = onOpenHit)
+            }
+        }
+    }
+}
 
 /** Contenido de la sub-pestaña FUERZA (todo lo del ejercicio seleccionado). */
 @OptIn(ExperimentalMaterial3Api::class)
