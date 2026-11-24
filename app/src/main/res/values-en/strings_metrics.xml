@@ -39,4 +39,26 @@
     <string name="metrics_empty_action">Add measurements</string>
     <string name="metrics_save_weight_error">Couldn\'t save your weight</string>
     <string name="metrics_save_composition_error">Couldn\'t save your body composition</string>
+
+    <string name="metrics_goal_title_weight">Weight goal</string>
+    <string name="metrics_goal_title_fat">Body fat goal</string>
+    <string name="metrics_goal_title_muscle">Muscle mass goal</string>
+    <string name="metrics_goal_progress">Progress</string>
+    <string name="metrics_goal_remaining">%1$s %2$s left to reach your goal</string>
+    <string name="metrics_goals_history">Goal history</string>
+    <string name="metrics_goal_tag_in_progress">In progress</string>
+    <string name="metrics_goal_tag_reached">Achieved</string>
+    <string name="metrics_goal_empty_title">No goals</string>
+    <string name="metrics_goal_empty_message">Set a weight, body fat or muscle goal and we\'ll tell you how far you are each week.</string>
+
+    <string name="metrics_goal_sheet_title_weight">Add weight goal</string>
+    <string name="metrics_goal_sheet_title_fat">Add body fat goal</string>
+    <string name="metrics_goal_sheet_title_muscle">Add muscle mass goal</string>
+    <string name="metrics_goal_sheet_description">Set a goal and track your progress week by week.</string>
+    <string name="metrics_goal_sheet_target">Goal (%1$s)</string>
+    <string name="metrics_goal_sheet_placeholder">E.g. 75</string>
+    <string name="metrics_goal_sheet_save">Save goal</string>
+
+    <string name="metrics_goal_delete_question">Delete this goal?</string>
+    <string name="metrics_goal_delete_question_message">You\'ll lose the goal and all its progress. This can\'t be undone.</string>
 </resources>

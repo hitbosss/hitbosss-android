@@ -47,4 +47,33 @@
     <string name="metrics_empty_action">Añadir medidas</string>
     <string name="metrics_save_weight_error">No se ha podido guardar el peso</string>
     <string name="metrics_save_composition_error">No se ha podido guardar la composición corporal</string>
+
+    <!-- M3 · Objetivos (MTF-03.1–06.4). %1$s = cifra, %2$s = unidad («5», «KG»; «3,6», «%»). -->
+    <string name="metrics_goal_title_weight">Objetivo de peso</string>
+    <string name="metrics_goal_title_fat">Objetivo de grasa</string>
+    <string name="metrics_goal_title_muscle">Objetivo de masa muscular</string>
+    <string name="metrics_goal_target" translatable="false">/%1$s %2$s</string>
+    <string name="metrics_goal_progress">Progreso</string>
+    <string name="metrics_goal_percent" translatable="false">%1$d%%</string>
+    <string name="metrics_goal_remaining">Te faltan %1$s %2$s para alcanzar tu objetivo</string>
+    <string name="metrics_goals_history">Historial de objetivos</string>
+    <string name="metrics_goal_value" translatable="false">%1$s %2$s</string>
+    <string name="metrics_goal_dates" translatable="false">%1$s – %2$s</string>
+    <string name="metrics_goal_tag_in_progress">En curso</string>
+    <string name="metrics_goal_tag_reached">Conseguido</string>
+    <string name="metrics_goal_empty_title">Sin objetivos</string>
+    <string name="metrics_goal_empty_message">Marca un objetivo de peso, grasa o músculo y te diremos cuánto te falta cada semana.</string>
+
+    <!-- Hoja «Añadir objetivo» (MTF-03.2). %1$s = unidad («kg», «%»; el estilo la pasa a mayúsculas). -->
+    <string name="metrics_goal_sheet_title_weight">Añadir objetivo de peso</string>
+    <string name="metrics_goal_sheet_title_fat">Añadir objetivo de grasa</string>
+    <string name="metrics_goal_sheet_title_muscle">Añadir objetivo de masa muscular</string>
+    <string name="metrics_goal_sheet_description">Marca un objetivo y sigue tu progreso semana a semana.</string>
+    <string name="metrics_goal_sheet_target">Objetivo (%1$s)</string>
+    <string name="metrics_goal_sheet_placeholder">Ej. 75</string>
+    <string name="metrics_goal_sheet_save">Guardar objetivo</string>
+
+    <!-- Diálogo «¿Eliminar este objetivo?» (MTF-06.3). -->
+    <string name="metrics_goal_delete_question">¿Eliminar este objetivo?</string>
+    <string name="metrics_goal_delete_question_message">Perderás el objetivo y todo su progreso. No se puede deshacer.</string>
 </resources>

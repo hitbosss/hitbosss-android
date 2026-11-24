@@ -31,9 +31,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
+import com.hitbosss.core.network.UiError
 import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbEmptyAction
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
+import com.hitbosss.presentation.designsystem.components.HbEmptyStateDefaults
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
@@ -79,6 +83,12 @@ fun ProgressRoute(
                     errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetrySave(event.update, event.kind)) }, message = message)
                 }
                 is ProgressEvent.RefreshFailed -> scope.launch { errors.show(event.error) }
+                is ProgressEvent.GoalSaveFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetryGoal(event.metric, event.target, event.previous)) })
+                }
+                is ProgressEvent.GoalDeleteFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetryDeleteGoal(event.deletion)) })
+                }
             }
         }
     }
@@ -96,8 +106,8 @@ fun ProgressRoute(
  * Progreso (metrics-physical.md MTF-01.1), pasiva: Header Large «Progreso» fijo y, debajo, el selector «Físico |
  * Fuerza» (Segmented Control en la banda `bg/canvas`, que se va con el contenido al desplazar, Pregunta 19) y la
  * sub-pestaña. Físico, sobre `bg/subtle` (en oscuro, `bg/canvas`: las tarjetas ya son más claras), lleva sus cuatro
- * secciones: Estado físico (carrusel de M1 y M2) y, de momento solo con su título, Objetivos (F7.3), Estadísticas
- * (F7.4a) y Evolución visual (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo
+ * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar) y,
+ * de momento solo con su título, Estadísticas (F7.4a) y Evolución visual (F7.5). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo
  * ha fallado» con «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
  * @param strength el contenido de Fuerza (la 3.x hasta F7.6).
@@ -127,7 +137,18 @@ fun ProgressScreen(
     when (val sheet = state.sheet) {
         is PhysicalSheet.Measures -> MeasuresSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Composition -> CompositionSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
+        is PhysicalSheet.Goal -> GoalSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         null -> Unit
+    }
+    if (state.goalDeletion != null) {
+        HbDialog(
+            type = HbDialogType.Destructive,
+            title = stringResource(R.string.metrics_goal_delete_question),
+            message = stringResource(R.string.metrics_goal_delete_question_message),
+            confirmText = stringResource(R.string.common_delete),
+            onConfirm = { onAction(ProgressAction.ConfirmDeleteGoal) },
+            onDismissRequest = { onAction(ProgressAction.DismissDeleteGoal) },
+        )
     }
 }
 
@@ -175,7 +196,7 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
                         .verticalScroll(rememberScrollState()),
                 ) {
                     ProgressTabs(state.tab, onAction)
-                    PhysicalSections(content.data, onAction)
+                    PhysicalSections(content.data, content.goals, onAction)
                 }
             }
         }
@@ -183,11 +204,11 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
 }
 
 /**
- * Las secciones de Físico en el orden del Figma. Objetivos (M3, F7.3), Estadísticas (M4, F7.4a) y Evolución visual (M5,
- * F7.5) llevan por ahora solo su título.
+ * Las secciones de Físico en el orden del Figma. Estadísticas (M4, F7.4a) y Evolución visual (M5, F7.5) llevan por
+ * ahora solo su título.
  */
 @Composable
-private fun PhysicalSections(data: PhysicalData, onAction: (ProgressAction) -> Unit) {
+private fun PhysicalSections(data: PhysicalData, goals: PhysicalSection<PhysicalGoals>, onAction: (ProgressAction) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = HbSpacing.xs, bottom = HbSpacing.xl)) {
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_state))
         MetricsCarousel(pageCount = 2) { page ->
@@ -198,10 +219,30 @@ private fun PhysicalSections(data: PhysicalData, onAction: (ProgressAction) -> U
         }
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_goals))
+        when (goals) {
+            is PhysicalSection.Ready -> GoalsCarousel(data, goals.value, onAction)
+            PhysicalSection.Loading ->
+                HbSkeleton(HbSkeletonType.Card, Modifier.padding(horizontal = HbSpacing.screenHorizontal))
+            is PhysicalSection.Error -> SectionError(goals.error, onRetry = { onAction(ProgressAction.RetryGoals) })
+        }
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_stats))
         Spacer(Modifier.height(HbSpacing.lg))
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_visual))
+    }
+}
+
+/**
+ * Error de una sección secundaria (B6): Empty State «Sin conexión» o «Algo ha fallado» con «Reintentar», que vuelve a
+ * pedir solo esa sección. Sin desplazamiento propio (va dentro del de Físico).
+ */
+@Composable
+private fun SectionError(error: UiError, onRetry: () -> Unit) {
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = HbSpacing.screenHorizontal)
+    if (error.offline) {
+        HbEmptyStateDefaults.Offline(onRetry, modifier)
+    } else {
+        HbEmptyStateDefaults.Error(error.message, onRetry, modifier)
     }
 }
 
@@ -265,15 +306,17 @@ private fun MeasuresSheet(sheet: PhysicalSheet.Measures, data: PhysicalData?, on
         description = stringResource(R.string.metrics_measures_sheet_description),
         sheet = sheet,
         onAction = onAction,
-        first = SheetField(
-            value = sheet.height,
-            label = stringResource(R.string.metrics_measures_sheet_height, lengthSymbol(system)),
-            onChange = { onAction(ProgressAction.ChangeHeight(it)) },
-        ),
-        second = SheetField(
-            value = sheet.weight,
-            label = stringResource(R.string.metrics_measures_sheet_weight, weightSymbol(system)),
-            onChange = { onAction(ProgressAction.ChangeWeight(it)) },
+        fields = listOf(
+            SheetField(
+                value = sheet.height,
+                label = stringResource(R.string.metrics_measures_sheet_height, lengthSymbol(system)),
+                onChange = { onAction(ProgressAction.ChangeHeight(it)) },
+            ),
+            SheetField(
+                value = sheet.weight,
+                label = stringResource(R.string.metrics_measures_sheet_weight, weightSymbol(system)),
+                onChange = { onAction(ProgressAction.ChangeWeight(it)) },
+            ),
         ),
     )
 }
@@ -287,25 +330,60 @@ private fun CompositionSheet(sheet: PhysicalSheet.Composition, data: PhysicalDat
         description = stringResource(R.string.metrics_composition_sheet_description),
         sheet = sheet,
         onAction = onAction,
-        first = SheetField(
-            value = sheet.fat,
-            label = stringResource(R.string.metrics_composition_sheet_fat),
-            onChange = { onAction(ProgressAction.ChangeFat(it)) },
-        ),
-        second = SheetField(
-            value = sheet.muscle,
-            label = stringResource(R.string.metrics_composition_sheet_muscle, weightSymbol(system)),
-            onChange = { onAction(ProgressAction.ChangeMuscle(it)) },
+        fields = listOf(
+            SheetField(
+                value = sheet.fat,
+                label = stringResource(R.string.metrics_composition_sheet_fat),
+                onChange = { onAction(ProgressAction.ChangeFat(it)) },
+            ),
+            SheetField(
+                value = sheet.muscle,
+                label = stringResource(R.string.metrics_composition_sheet_muscle, weightSymbol(system)),
+                onChange = { onAction(ProgressAction.ChangeMuscle(it)) },
+            ),
         ),
     )
 }
 
-private data class SheetField(val value: String, val label: String, val onChange: (String) -> Unit)
+/**
+ * MTF-03.2, 03.3 (y 04.x, 05.x): «Añadir objetivo de {métrica}» con un campo a todo el ancho, en kg/lbs o en % la
+ * grasa (B21). Sin «Fecha límite (opcional)»: el API no la guarda (B22, H3).
+ */
+@Composable
+private fun GoalSheet(sheet: PhysicalSheet.Goal, data: PhysicalData?, onAction: (ProgressAction) -> Unit) {
+    val system = data?.system ?: return
+    val unit = when (sheet.metric) {
+        GoalMetric.Fat -> stringResource(R.string.metrics_unit_percent)
+        GoalMetric.Weight, GoalMetric.Muscle -> weightSymbol(system)
+    }
+    PhysicalSheetScaffold(
+        title = stringResource(sheet.metric.sheetTitle),
+        description = stringResource(R.string.metrics_goal_sheet_description),
+        sheet = sheet,
+        onAction = onAction,
+        saveLabel = stringResource(R.string.metrics_goal_sheet_save),
+        fields = listOf(
+            SheetField(
+                value = sheet.target,
+                label = stringResource(R.string.metrics_goal_sheet_target, unit),
+                placeholder = stringResource(R.string.metrics_goal_sheet_placeholder),
+                onChange = { onAction(ProgressAction.ChangeGoalTarget(it)) },
+            ),
+        ),
+    )
+}
+
+private data class SheetField(
+    val value: String,
+    val label: String,
+    val onChange: (String) -> Unit,
+    val placeholder: String? = null,
+)
 
 /**
- * Hoja de Físico («Convenciones del área»): Sheet Header con «Cerrar», descripción, dos campos lado a lado (12 entre
- * ellos, teclado decimal) y «Guardar» Primary a ancho completo (desactivado si los campos no valen, B45; cargando
- * mientras guarda). Cerrar, el velo o atrás descartan (no mientras guarda).
+ * Hoja de Físico («Convenciones del área»): Sheet Header con «Cerrar», descripción, los campos lado a lado (12 entre
+ * ellos, teclado decimal; uno solo va a todo el ancho) y el botón Primary a ancho completo (desactivado si los campos no
+ * valen, B45; cargando mientras guarda). Cerrar, el velo o atrás descartan (no mientras guarda).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -314,8 +392,8 @@ private fun PhysicalSheetScaffold(
     description: String,
     sheet: PhysicalSheet,
     onAction: (ProgressAction) -> Unit,
-    first: SheetField,
-    second: SheetField,
+    fields: List<SheetField>,
+    saveLabel: String = stringResource(R.string.metrics_sheet_save),
 ) {
     val save = { if (sheet.canSave) onAction(ProgressAction.Save) }
     HbModalSheet(
@@ -333,15 +411,16 @@ private fun PhysicalSheetScaffold(
             HbText(description, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
             Spacer(Modifier.height(HbSpacing.md))
             Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
-                listOf(first, second).forEachIndexed { index, field ->
+                fields.forEachIndexed { index, field ->
                     HbTextField(
                         value = field.value,
                         onValueChange = field.onChange,
                         label = field.label,
+                        placeholder = field.placeholder,
                         enabled = !sheet.saving,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
-                            imeAction = if (index == 0) ImeAction.Next else ImeAction.Done,
+                            imeAction = if (index < fields.lastIndex) ImeAction.Next else ImeAction.Done,
                         ),
                         keyboardActions = KeyboardActions(onDone = { save() }),
                         modifier = Modifier.weight(1f),
@@ -350,7 +429,7 @@ private fun PhysicalSheetScaffold(
             }
             Spacer(Modifier.height(HbSpacing.lg))
             HbButton(
-                text = stringResource(R.string.metrics_sheet_save),
+                text = saveLabel,
                 onClick = save,
                 enabled = sheet.canSave,
                 loading = sheet.saving,

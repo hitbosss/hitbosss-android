@@ -77,10 +77,46 @@ internal class FakeBodyMetrics(
     override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> = error("no usado")
     override suspend fun updateBodyPoint(metric: String, pointId: Long, value: Double, unit: String): Result<Unit> = error("no usado")
     override suspend fun deleteBodyPoint(metric: String, pointId: Long): Result<Unit> = error("no usado")
-    override suspend fun getGoal(metric: String, unit: String): Result<MetricGoal?> = error("no usado")
-    override suspend fun createGoal(metric: String, target: Double, unit: String): Result<MetricGoal> = error("no usado")
-    override suspend fun getGoalHistory(metric: String, unit: String): Result<List<GoalHistoryEntry>> = error("no usado")
-    override suspend fun deleteGoal(goalId: Long): Result<Unit> = error("no usado")
+
+    /** Objetivo activo por `metric` (sin entrada = sin objetivo). */
+    var goals: Map<String, Result<MetricGoal?>> = emptyMap()
+    var goalHistory: Map<String, Result<List<GoalHistoryEntry>>> = emptyMap()
+
+    /** Respuesta de `POST metrics/goals`; `null` = el objetivo enviado, sin alcanzar. */
+    var createGoalResult: Result<MetricGoal>? = null
+    var deleteGoalResult: Result<Unit> = Result.success(Unit)
+    val goalCalls = mutableListOf<Pair<String, String>>()
+    val createdGoals = mutableListOf<Triple<String, Double, String>>()
+    val historyCalls = mutableListOf<String>()
+    val deletedGoals = mutableListOf<Long>()
+    var deleteGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun getGoal(metric: String, unit: String): Result<MetricGoal?> {
+        goalCalls += metric to unit
+        return goals[metric] ?: Result.success(null)
+    }
+
+    var createGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun createGoal(metric: String, target: Double, unit: String): Result<MetricGoal> {
+        createdGoals += Triple(metric, target, unit)
+        createGate?.await()
+        val result = createGoalResult ?: Result.success(MetricGoal(metric, target, reached = false))
+        // El servidor lo guarda: la siguiente carga ya lo trae.
+        result.onSuccess { goals = goals + (metric to Result.success(it)) }
+        return result
+    }
+
+    override suspend fun getGoalHistory(metric: String, unit: String): Result<List<GoalHistoryEntry>> {
+        historyCalls += metric
+        return goalHistory[metric] ?: Result.success(emptyList())
+    }
+
+    override suspend fun deleteGoal(goalId: Long): Result<Unit> {
+        deletedGoals += goalId
+        deleteGate?.await()
+        return deleteGoalResult
+    }
     override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> = error("no usado")
     override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<Unit> = error("no usado")
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")

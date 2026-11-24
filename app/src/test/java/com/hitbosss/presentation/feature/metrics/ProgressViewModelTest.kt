@@ -6,7 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.MetricGoal
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +30,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.IOException
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 
 /**
  * Progreso › Físico (MTF-01.1–01.6, 02.1–02.4): carga con la unidad del usuario, vacío, errores (primera carga y al
@@ -411,6 +417,438 @@ class ProgressViewModelTest {
         vm.onAction(ProgressAction.OpenComposition)
         vm.onAction(ProgressAction.CloseSheet)
         assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `reintentar con un envio en vuelo que falla ignora el reintento y avisa del fallo`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics(update = Result.failure(IOException()))
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenMeasures)
+            vm.onAction(ProgressAction.ChangeWeight("70"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.SaveFailed
+            metrics.updateGate = CompletableDeferred()
+            vm.onAction(ProgressAction.RetrySave(failed.update, failed.kind))
+            runCurrent()
+            vm.onAction(ProgressAction.RetrySave(failed.update, failed.kind))
+            runCurrent()
+            assertEquals(2, metrics.updates.size)
+            metrics.updateGate!!.complete(Unit)
+            advanceUntilIdle()
+            val again = awaitItem() as ProgressEvent.SaveFailed
+            assertEquals(failed.update, again.update)
+            expectNoEvents()
+        }
+        assertEquals(2, metrics.updates.size)
+    }
+
+    @Test
+    fun `reintentar un envio distinto del que esta en vuelo si lo manda`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics(update = Result.failure(IOException()))
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenMeasures)
+            vm.onAction(ProgressAction.ChangeWeight("70"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val first = awaitItem() as ProgressEvent.SaveFailed
+            metrics.updateGate = CompletableDeferred()
+            vm.onAction(ProgressAction.OpenComposition)
+            vm.onAction(ProgressAction.ChangeMuscle("40"))
+            vm.onAction(ProgressAction.Save)
+            runCurrent()
+            vm.onAction(ProgressAction.RetrySave(first.update, first.kind))
+            runCurrent()
+            assertEquals(3, metrics.updates.size)
+            assertEquals(FakeBodyMetrics.Update(70.0, null, null, null, "metric"), metrics.updates.last())
+            metrics.updateGate!!.complete(Unit)
+            advanceUntilIdle()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // Objetivos (M3)
+
+    private fun goalMetrics() = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 70.0, fat = 13.02))).apply {
+        goals = mapOf(
+            "weight" to Result.success(MetricGoal("weight", 75.0, reached = false)),
+            "fat" to Result.success(MetricGoal("fat", 10.5, reached = false)),
+        )
+    }
+
+    private val ProgressViewModel.goals: PhysicalGoals
+        get() = ((state.value.physical as PhysicalContent.Loaded).goals as PhysicalSection.Ready).value
+
+    private fun entry(id: Long?, target: Double, archived: Boolean, reached: Boolean? = null) =
+        GoalHistoryEntry(id, target, createdAt = 1_772_323_200L, archivedAt = if (archived) 1_772_323_300L else null, reached = reached)
+
+    @Test
+    fun `carga el objetivo activo de cada metrica en la unidad del usuario`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertEquals(listOf("weight" to "metric", "fat" to "metric", "muscle" to "metric"), metrics.goalCalls)
+        assertEquals(
+            mapOf(GoalMetric.Weight to ActiveGoal(75.0, false), GoalMetric.Fat to ActiveGoal(10.5, false)),
+            vm.goals.active,
+        )
+        assertTrue(vm.goals.history.isEmpty())
+    }
+
+    @Test
+    fun `si falla un objetivo solo cae la seccion y reintentar pide solo los objetivos`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { goals = goals + ("muscle" to Result.failure(IOException())) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        val loaded = vm.state.value.physical as PhysicalContent.Loaded
+        assertEquals(70.0, loaded.data.weight)
+        assertTrue((loaded.goals as PhysicalSection.Error).error.offline)
+
+        metrics.goals = goalMetrics().goals
+        vm.onAction(ProgressAction.RetryGoals)
+        assertEquals(PhysicalSection.Loading, (vm.state.value.physical as PhysicalContent.Loaded).goals)
+        advanceUntilIdle()
+        assertEquals(ActiveGoal(75.0, false), vm.goals.active[GoalMetric.Weight])
+        assertEquals(1, metrics.compositionCalls.size)
+        assertEquals(6, metrics.goalCalls.size)
+    }
+
+    @Test
+    fun `una recarga en silencio que falla en objetivos conserva los que se ven`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        metrics.goals = mapOf("weight" to Result.failure(IOException()))
+        refresh.invalidateMetrics()
+        advanceUntilIdle()
+        assertEquals(ActiveGoal(75.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `si falla la composicion cae toda la pantalla aunque los objetivos vengan`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { composition = Result.failure(IOException()) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.physical is PhysicalContent.Error)
+    }
+
+    @Test
+    fun `guardar un objetivo reinicia la recarga en vuelo`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        // Una recarga en vuelo que ya trae el objetivo de antes (75).
+        metrics.compositionGate = CompletableDeferred()
+        refresh.invalidateMetrics()
+        runCurrent()
+        metrics.goals = metrics.goals + ("weight" to Result.success(MetricGoal("weight", 78.0, reached = false)))
+        vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+        vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+        vm.onAction(ProgressAction.Save)
+        runCurrent()
+        metrics.compositionGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(ActiveGoal(78.0, false), vm.goals.active[GoalMetric.Weight])
+        assertEquals(3, metrics.compositionCalls.size)
+    }
+
+    @Test
+    fun `un reintentar viejo se descarta si el objetivo ya cambio`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { createGoalResult = Result.failure(IOException()) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+            vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.GoalSaveFailed
+            assertEquals(ActiveGoal(75.0, false), failed.previous)
+
+            metrics.createGoalResult = null
+            metrics.goals = metrics.goals + ("weight" to Result.success(MetricGoal("weight", 80.0, reached = false)))
+            vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+            vm.onAction(ProgressAction.ChangeGoalTarget("80"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            vm.onAction(ProgressAction.RetryGoal(failed.metric, failed.target, failed.previous))
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(listOf(78.0, 80.0), metrics.createdGoals.map { it.second })
+        assertEquals(ActiveGoal(80.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `guardar desde la hoja el objetivo que ya va en vuelo cierra la hoja sin mandar otro`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { createGoalResult = Result.failure(IOException()) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+            vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.GoalSaveFailed
+            metrics.createGoalResult = null
+            metrics.createGate = CompletableDeferred()
+            vm.onAction(ProgressAction.RetryGoal(failed.metric, failed.target, failed.previous))
+            runCurrent()
+            vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+            vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+            vm.onAction(ProgressAction.Save)
+            assertNull(vm.state.value.sheet)
+            metrics.createGate!!.complete(Unit)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(2, metrics.createdGoals.size)
+        assertEquals(ActiveGoal(78.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `borrar un objetivo que ya no existe cuenta como borrado`() = runTest(dispatcher) {
+        val active = entry(3, 75.0, archived = false)
+        val notFound = HttpException(
+            Response.error<Unit>(
+                404,
+                """{"error":"Goal not found","code":6011,"errorCode":"MET_GOAL_NOT_FOUND"}"""
+                    .toResponseBody("application/json".toMediaType()),
+            ),
+        )
+        val metrics = goalMetrics().apply {
+            goalHistory = mapOf("weight" to Result.success(listOf(active)))
+            deleteGoalResult = Result.failure(notFound)
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, active))
+            vm.onAction(ProgressAction.ConfirmDeleteGoal)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertNull(vm.goals.active[GoalMetric.Weight])
+        assertEquals(emptyList<GoalHistoryEntry>(), (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries)
+    }
+
+    @Test
+    fun `la hoja de objetivo se abre vacia y no deja guardar hasta que vale`() = runTest(dispatcher) {
+        val vm = viewModel(goalMetrics())
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+        assertEquals(PhysicalSheet.Goal(GoalMetric.Weight, target = "", canSave = false), vm.state.value.sheet)
+        vm.onAction(ProgressAction.ChangeGoalTarget("30"))
+        assertFalse(vm.state.value.sheet!!.canSave)
+        vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+        assertEquals(PhysicalSheet.Goal(GoalMetric.Weight, target = "78", canSave = true), vm.state.value.sheet)
+    }
+
+    @Test
+    fun `guardar un objetivo cierra la hoja y la tarjeta pinta el nuevo`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenGoal(GoalMetric.Muscle))
+        vm.onAction(ProgressAction.ChangeGoalTarget("42"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        assertEquals(listOf(Triple("muscle", 42.0, "metric")), metrics.createdGoals)
+        assertNull(vm.state.value.sheet)
+        assertEquals(ActiveGoal(42.0, false), vm.goals.active[GoalMetric.Muscle])
+        assertTrue(metrics.historyCalls.isEmpty())
+    }
+
+    @Test
+    fun `el objetivo de grasa se escribe en porcentaje y se manda en masa`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenGoal(GoalMetric.Fat))
+        vm.onAction(ProgressAction.ChangeGoalTarget("15"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        val (metric, target, unit) = metrics.createdGoals.single()
+        assertEquals("fat", metric)
+        assertEquals(10.5, target, 1e-9)
+        assertEquals("metric", unit)
+    }
+
+    @Test
+    fun `guardar un objetivo con el historial abierto lo vuelve a pedir`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+        vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        assertEquals(listOf("weight", "weight"), metrics.historyCalls)
+    }
+
+    @Test
+    fun `si falla guardar el objetivo se cierra la hoja, se avisa y se puede reintentar`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { createGoalResult = Result.failure(IOException()) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
+            vm.onAction(ProgressAction.ChangeGoalTarget("78"))
+            vm.onAction(ProgressAction.Save)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.GoalSaveFailed
+            assertEquals(GoalMetric.Weight, failed.metric)
+            assertEquals(78.0, failed.target, 0.0)
+            assertNull(vm.state.value.sheet)
+            assertEquals(ActiveGoal(75.0, false), vm.goals.active[GoalMetric.Weight])
+
+            metrics.createGoalResult = null
+            vm.onAction(ProgressAction.RetryGoal(failed.metric, failed.target, failed.previous))
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(2, metrics.createdGoals.size)
+        assertEquals(ActiveGoal(78.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `el historial se pide al desplegar y se pliega`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply {
+            goalHistory = mapOf("weight" to Result.success(listOf(entry(3, 75.0, archived = false), entry(2, 72.0, true, true))))
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        assertEquals(GoalHistoryState.Loading, vm.goals.history[GoalMetric.Weight])
+        advanceUntilIdle()
+        assertEquals(2, (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries.size)
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        assertFalse(GoalMetric.Weight in vm.goals.history)
+        assertEquals(listOf("weight"), metrics.historyCalls)
+    }
+
+    @Test
+    fun `si falla el historial se pliega y se avisa`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { goalHistory = mapOf("weight" to Result.failure(IOException())) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+            advanceUntilIdle()
+            assertTrue(awaitItem() is ProgressEvent.RefreshFailed)
+        }
+        assertFalse(GoalMetric.Weight in vm.goals.history)
+    }
+
+    @Test
+    fun `borrar el activo desde el historial deja la tarjeta sin objetivo`() = runTest(dispatcher) {
+        val active = entry(3, 75.0, archived = false)
+        val archived = entry(2, 72.0, archived = true, reached = true)
+        val metrics = goalMetrics().apply { goalHistory = mapOf("weight" to Result.success(listOf(active, archived))) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, active))
+        assertEquals(GoalDeletion(GoalMetric.Weight, 3, active = true), vm.state.value.goalDeletion)
+        vm.onAction(ProgressAction.ConfirmDeleteGoal)
+        assertNull(vm.state.value.goalDeletion)
+        advanceUntilIdle()
+        assertEquals(listOf(3L), metrics.deletedGoals)
+        assertNull(vm.goals.active[GoalMetric.Weight])
+        assertEquals(listOf(archived), (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries)
+        // Las demás métricas no cambian.
+        assertEquals(ActiveGoal(10.5, false), vm.goals.active[GoalMetric.Fat])
+    }
+
+    @Test
+    fun `borrar uno archivado deja el activo`() = runTest(dispatcher) {
+        val archived = entry(2, 72.0, archived = true, reached = true)
+        val metrics = goalMetrics().apply {
+            goalHistory = mapOf("weight" to Result.success(listOf(entry(3, 75.0, false), archived)))
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, archived))
+        vm.onAction(ProgressAction.ConfirmDeleteGoal)
+        advanceUntilIdle()
+        assertEquals(listOf(2L), metrics.deletedGoals)
+        assertEquals(ActiveGoal(75.0, false), vm.goals.active[GoalMetric.Weight])
+        assertEquals(1, (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries.size)
+    }
+
+    @Test
+    fun `cancelar el dialogo no borra`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, entry(3, 75.0, false)))
+        vm.onAction(ProgressAction.DismissDeleteGoal)
+        advanceUntilIdle()
+        assertNull(vm.state.value.goalDeletion)
+        assertTrue(metrics.deletedGoals.isEmpty())
+    }
+
+    @Test
+    fun `una fila sin id no se puede borrar`() = runTest(dispatcher) {
+        val vm = viewModel(goalMetrics())
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, entry(null, 75.0, false)))
+        assertNull(vm.state.value.goalDeletion)
+    }
+
+    @Test
+    fun `si falla borrar todo sigue igual y se puede reintentar`() = runTest(dispatcher) {
+        val active = entry(3, 75.0, archived = false)
+        val metrics = goalMetrics().apply {
+            goalHistory = mapOf("weight" to Result.success(listOf(active)))
+            deleteGoalResult = Result.failure(IOException())
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        vm.events.test {
+            vm.onAction(ProgressAction.AskDeleteGoal(GoalMetric.Weight, active))
+            vm.onAction(ProgressAction.ConfirmDeleteGoal)
+            advanceUntilIdle()
+            val failed = awaitItem() as ProgressEvent.GoalDeleteFailed
+            assertEquals(ActiveGoal(75.0, false), vm.goals.active[GoalMetric.Weight])
+            assertEquals(listOf(active), (vm.goals.history[GoalMetric.Weight] as GoalHistoryState.Loaded).entries)
+
+            metrics.deleteGoalResult = Result.success(Unit)
+            metrics.deleteGate = CompletableDeferred()
+            vm.onAction(ProgressAction.RetryDeleteGoal(failed.deletion))
+            runCurrent()
+            vm.onAction(ProgressAction.RetryDeleteGoal(failed.deletion))
+            metrics.deleteGate!!.complete(Unit)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(listOf(3L, 3L), metrics.deletedGoals)
+        assertNull(vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `una recarga conserva el historial desplegado`() = runTest(dispatcher) {
+        val metrics = goalMetrics().apply { goalHistory = mapOf("weight" to Result.success(listOf(entry(3, 75.0, false)))) }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.ToggleGoalHistory(GoalMetric.Weight))
+        advanceUntilIdle()
+        refresh.invalidateMetrics()
+        advanceUntilIdle()
+        assertTrue(vm.goals.history[GoalMetric.Weight] is GoalHistoryState.Loaded)
     }
 
     private fun TestScope.runCurrent() = testScheduler.runCurrent()

@@ -1,6 +1,15 @@
 package com.hitbosss.presentation.feature.metrics
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -62,6 +71,29 @@ class ProgressScreenTest {
     fun `guardar desactivado si los campos no valen`() {
         show(loaded.copy(sheet = PhysicalSheet.Measures("178", "300", canSave = false)))
         compose.onNodeWithText("Guardar", ignoreCase = true).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `historial de objetivos tiene zona tactil de 48 y despliega`() {
+        show(loaded)
+        // La sección que va debajo de Objetivos: así el carrusel queda a la vista.
+        compose.onNodeWithText("Estadísticas", ignoreCase = true).performScrollTo()
+        // Una por página del carrusel: la de peso es la que está colocada a la izquierda.
+        val firstPage = SemanticsMatcher("en la primera página") { it.boundsInRoot.width > 0f && it.boundsInRoot.left < 100f }
+        val row = compose.onNode(hasClickAction() and hasText("Historial de objetivos", ignoreCase = true) and firstPage)
+        row.assertHeightIsAtLeast(48.dp)
+        // El borde de la zona (4 dp por encima del texto de 32) también despliega.
+        row.performTouchInput { click(Offset(centerX, 2f)) }
+        compose.waitForIdle()
+        assertEquals(listOf<ProgressAction>(ProgressAction.ToggleGoalHistory(GoalMetric.Weight)), actions)
+    }
+
+    @Test
+    fun `el error de objetivos reintenta solo los objetivos`() {
+        val error = com.hitbosss.core.network.UiError("Sin conexión", "Sin red", offline = true)
+        show(ProgressUiState(physical = PhysicalContent.Loaded(ProgressFixtures.measures, PhysicalSection.Error(error))))
+        compose.onNodeWithText("Reintentar", ignoreCase = true).performScrollTo().performClick()
+        assertEquals(listOf<ProgressAction>(ProgressAction.RetryGoals), actions)
     }
 
     @Test

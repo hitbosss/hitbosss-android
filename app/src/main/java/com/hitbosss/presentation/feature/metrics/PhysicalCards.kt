@@ -188,15 +188,17 @@ internal fun CompositionCard(data: PhysicalData, onEdit: () -> Unit, modifier: M
 }
 
 /**
- * Tarjeta de Estado físico: superficie con borde (`Flat`, radio 12, padding 16), cabecera de 32 con el título
- * (Title/S) y el lápiz (Icon Button Tertiary S, zona táctil de 48 sin agrandar la fila) y, 16 por debajo, su contenido
- * con 16 entre bloques.
+ * Tarjeta de Físico: superficie con borde (`Flat`, radio 12, padding 16), cabecera de 32 con el título (Title/S) y su
+ * botón (Icon Button Tertiary S, zona táctil de 48 sin agrandar la fila: el lápiz en Estado físico, «+» en Objetivos) y,
+ * 16 por debajo, su contenido con 16 entre bloques.
  */
 @Composable
-private fun PhysicalCard(
+internal fun PhysicalCard(
     title: String,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    actionIcon: Int = HbIcons.EditFill,
+    actionDescription: String = stringResource(R.string.common_edit),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(HbRadius.sm)
@@ -212,8 +214,8 @@ private fun PhysicalCard(
             Box(Modifier.size(CARD_HEADER_HEIGHT), contentAlignment = Alignment.Center) {
                 Box(Modifier.wrapContentSize(unbounded = true)) {
                     HbIconButton(
-                        icon = painterResource(HbIcons.EditFill),
-                        contentDescription = stringResource(R.string.common_edit),
+                        icon = painterResource(actionIcon),
+                        contentDescription = actionDescription,
                         onClick = onEdit,
                         type = HbButtonType.Tertiary,
                         size = HbButtonSize.S,
