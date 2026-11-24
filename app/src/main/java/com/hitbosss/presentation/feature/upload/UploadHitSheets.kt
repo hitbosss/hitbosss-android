@@ -147,13 +147,13 @@ internal fun WeightHelpSheet(
                 color = HbTheme.colors.contentSecondary,
                 modifier = Modifier.padding(top = HbSpacing.sm, bottom = HbSpacing.lg).semantics { heading() },
             )
-            ExampleRow(
+            WeightValueRow(
                 label = stringResource(R.string.upload_help_example_plates, example.plateSide.joinToString(" + ") { value(it) }),
                 value = value(example.plates),
                 unit = unitText,
             )
-            ExampleRow(label = stringResource(R.string.upload_bar), value = value(example.bar), unit = unitText)
-            ExampleRow(
+            WeightValueRow(label = stringResource(R.string.upload_bar), value = value(example.bar), unit = unitText)
+            WeightValueRow(
                 label = stringResource(R.string.upload_help_total),
                 value = value(example.total),
                 unit = unitText,
@@ -192,8 +192,9 @@ private fun HelpPart(image: Int, imageWidth: Dp, title: String, text: String) {
     }
 }
 
+/** Fila «etiqueta … cifra unidad» con divisor (ejemplo de la ayuda y desglose de «Registro guardado»). */
 @Composable
-private fun ExampleRow(label: String, value: String, unit: String, valueColor: Color = HbTheme.colors.contentPrimary) {
+internal fun WeightValueRow(label: String, value: String, unit: String, valueColor: Color = HbTheme.colors.contentPrimary) {
     Row(Modifier.fillMaxWidth().heightIn(min = EXAMPLE_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         HbText(label, HbTheme.type.labelL, color = HbTheme.colors.contentSecondary, modifier = Modifier.weight(1f).alignByBaseline())
         HbText(value, HbTheme.type.figureM, color = valueColor, modifier = Modifier.alignByBaseline())

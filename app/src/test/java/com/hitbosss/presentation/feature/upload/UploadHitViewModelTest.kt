@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHit
 import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
@@ -22,6 +23,7 @@ import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.UserBest
 import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
@@ -138,10 +140,14 @@ class UploadHitViewModelTest {
         hits: FakeHits = FakeHits(),
         users: FakeUsers = FakeUsers(),
         exercise: String? = "squat",
+        metrics: FakeMetricsRepository = FakeMetricsRepository(),
+        refresh: RefreshCoordinator = RefreshCoordinator(),
     ) = UploadHitViewModel(
         SavedStateHandle(mapOf(UploadHitViewModel.EXERCISE to exercise)),
         users,
         hits,
+        metrics,
+        refresh,
         Session(UID),
         store,
         context,
@@ -435,6 +441,219 @@ class UploadHitViewModelTest {
         vm.onAction(UploadHitAction.OpenWeightHelp)
         assertEquals(UploadHitSheet.WeightHelp, vm.state.value.sheet)
         vm.onAction(UploadHitAction.CloseSheet)
+        assertNull(vm.state.value.sheet)
+    }
+
+    // F5.8 — Guardar como registro, editar y convertir en Hit (UPL-11.1, 12.1, 12.2, 13.1)
+
+    private fun training(id: Long, weight: Double, at: Long = 1_700_000_000) =
+        StrengthMark(weightKg = weight, performedAt = at, isHit = false, trainingId = id)
+
+    private fun hitMark(weight: Double) = StrengthMark(weightKg = weight, performedAt = 1_690_000_000, isHit = true, hitId = 812)
+
+    /** Subir Hit con 160 + 20 = 180 kg escritos (el ejemplo del Figma). */
+    private fun kotlinx.coroutines.test.TestScope.withFigmaWeights(
+        metrics: FakeMetricsRepository,
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+    ): UploadHitViewModel {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits, metrics = metrics, refresh = refresh)
+        advanceUntilIdle()
+        return vm
+    }
+
+    @Test
+    fun `guardar como registro sin id del API localiza el registro nuevo en la evolucion (B19) y marca +7,5 kg`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            // Antes: tu mejor marca (Hit) de 172,5 y un registro viejo; después, además, el registro nuevo.
+            evolutions += Result.success(listOf(hitMark(172.5), training(7, 150.0)))
+            evolutions += Result.success(listOf(hitMark(172.5), training(7, 150.0), training(31, 180.0, at = 1_782_000_000)))
+        }
+        val refresh = RefreshCoordinator()
+        val vm = withFigmaWeights(metrics, refresh)
+
+        refresh.metrics.test {
+            vm.onAction(UploadHitAction.SaveAsRecord)
+            advanceUntilIdle()
+            awaitItem()
+        }
+
+        val (exercise, sent, _) = metrics.created.single()
+        assertEquals(ExerciseId.Squat, exercise)
+        assertEquals(listOf(LoadPart(LoadType.Bar, Weight(20.0, kg)), LoadPart(LoadType.Plates, Weight(160.0, kg))), sent)
+        assertEquals(listOf(Triple("squat", "all", "metric"), Triple("squat", "all", "metric")), metrics.evolutionCalls)
+        val s = vm.state.value
+        assertEquals(UploadHitSheet.RecordSaved, s.sheet)
+        assertFalse(s.savingRecord)
+        val record = s.savedRecord!!
+        assertEquals(31L, record.trainingId)
+        assertEquals(RecordMark.NewBest(Weight(7.5, kg)), record.mark)
+        assertEquals(Weight(160.0, kg), record.plates)
+        assertEquals(Weight(20.0, kg), record.bar)
+        assertEquals(Weight(180.0, kg), record.total)
+    }
+
+    @Test
+    fun `si el API devuelve el id se usa y no se vuelve a leer la evolucion`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            evolutions += Result.success(emptyList())
+            createResult = Result.success(42L)
+        }
+        val vm = withFigmaWeights(metrics)
+
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        assertEquals(1, metrics.evolutionCalls.size)
+        assertEquals(42L, vm.state.value.savedRecord?.trainingId)
+        assertEquals(RecordMark.First, vm.state.value.savedRecord?.mark)
+    }
+
+    @Test
+    fun `sin la evolucion de antes no hay etiqueta y el id se busca por total y fecha`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            evolutions += Result.failure(IOException("sin red"))
+            evolutions += Result.success(listOf(training(5, 180.0, at = 1_600_000_000)))
+        }
+        val vm = withFigmaWeights(metrics)
+
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        val record = vm.state.value.savedRecord!!
+        assertNull(record.mark)
+        // El de 180 kg es de otra fecha: no es el recién creado, sin «Editar».
+        assertNull(record.trainingId)
+    }
+
+    @Test
+    fun `si guardar falla sale el error y no se abre la hoja`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.failure(IOException("sin red")) }
+        val vm = withFigmaWeights(metrics)
+
+        vm.events.test {
+            vm.onAction(UploadHitAction.SaveAsRecord)
+            advanceUntilIdle()
+            assertTrue(awaitItem() is UploadHitEvent.Error)
+        }
+        assertNull(vm.state.value.sheet)
+        assertFalse(vm.state.value.savingRecord)
+        assertTrue(vm.state.value.canSaveRecord)
+    }
+
+    @Test
+    fun `con los discos vacios no se guarda el registro (P15, como Grabar Hit)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.canSaveRecord)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        assertTrue(metrics.created.isEmpty())
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `editar manda solo el total redondeado con el id provisional y la fecha solo si cambia el dia (B20)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            evolutions += Result.success(emptyList())
+            evolutions += Result.success(listOf(training(31, 180.0, at = System.currentTimeMillis() / 1000)))
+        }
+        val refresh = RefreshCoordinator()
+        val vm = withFigmaWeights(metrics, refresh)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        val performedAt = vm.state.value.savedRecord!!.performedAt
+
+        vm.onAction(UploadHitAction.EditRecord)
+        assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
+        assertEquals("180", vm.state.value.recordEdit?.total)
+        vm.onAction(UploadHitAction.ChangeRecordTotal("182,4"))
+        vm.events.test {
+            vm.onAction(UploadHitAction.SaveRecordEdit)
+            advanceUntilIdle()
+            assertEquals(UploadHitEvent.RecordUpdated, awaitItem())
+        }
+
+        // Total nuevo: la barra se conserva y los discos son el resto.
+        assertEquals(
+            FakeMetricsRepository.Update(31, 182.5, "metric", null, load(20.0, 162.5).getOrThrow()),
+            metrics.updates.single(),
+        )
+        assertNull(vm.state.value.sheet)
+        assertNull(vm.state.value.recordEdit)
+        // Subir Hit sigue con lo escrito.
+        assertEquals("160", vm.state.value.plates)
+
+        // Otro registro (esta vez con id del API) y cambio de día: la fecha nueva a la misma hora.
+        metrics.createResult = Result.success(32L)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+        val day = vm.state.value.recordEdit!!.date
+        vm.onAction(UploadHitAction.SelectRecordDate(day.minusDays(1)))
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.savedRecord)
+        assertEquals(32L, metrics.updates.last().trainingId)
+        // Solo la fecha: el total y el desglose originales.
+        assertEquals(180.0, metrics.updates.last().weight, 0.0)
+        assertEquals(load(20.0, 160.0).getOrThrow(), metrics.updates.last().load)
+        val sentAt = metrics.updates.last().performedAt!!
+        assertTrue(kotlin.math.abs(sentAt - (performedAt - 86_400)) <= 3_700)
+    }
+
+    @Test
+    fun `si editar falla el error queda en la hoja`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            createResult = Result.success(42L)
+            updateResult = Result.failure(IOException("sin red"))
+        }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+
+        val edit = vm.state.value.recordEdit!!
+        assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
+        assertFalse(edit.saving)
+        assertTrue(edit.error != null)
+    }
+
+    @Test
+    fun `convertir en Hit cierra la hoja y deja Subir Hit con el ejercicio y el desglose (UPL-13-1)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.ConvertRecordToHit)
+
+        val s = vm.state.value
+        assertNull(s.sheet)
+        assertNull(s.savedRecord)
+        assertEquals(ExerciseId.Squat, s.exercise)
+        assertEquals("160", s.plates)
+        assertEquals("20", s.bar)
+        assertTrue(s.canRecord)
+    }
+
+    @Test
+    fun `ver en mi progreso lleva al ejercicio del registro`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(UploadHitAction.ViewRecordProgress)
+            assertEquals(UploadHitEvent.OpenProgress(ExerciseId.Squat), awaitItem())
+        }
         assertNull(vm.state.value.sheet)
     }
 

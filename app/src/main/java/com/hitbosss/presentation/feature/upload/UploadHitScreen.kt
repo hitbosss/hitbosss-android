@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,9 @@ import com.hitbosss.presentation.designsystem.components.HbExerciseSelector
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -68,10 +72,12 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
 import com.hitbosss.presentation.feature.ranking.nameRes
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Subir Hit conectado a su ViewModel. La navegación la pone el grafo: cerrar (×), «Cómo grabar tu Hit», «Hits
- * pendientes», grabar, guardar como registro y completar el peso corporal (B40).
+ * pendientes», grabar, «Ver en mi progreso» de un registro y completar el peso corporal (B40). Los Toasts (registro
+ * actualizado, error al guardar) van a la cola global del shell.
  */
 @Composable
 fun UploadHitRoute(
@@ -79,19 +85,24 @@ fun UploadHitRoute(
     onHowToRecord: (ExerciseId) -> Unit,
     onPendingHits: () -> Unit,
     onRecord: (exercise: ExerciseId, total: Weight, load: List<LoadPart>) -> Unit,
-    onSaveAsRecord: (exercise: ExerciseId, load: List<LoadPart>) -> Unit,
+    onViewProgress: (ExerciseId) -> Unit,
     onAddBodyWeight: () -> Unit,
     viewModel: UploadHitViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val record by rememberUpdatedState(onRecord)
-    val saveAsRecord by rememberUpdatedState(onSaveAsRecord)
+    val viewProgress by rememberUpdatedState(onViewProgress)
     val addBodyWeight by rememberUpdatedState(onAddBodyWeight)
+    val toasts = LocalHbToastHostState.current
+    val scope = rememberCoroutineScope()
+    val updatedMessage = stringResource(R.string.upload_record_updated)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is UploadHitEvent.Record -> record(event.exercise, event.total, event.load)
-                is UploadHitEvent.SaveAsRecord -> saveAsRecord(event.exercise, event.load)
+                is UploadHitEvent.OpenProgress -> viewProgress(event.exercise)
+                UploadHitEvent.RecordUpdated -> scope.launch { toasts.showHbToast(HbToastType.Success, updatedMessage) }
+                is UploadHitEvent.Error -> scope.launch { toasts.showHbToast(HbToastType.Error, event.message) }
                 UploadHitEvent.AddBodyWeight -> addBodyWeight()
             }
         }
@@ -111,7 +122,8 @@ fun UploadHitRoute(
  * desglose ([HbWeightBreakdown]); debajo, el aviso de Hits sin subir si hay alguno (UPL-14.1), «Grabar Hit» (gris con
  * el error de discos, UPL-10.A1), «Guardar como registro» y el texto de ayuda. Con el teclado abierto el contenido se
  * desplaza para que se vea el campo (UPL-10.1); tocar fuera de los campos cierra el teclado. Hojas: [UploadExerciseSheet]
- * y [WeightHelpSheet]; aviso de peso corporal (B40) con el Dialog del DS.
+ * y [WeightHelpSheet], «Registro guardado» ([RecordSavedSheet]) y «Editar registro» ([EditRecordSheet]); aviso de peso
+ * corporal (B40) con el Dialog del DS.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,6 +196,7 @@ fun UploadHitScreen(
                 text = stringResource(R.string.upload_save_as_record),
                 onClick = { onAction(UploadHitAction.SaveAsRecord) },
                 type = HbButtonType.Link,
+                enabled = state.canSaveRecord,
                 modifier = Modifier.align(Alignment.CenterHorizontally).testTag(UPLOAD_SAVE_RECORD_TAG),
             )
             HbText(
@@ -205,6 +218,14 @@ fun UploadHitScreen(
             unit = state.unit,
             onDismissRequest = { onAction(UploadHitAction.CloseSheet) },
         )
+        UploadHitSheet.RecordSaved -> state.savedRecord?.let { record ->
+            RecordSavedSheet(record = record, onAction = onAction)
+        }
+        UploadHitSheet.EditRecord -> {
+            val record = state.savedRecord
+            val edit = state.recordEdit
+            if (record != null && edit != null) EditRecordSheet(record = record, edit = edit, onAction = onAction)
+        }
         null -> Unit
     }
     if (state.bodyWeightRequired) {

@@ -3,7 +3,9 @@ package com.hitbosss.domain.repository
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.BodyTrend
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
+import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MetricGoal
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.model.StrengthStats
@@ -33,7 +35,25 @@ interface MetricsRepository {
 
     suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats>
     suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit>
-    suspend fun updateTraining(trainingId: Long, weight: Double, unit: String): Result<Unit>
+
+    /**
+     * «Guardar como registro» (API·P14): `POST /metrics/strength/{exercise}/trainings` con el desglose [load] en su
+     * unidad (la del usuario: `unit` = `metric`/`imperial`) y [performedAt] en segundos Unix. Devuelve el id del registro
+     * creado si el API ya lo da (G4); `null` si no (entonces se busca en la evolución, B19).
+     */
+    suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?>
+
+    /**
+     * Edita el total [weight] (y, si se da, la fecha en segundos Unix) de un registro, sin cambiar el ejercicio (B20).
+     * [load], si se conoce, va además del total (en [unit]) para que un API que guarda el desglose no lo pierda.
+     */
+    suspend fun updateTraining(
+        trainingId: Long,
+        weight: Double,
+        unit: String,
+        performedAt: Long? = null,
+        load: List<LoadPart>? = null,
+    ): Result<Unit>
     suspend fun deleteTraining(trainingId: Long): Result<Unit>
     suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>>
     suspend fun getStrengthBests(unit: String): Result<Map<String, Double>>

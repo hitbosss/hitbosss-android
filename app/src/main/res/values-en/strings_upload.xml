@@ -99,4 +99,24 @@
     <string name="upload_pending_delete_message">It will be removed from your device and you won\'t be able to recover it.</string>
     <string name="upload_pending_empty_title">You have no pending Hits</string>
     <string name="upload_pending_empty_message">When a Hit can\'t be uploaded, it will show up here so you can upload it later.</string>
+
+    <!-- F5.8: saved record, edit (UPL-11.1, 12.1, 12.2) -->
+    <string name="upload_record_saved_title">Record saved</string>
+    <string name="upload_record_saved_subtitle">%1$s · %2$s</string>
+    <string name="upload_record_mark_new">New personal best · +%1$s</string>
+    <string name="upload_record_mark_equal">You match your personal best</string>
+    <string name="upload_record_mark_first">First record</string>
+    <string name="upload_record_plates">Plates weight</string>
+    <string name="upload_record_bar">Bar weight</string>
+    <string name="upload_record_note_title">It\'s a record, not a Hit</string>
+    <string name="upload_record_note_text">It adds to your progress, but it doesn\'t enter the ranking. To compete, add a video and turn it into a Hit.</string>
+    <string name="upload_record_view_progress">See my progress</string>
+    <string name="upload_record_convert">Turn into a Hit</string>
+    <string name="upload_record_edit_title">Edit record</string>
+    <string name="upload_record_edit_exercise">Exercise</string>
+    <string name="upload_record_edit_total">Total weight (%1$s)</string>
+    <string name="upload_record_edit_date">Date</string>
+    <string name="upload_record_edit_note_title">It\'s still a record</string>
+    <string name="upload_record_edit_note_text">If you change the weight, your chart is updated. It doesn\'t affect the ranking.</string>
+    <string name="upload_record_updated">Record updated</string>
 </resources>

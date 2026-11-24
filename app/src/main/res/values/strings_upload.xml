@@ -134,4 +134,24 @@
     <string name="upload_pending_delete_message">Se eliminará de tu dispositivo y no podrás recuperarlo.</string>
     <string name="upload_pending_empty_title">No tienes Hits pendientes</string>
     <string name="upload_pending_empty_message">Cuando un Hit no se pueda subir, aparecerá aquí para que lo subas más tarde.</string>
+
+    <!-- F5.8: registro guardado, editar (UPL-11.1, 12.1, 12.2) -->
+    <string name="upload_record_saved_title">Registro guardado</string>
+    <string name="upload_record_saved_subtitle">%1$s · %2$s</string>
+    <string name="upload_record_mark_new">Nueva marca personal · +%1$s</string>
+    <string name="upload_record_mark_equal">Igualas tu marca personal</string>
+    <string name="upload_record_mark_first">Primer registro</string>
+    <string name="upload_record_plates">Peso discos</string>
+    <string name="upload_record_bar">Peso barra</string>
+    <string name="upload_record_note_title">Es un registro, no un Hit</string>
+    <string name="upload_record_note_text">Suma a tu progreso, pero no entra en el ranking. Para competir, añade un vídeo y conviértelo en Hit.</string>
+    <string name="upload_record_view_progress">Ver en mi progreso</string>
+    <string name="upload_record_convert">Convertir en Hit</string>
+    <string name="upload_record_edit_title">Editar registro</string>
+    <string name="upload_record_edit_exercise">Ejercicio</string>
+    <string name="upload_record_edit_total">Peso total (%1$s)</string>
+    <string name="upload_record_edit_date">Fecha</string>
+    <string name="upload_record_edit_note_title">Sigue siendo un registro</string>
+    <string name="upload_record_edit_note_text">Si cambias los pesos, se actualiza tu gráfica. No afecta al ranking.</string>
+    <string name="upload_record_updated">Registro actualizado</string>
 </resources>

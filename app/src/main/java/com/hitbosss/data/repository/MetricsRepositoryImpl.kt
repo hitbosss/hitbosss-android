@@ -6,17 +6,24 @@ import com.hitbosss.data.mapper.toStrengthDomain
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.dto.CreateGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateStrengthGoalRequestDto
+import com.hitbosss.data.remote.dto.CreateTrainingLoadRequestDto
 import com.hitbosss.data.remote.dto.CreateTrainingRequestDto
 import com.hitbosss.data.remote.dto.UpdateBodyCompositionDto
 import com.hitbosss.data.remote.dto.UpdateBodyPointDto
+import com.hitbosss.data.remote.dto.UpdateTrainingRequestDto
+import com.hitbosss.data.remote.dto.v2.LoadInputDto
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.BodyTrend
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.model.StrengthStats
 import com.hitbosss.domain.model.StrengthMark
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.MetricsRepository
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -84,8 +91,33 @@ class MetricsRepositoryImpl @Inject constructor(
     override suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit> =
         runCatching { api.createTraining(exercise, CreateTrainingRequestDto(weight, unit, performedAt)); Unit }
 
-    override suspend fun updateTraining(trainingId: Long, weight: Double, unit: String): Result<Unit> =
-        runCatching { api.updateTraining(trainingId, CreateTrainingRequestDto(weight, unit, null)); Unit }
+    override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =
+        runCatching {
+            val unit = load.firstOrNull()?.weight?.unit ?: error("Registro sin desglose")
+            val body = CreateTrainingLoadRequestDto(
+                load = load.map { LoadInputDto(it.type.apiName, it.weight.value) },
+                unit = unit.measureSystem.apiName,
+                performedAt = performedAt,
+            )
+            api.createTrainingWithLoad(exercise.apiName, body).id
+        }
+
+    override suspend fun updateTraining(
+        trainingId: Long,
+        weight: Double,
+        unit: String,
+        performedAt: Long?,
+        load: List<LoadPart>?,
+    ): Result<Unit> =
+        runCatching {
+            val body = UpdateTrainingRequestDto(
+                weight = weight,
+                unit = unit,
+                performedAt = performedAt,
+                load = load?.map { LoadInputDto(it.type.apiName, it.weight.value) },
+            )
+            api.updateTraining(trainingId, body); Unit
+        }
 
     override suspend fun deleteTraining(trainingId: Long): Result<Unit> =
         runCatching { api.deleteTraining(trainingId) }
@@ -108,3 +140,10 @@ class MetricsRepositoryImpl @Inject constructor(
     override suspend fun deleteStrengthGoal(goalId: Long): Result<Unit> =
         runCatching { api.deleteStrengthGoal(goalId) }
 }
+
+/** Sistema de medida de una unidad de peso (el `unit` de las peticiones v1). */
+private val WeightUnit.measureSystem: MeasureSystem
+    get() = when (this) {
+        WeightUnit.Kg -> MeasureSystem.Metric
+        WeightUnit.Lbs -> MeasureSystem.Imperial
+    }

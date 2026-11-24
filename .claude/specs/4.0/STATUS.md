@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: F5.8 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F5 · **Último tag**: `a4-f4-done` · **Siguiente**: cierre F5 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -60,7 +60,7 @@
 | F5.5 | Revisar Hit y publicar | F5.4, F5.2c | done | `feature/upload/`: Revisar Hit (`ReviewHitScreen/ViewModel`, `ReviewTimeline` puro B42/B55, `HbTrimTimeline`, `ReviewPlayer`); publicar = guardar (Draft) → permiso B54 (`UploadNotificationPermission`, solo la primera vez) → Queued → `enqueue` → Ranking; si `enqueue` falla → Draft + aviso. `core/video/` (recorte, remux con `Mp4Muxer` de `media3-muxer` 1.5.1, inspector) compartido por el worker y la edición 3.x. Fuera `uploadNew`, `EditVideo.newHit/draft`, el borrador y el permiso de `EditVideo`. Probado en emulador. 6 capturas, Figma OK |
 | F5.6 | Subida en curso, Hit publicado y errores | F5.5 | done | `feature/upload/`: `UploadStatusViewModel`/`UploadStatusHost` en la raíz (chip `HbUploadChip`, Toasts de pausa/error/cancelada, modal `HbHitPublishedModal` + `HitPublishedMotion` ANI-HP, una sola vez; la copia Published se borra al cerrarlo); `finalize` llama a `RefreshCoordinator.onHitUploaded()`; «Ver Hit» de la notificación → modal (`AppLink.PublishedHit`); «Ver mi Hit en el ranking» → `showRankingOf`. Fuera el banner 3.x (`UploadBannerViewModel`). 33 capturas, Figma/Storyboard OK. 2 vueltas de revisión |
 | F5.7 | Hits pendientes | F5.5 | done | `feature/upload/PendingHits*`: lista local (Draft/NeedsAction/Failed/Cancelled, motivo por `errorCode`), reproducir, «Subir» (`UploadScheduler.retry`: a Queued con `networkRetries` 0; «signed size» cancela antes en el servidor; Draft migrado → Revisar Hit), borrar con Dialog (`discard`: local + `DELETE ?onlyPending=true`). Barrido `resumeOrphans` de activos sin trabajo al entrar en la app y en la lista. Accesos: Subir Hit, Ajustes 3.x, «Ver» de Toast y notificación. Fuera «HITS guardados» 3.x y `LegacyUploadBridge`. 10 capturas, Figma OK |
-| F5.8 | Registros: guardar, editar, convertir | F5.3 | todo | G4/G5/G10 provisionales (B19, B20) |
+| F5.8 | Registros: guardar, editar, convertir | F5.3 | done | «Guardar como registro» → `POST` training con `load` (F6.7 del API local) → hoja «Registro guardado» (nuevo/igual/primero, desglose, «Ver en mi progreso» → `MetricDetail` 3.x hasta F7, «Convertir en Hit» con `trainingId`); «Editar registro» (total y fecha) manda `weight` + `load` (desglose original si el total no cambia; barra original + discos si cambia; solo `weight` si no quedan discos). G4/G5/G10 provisionales (B19, B20). Figma OK |
 | F6.1 | Datos del perfil | F0.2 | todo | |
 | F6.2a | Mi ficha: cabecera y Resumen | F6.1 | todo | |
 | F6.2b | Mi ficha: Hits y Progreso | F6.2a | todo | |
@@ -322,6 +322,7 @@ punto 10).
 - F5.5 (a confirmar por José): «Inicio» se muestra en segundos de la grabación y la previsualización («0:00 / 0:34») en segundos del recorte (dos escalas); B42 con un mínimo de pesaje de 0,1 s (vídeo de ~1 s → segmentos 0/0/0); atrás en la revisión guarda como Draft sin diálogo (P16); compartir y denunciar atenuados y sin acción; recorte aplicado a la previsualización 250 ms después del último cambio; asas del recorte con zona táctil de 32 dp (a 48 se pisarían con el marcador) y acciones de TalkBack «1 s antes/después»; hueco tira–botón 48 en vez de 50.
 - F5.6 (provisional): Toast de pausa sin «Ver» (un Hit en pausa no está en Hits pendientes); error y cancelada con los textos de la notificación unidos y «Ver»; avisos y modal solo con el usuario en la app, modal aplazado mientras graba; modal sin × (A20.2: manda Flujo 09), atrás cierra sin navegar; tarjeta 340×666 (Flujo 09) frente a ≈340×605 (Storyboard); sin «Compartir» el cuerpo queda ~50 dp más bajo y crece el hueco de la foto; valores a 22 sp (no Title/L 24: «AVANZADO» se cortaba); háptica CLOCK_TICK por cifra, LONG_PRESS en el impacto y CONFIRM al sellar (P28); nivel = `levelWeight` o, si no hay, `levelHitPoints` (P4); marca personal solo con `improvement > 0` (P26); «desde #» solo si el puesto anterior es peor; sello girando −8° → 0° según la tabla de movimiento (el dibujo del Storyboard lo gira al revés: cambiar el signo en `HitPublishedMotion` si manda el dibujo); foco automático a «Ver mi Hit en el ranking» solo con TalkBack (Switch Access y teclado no lo reciben).
 - F5.7 (provisional): motivo de la fila en una tercera línea Body/S `content/error` (sin dibujo, B6); fondo de la lista `bg/subtle` solo en claro (oscuro: `bg/canvas`); fila «Hits pendientes» de la Ajustes 3.x sin badge (el badge es de SET-00.1); Empty State: las filas fantasma difieren entre claro y oscuro (viene del DS: revisar la ficha).
+- F5.8 (provisional): P15 «Guardar como registro» siempre activo; P30 etiquetas nuevo/igual/primero; P32 «Ver en mi progreso» a la métrica 3.x hasta F7; error al guardar como Alert sin dibujo.
 
 ## Inglés por revisar (GA-COPY)
 
@@ -455,6 +456,7 @@ F0.2 (inglés literal del contrato v2 §1):
 - F5.5 — `strings_upload.xml`: `upload_review_title` «Review Hit», `upload_review_start` «Start», `upload_review_minus_second` «−1s», `upload_review_plus_second` «+1s», `upload_review_publish` «Publish Hit», `upload_review_trim_start/end` «Trim start/end», `upload_review_trim_earlier/later` «1 s earlier/later».
 - F5.6 — `strings_upload.xml`: `upload_toast_paused/failed/cancelled`, `upload_published_record` «New personal best», `upload_published_position` «Rank», `upload_published_previous` «from #%1$s», `upload_published_level`, `upload_published_view_ranking` «See my Hit in the ranking», `upload_published_a11y_*` (record, hit kg/lbs, improvement kg/lbs, position).
 - F5.7 — `strings_upload.xml`: `upload_pending_title`, `upload_pending_count` (one/other), `upload_pending_context`, `upload_pending_upload`, `upload_pending_delete`, `upload_pending_delete_title/message`, `upload_pending_empty_title/message`.
+- F5.8 — `strings_upload.xml`: `upload_record_saved_title/subtitle`, `upload_record_mark_new/equal/first` (P30), `upload_record_plates`, `upload_record_bar`, `upload_record_note_title/text`, `upload_record_view_progress`, `upload_record_convert`, `upload_record_edit_title/exercise/total/date`, `upload_record_edit_note_title/text`, `upload_record_updated`.
 
 ## Contradicciones del Figma resueltas
 
@@ -1337,6 +1339,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.7 → José/F9: huérfanos sin meta (carpetas `pending/<id>/` con vídeo y sin meta; vídeos cerrados en `filesDir/recordings/`) no se recogen: no hay ejercicio, peso ni dueño para crear un PendingHit, ni pantalla en el Figma. Quedan en disco sin borrar. P33 (posible duplicado de un SavedHit 3.x que llegó por v1) sin resolver.
 - F5.7 → José: B38 dice «completar segmentos y peso» de los Draft migrados, pero Revisar Hit solo edita segmentos y recorte (no el peso). NeedsAction por `RANK_LOAD_INVALID`/`PAYLOAD_TOO_LARGE` se reintenta tal cual y volverá a fallar (no hay pantalla para cambiar el peso de un pendiente).
 - F5.7 (menores): publicar un Draft 3.x desde Revisar Hit entrando por Ajustes › Hits pendientes deja Hits pendientes en la pila de Perfil (vuelve al tocar Perfil); `retry` con el trabajo RUNNING vuelve sin hacer nada ni avisar (carrera rara, no se pierde nada).
+- F5.8 → docs: guardar/editar con desglose y convertir en Hit dependen de F6.7 del API (training POST devuelve `id`, PATCH acepta `load`, `POST /v2/hits` acepta `trainingId`; commit d46684c del API local). `02-api-client.md` y `05-api-gaps.md` no lo recogen todavía (G5/G10). Sin F6.7, el PATCH con solo `weight` sigue valiendo.
+- F5.8 → F7: al editar con un total menor que la barra solo va `weight` y el API vuelve al desglose por defecto (barra hasta 20 kg).
+- F5.8 (capturas): en Robolectric las hojas no reciben el inset de navegación: bajo el último botón quedan ~25 dp frente a ~49 en el dispositivo (≈ Figma). No es un fallo; no «arreglarlo» en revisiones de hojas.
 
 ## Registro
 
@@ -1400,3 +1405,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-24 | F5.5 done: Revisar Hit y publicar (recorte e «Inicio», publicar sin exportar y volver al Ranking; el worker exporta). 1774 tests, 6 capturas, Figma OK, lint 71. |
 | 2026-11-24 | F5.6 done: indicador de subida, avisos de pausa/error/cancelada y modal «Hit publicado» con ANI-HP; refresco del ranking y perfil al publicar. 1843 tests, 33 capturas, Figma OK, lint 71. |
 | 2026-11-24 | F5.7 done: Hits pendientes (lista, reproducir, reintentar, borrar) y barrido de subidas sin trabajo; fuera «HITS guardados» 3.x. 1872 tests, 10 capturas, Figma OK, lint 71. |
+| 2026-11-24 | F5.8 done: guardar como registro, editar (total y fecha, con desglose) y convertir en Hit; 2 vueltas de revisión. 1900 tests, capturas RecordSheets, Figma OK. |

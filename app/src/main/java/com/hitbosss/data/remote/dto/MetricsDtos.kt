@@ -1,5 +1,6 @@
 package com.hitbosss.data.remote.dto
 
+import com.hitbosss.data.remote.dto.v2.LoadInputDto
 import kotlinx.serialization.Serializable
 
 // Contrato /api/metrics (spec feature-metrics-api). Las masas/longitudes salen como {value, unit}
@@ -118,6 +119,36 @@ data class StrengthBestDto(val exercise: String? = null, val best: MeasurementDt
 
 @Serializable
 data class CreateTrainingRequestDto(val weight: Double, val unit: String, val performedAt: Long? = null)
+
+/**
+ * Alta de un registro con el desglose (4.0, API·P14): `load` en `unit` (`metric`/`imperial`), como en `POST /v2/hits`.
+ * El servidor suma el total.
+ */
+@Serializable
+data class CreateTrainingLoadRequestDto(
+    val load: List<LoadInputDto>,
+    val unit: String,
+    val performedAt: Long? = null,
+)
+
+/**
+ * Edición de un registro: `weight` siempre (lo que entiende un API sin desglose) y, si se conoce, `load` en `unit` (con
+ * F6.7 del API, `load` manda y se conserva el desglose; sin él, el servidor vuelve al desglose por defecto).
+ */
+@Serializable
+data class UpdateTrainingRequestDto(
+    val weight: Double,
+    val unit: String,
+    val performedAt: Long? = null,
+    val load: List<LoadInputDto>? = null,
+)
+
+/**
+ * Respuesta 201 del alta: `{success: true}`; el `id` del registro creado solo si el API ya lo devuelve (G4, aditivo).
+ * Sin él, la app lo busca en la evolución (B19).
+ */
+@Serializable
+data class CreatedTrainingDto(val success: Boolean? = null, val id: Long? = null)
 
 /** Objetivo de fuerza por ejercicio: la respuesta reutiliza GoalDto (sin metric); el body es {target, unit}. */
 @Serializable

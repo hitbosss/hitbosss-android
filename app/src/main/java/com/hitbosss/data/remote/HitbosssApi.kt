@@ -5,7 +5,10 @@ import com.hitbosss.data.remote.dto.BodyCompositionDto
 import com.hitbosss.data.remote.dto.BodyHistoryPointDto
 import com.hitbosss.data.remote.dto.CreateGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateStrengthGoalRequestDto
+import com.hitbosss.data.remote.dto.CreateTrainingLoadRequestDto
 import com.hitbosss.data.remote.dto.CreateTrainingRequestDto
+import com.hitbosss.data.remote.dto.CreatedTrainingDto
+import com.hitbosss.data.remote.dto.UpdateTrainingRequestDto
 import com.hitbosss.data.remote.dto.GoalDto
 import com.hitbosss.data.remote.dto.GoalHistoryEntryDto
 import com.hitbosss.data.remote.dto.ProgressPhotoDto
@@ -204,9 +207,16 @@ interface HitbosssApi {
     @POST("metrics/strength/{exercise}/trainings")
     suspend fun createTraining(@Path("exercise") exercise: String, @Body body: CreateTrainingRequestDto): MessageResponseDto
 
+    /** POST /metrics/strength/{exercise}/trainings con el desglose (`load`, 4.0): «Guardar como registro». */
+    @POST("metrics/strength/{exercise}/trainings")
+    suspend fun createTrainingWithLoad(
+        @Path("exercise") exercise: String,
+        @Body body: CreateTrainingLoadRequestDto,
+    ): CreatedTrainingDto
+
     /** PATCH /metrics/strength/trainings/{trainingId} — edita un entrenamiento por id. */
     @PATCH("metrics/strength/trainings/{trainingId}")
-    suspend fun updateTraining(@Path("trainingId") trainingId: Long, @Body body: CreateTrainingRequestDto): TrainingEntryDto
+    suspend fun updateTraining(@Path("trainingId") trainingId: Long, @Body body: UpdateTrainingRequestDto): TrainingEntryDto
 
     /** DELETE /metrics/strength/trainings/{trainingId} — borra un entrenamiento por id. */
     @DELETE("metrics/strength/trainings/{trainingId}")

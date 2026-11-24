@@ -22,7 +22,8 @@ import com.hitbosss.presentation.navigation.navigateToTab
  * cámara y la revisión de la pila. «Hits pendientes» ([Routes.PendingHits], también desde Ajustes y los avisos de la
  * subida) apila la lista; «Subir» de un borrador de la 3.x abre Revisar Hit encima. Destinos provisionales hasta sus
  * tareas:
- * - «Guardar como registro» → nada hasta F5.8.
+ * - «Ver en mi progreso» de un registro (UPL-11.1, P32) → pestaña Progreso y el detalle de Fuerza del ejercicio de la
+ *   3.x (`Routes.MetricDetail`) hasta que F7 traiga Progreso › Fuerza.
  * - «Cómo grabar tu Hit» → la guía del ejercicio de Ajustes (`Routes.ExerciseTutorial`, P22).
  * - Sin peso corporal (B40) → la pestaña Progreso (su Físico es aún el de la 3.x; F7).
  */
@@ -45,7 +46,11 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
                     ),
                 )
             },
-            onSaveAsRecord = { _, _ -> },
+            onViewProgress = { exercise ->
+                navController.popBackStack()
+                navController.navigateToTab(HbMainTab.Progress)
+                navController.navigate(Routes.MetricDetail(exercise.apiName))
+            },
             onAddBodyWeight = {
                 navController.popBackStack()
                 navController.navigateToTab(HbMainTab.Progress)
