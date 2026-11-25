@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -190,6 +192,9 @@ private fun SignUpForm(state: SignUpUiState, onAction: (SignUpAction) -> Unit, m
         SignUpEmailError.Rejected -> stringResource(R.string.auth_sign_up_email_rejected)
         null -> null
     }
+    // «Siguiente» de la contraseña va a la confirmación: el paso por defecto (el siguiente enfocable) sería el ojo del
+    // propio campo con un teclado físico, y el Enter lo pulsaría.
+    val confirmationFocus = remember { FocusRequester() }
     Column(modifier) {
         HbTextField(
             value = state.email,
@@ -215,6 +220,7 @@ private fun SignUpForm(state: SignUpUiState, onAction: (SignUpAction) -> Unit, m
             feedback = state.passwordFeedback,
             onFocusLost = { onAction(SignUpAction.FieldLeft(SignUpField.Password)) },
             modifier = Modifier.testTag(SignUpTags.PASSWORD),
+            keyboardActions = KeyboardActions(onNext = { confirmationFocus.requestFocus() }),
         )
         Spacer(Modifier.height(HbSpacing.sm))
         HbTextField(
@@ -222,6 +228,7 @@ private fun SignUpForm(state: SignUpUiState, onAction: (SignUpAction) -> Unit, m
             onValueChange = { onAction(SignUpAction.ConfirmationChanged(it)) },
             modifier = Modifier
                 .testTag(SignUpTags.CONFIRMATION)
+                .focusRequester(confirmationFocus)
                 .onFocusLost { onAction(SignUpAction.FieldLeft(SignUpField.Confirmation)) },
             label = stringResource(R.string.auth_confirm_password),
             placeholder = stringResource(R.string.auth_sign_up_confirm_placeholder),

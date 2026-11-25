@@ -68,8 +68,8 @@ private enum class HbFieldState { Default, Focused, Error, Disabled }
  * Estados: Default (borde 1 `border/strong`), Focused al escribir (borde 2 `border/inverse`), Error (borde 2
  * `border/error`; manda sobre el foco) y Disabled (fondo `bg/disabled`, borde 1 `border/default`). El texto empieza
  * siempre a 17 (16 + borde) y no salta al enfocar. El error va con icono y mensaje, nunca solo con el color, y sustituye
- * a la ayuda; se expone a TalkBack como error del campo (que TalkBack anuncia al cambiar) y su texto va en una línea
- * propia que no se funde en el campo.
+ * a la ayuda; se expone a TalkBack como error del campo (que TalkBack anuncia al cambiar). La ayuda o el error van en un
+ * nodo propio que no se funde en el campo (TalkBack lo lee justo después).
  *
  * @param label en frase («Comentario»); se pinta en mayúsculas. Si es `null`, hace falta [accessibilityLabel].
  * @param errorText distinto de `null` → estado Error con este mensaje.
@@ -79,7 +79,8 @@ private enum class HbFieldState { Default, Focused, Error, Disabled }
  * @param password campo de contraseña: puntos y, como icono final, el ojo de mostrarla u ocultarla (`visibility` /
  *   `visibility_off` de contorno; «Mostrar contraseña» / «Ocultar contraseña»). El Figma no lo dibuja (ds-forms P16):
  *   provisional. Mostrarla no cambia lo escrito ni el cursor y no se guarda (al recrear la pantalla vuelve a ocultarse).
- *   No admite [trailingIcon] ni [visualTransformation] propios.
+ *   No admite [trailingIcon] ni [visualTransformation] propios. Con un teclado físico el ojo recibe foco: si el campo
+ *   lleva «Siguiente», el llamador manda el foco al campo siguiente en `onNext` (`FocusRequester`), o iría al ojo.
  * @param readOnly el texto se puede seleccionar pero no cambiar (el enlace de Compartir perfil, PRF-09.4); el aspecto es
  *   el de siempre.
  */
@@ -213,12 +214,13 @@ fun HbTextField(
                 val support = errorText ?: helperText
                 if (support != null) {
                     Spacer(Modifier.height(HbSpacing.sm))
-                    // El error es un nodo propio (no se funde en el campo) para que al recorrer no se lea dos veces
-                    // (texto hijo + `error`). Sin región viva: TalkBack ya anuncia el cambio de `error` del campo,
-                    // tenga o no el foco (p. ej. el error de credenciales tras «Iniciar sesión»). La ayuda sí va con
-                    // el campo.
+                    // La ayuda o el error es un nodo propio (no se funde en el campo), el siguiente al recorrer.
+                    // Fundida, TalkBack leía del campo solo el texto y la etiqueta y la ayuda se perdía (comprobado
+                    // en el emulador, F10.3); el error no se lee dos veces (texto hijo + `error`). Sin región viva:
+                    // TalkBack ya anuncia el cambio de `error` del campo, tenga o no el foco (p. ej. el error de
+                    // credenciales tras «Iniciar sesión»).
                     Row(
-                        modifier = if (errorText != null) Modifier.semantics(mergeDescendants = true) {} else Modifier,
+                        modifier = Modifier.semantics(mergeDescendants = true) {},
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (errorText != null) {

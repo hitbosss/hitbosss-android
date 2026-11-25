@@ -160,6 +160,20 @@ class SignUpScreenTest {
     }
 
     @Test
+    fun `con teclado fisico siguiente en la contrasena va a la confirmacion y no al ojo`() {
+        compose.assertNextMovesFocus(SignUpTags.PASSWORD, SignUpTags.CONFIRMATION) {
+            HbTheme { HbWindow { SignUpScreen(SignUpUiState(), onAction = { actions += it }) } }
+        }
+    }
+
+    @Test
+    fun `con teclado fisico siguiente en el correo va a la contrasena`() {
+        compose.assertNextMovesFocus(SignUpTags.EMAIL, SignUpTags.PASSWORD) {
+            HbTheme { HbWindow { SignUpScreen(SignUpUiState(), onAction = { actions += it }) } }
+        }
+    }
+
+    @Test
     fun `creando el boton gira y no envia otra vez`() {
         show(VALID.copy(submitting = true))
 

@@ -8,9 +8,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -94,6 +97,8 @@ fun NewPasswordRoute(
  */
 @Composable
 fun NewPasswordScreen(state: NewPasswordUiState, onAction: (NewPasswordAction) -> Unit, modifier: Modifier = Modifier) {
+    // «Siguiente» de la nueva contraseña va a la confirmación (con un teclado físico iría al ojo del propio campo).
+    val confirmationFocus = remember { FocusRequester() }
     RecoverPasswordLayout(
         title = stringResource(R.string.auth_new_password_title),
         message = stringResource(R.string.auth_new_password_message),
@@ -114,6 +119,7 @@ fun NewPasswordScreen(state: NewPasswordUiState, onAction: (NewPasswordAction) -
             feedback = state.passwordFeedback,
             onFocusLost = { onAction(NewPasswordAction.FieldLeft(NewPasswordField.Password)) },
             modifier = Modifier.testTag(RecoverPasswordTags.NEW_PASSWORD),
+            keyboardActions = KeyboardActions(onNext = { confirmationFocus.requestFocus() }),
         )
         Spacer(Modifier.height(FIELD_GAP_AFTER_SUPPORT))
         HbTextField(
@@ -121,6 +127,7 @@ fun NewPasswordScreen(state: NewPasswordUiState, onAction: (NewPasswordAction) -
             onValueChange = { onAction(NewPasswordAction.ConfirmationChanged(it)) },
             modifier = Modifier
                 .testTag(RecoverPasswordTags.CONFIRMATION)
+                .focusRequester(confirmationFocus)
                 .onFocusLost { onAction(NewPasswordAction.FieldLeft(NewPasswordField.Confirmation)) },
             label = stringResource(R.string.auth_new_password_confirm),
             placeholder = stringResource(R.string.auth_new_password_confirm_placeholder),

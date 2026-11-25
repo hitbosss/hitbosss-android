@@ -87,6 +87,13 @@ class RecoverPasswordScreenTest {
     }
 
     @Test
+    fun `con teclado fisico siguiente en la nueva contrasena va a la confirmacion y no al ojo`() {
+        compose.assertNextMovesFocus(RecoverPasswordTags.NEW_PASSWORD, RecoverPasswordTags.CONFIRMATION) {
+            HbTheme { HbWindow { NewPasswordScreen(NewPasswordUiState(), onAction = { newPasswordActions += it }) } }
+        }
+    }
+
+    @Test
     fun `hecho en el teclado del correo envia y la flecha vuelve`() {
         showRecover(RecoverPasswordUiState(email = "correodeprueba@gmail.com"))
 

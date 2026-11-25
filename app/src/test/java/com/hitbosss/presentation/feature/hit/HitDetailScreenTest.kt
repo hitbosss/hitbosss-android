@@ -151,6 +151,32 @@ class HitDetailScreenTest {
     }
 
     @Test
+    fun `el velo de TUT-03 pausa el video de la tarjeta`() {
+        var tutorial by mutableStateOf(false)
+        compose.setContent {
+            HbTheme {
+                CompositionLocalProvider(LocalHbToastHostState provides remember { SnackbarHostState() }) {
+                    HitDetailScreen(
+                        state = loaded(),
+                        onAction = {},
+                        onBack = {},
+                        video = { _, _, _ -> main },
+                        tutorialShowing = tutorial,
+                    )
+                }
+            }
+        }
+        main.toggle()
+        compose.waitForIdle()
+        assertEquals(0, main.pauses)
+
+        tutorial = true
+        compose.waitForIdle()
+
+        assertEquals(1, main.pauses)
+    }
+
+    @Test
     fun `un Hit antiguo sin segmentos no lleva etiqueta del tramo`() {
         show(loaded(figmaHit(segments = com.hitbosss.domain.model.Segments(0.0, 0.0, 0.0)), sheet = HitDetailSheet.CheckWeight))
         compose.waitForIdle()

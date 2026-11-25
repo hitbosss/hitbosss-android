@@ -29,12 +29,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Hitbosss">
 
-        <!-- singleTop: un enlace con la app abierta llega a esta instancia (onNewIntent), no abre otra encima. -->
+        <!-- singleTop: un enlace con la app abierta llega a esta instancia (onNewIntent), no abre otra encima.
+             adjustResize: a sangre, el teclado llega a Compose como inset (WindowInsets.ime/safeDrawing) también en
+             API 26-29; sin él la ventana se desplaza y el botón de abajo queda bajo el teclado. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Hitbosss.Starting">
+            android:theme="@style/Theme.Hitbosss.Starting"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

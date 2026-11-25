@@ -120,6 +120,17 @@ class HbFormsTest {
     }
 
     @Test
+    fun `la ayuda es un nodo propio que TalkBack lee tras el campo`() {
+        // Fundida en el campo, TalkBack solo lee el texto y la etiqueta (la ayuda se perdía; comprobado en el emulador).
+        compose.setContent {
+            HbTheme { HbTextField("tester", {}, Modifier.testTag("campo"), label = "Nombre de usuario", helperText = "Visible para todos") }
+        }
+
+        compose.onNodeWithTag("campo").assert(!hasText("Visible para todos", substring = true))
+        compose.onNodeWithText("Visible para todos").assert(!hasSetTextAction())
+    }
+
+    @Test
     fun `sin error no hay error que anunciar`() {
         compose.setContent { HbTheme { HbTextField("", {}, Modifier.testTag("campo"), label = "Comentario") } }
 

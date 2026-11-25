@@ -120,6 +120,13 @@ class SignInScreenTest {
     }
 
     @Test
+    fun `con teclado fisico siguiente en el correo va a la contrasena`() {
+        compose.assertNextMovesFocus(SignInTags.EMAIL, SignInTags.PASSWORD) {
+            HbTheme { HbWindow { SignInScreen(SignInUiState(), onAction = { actions += it }) } }
+        }
+    }
+
+    @Test
     fun `entrando el boton dice Entrando y esta deshabilitado`() {
         show(SignInUiState(email = "rafabruto@gmail.com", password = "Contraseña", submitting = true))
 
