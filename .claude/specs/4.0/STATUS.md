@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F9 · **Último tag**: `a4-f8-done` · **Siguiente**: F9.3 ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F9 · **Último tag**: `a4-f8-done` · **Siguiente**: cierre de F9 (revisor de fase); F9.4 bloqueada (GA-ANALYTICS) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -84,7 +84,7 @@
 | F8.4 | Soporte, feedback, invitar, Hits ocultos | F8.1, F6.1 | done | Hojas Soporte (SET-09.1, correo `help@` B27; sin app de correo copia la dirección), Feedback (SET-10.1; fila de Instagram oculta sin cuenta) e Invitar (SET-11.1; enlace de Google Play B26, copiar, accesos con iniciales). Hits ocultos (sin Figma, GA-DESIGN B5) en **Privacidad**: lista paginada de 50, Mostrar y borrar tras Dialog, `RefreshCoordinator`, `HIT_NOT_FOUND`. Fuera la fila provisional de Competir, `LegacyScreen`/`LegacyScreensState` (fondo del shell siempre `bgCanvas`), Hits ocultos 3.x, `getHiddenHits` v1 y 7 strings. Probado en emulador (ocultar/mostrar, sin borrar ni enviar). 22 capturas, Figma OK |
 | F9.1 | Tutoriales | F4.2b, F6.2b, F4.4 | done | Coach-marks `HbCoachMark` (DS: dianas por `Modifier.hbCoachMarkTarget`, velo en ventana propia, tarjeta, atrás = Saltar) y `feature/tutorial/` (`TutorialSteps`, `TutorialViewModel` con paso en `SavedStateHandle`, `TutorialOverlay`, bienvenida TUT-01.1). Tres recorridos, una vez cada uno (`TutorialRepository`, prefs `hitbosss_tutorials`, claves `_v4`, B16): Ranking (tras «Novedades» y sin «Hit publicado»), Mi perfil (abre y cierra la hoja del cromo) y Ver Hit publicado. Sin TUT-02.3 ni TUT-03.1–03.2 (B4); TUT-01.2 reescrito (B3). Fuera `RankingOnboarding` y `TutorialTracker`. Probado en emulador (rotación, atrás, muerte de proceso). 20 capturas, Figma OK |
 | F9.2 | Accesibilidad y textos | F4–F8 | done | Repaso de accesibilidad y textos al 130 % (31 capturas `*130`): chip de subida compacto leído una vez, `HbBadge` crece con la letra, el badge no agranda `HbIconButton`, Mejores marcas en 2 líneas, `FlowRow` peso + ejercicio en Hits ocultos/pendientes; error de `HbTextField` como nodo propio anunciado una sola vez por el `error()` del campo (probado con TalkBack 15 real, foco en cualquier campo; sin región viva: TalkBack ya anuncia el cambio de `error`). Textos: «HIT» → «Hit», «Mostrar Hit», «record» en Fuerza (en), `app_name` sin traducir, 12 strings 3.x borradas. Lint sin `MissingTranslation`. 4 vueltas (3.ª y 4.ª autorizadas por José) |
-| F9.3 | Inglés por revisar | F9.2 | todo | `done` al entregar la lista (A26); GA-COPY |
+| F9.3 | Inglés por revisar | F9.2 | done | Lista para José en `copy-review.md`: 826 claves nuevas o cambiadas frente a la 3.x (`42a0d64`) con es/en por área, 245 con ⚠ y motivo, apéndices (sin traducir, sin cambios, borradas); comprobada entera contra los XML. Textos legales: en el xcstrings de iOS. Puerta GA-COPY abierta; correcciones → `F9.fix-copy` (A26) |
 | F9.4 | Analítica | GA-ANALYTICS | blocked | Decisión de José (A16) |
 | F10.1 | Borrar lo viejo | tag `a4-f9-done` | todo | |
 | F10.2 | Release con R8 y versión | F10.1 | todo | `versionCode`: José |
@@ -117,7 +117,7 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 | GA-ASSETS | Exportaciones que no salen bien del PDF: lista completa en «Para José: GA-ASSETS» (F1) | abierta, **no bloquea** (José, 2026-11-18): placeholders hasta que lleguen; se vinculan entonces |
 | GA-G2 | Decisiones de `05-api-gaps.md` (G1–G20) con backend y las «revisables» del API | abierta |
 | GA-DESIGN | Lista «Para diseño» de abajo | abierta |
-| GA-COPY | Inglés nuevo y textos que el Figma no trae | se abre en F9.3 |
+| GA-COPY | Inglés nuevo y textos que el Figma no trae: lista en `copy-review.md` (F9.3) | abierta (espera a José) |
 | GA-LINKS | `assetlinks.json` en `hitbosss.app` | abierta |
 | GA-ANALYTICS | ¿Firebase Analytics? (A16) | abierta |
 | GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
@@ -359,158 +359,38 @@ punto 10).
 
 ## Inglés por revisar (GA-COPY)
 
-_(Cada tarea añade aquí sus claves nuevas: `clave` — es — en.)_
+Lista completa (F9.3, 2026-11-25): **[`copy-review.md`](copy-review.md)**. José corrige ahí; lo que cambie entra como
+`F9.fix-copy`. Leída de los `strings*.xml` reales (es + en) frente a la 3.x (`42a0d64`): **826 claves** nuevas o
+cambiadas (812 + 14), **245 ⚠** (el Figma no las trae o ya eran dudosas). Aparte: 64 sin traducir, 68 sin cambios
+desde la 3.x, 472 borradas.
 
-F1.7:
-- `ds_tab_ranking` — Ranking — Ranking · `ds_tab_progress` — Progreso — Progress · `ds_tab_profile` — Perfil — Profile
-- `ds_header_back` — Volver — Back (TalkBack de la flecha del Header Nav)
-- `ds_sheet_handle` — Asa — Drag handle (TalkBack del asa de las hojas)
-- `ds_header_title_action` — ver todos los ejercicios — see all exercises (acción de TalkBack del bloque de la Compact)
+| Área | Claves | ⚠ | | Área | Claves | ⚠ |
+|---|---|---|---|---|---|---|
+| Auth | 103 | 23 | | Ajustes | 131 | 27 |
+| Ranking | 52 | 4 | | Legal | 6 | 0 |
+| Ver Hit | 54 | 32 | | Tutoriales | 21 | 1 |
+| Subida | 108 | 26 | | DS | 55 | 17 |
+| Perfil | 82 | 10 | | Errores | 45 | 45 |
+| Progreso | 169 | 60 | | | | |
 
-F1.4: `ds_badge_overflow` — %1$d+ — %1$d+ (igual en los dos).
+⚠ más importantes (detalle en `copy-review.md`): «registro» = «entry» en Físico y «record» en Fuerza y Subida
+(«récord» = «best»): unificar · `tutorial_ranking_exercises_text` «%1$d rankings» sin plural · `settings_guide_reference`
+«Updated 12/03/25» (fecha ambigua) · «Noob» y abreviaturas de nivel en inglés · los 45 errores, los motivos de
+denuncia y los textos propios sin diseño (`hit_own_*`, `settings_hidden_*`, `hit_share_preparing_*`,
+`launch_update_*`, avisos de recuperar contraseña) · `auth_profile_username_hint` sin el «.» de D14 ·
+`auth_forgot_password` (3.x) → propuesta «Forgot your password?».
 
-F3.6:
-whatsnew_progress_title «Discover “Progress”» · whatsnew_progress_message «Track how you improve in each exercise, week by week.» (el botón es common_accept «Accept»).
+Textos legales (`LegalTexts.kt`, de iOS, B28): no van en la lista; se revisan en el xcstrings de iOS con las erratas
+de «Hallazgos» F8.3a.
 
-F3.4c:
-auth_profile_complete_title «Profile complete!» · auth_profile_complete_message «You're ready to compete. Upload your first Hit and get into the ranking.» (el botón es common_accept «Accept») · auth_profile_photo_upload_failed «We couldn't upload your photo. You can add it later from your profile.» (y el español «No hemos podido subir tu foto. Puedes ponerla luego desde tu perfil.», texto nuevo sin Figma).
-El Toast de la foto lleva el título «Error inesperado» también cuando es por falta de conexión (revisión): revisar el título.
-
-F3.4b:
-auth_profile_photo_overline «Your face» · auth_profile_photo_title «Put a face to your name» · auth_profile_photo_subtitle «Optional. You can do it later.» · auth_profile_photo_camera «Take a photo» · auth_profile_photo_gallery «Choose from gallery» · auth_profile_photo_skip «Not now» · auth_profile_photo_failed «We couldn't use that photo. Try another one.» (y el español «No hemos podido usar esa foto. Prueba con otra.», sin Figma) · auth_profile_photo_camera_denied «To take a photo, allow access to the camera.» (y el español «Para hacer una foto, permite el acceso a la cámara.», sin Figma) · auth_profile_photo_no_camera «No camera available.» (y «No hay cámara disponible.», sin Figma) · auth_profile_photo_no_gallery «No photo gallery available.» (y «No hay galería disponible.», sin Figma) · auth_profile_country_overline «Your flag» · auth_profile_country_title «Who do you represent?» · auth_profile_country_subtitle «Preselected based on your region.» · auth_profile_country_search «Search country» · auth_profile_country_no_results_title «No results» (y «Sin resultados», sin Figma) · auth_profile_country_no_results_message «No country matches “%1$s”.» (y «No hay ningún país que coincida con «%1$s».», sin Figma) · auth_profile_gender_overline «Your category» · auth_profile_gender_title «What is your gender?» · auth_profile_gender_subtitle «So you can filter the ranking.» · auth_profile_birth_overline «Your age» · auth_profile_birth_title «When were you born?» · auth_profile_birth_subtitle «To calculate your age.» · auth_profile_birth_day «Day» · auth_profile_birth_month «Month» · auth_profile_birth_year «Year» · auth_profile_body_overline «Your body» · auth_profile_height_title «How tall are you?» · auth_profile_height_subtitle «To calculate your HitPoints and metrics.» · auth_profile_weight_title «How much do you weigh?» · auth_profile_weight_subtitle «We need it for your HitPoints.» · auth_profile_unit_ft_spoken «feet and inches» (y «pies y pulgadas», TalkBack, sin Figma) · auth_profile_unit_cm_spoken «centimeters» (y «centímetros», TalkBack, sin Figma) · plurals auth_profile_card_years «year» / «years» (y «año» / «años»).
-Sin traducir (translatable="false"): auth_profile_unit_ft «FT», auth_profile_unit_cm «CM», auth_profile_unit_lb «LB», auth_profile_unit_kg «KG», auth_profile_card_meters «m».
-Borrados (3.x, ya sin uso), es y en: onboarding_title, onboarding_step, onboarding_gender, onboarding_country, onboarding_height, onboarding_weight, onboarding_birth, system_metric, system_imperial y el string-array months. onboarding_search_country y onboarding_username_taken se quedan (Editar perfil y apiErrorCopy).
-
-F3.4a:
-auth_profile_title «Competitor profile» · auth_profile_card_competition «Competition» · auth_profile_card_name_placeholder «Your name» · auth_profile_card_weight «Weight» · auth_profile_card_height «Height» · auth_profile_card_age «Age» · auth_profile_username_overline «Who you are» · auth_profile_username_title «How do you want to be known?» · auth_profile_username_subtitle «This is how you'll appear in the ranking.» · auth_profile_username_placeholder «your_username» · auth_profile_username_hint «Letters, numbers and underscores» (no menciona el «.» que D14 admite: literal del Figma, ver Para diseño) · auth_profile_username_taken «That username already exists» · auth_profile_username_available «Username available» · auth_profile_username_check_failed «We couldn't check the username. Try again.» (y el español «No hemos podido comprobar el nombre. Inténtalo de nuevo.», texto nuevo sin Figma) · auth_profile_welcome_overline «Welcome to HitBosss» · auth_profile_welcome_title_lead «Here, your strength» · auth_profile_welcome_title_accent «speaks for you.» (titular partido en dos líneas, la segunda en rojo) · auth_profile_welcome_action «Complete my profile».
-Sin traducir (translatable="false"): auth_profile_card_empty «—», auth_profile_card_no_name_initials «?», auth_profile_username_counter «%1$d/%2$d».
-Borrados (3.x, ya sin uso): onboarding_username_q, onboarding_username_ph, onboarding_username_invalid (es y en). onboarding_username_taken se queda (lo usa apiErrorCopy).
-
-F3.3:
-auth_sign_up_password_placeholder «Create a password» · auth_confirm_password «Confirm password» (movida de strings.xml; antes «Confirma tu contraseña» / «Confirm your password», ahora el literal del Figma «Confirmar contraseña») · auth_sign_up_confirm_placeholder «Repeat the password» · auth_sign_up_email_rejected «We couldn't use this email. Try another one.» · auth_sign_up_google «Sign up with Google» · auth_sign_up_have_account «Already have an account?» · auth_password_rules_hint «At least 8 characters, with an uppercase letter, a number and a special character» · auth_password_rules_error «The password doesn't meet the requirements.» · auth_password_rules_title «It must contain:» · auth_password_rule_length «At least 8 characters» · auth_password_rule_case «Uppercase and lowercase letters» · auth_password_rule_number «At least one number» · auth_password_rule_special «At least one special character» · auth_password_rule_met «Met» (y el español «Cumplido», texto nuevo sin Figma, para TalkBack) · auth_password_rule_unmet «Missing» (y el español «Pendiente», texto nuevo sin Figma, para TalkBack) · auth_accept_privacy «I accept the Privacy Policy» (enlace en «Privacy Policy») · auth_accept_terms «I accept the Terms and Conditions of Use» (enlace en «Terms and Conditions of Use») · auth_terms_sheet_message «To continue, accept our Privacy Policy and our Terms and Conditions of Use.»
-Movidas a strings_auth.xml sin cambiar: auth_create_account, auth_email, auth_password, auth_passwords_no_match.
-
-F3.5:
-auth_recover_title «Recover password» · auth_recover_email_title «Confirm your email» · auth_recover_email_message «Enter your email and we'll send you a link to change your password.» · auth_recover_submit «Reset password» · auth_recover_sent_title «Check your email» · auth_recover_sent_message «If there's an account for %1$s, we've sent you a link to change your password.» · auth_new_password_title «Create a new password» · auth_new_password_message «For your security, make sure it's different from your previous ones.» · auth_new_password_account «Account: %1$s» (y el español «Cuenta: %1$s», texto nuevo sin Figma) · auth_new_password «New password» · auth_new_password_placeholder «Enter your new password» · auth_new_password_confirm «Confirm new password» · auth_new_password_confirm_placeholder «Repeat your new password» · auth_password_changed_other_account_message «Done! The password for %1$s has been changed. The session open on this phone stays as it is.» (y el español «¡Listo! Ya has cambiado la contraseña de %1$s. La sesión abierta en este móvil no cambia.», texto nuevo sin Figma) · auth_link_expired_title «Link expired» · auth_link_expired_message «The link to change your password has expired or has already been used. Request a new one.» · auth_link_expired_action «Request a new link» · auth_password_changed_title «Password changed» · auth_password_changed_message «All set! You've changed your password. Sign in and keep competing.» · ds_password_show «Show password» (es «Mostrar contraseña») · ds_password_hide «Hide password» (es «Ocultar contraseña»).
-
-F3.2:
-- auth_email_placeholder — tucorreo@email.com — youremail@email.com
-- auth_sign_in_password_placeholder — Tu contraseña — Your password
-- auth_sign_in_loading — Entrando… — Signing in…
-- auth_sign_in_no_account — ¿No tienes cuenta? — Don't have an account?
-- auth_sign_in_error_credentials — El correo o la contraseña no son correctos. — The email or password is incorrect.
-- (movido sin cambiar) auth_forgot_password — ¿Has olvidado tu contraseña? — Have you forgotten your password? (inglés de la 3.x; propuesta: «Forgot your password?»)
-
-F3.1:
-- auth_access_legal: «By continuing you agree to the terms of use and the privacy policy.» (enlaces en «terms of use» y «privacy policy»)
-- auth_access_offline_message: «We need an internet connection to load the ranking the first time. Check your connection.»
-
-F2.4: ninguna clave nueva.
-
-F2.3:
-- `err_offline_toast` — Sin conexión. Revisa tu red e inténtalo de nuevo — No connection. Check your network and try again
-
-F2.2:
-- `launch_slogan_prove` — Demuestra — Prove · `launch_slogan_compete` — Compite — Compete · `launch_slogan_improve` —
-  Mejora — Improve
-- `launch_version` — Versión %1$s — Version %1$s
-- `launch_update_title` — Actualiza HitBosss — Update HitBosss
-- `launch_update_message` — Necesitas la última versión para seguir compitiendo. — You need the latest version to keep
-  competing.
-- `launch_update_action` — Actualizar — Update
-
-F2.1: ninguna clave nueva. Se borraron `tab_ranking`, `tab_profile`, `tab_metrics` (es/en) y los PNG `im_tab_*` (solo los usaba el `MainScreen` de la 3.x).
-
-F1.9:
-- `ds_level_elite` — Élite — Elite · `ds_level_advanced` — Avanzado — Advanced · `ds_level_intermediate` — Intermedio —
-  Intermediate · `ds_level_noob` — Novato — Noob · `ds_level_beginner` — Principiante — Beginner (los de la 3.x)
-- `ds_level_*_short` — ELT/AVZ/INT/NOV/PRI (Figma) — ELT/ADV/INT/NOV/BEG (los badges de la 3.x)
-- `ds_your_position_title` — Tu posición · #%1$d — Your position · #%1$d
-- `ds_your_position_see` — Ver — View
-- `ds_ranking_position_spoken` — Puesto %1$d — Rank %1$d (TalkBack, inicio de la lectura de la fila)
-- `ds_ranking_mine_spoken` — tú — you (TalkBack, tras el puesto en tu fila)
-- `ds_your_position_spoken` — Tu posición: puesto %1$d — Your position: rank %1$d (TalkBack)
-- `ds_your_position_see_spoken` — Ver tu puesto en la lista — Show your rank in the list (TalkBack de «Ver»)
-- Sin traducir: `ds_separator_dot` «·», `ds_ranking_values` «%1$s · %2$s».
-
-F1.8b:
-- `ds_empty_offline_title` — Sin conexión — No connection
-- `ds_empty_offline_message` — Revisa tu conexión a internet. Te mostraremos los datos en cuanto vuelvas. — Check your internet connection. We'll show your data as soon as you're back online.
-- `ds_empty_error_title` — Algo ha fallado — Something went wrong
-- `ds_empty_retry` — Reintentar — Try again
-
-F1.6b:
-- `ds_stats_total_weight` — Peso total acumulado — Total weight lifted
-- `ds_stats_total_hitpoints` — HitPoints totales acumulados — Total HitPoints
-- plural `ds_stats_exercises` — En %d ejercicio(s) — Across %d exercise(s)
-- `ds_stats_star_exercise` — Ejercicio estrella — Top exercise
-- `ds_percent` — %d % (espacio de no separación) — %d%
-- `ds_unit_kg_spoken` — kilos — kilograms · `ds_unit_lbs_spoken` — libras — pounds · `ds_unit_hp_spoken` — HitPoints — HitPoints
-- `ds_hero_see_all` — Ver todos — See all
-- `ds_page_position` — %1$d de %2$d — %1$d of %2$d
-- `ds_photo_viewer_view_profile` — Ver perfil — View profile
-- `ds_photo_viewer_photo_of` — Foto de %1$s — Photo of %1$s
-- Sin traducir: `ds_discipline_powerhit` «PowerHIT», `ds_discipline_crosshit` «CrossHIT».
-
-F1.6a: `ds_avatar_view_photo` — Ver foto de %1$s — View photo of %1$s
-
-F1.5:
-- `ds_search_clear` — Borrar — Clear
-- `ds_exercise_selector_action` — elegir el ejercicio — choose the exercise (acción de TalkBack)
-
-F1.3:
-- `ds_loading` — Cargando — Loading
-- `ds_fab_upload_hit` — Subir Hit — Upload Hit
-- `ds_record_start` — Empezar grabación — Start recording
-- `ds_record_to_lift` — Pasar al levantamiento — Start the lift
-- `ds_record_stop` — Terminar grabación — Stop recording
-- `ds_social_continue_google` — Continuar con Google — Continue with Google
-
-F0.2 (inglés literal del contrato v2 §1):
-- `err_title_load_invalid` — Revisa el peso — Check the weight
-- `err_load_invalid` — El peso de la barra o de los discos no es válido para este ejercicio. — The bar or plate weight isn't valid for this exercise.
-- `err_title_near_no_location` — Guarda tu ubicación — Save your location
-- `err_near_no_location` — Para ver quién levanta cerca de ti, guarda tu ubicación. — To see who lifts near you, save your location.
-- `err_title_bodyweight_required` — Añade tu peso — Add your weight
-- `err_bodyweight_required` — Necesitamos tu peso corporal para calcular los HitPoints de tu HIT. — We need your body weight to work out your HIT's HitPoints.
-- `err_title_username_invalid` — Nombre no válido — Invalid username
-- `err_username_invalid` — Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos. — Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.
-- «kg»/«lbs» son constantes en `core/format` (como en la 3.x); `ds-forms.md:508` escribe «kg/lb» y el API «lbs».
-- F4.2a — `strings_ranking.xml`: `ranking_title`, `ranking_search_action`, `ranking_competitors` (plural), `ranking_total_overline` («Total»), `ranking_filter_order/gender/level/age/place`, `ranking_empty_title`, `ranking_empty_message`, `ranking_offline_message`, `ranking_error_message`.
-- F4.2b — `strings_ranking.xml`: `ranking_dot_join` («%1$s · %2$s»), `ranking_official_lifts` (plural: «3 exercises»), `ranking_exercises_title` («All exercises»), `ranking_exercises_total` («%1$s · Total»), `ranking_level_from` («From %1$s %2$s»), `ranking_level_between`, `ranking_level_up_to` («Up to %1$s %2$s»).
-- F4.3a — `strings_ranking.xml` (22): `ranking_filter_more`, `ranking_order_title`, `ranking_order_lift_note`, `ranking_order_hitpoints_note`, `ranking_gender_all(_note)`, `ranking_level_title`, `ranking_level_all(_note)`, `ranking_age_title`, `ranking_age_all(_note)`, `ranking_age_subjunior/junior/open/masters(_note)`, `ranking_no_results_title`, `ranking_no_results_message`.
-- F4.3b — `ranking_place_title/world/national/national_no_country/near/near_note`, `ranking_search_placeholder`, `ranking_search_close`, `ranking_search_no_results_message` (los dos últimos textos y el de sin país son propios, sin fuente).
-- F4.4 — `strings_hit.xml`: `hit_detail_hits_uploaded` (plural), `hit_detail_view_profile`, `hit_detail_action_weight/report`, `hit_detail_lifted`, `hit_detail_play/pause`, `hit_check_weight_title/plates/bar/total/note`; `strings_report.xml`: `report_hit_title`, `report_intro`, `report_reason_{inappropriate,spam,offensive,other}[_note]`, `report_send`, `report_sent`.
-- F4.5 — `ranking_photo_rank` («#%1$d in %2$s»).
-- F4.fix-1 — `report_comment_label` («Comment (optional)»), `report_comment_placeholder` («Write a comment…»).
-- F5.2c — `strings_upload.xml`: `upload_notif_uploading` «Uploading your Hit · %s», `upload_notif_waiting_network`, `upload_notif_published_position` «Hit published · Rank #%s», `upload_notif_published`, `upload_notif_cancelled_title/text`, `upload_notif_failed_title/text`, `upload_notif_view_hit`, `upload_notif_view`, `upload_notif_channel_progress`, `upload_notif_channel_alerts`.
-- F5.3 — `strings_upload.xml`: `upload_title`, `upload_how_to_record`, `upload_total_weight`, `upload_weight_breakdown`, `upload_plates`, `upload_bar`, `upload_plates_required`, `upload_tag_beats/equals/below/first/level_up/level_down`, `upload_pending_prefix` (plural), `upload_pending_link`, `upload_record_hit`, `upload_save_as_record`, `upload_record_help`, `upload_exercise_sheet_title`, `upload_help_*`, `upload_bodyweight_add`. «récord» = «best», «registro» = «record».
-- F5.4 — `strings_upload.xml`: `upload_record_guide_title/note`, `upload_record_step`, `upload_record_step_plates_title/text`, `upload_record_step_lift_title/text`, `upload_record_hud_plates/lift`, `upload_record_switch_camera`, `upload_record_limit_reached`, `upload_camera_permission_title/text/grant/not_now`.
-- F5.5 — `strings_upload.xml`: `upload_review_title` «Review Hit», `upload_review_start` «Start», `upload_review_minus_second` «−1s», `upload_review_plus_second` «+1s», `upload_review_publish` «Publish Hit», `upload_review_trim_start/end` «Trim start/end», `upload_review_trim_earlier/later` «1 s earlier/later».
-- F5.6 — `strings_upload.xml`: `upload_toast_paused/failed/cancelled`, `upload_published_record` «New personal best», `upload_published_position` «Rank», `upload_published_previous` «from #%1$s», `upload_published_level`, `upload_published_view_ranking` «See my Hit in the ranking», `upload_published_a11y_*` (record, hit kg/lbs, improvement kg/lbs, position).
-- F5.7 — `strings_upload.xml`: `upload_pending_title`, `upload_pending_count` (one/other), `upload_pending_context`, `upload_pending_upload`, `upload_pending_delete`, `upload_pending_delete_title/message`, `upload_pending_empty_title/message`.
-- F6.2a — `strings_profile.xml`: `profile_title`, `profile_action_share/edit/settings`, `profile_gender_male/female`, `profile_weight/height/age`, `profile_age_years` (plural), `profile_social_open`, `profile_tab_summary/hits/progress`, `profile_stats_title` («Stats»), `profile_best_marks_title` («Best marks»), `profile_best_marks_exercise/rank`, `profile_best_marks_row_description`, `profile_best_marks_position_spoken`, `profile_best_marks_no_mark_spoken`.
-- F6.2b — `strings_profile.xml`: `profile_hits_chip_ranked/beaten`, `profile_hits_section_ranked/beaten` (plural) y `_description`, `profile_hits_tag_ranked/beaten`, `profile_hits_exercise_sumo_short`, `profile_hits_thumbnail_description`, `profile_hits_filter`, `profile_hits_filter_active` (plural), `profile_hits_filter_title`, `profile_hits_filter_count` (plural), `profile_hits_filter_apply/clear`, `profile_hits_empty_title/message`, `profile_hits_no_results_title/message`, `profile_progress_total_title/unit`, `profile_progress_legend_start/improvement`, `profile_progress_start/today`, `profile_progress_row_description`.
-- F6.3 — `strings_profile.xml`: `profile_origin_ranking/hit`, `profile_hits_section_ranked/beaten_description_other`, `profile_hits_no_results_title_other`, `profile_progress_total_title_other`, `profile_progress_legend_improvement_other`, `profile_other_empty_title/message`, `profile_other_error_title/message`, `profile_not_found_title/message`, `profile_options_title`, `profile_options_share_note`, `profile_options_report`, `profile_options_report_note`, `profile_share_other_message`, `profile_share_link_label`, `profile_share_link`, `profile_share_copy/copied`, `profile_share_text`, `profile_share_chooser_title`.
-- F6.5 — `strings_profile.xml`: `profile_card_stories`, `profile_card_whatsapp`, `profile_card_more`, `profile_card_save`, `profile_card_saved`, `profile_card_saved_toast`, `profile_card_save_error`, `profile_card_first_hit`, `profile_card_description`, `profile_card_share_text`.
-- F6.6 — `strings_hit.xml`/`strings_upload.xml`: `hit_detail_action_share`, `hit_share_preparing_title/message`, `hit_share_chooser`, `hit_share_video_ranking`, `hit_share_video_level`, `hit_share_video_of_total`, `hit_share_video_record_beaten`, `hit_share_video_new_record`, `upload_published_share`.
-- F7.2 — `strings_metrics.xml`: `metrics_title`, `metrics_segment_physical/strength`, `metrics_physical_section_state/goals/stats/visual`, `metrics_measures_title/height/weight`, `metrics_bmi`, `metrics_bmi_low_title/message`, `metrics_bmi_healthy_title/message`, `metrics_composition_title/fat/muscle`, `metrics_split_title/fat/muscle/other`, `metrics_measures_sheet_description/height/weight`, `metrics_composition_sheet_description/fat/muscle`, `metrics_sheet_save`, `metrics_empty_title/message/action`, `metrics_save_weight_error`, `metrics_save_composition_error` (este último sin texto en el Figma).
-- F7.3 — `strings_metrics.xml`: `metrics_goal_title_weight/fat/muscle`, `metrics_goal_progress`, `metrics_goal_remaining`, `metrics_goals_history`, `metrics_goal_tag_in_progress/reached`, `metrics_goal_empty_title/message`, `metrics_goal_sheet_title_weight/fat/muscle`, `metrics_goal_sheet_description/target/placeholder/save`, `metrics_goal_delete_question/_message` (+ textos del error de sección).
-- F9.2 — cambiados: `settings_hidden_restore_title` «Show Hit», `settings_hidden_restore_message` «Are you sure you want to show this Hit?…», `metrics_record_view` «View record», `metrics_strength_legend_record` «Record» (Fuerza dice «record»; Físico sigue con «entry»), `err_exercise_has_hits` «…already has Hits…», `err_bodyweight_required` «…your Hit's HitPoints.».
-- F9.1 — `strings_tutorial.xml`: `tutorial_welcome_line1/line2/highlight/message/start`, `tutorial_ranking_exercises/upload/list/filters_title/text` (exercises con `%1$d` rankings, sin StreetHIT), `tutorial_profile_total/star_text`, `tutorial_profile_share_title/text`, `tutorial_hit_weight/share_title/text`; `strings_ds.xml`: `ds_coachmark_skip/next/done/step`.
-- F8.4 — `strings_settings.xml`: `settings_support_message/write/rules`, `settings_mail_copied`, `settings_feedback_message/mail/instagram`, `settings_invite_title/message/mail/copy/link_label`, `settings_hidden_empty_title/message`, `settings_hidden_show/delete`, `settings_hidden_restore_title/message` (título «Restaurar Hit» con botón «Mostrar»: unificar), `settings_hidden_delete_title/message`; cambian `settings_hidden_hits` «Hidden Hits» y `settings_share_text` (con `%1$s`, «HitBosss»).
-- F8.3c — `strings_settings.xml`: `settings_calculator_result` «Your HitPoints», `_gender` «Gender», `_body_weight` «Body weight», `_lifted_weight` «Lifted weight», `_use_profile` «Use my profile weight», `_note` «Fair score: it takes into account your body weight and the weight you lift. No need to choose an exercise.», `_range_error` «Enter a weight between %1$s and %2$s %3$s.».
-- F8.3b — `strings_settings.xml`: `settings_rules_intro`, `settings_rules_{norms,errors,tips}_{note,title,subtitle}`, arrays `settings_rules_{norms,errors,tips}_{items,texts}`, `settings_guide_intro/video/criteria_title/criteria_message/technique/recording/thresholds/male/female/reference` («Updated 12/03/25»: revisar formato de fecha)/`level`, `settings_guide_{squat,bench,deadlift,sumo,snatch,clean,clean_jerk}_description` y arrays `_technique`/`_recording` (5 ejercicios adaptados de la 3.x).
-- F8.3a — `strings_settings.xml`: `settings_privacy_intro` «See how we handle your data and the HitBosss terms of use.», `settings_terms_of_use` «Terms and conditions of use». Textos legales en inglés: los de iOS (ver Hallazgos F8.3a, erratas).
-- F8.2 — `strings_settings.xml`: `settings_edit_photo_section/title/note/add/change`, `settings_edit_profile_section`, `settings_edit_username(_help)`, `settings_edit_social_section/placeholder/remove/add/help` (ayuda sin YouTube/Strava, copy propio), `settings_edit_personal_section`, `settings_edit_gender`, `settings_edit_birth(_pattern` en: MM/dd/yyyy), `settings_edit_country`, `settings_edit_info_title/message`, `settings_edit_save`, `settings_edit_photo_sheet`, `settings_edit_social_added/add_account`, `settings_edit_leave_title/message/confirm`; `strings.xml`: `err_save_profile`.
-- F8.1 — `strings_settings.xml` (todas las `settings_*` movidas aquí): `settings_section_account/compete/community/session`, `settings_edit_profile_note`, `settings_language_current` «English», `settings_measurement(_metric/_imperial)`, `settings_rules`, `settings_record_guide`, `settings_calculator`, `settings_invite`, `settings_version`, `settings_language_title/message`, `settings_measurement_sheet_title`, `settings_measurement_metric/imperial_option/note`, `settings_measurement_confirm_title/message`, `settings_measurement_confirm`, `settings_logout_message`, `settings_delete_title/message/confirm`; `strings.xml`: `err_delete_account`, `err_measurement_system`.
-- F7.7 — `strings_metrics.xml`: `metrics_record_view` «View entry» (mezcla «entry»/«record» en la misma hoja: unificar), `metrics_strength_evolution_detail_title` «Progress · %1$s», `metrics_strength_best` «Best lift», `metrics_strength_record_title` «New record», `metrics_strength_record_total_hint` «Plates + bar», `metrics_strength_record_plates/bar`, `metrics_strength_record_plates_placeholder` «E.g. 160», `metrics_strength_record_note`, `metrics_strength_record_view_title` «Record».
-- F7.6 — `strings_metrics.xml`: `metrics_strength_section_competitive`, `_goal_title`, `_goal_sheet_title`, `_goal_empty_message` (copy inventado, sin Figma), `_improvement`, `_rate`, `_advantage`, `_ranking`, `_rival`, `_per_month`, `_rival_gap`, `_no_rival` (texto 3.x), `_info_improvement/_rate/_advantage/_ranking/_ranking_unknown/_rival/_ok/_action`, `_evolution_title`, `_legend_record`, `_legend_hit`, `_gained/_lost/_same_week`, `_gained/_lost/_same_month`, `_empty_title`, `_empty_message`.
-- F7.5 — `strings_metrics.xml`: `metrics_photos_title` «Progress photos», `metrics_photos_individual` «Single», `metrics_photos_compare` «Compare», `metrics_photos_weight/fat/muscle`, `metrics_photos_empty_title/message`, `metrics_photos_add_title/description`, `metrics_photos_add_camera` «Take a photo», `metrics_photos_add_gallery` «Choose from gallery», `metrics_photos_photo_of` (TalkBack, sin Figma: «Foto del %1$s»).
-- F7.4b — `strings_metrics.xml`: `metrics_evolution_add_record`, `metrics_record_sheet_title_weight/fat/muscle`, `metrics_record_sheet_description`, `metrics_record_sheet_weight/fat/muscle`, `metrics_record_sheet_placeholder`, `metrics_record_sheet_date`, `metrics_record_sheet_save`, `metrics_record_edit_title_weight/fat/muscle`, `metrics_record_edit_description_weight/fat/muscle` (copy derivado, ver Contradicciones), `metrics_record_edit_save`, `metrics_record_updated`, `metrics_record_delete_question`, `metrics_record_delete_message`, `metrics_record_deleted`, `metrics_record_options`.
-- F7.4a — `strings_metrics.xml`: `metrics_goals_history_expanded/collapsed`, `metrics_evolution_*` (títulos, «Más detalles», rangos, etiquetas de semana/semestre, leyenda, actual/pasada, ganado/perdido/sin cambios, media, registros («Entries»), fecha, período anterior/siguiente, vacío, resúmenes de la gráfica) y arrays `metrics_weekday_initials`, `metrics_month_initials`, `metrics_month_names`, `metrics_month_short`.
-- F6.4 — `strings_hit.xml`: `hit_own_menu_title`, `hit_own_hide/_note`, `hit_own_show/_note`, `hit_own_edit_start/_note`, `hit_own_delete/_note`, `hit_own_delete_title/message/confirm`, `hit_own_hidden`, `hit_own_shown`, `hit_own_deleted`, `hit_own_not_found`, `hit_edit_start_title`, `hit_edit_start_save`, `hit_edit_start_saved` (el español también es propio: no hay Figma).
-- F5.8 — `strings_upload.xml`: `upload_record_saved_title/subtitle`, `upload_record_mark_new/equal/first` (P30), `upload_record_plates`, `upload_record_bar`, `upload_record_note_title/text`, `upload_record_view_progress`, `upload_record_convert`, `upload_record_edit_title/exercise/total/date`, `upload_record_edit_note_title/text`, `upload_record_updated`.
+Notas que venían de las tareas (siguen valiendo):
+- F3.4c: el Toast de la foto lleva el título «Error inesperado» también cuando es por falta de conexión: revisar el título.
+- F3.4a/F3.4b: `onboarding_search_country` y `onboarding_username_taken` se quedan (Editar perfil y `apiErrorCopy`);
+  el resto de `onboarding_*`, `system_metric/imperial` y el array `months` se borraron. F2.1 borró `tab_*` y los PNG `im_tab_*`.
+- F3.3: `auth_confirm_password` pasa al literal del Figma («Confirmar contraseña» / «Confirm password»).
+- F0.2: «kg»/«lbs» son constantes en `core/format` (como en la 3.x); `ds-forms.md:508` escribe «kg/lb» y el API «lbs».
+- F1.6b: `ds_percent` lleva espacio de no separación en español («65 %») y ninguno en inglés («65%»).
+- F8.4 → F9.2: «Restaurar Hit»/«Mostrar» ya unificado («Show Hit»); «HIT»/«Hit» unificado a «Hit».
 
 ## Contradicciones del Figma resueltas
 
@@ -1564,3 +1444,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | Cierre F8: e2e 29/29, 2965 tests, Roborazzi OK, lint sin errores nuevos, assemble OK; revisor de fase APROBADO (menores → F8.fix-1). Tag `a4-f8-done`. |
 | 2026-11-25 | F9.1 done: tutoriales (coach-marks) de Ranking, Perfil y Ver Hit; 1 vuelta + menores. 3003 tests, 20 capturas, Figma OK. |
 | 2026-11-25 | F9.2 done: accesibilidad y textos (130 %, TalkBack, «Hit», chip, badge); 4 vueltas (doble anuncio del error resuelto con TalkBack real). 3040 tests, 31 capturas `*130`. |
+| 2026-11-25 | F9.3 done: lista del inglés para GA-COPY en `copy-review.md` (826 claves, 245 ⚠). |
