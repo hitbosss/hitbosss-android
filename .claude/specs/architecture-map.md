@@ -32,7 +32,8 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 |---|---|
 | `core/di/` | `NetworkModule` (Retrofit v1 y v2 sobre el mismo OkHttp/Json; OkHttp `@Named("s3")` sin interceptores para el `PUT` a S3), `RepositoryModule` (`@Binds` interfaz→impl) |
 | `core/network/` | `AuthInterceptor` (token Firebase en cada request), `TokenAuthenticator` (401 → token nuevo → 1 repetición; si no, `SessionEvents.expired`), `ApiError` (+ `details`), `ApiErrorMessages` (errorCode → texto) |
-| `core/` | `RefreshCoordinator` (recarga por acción, ver más abajo), `SessionEvents` (sesión caducada) |
+| `core/` | `RefreshCoordinator` (recarga por acción, ver más abajo), `SessionEvents` (sesión caducada), `MeasureSystemStore` (sistema de medida de la sesión, `StateFlow<MeasureSystem?>`: lo llenan `/login` y las lecturas de `personal-info`; si cambia uno ya sabido avisa con `onUnitsChanged`; se vacía al cambiar de sesión) |
+| `core/cache/` | `MemoryCache` (F12.2): caché en memoria con caducidad (reloj monotónico inyectable: `MonotonicClock`, `SystemClock.elapsedRealtime`), espera a la petición en curso, no guarda fallos, purga lo caducado, tope 100; `clear` con generación (lo que estaba en camino no se guarda) |
 | `core/format/` | `NumberFormats`: peso (hasta 2 decimales), HitPoints, conteos, con `Locale` explícito |
 | `core/dev/` | Solo con `BuildConfig.DEV_HOOKS` (R8 lo quita en release): `DevLogin` (extra `dev_custom_token`), `DevTestTags` (testTags como resource-id), `FakeS3Interceptor` (S3 falso, A25), `DevShareHitSample` |
 | `core/upload/` | Subida de Hits 4.0 (ADR-006): `PendingHitStore`, `UploadPipeline`, `UploadWorker` + `UploadScheduler` (WorkManager), `UploadNotifications` (detalle en F5, abajo) |
@@ -139,6 +140,15 @@ región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.
   cambiar el sistema de medida se recargan ranking/perfil/progreso). Guarda de concurrencia, sin polling.
   Fuerza y Progreso, que escuchan varias señales, las juntan con `coalescedRefresh` (`feature/metrics/CoalescedRefresh.kt`,
   `debounce` 200 ms): una ráfaga = una recarga.
+  - **Motivos** (F12.1–F12.2): `ranking` y `profile` llevan `RefreshReason` (`Hits`, `Units`, `Info`, `Body`, `Trainings`);
+    cada pantalla recarga solo lo que cambia (p. ej. Perfil: `Hits` todo, `Units` ficha y pestañas, `Info`/`Body` solo la
+    ficha, `Trainings` solo la pestaña Progreso; Ranking pide `summary` solo con `Hits`). Físico escucha solo `metrics`;
+    Fuerza, `metrics` y `ranking`. Ayudantes: `onUnitsChanged`, `onTrainingsChanged`, `onSessionChanged`.
+  - **Cachés de 60 s**: páginas de ranking (`RankingRepositoryImpl`) y `v2/users/{id}` (`UserCache`, compartida por
+    `ProfileRepository` y `UserRepository`). Se vacían **antes** de emitir la señal (`clearWithRanking`/`clearWithProfile`),
+    al cambiar de sesión (`signOut` y cada `/login`, `clearWithSession`) y al tirar para recargar
+    (`forgetCachedPages`/`forgetCachedUsers`). Fuerza recuerda los ejercicios vistos durante `STALE_MS`; el carrusel del
+    Ranking espera 300 ms tras deslizar. Medidas y recorridos: `4.0/e2e/F12.md`.
 - **Auth**: Firebase Auth + Google Sign-In. El token va en cada request vía `AuthInterceptor`. `req.user.uid`
   es la identidad; el mismo uid se usa en todos los entornos (por eso el media de S3 se comparte entre
   prod/pre — ver feature-hit-pipeline).
@@ -148,7 +158,7 @@ región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.
 |---|---|---|
 | `debug` | `http://10.0.2.2:3001/api/` | Docker local del Mac (emulador). Firma debug. |
 | `lan` | `http://<IP-LAN>:3001/api/` | Docker local vía WiFi (móvil físico). |
-| `staging` | `https://pre.api.hitbosss.com/api/` | Preproducción (PRE). Firma debug, debuggable. |
+| `staging` | `https://pre.api.hitbosss.com/api/` | Preproducción (PRE). Firma debug, debuggable. Paquete `com.hitbosss.pre` y nombre «HitBosss PRE» (convive con la app de Play); necesita `app/src/staging/google-services.json` (ignorado) con los clientes `com.hitbosss` y `com.hitbosss.pre`. Sin registro propio en Firebase: Google no entra con `.pre`. Con `-PpreAsPro` sale con paquete `com.hitbosss` y firma de release (Firebase/Google como PRO): se instala **encima** de la app de PRO (mismo uid; sus Hits pendientes locales se publicarían en PRE) y necesita un `versionCode` ≥ el instalado; sin keystore cae a `.pre`. |
 | `release` | `https://api.hitbosss.com/api/` | **Producción. `isMinifyEnabled = true` (R8/ofuscación).** Firma con keystore de prod (`keystore.properties`). |
 | `internal` | Render | `initWith(release)` → hereda R8+firma. |
 | `qaRelease` | `http://10.0.2.2:3001/api/` | `initWith(release)` con R8, firma debug y `DEV_HOOKS`: probar R8 contra el API local. |

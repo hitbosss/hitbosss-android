@@ -6,8 +6,8 @@
 ## Resumen
 
 La migración iOS→Android (3.x) está **terminada** y publicada desde `develop`. El trabajo actual es la **4.0**
-(rama `feature/4.0-android`): rediseño del Figma sobre el API v2, con claro y oscuro. F0–F10 hechas salvo F9.4
-(analítica, bloqueada por GA-ANALYTICS); falta la puerta GA-PRE (subida real en PRE y release interna en Play). La
+(rama `feature/4.0-android`): rediseño del Figma sobre el API v2, con claro y oscuro. F0–F10 y F12.1–F12.2 hechas salvo F9.4
+(analítica, bloqueada por GA-ANALYTICS) y F12.3–F12.4 (esperan cambios del API, GA-API-OPT); falta la puerta GA-PRE (subida real en PRE y release interna en Play). La
 versión vive en `app/build.gradle.kts` (local, ignorado; en la rama 4.0: 4.0.0 / versionCode 10; en `develop`:
 3.0.2 / 9). `release` va **ofuscado con R8** (ADR-004).
 
@@ -110,5 +110,10 @@ Pendiente de la 3.x: localización por fases (ADR-005); renumeración del rankin
 
 ## Dependencias externas / contraparte API
 
+- **F12 Optimización de llamadas** (F12.1–F12.2, F12.fix-1; F12.3–F12.4 esperan GA-API-OPT): recargas con motivo
+  (`RefreshReason`), sistema de medida en la sesión (`MeasureSystemStore`) y caché en memoria de 60 s de páginas de ranking
+  y fichas (`core/cache/MemoryCache`), vaciada por señal, por sesión y al tirar. Guardar peso 34 → 11 peticiones, cambio de
+  sistema 28 → 21, Fuerza 6 → 3, volver a un ejercicio 0, Ver Hit → perfil 3 → 2, Ajustes 1 → 0 (`4.0/e2e/F12.md`). La build
+  `staging` pasa a `com.hitbosss.pre` («HitBosss PRE»), con `-PpreAsPro` para salir como PRO contra PRE.
 - La API 3.0.0 está en PRO (rama `main` de `hitbosss-api`, desplegada). `MINIMUM_VERSION` de PRO sigue en
   2.1.0 a propósito hasta que la 3.x esté descargable en la tienda.
