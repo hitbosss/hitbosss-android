@@ -39,7 +39,7 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `domain/model/` | modelos de dominio (sin framework) |
 | `domain/repository/` | interfaces de repositorio (la frontera real entre capas) |
 | `domain/usecase/` | los ~9 use cases **con lógica** (ej. `UploadHitUseCase`) |
-| `presentation/navigation/` | 4.0 (F2): `Routes.kt` (rutas `@Serializable` en `object Routes`), `AppNavHost` (compone los grafos `feature/<área>/<Área>Graph.kt`), `AppShell` + `MainScaffold` (barra de 3 pestañas, FAB solo en Ranking, `HbToastHost` global), `MainTabNavigation` (`navigateToTab`, `leaveMainTo`), `SessionViewModel` + `SessionExpiry` (sesión caducada), `AppLinks` + `AppLinksViewModel` (enlaces), `LegacyScreen` (envoltorio de las pantallas 3.x) — TODA la navegación |
+| `presentation/navigation/` | 4.0 (F2): `Routes.kt` (rutas `@Serializable` en `object Routes`), `AppNavHost` (compone los grafos `feature/<área>/<Área>Graph.kt`), `AppShell` + `MainScaffold` (barra de 3 pestañas, FAB solo en Ranking, `HbToastHost` global), `MainTabNavigation` (`navigateToTab`, `leaveMainTo`), `SessionViewModel` + `SessionExpiry` (sesión caducada), `AppLinks` + `AppLinksViewModel` (enlaces) — TODA la navegación |
 | `presentation/designsystem/theme/` | 3.x: `HitbosssType`, `Color.kt`. **4.0**: `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion) — única fuente de tipografía/color |
 | `presentation/designsystem/icons/` | 4.0: `HbIcons` (Material Symbols como `@DrawableRes`, `symbols.py`), `HbBrand`, `HbFlags` (201 banderas, `flags.py`) |
 | `presentation/designsystem/components/` | 3.x: `Hit*` (incl. `HitPopup`). **4.0**: los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`) |
@@ -93,6 +93,18 @@ de perfil). Grasa solo en `domain/util/BodyFat` (B21). **Fuerza**: `StrengthRout
 `SectionRetry` (reintento cancelable), `reloadPending` (invalidación con carga en vuelo) en los dos ViewModels. DS: `HbLineChart` +
 `HbChartScale` (F7.1). Registros compartidos con Subir Hit en `feature/upload/SavedRecord.kt`. Red: `core/network/NullBodyConverterFactory`
 (solo v1) para endpoints que responden `200 null`: declararlos `Response<XxxDto>` y leer con `bodyOrNull()`.
+
+4.0 (F8) ajustes, todo en `feature/settings/` (sin nada de la 3.x ni `LegacyScreen`): piezas comunes en `SettingsCard.kt`
+(`SettingsRow`/`settingsRow` con valores ya resueltos —nunca lambdas composables que rellenen listas—, `SettingsGroup`,
+`SettingsCardSurface`, `SettingsFrame` = barras + fondo + Header Nav, `SettingsSubpage`, `settingsBackground()`).
+`SettingsScreen`/`SettingsViewModel` (idioma B24 vía `LanguageSettings.kt`, sistema de medida con `PATCH personal-info` +
+`RefreshCoordinator`, Badge de pendientes, cerrar sesión con `AuthRepository.clearSavedCredentials`, eliminar cuenta →
+`UploadScheduler.forgetAccount` + `TermsRepository.forget`), `SettingsHelpSheets` (Soporte, Feedback, Invitar),
+`EditProfile*` (+ `EditProfileSheets`; foto vía `ProfilePhotoRepository`, nombre con `v2/usernames/{u}/availability`),
+`PrivacyScreen`, `RulesScreen`, `RecordGuideScreen`, `ExerciseGuide*` (guía por ejercicio, `Routes.ExerciseTutorial`, también
+desde Subir Hit), `Calculator*` (fórmula `WilksCalculator`, la misma del servidor), `HiddenHits*` (en Privacidad, v2).
+`feature/legal/`: un solo documento legal (`LegalDocumentScreen`, `parseLegalMarkdown`) para Ajustes y Login
+(`LegalSheetHost`); textos generados desde iOS con `.claude/tools/legal_texts.py` (`--check`).
 
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.

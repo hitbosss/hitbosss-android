@@ -76,6 +76,13 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   detalle, `LineChart`, endpoints sin uso). Probado en PRE (staging): subida real, ocultar/mostrar y denuncia (F5.fix-5 salió de ahí).
   Pendiente: redondeo silencioso del total en registros (P15/B45), P18 (filas Hit), desglose de registros (B20/GA-G2), idempotencia de
   `POST progress-photos` (API), inglés nuevo (GA-COPY).
+- **F8 Ajustes** (`a4-f8-done`): Ajustes 4.0 (idioma del sistema, sistema de medida, cerrar sesión, eliminar cuenta), Editar
+  perfil (foto, nombre en vivo, redes, datos personales), Privacidad con documentos legales únicos para Ajustes y Login (texto de
+  iOS generado), Reglas, Guía para grabar por ejercicio (también desde Subir Hit), Calculadora de HitPoints, Soporte / Feedback /
+  Invitar y Hits ocultos (en Privacidad). Fuera de la 3.x: todas las pantallas de Ajustes, tutoriales, `LegacyScreen`, lectura v1
+  de ocultos. Pendiente: erratas legales en el xcstrings de iOS (antes de publicar), cuenta de Instagram, correo de soporte
+  (help@ / soporte@), enlace de invitación propio, iconos de marca, decimales lbs (A19) y altura imperial (P17), Hits ocultos sin
+  Figma (GA-DESIGN).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
