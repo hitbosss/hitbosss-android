@@ -85,7 +85,7 @@ private fun HbStatPreview() {
             horizontalArrangement = Arrangement.spacedBy(HbSpacing.md),
             verticalAlignment = Alignment.Bottom,
         ) {
-            val label = stringResource(R.string.calculator_lifted_weight)
+            val label = stringResource(R.string.settings_calculator_lifted_weight)
             HbStatSize.entries.forEach { size -> HbStat(value = "180", size = size, label = label, unit = "kg") }
             HbStat(value = "#7", size = HbStatSize.S)
         }

@@ -16,8 +16,8 @@ import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
  * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3),
- * Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0, SET-07.1–07.2) y lo que cuelga de Ajustes aún de la 3.x
- * (calculadora, Hits ocultos). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
+ * Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0, SET-07.1–07.2), Calculadora de HitPoints (4.0, SET-08.1) y
+ * lo que cuelga de Ajustes aún de la 3.x (Hits ocultos). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
@@ -98,6 +98,6 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     composable<Routes.Calculator> {
-        LegacyScreen { CalculatorScreen(onBack = { navController.popBackStack() }) }
+        CalculatorRoute(onBack = { navController.popBackStack() })
     }
 }

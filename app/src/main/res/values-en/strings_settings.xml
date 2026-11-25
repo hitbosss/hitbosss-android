@@ -282,4 +282,14 @@
         <item>Clearly show the weight engraved on the end of the bar.</item>
         <item>Record from a diagonal angle that shows the Clean from the floor to the shoulders, the stable front position before the Jerk, the overhead lockout and the final upright position.</item>
     </string-array>
+
+    <!-- HitPoints calculator (SET-08.1) -->
+    <string name="settings_calculator_result">Your HitPoints</string>
+    <string name="settings_calculator_gender">Gender</string>
+    <string name="settings_calculator_body_weight">Body weight</string>
+    <string name="settings_calculator_lifted_weight">Lifted weight</string>
+    <string name="settings_calculator_use_profile">Use my profile weight</string>
+    <string name="settings_calculator_note">Fair score: it takes into account your body weight and the weight you lift. No need to choose an exercise.</string>
+    <!-- %1$s and %2$s: limits; %3$s: unit in capitals ("KG", "LBS") -->
+    <string name="settings_calculator_range_error">Enter a weight between %1$s and %2$s %3$s.</string>
 </resources>

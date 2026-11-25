@@ -11,16 +11,6 @@
     <string name="common_male">Hombre</string>
     <string name="common_female">Mujer</string>
 
-    <!-- Calculadora de Points -->
-    <string name="calculator_title">Calculadora de Points</string>
-    <string name="calculator_your_points">Tus Points</string>
-    <string name="calculator_what_are_title">¿Qué son los Points?</string>
-    <string name="calculator_what_are_desc">En HitBosss, los Points son un sistema de puntuación que considera el peso y otras variables para clasificaciones justas. No es necesario indicar el ejercicio para calcular tus Points.</string>
-    <string name="calculator_gender">Género</string>
-    <string name="calculator_body_weight">Peso corporal</string>
-    <string name="calculator_lifted_weight">Peso levantado</string>
-    <string name="calculator_calculate">Calcular Points</string>
-
     <!-- Comunes (idioma) -->
     <string name="common_or">o</string>
 

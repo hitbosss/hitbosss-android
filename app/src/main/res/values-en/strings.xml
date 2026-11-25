@@ -10,16 +10,6 @@
     <string name="common_male">Male</string>
     <string name="common_female">Female</string>
 
-    <!-- Points calculator -->
-    <string name="calculator_title">Points calculator</string>
-    <string name="calculator_your_points">Your Points</string>
-    <string name="calculator_what_are_title">What are Points?</string>
-    <string name="calculator_what_are_desc">In HitBosss, Points are a scoring system that takes weight and other variables into account to calculate fair rankings. There is no need to specify an exercise to calculate your Points.</string>
-    <string name="calculator_gender">Gender</string>
-    <string name="calculator_body_weight">Body weight</string>
-    <string name="calculator_lifted_weight">Lifted weight</string>
-    <string name="calculator_calculate">Calculate Points</string>
-
     <!-- Common (language) -->
     <string name="common_or">or</string>
 

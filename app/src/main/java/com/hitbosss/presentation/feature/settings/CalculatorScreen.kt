@@ -1,194 +1,491 @@
 package com.hitbosss.presentation.feature.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.hitbosss.domain.util.WilksCalculator
-import com.hitbosss.presentation.designsystem.components.HitTextField
-import com.hitbosss.presentation.designsystem.components.HitTopBar
-import com.hitbosss.presentation.designsystem.theme.Gray100
-import com.hitbosss.presentation.designsystem.theme.Gray200
-import com.hitbosss.presentation.designsystem.theme.Gray500
-import com.hitbosss.presentation.designsystem.theme.Gray800
-import com.hitbosss.presentation.designsystem.theme.HitbosssType
-import com.hitbosss.presentation.designsystem.theme.Primary100
-import com.hitbosss.presentation.designsystem.theme.Primary500
-import com.hitbosss.presentation.designsystem.theme.Primary700
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import com.hitbosss.R
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hitbosss.presentation.designsystem.components.HitButton
-import com.hitbosss.presentation.designsystem.components.HitButtonType
-import com.hitbosss.presentation.designsystem.theme.Gray300
-import com.hitbosss.presentation.designsystem.theme.Gray400
-import com.hitbosss.presentation.designsystem.theme.Gray700
-import com.hitbosss.presentation.designsystem.theme.Secondary100
-import com.hitbosss.presentation.designsystem.theme.Secondary200
-import com.hitbosss.presentation.designsystem.theme.Secondary500
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hitbosss.R
+import com.hitbosss.core.format.formatHitPointsTrimmed
+import com.hitbosss.core.format.formatWeightValue
+import com.hitbosss.core.format.symbol
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbHeader
+import com.hitbosss.presentation.designsystem.components.HbHeaderType
+import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
+import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
+import com.hitbosss.presentation.designsystem.components.HbSwitch
+import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbBorder
+import com.hitbosss.presentation.designsystem.theme.HbRadius
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTextStyle
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
+/** Etiquetas de la calculadora (tests). */
+const val CALCULATOR_RESULT_TAG = "calculator_result"
+const val CALCULATOR_BODY_TAG = "calculator_body_weight"
+const val CALCULATOR_LIFTED_TAG = "calculator_lifted_weight"
+const val CALCULATOR_PROFILE_SWITCH_TAG = "calculator_profile_switch"
+const val CALCULATOR_ERROR_TAG = "calculator_error"
+
+@Composable
+fun CalculatorRoute(onBack: () -> Unit, viewModel: CalculatorViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CalculatorScreen(state = state, onAction = viewModel::onAction, onBack = onBack)
+}
+
+/**
+ * Calculadora de HitPoints (settings.md SET-08.1), pasiva: Header Nav sobre fondo `bg/canvas`; la tarjeta del resultado
+ * (siempre oscura, con la foto del brazo); «Género» con el Segmented; los bloques «Peso corporal» y «Peso levantado»
+ * (el corporal, bloqueado con el peso del perfil mientras el interruptor está encendido; con borde y aviso de error
+ * fuera de 20–500 kg); la fila «Usar mi peso del perfil» con su Switch y la nota. El marcador se recalcula al escribir
+ * (sin botón). Sin `Tag` de nivel (B29).
+ */
 @Composable
 fun CalculatorScreen(
+    state: CalculatorUiState,
+    onAction: (CalculatorAction) -> Unit,
     onBack: () -> Unit,
-    viewModel: CalculatorViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    Column(Modifier.fillMaxSize().background(Gray100)) {
-        HitTopBar(title = stringResource(R.string.calculator_title), onBack = onBack)
-
-        // Tus Points (fijo bajo la cabecera).
+    HbSystemBars(style = HbStatusBarStyle.Default)
+    val colors = HbTheme.colors
+    val locale = hbResourceLocale()
+    val unit = if (state.system == MeasureSystem.Imperial) WeightUnit.Lbs else WeightUnit.Kg
+    val unitText = unit.symbol.uppercase(locale)
+    val focus = LocalFocusManager.current
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(colors.bgCanvas),
+    ) {
+        HbHeader(title = stringResource(R.string.settings_calculator), type = HbHeaderType.Nav, onBack = onBack)
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 21.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = HbSpacing.screenHorizontal)
+                .padding(top = HbSpacing.xs, bottom = HbSpacing.xl)
+                .navigationBarsPadding(),
         ) {
-            Text(stringResource(R.string.calculator_your_points), style = HitbosssType.titleBody, color = Gray800)
-            Text(
-                if (state.score == 0.0) "0" else "%.2f".format(state.score),
-                style = HitbosssType.titleScreen.copy(fontSize = 64.sp, lineHeight = 72.sp),
-                color = Gray800,
+            ResultCard(state.hitPoints?.let { formatHitPointsTrimmed(it, locale) } ?: formatHitPointsTrimmed(0.0, locale))
+
+            HbText(
+                text = stringResource(R.string.settings_calculator_gender),
+                style = HbTheme.type.labelSSemiBold,
+                color = colors.contentSecondary,
+                modifier = Modifier.padding(top = HbSpacing.md, bottom = HbSpacing.xs),
             )
-        }
+            HbSegmentedControl(
+                items = listOf(stringResource(R.string.common_male), stringResource(R.string.common_female)),
+                selectedIndex = if (state.gender == Gender.Female) 1 else 0,
+                onSelect = { onAction(CalculatorAction.SelectGender(if (it == 1) Gender.Female else Gender.Male)) },
+            )
 
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Gray400))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = HbSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+            ) {
+                WeightBlock(
+                    label = stringResource(R.string.settings_calculator_body_weight),
+                    value = state.bodyWeightText,
+                    unit = unitText,
+                    locale = locale,
+                    enabled = !state.useProfileWeight,
+                    error = state.bodyWeightError,
+                    onValueChange = { onAction(CalculatorAction.BodyWeightChanged(it)) },
+                    imeAction = ImeAction.Next,
+                    onIme = { focus.moveFocus(FocusDirection.Next) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(CALCULATOR_BODY_TAG),
+                )
+                WeightBlock(
+                    label = stringResource(R.string.settings_calculator_lifted_weight),
+                    value = state.liftedWeight,
+                    unit = unitText,
+                    locale = locale,
+                    enabled = true,
+                    error = false,
+                    onValueChange = { onAction(CalculatorAction.LiftedWeightChanged(it)) },
+                    imeAction = ImeAction.Done,
+                    onIme = { focus.clearFocus() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(CALCULATOR_LIFTED_TAG),
+                )
+            }
 
-        // Cuerpo desplazable.
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(top = 10.dp, start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            InfoCard()
+            if (state.bodyWeightError) {
+                val range = state.bodyWeightRange
+                RangeError(
+                    stringResource(
+                        R.string.settings_calculator_range_error,
+                        formatWeightValue(range.start, locale),
+                        formatWeightValue(range.endInclusive, locale),
+                        unitText,
+                    ),
+                )
+            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.calculator_gender), style = HitbosssType.bodyDefaultEmphasis, color = Gray800)
-                GenderSegmented(state.gender, viewModel::onGender)
+            ProfileWeightRow(
+                checked = state.useProfileWeight,
+                enabled = state.canUseProfileWeight,
+                onCheckedChange = { onAction(CalculatorAction.SetUseProfileWeight(it)) },
+                modifier = Modifier.padding(top = HbSpacing.md),
+            )
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.calculator_body_weight), style = HitbosssType.bodyDefaultEmphasis, color = Gray800)
-                    MeasurementField(state.bodyWeight, viewModel::onBodyWeight, state.unit.uppercase())
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.calculator_lifted_weight), style = HitbosssType.bodyDefaultEmphasis, color = Gray800)
-                    MeasurementField(state.lift, viewModel::onLift, state.unit.uppercase())
-                }
+            Row(
+                Modifier.padding(top = HbSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+            ) {
+                Icon(
+                    painter = painterResource(HbIcons.InfoFill),
+                    contentDescription = null,
+                    tint = colors.contentPrimary,
+                    modifier = Modifier
+                        .offset(y = NOTE_ICON_TOP)
+                        .size(NOTE_ICON),
+                )
+                HbText(
+                    text = stringResource(R.string.settings_calculator_note),
+                    style = HbTheme.type.bodyS,
+                    color = colors.contentSecondary,
+                )
             }
         }
-
-        // Botón fijo abajo.
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Gray400))
-        HitButton(
-            text = stringResource(R.string.calculator_calculate),
-            onClick = viewModel::calculate,
-            type = HitButtonType.Secondary,
-            modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 32.dp),
-        )
     }
 }
 
+/**
+ * Tarjeta del resultado (358 × 178, radio 24): siempre oscura (B9), con la foto del brazo a sangre y su borde de 1;
+ * arriba «Tus HitPoints» (Label/S SemiBold `content/secondary`) y debajo la cifra condensada a 96, que se encoge si no
+ * cabe. Sin `Tag` de nivel (B29).
+ */
 @Composable
-private fun InfoCard() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Secondary100)
-            .border(1.dp, Secondary200, RoundedCornerShape(12.dp))
-            .padding(vertical = 14.dp, horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = Secondary500, modifier = Modifier.size(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.calculator_what_are_title), style = HitbosssType.bodyDefaultEmphasis, color = Gray800)
-            Text(
-                stringResource(R.string.calculator_what_are_desc),
-                style = HitbosssType.bodySmallRegular,
-                color = Gray800,
+private fun ResultCard(value: String) {
+    val shape = RoundedCornerShape(RESULT_CARD_RADIUS)
+    val label = stringResource(R.string.settings_calculator_result)
+    HbTheme(darkTheme = true) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(RESULT_CARD_HEIGHT)
+                .clip(shape)
+                .background(HbTheme.colors.bgCanvas)
+                .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
+                .testTag(CALCULATOR_RESULT_TAG)
+                .clearAndSetSemantics { contentDescription = "$label $value" },
+        ) {
+            Image(
+                painter = painterResource(R.drawable.im_calculator_arm),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
+            Column(Modifier.padding(horizontal = HbSpacing.lg, vertical = HbSpacing.xl)) {
+                Box(Modifier.height(RESULT_LABEL_ROW), contentAlignment = Alignment.CenterStart) {
+                    HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary)
+                }
+                FittedFigure(value, Modifier.padding(top = RESULT_FIGURE_TOP))
+            }
         }
     }
 }
 
+/** La cifra del resultado a [RESULT_FIGURE_SIZE] o, si no cabe en el ancho, a la escala que quepa. */
 @Composable
-private fun GenderSegmented(selected: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Gray200).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        GenderSegment(stringResource(R.string.common_male), selected == "male", Modifier.weight(1f)) { onSelect("male") }
-        GenderSegment(stringResource(R.string.common_female), selected == "female", Modifier.weight(1f)) { onSelect("female") }
+private fun FittedFigure(value: String, modifier: Modifier = Modifier) {
+    val base = HbTheme.type.figureXl
+    val full = base.copy(style = base.style.copy(fontSize = RESULT_FIGURE_SIZE.sp, lineHeight = RESULT_FIGURE_SIZE.sp))
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = remember(value, full, maxWidth) {
+            measurer.measure(AnnotatedString(value), full.style, maxLines = 1).size.width
+        }
+        val available = with(density) { maxWidth.toPx() }
+        val style: HbTextStyle = if (width <= available || width == 0) {
+            full
+        } else {
+            val size = RESULT_FIGURE_SIZE * available / width
+            base.copy(style = base.style.copy(fontSize = size.sp, lineHeight = size.sp))
+        }
+        HbText(value, style, maxLines = 1)
     }
 }
 
+/**
+ * Bloque de entrada de peso (175 × 84, radio 20, `bg/muted`): etiqueta en Label/S SemiBold `content/secondary` y la cifra en
+ * Figure/XL con la unidad pegada (Label/M). Tocar cualquier punto abre el teclado decimal. Foco: borde 2 de marca y
+ * cursor rojo; error: borde 2 `border/error` (manda sobre el foco). Desactivado (peso del perfil): cifra en
+ * `content/secondary`, sin foco. Vacío: «0» en `content/tertiary`.
+ */
 @Composable
-private fun GenderSegment(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(
-        label,
-        style = HitbosssType.bodyDefaultEmphasis,
-        color = if (selected) Gray700 else Gray500,
-        textAlign = TextAlign.Center,
+private fun WeightBlock(
+    label: String,
+    value: String,
+    unit: String,
+    locale: Locale,
+    enabled: Boolean,
+    error: Boolean,
+    onValueChange: (String) -> Unit,
+    imeAction: ImeAction,
+    onIme: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = HbTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(WEIGHT_BLOCK_RADIUS)
+    val border = when {
+        error -> colors.borderError
+        focused && enabled -> colors.borderBrand
+        else -> null
+    }
+    val separator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
+    val figure = HbTheme.type.figureXl.style
+    val textStyle: TextStyle = figure.copy(color = if (enabled) colors.contentPrimary else colors.contentSecondary)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        singleLine = true,
+        textStyle = textStyle,
+        cursorBrush = remember(colors.borderBrand) { caretBrush(colors.borderBrand) },
+        visualTransformation = remember(separator, colors.contentTertiary) {
+            WeightInputTransformation(separator, colors.contentTertiary)
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onNext = { onIme() }, onDone = { onIme() }),
+        interactionSource = source,
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) Gray100 else Color.Transparent)
-            .clickable { onClick() }
-            .padding(vertical = 12.dp),
+            .height(WEIGHT_BLOCK_HEIGHT)
+            .semantics {
+                contentDescription = label
+                if (error) error(label)
+            },
+        decorationBox = { innerTextField ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.bgMuted, shape)
+                    .then(if (border != null) Modifier.border(HbBorder.thick, border, shape) else Modifier)
+                    .padding(horizontal = HbSpacing.sm),
+            ) {
+                HbText(
+                    text = label,
+                    style = HbTheme.type.labelSSemiBold,
+                    color = colors.contentSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = HbSpacing.sm),
+                )
+                Row(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = WEIGHT_FIGURE_BOTTOM),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box(Modifier.width(IntrinsicSize.Max).alignByBaseline()) {
+                        innerTextField()
+                    }
+                    Spacer(Modifier.width(WEIGHT_UNIT_GAP))
+                    HbText(
+                        text = unit,
+                        style = HbTheme.type.labelM,
+                        color = colors.contentSecondary,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+        },
     )
 }
 
+/** Aviso bajo los bloques (Validación): icono de alerta y el rango en Body/S SemiBold `content/error`. */
 @Composable
-private fun MeasurementField(value: String, onValueChange: (String) -> Unit, unit: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(8.dp)).background(Gray200)
-                .border(1.dp, Gray300, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
+private fun RangeError(text: String) {
+    Row(
+        Modifier
+            .padding(top = HbSpacing.md)
+            .testTag(CALCULATOR_ERROR_TAG),
+        horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(HbIcons.Error),
+            contentDescription = null,
+            tint = HbTheme.colors.contentPrimary,
+            modifier = Modifier.size(ERROR_ICON),
+        )
+        HbText(text, HbTheme.type.bodySSemiBold, color = HbTheme.colors.contentError)
+    }
+}
+
+/** «Usar mi peso del perfil» con su Switch: la fila entera conmuta (como las filas de Ajustes). */
+@Composable
+private fun ProfileWeightRow(
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .testTag(CALCULATOR_PROFILE_SWITCH_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HbText(
+            text = stringResource(R.string.settings_calculator_use_profile),
+            style = HbTheme.type.bodyS,
+            modifier = Modifier.weight(1f),
+        )
+        HbSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/**
+ * Pinta el punto interno de los bloques con el separador decimal del idioma («60.45» → «60,45», mismo largo) y, vacío,
+ * el «0» de ejemplo en [placeholder] (dentro del propio campo: así comparte línea base con la unidad).
+ */
+private class WeightInputTransformation(private val separator: Char, private val placeholder: Color) :
+    VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText =
+        if (text.isEmpty()) {
+            TransformedText(
+                buildAnnotatedString { withStyle(SpanStyle(color = placeholder)) { append(PLACEHOLDER) } },
+                EmptyMapping,
             )
+        } else {
+            TransformedText(AnnotatedString(text.text.replace('.', separator)), OffsetMapping.Identity)
         }
-        Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Gray300, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(unit, style = HitbosssType.bodyLargeEmphasis, color = Gray500)
-        }
+
+    override fun equals(other: Any?) =
+        other is WeightInputTransformation && other.separator == separator && other.placeholder == placeholder
+
+    override fun hashCode() = separator.hashCode() * 31 + placeholder.hashCode()
+
+    private object EmptyMapping : OffsetMapping {
+        override fun originalToTransformed(offset: Int) = 0
+        override fun transformedToOriginal(offset: Int) = 0
+    }
+
+    private companion object {
+        const val PLACEHOLDER = "0"
+    }
+}
+
+/**
+ * Cursor de los bloques: Compose lo pinta del alto natural de la línea de Saira Condensed (1,574 em, más que el alto de
+ * línea del estilo), así que solo se colorea la franja de las cifras (de [CARET_TOP] a [CARET_BOTTOM] de ese alto),
+ * como el cursor del Figma.
+ */
+private fun caretBrush(color: Color): Brush = Brush.verticalGradient(
+    CARET_TOP to Color.Transparent,
+    CARET_TOP to color,
+    CARET_BOTTOM to color,
+    CARET_BOTTOM to Color.Transparent,
+)
+
+private const val CARET_TOP = 0.26f
+private const val CARET_BOTTOM = 0.74f
+
+/** Medidas de SET-08.1 (marco F08 x 2050 a escala 3). */
+private val RESULT_CARD_HEIGHT = 178.dp
+private val RESULT_CARD_RADIUS = 24.dp
+private val RESULT_LABEL_ROW = 20.dp
+private val RESULT_FIGURE_TOP = 13.dp
+private const val RESULT_FIGURE_SIZE = 96f
+private val WEIGHT_BLOCK_HEIGHT = 84.dp
+private val WEIGHT_BLOCK_RADIUS = 20.dp
+private val WEIGHT_FIGURE_BOTTOM = 0.dp
+private val WEIGHT_UNIT_GAP = 6.dp
+private val NOTE_ICON = 20.dp
+private val NOTE_ICON_TOP = (-2).dp
+private val ERROR_ICON = 20.dp
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun CalculatorScreenPreview() {
+    HbTheme {
+        CalculatorScreen(
+            state = CalculatorUiState(profileWeight = 60.45, profileLoading = false, liftedWeight = "120"),
+            onAction = {},
+            onBack = {},
+        )
     }
 }
