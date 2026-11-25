@@ -137,6 +137,8 @@ región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.
   Editar perfil, etc. cuelgan de las pestañas. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
 - **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. al publicarse un Hit o
   cambiar el sistema de medida se recargan ranking/perfil/progreso). Guarda de concurrencia, sin polling.
+  Fuerza y Progreso, que escuchan varias señales, las juntan con `coalescedRefresh` (`feature/metrics/CoalescedRefresh.kt`,
+  `debounce` 200 ms): una ráfaga = una recarga.
 - **Auth**: Firebase Auth + Google Sign-In. El token va en cada request vía `AuthInterceptor`. `req.user.uid`
   es la identidad; el mismo uid se usa en todos los entornos (por eso el media de S3 se comparte entre
   prod/pre — ver feature-hit-pipeline).

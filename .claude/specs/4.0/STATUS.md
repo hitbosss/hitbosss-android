@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F10 · **Último tag**: `a4-f9-done` · **Siguiente**: cierre de F10 (F9.4 bloqueada: GA-ANALYTICS) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F10 · **Último tag**: `a4-f10-done` · **Siguiente**: puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1461,3 +1461,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F10.3 parte 1: `adjustResize`, teclado físico en Crear cuenta/Nueva contraseña, ayuda de `HbTextField` legible por TalkBack, pruebas con TalkBack real del velo y diálogos. 3045 tests. |
 | 2026-11-25 | F10.3 done (parte 2): recorrido F0–F9 en debug y qaRelease (reducido; emulador saturado y reiniciado), docs 4.0 (CLAUDE.md, mapa, migration-status, ADR-006/007). 1 vuelta + 3 erratas menores. 3045 tests. |
 | 2026-11-25 | F10.fix-1 done: Fuerza y Progreso juntan las señales de `RefreshCoordinator` en una recarga (`coalescedRefresh`, 200 ms); cambio de sistema de medida 46 → 22 peticiones. Notas de versión 4.0.0 corregidas («Hit», sin «faster feed», aviso de Comunidad). 1 vuelta. 3049 tests. |
+| 2026-11-25 | Cierre F10: 3049 tests (`--rerun-tasks` en F10.fix-1), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F10.fix-1 aprobado. Tag `a4-f10-done`. Queda lo de José (puertas) y la pasada de optimización de llamadas. |

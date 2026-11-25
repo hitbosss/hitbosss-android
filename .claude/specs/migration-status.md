@@ -96,13 +96,14 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   «HIT», lista del inglés para GA-COPY (`copy-review.md`, 826 claves). Fuera de la 3.x: onboarding del Ranking y
   `TutorialTracker`. Pendiente: correcciones de inglés (F9.fix-copy, tras GA-COPY), analítica (F9.4, GA-ANALYTICS),
   ilustración de bienvenida (GA-ASSETS), TalkBack sobre el velo y teclado físico (F10.3).
-- **F10 Cierre** (F10.1–F10.3): fuera todo lo de la 3.x (DS `Hit*`/`HitPopup`, tema solo claro, fuentes Inter, endpoints
+- **F10 Cierre** (F10.1–F10.3, F10.fix-1): fuera todo lo de la 3.x (DS `Hit*`/`HitPopup`, tema solo claro, fuentes Inter, endpoints
   v1 sin uso, `SavedHitStore`), release 4.0.0 / versionCode 10 con R8 comprobada (`qaRelease` contra el API local y
   `release` firmada sin ganchos), `adjustResize` y teclado físico en los formularios, recorrido F0–F9 en debug y
   `qaRelease` (`e2e/F10.md`; reducido: sin publicar ni repetir escrituras ya probadas en su fase) y documentación al
   día (este fichero, `architecture-map.md`, `CLAUDE.md`, ADR-006 y ADR-007). Pendiente: GA-PRE (subida real en PRE,
   aviso de S3 con la app cerrada, release interna), `MINIMUM_VERSION_ANDROID`, probar en un AVD de API 26–29 (no hay
-  ninguno creado) y la ráfaga de peticiones al cambiar el sistema de medida (`e2e/F10.md`, hallazgo).
+  ninguno creado) y la pasada de optimización de llamadas al servidor (STATUS, «Para revisar al terminar la 4.0»). La
+  ráfaga al cambiar el sistema de medida se juntó en F10.fix-1 (46 → 22 peticiones).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
