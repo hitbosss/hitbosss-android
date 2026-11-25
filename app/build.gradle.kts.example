@@ -60,7 +60,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             // Convive con la app de Play (otra firma): paquete y nombre propios.
             // Necesita app/src/staging/google-services.json con el cliente com.hitbosss.pre.
-            applicationIdSuffix = ".pre"
+            // -PpreAsPro: paquete com.hitbosss y firma de release (Firebase/Google como PRO), contra PRE.
+            if (project.hasProperty("preAsPro") && hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                applicationIdSuffix = ".pre"
+            }
             buildConfigField("String", "API_BASE_URL", "API_HOST_TESTFLIGHT")
             buildConfigField("String", "ENV_NAME", "\"staging\"")
             buildConfigField("boolean", "DEV_HOOKS", "false")
