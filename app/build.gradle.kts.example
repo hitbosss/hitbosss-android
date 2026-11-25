@@ -58,6 +58,9 @@ android {
         create("staging") {
             initWith(getByName("debug"))
             signingConfig = signingConfigs.getByName("debug")
+            // Convive con la app de Play (otra firma): paquete y nombre propios.
+            // Necesita app/src/staging/google-services.json con el cliente com.hitbosss.pre.
+            applicationIdSuffix = ".pre"
             buildConfigField("String", "API_BASE_URL", "API_HOST_TESTFLIGHT")
             buildConfigField("String", "ENV_NAME", "\"staging\"")
             buildConfigField("boolean", "DEV_HOOKS", "false")
