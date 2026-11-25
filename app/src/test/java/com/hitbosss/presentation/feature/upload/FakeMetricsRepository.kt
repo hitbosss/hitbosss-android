@@ -2,7 +2,6 @@ package com.hitbosss.presentation.feature.upload
 
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
-import com.hitbosss.domain.model.BodyTrend
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.LoadPart
@@ -61,7 +60,6 @@ internal class FakeMetricsRepository : MetricsRepository {
     override suspend fun getBodyComposition(unit: String): Result<BodyComposition?> = error("no usado")
     override suspend fun getBodyCompositionHistory(metric: String, range: String, unit: String): Result<List<BodyHistoryPoint>> =
         error("no usado")
-    override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> = error("no usado")
     override suspend fun updateBodyComposition(weight: Double?, height: Double?, muscle: Double?, fat: Double?, unit: String):
         Result<Unit> = error("no usado")
     override suspend fun updateBodyPoint(metric: String, pointId: Long, value: Double, unit: String): Result<Unit> = error("no usado")

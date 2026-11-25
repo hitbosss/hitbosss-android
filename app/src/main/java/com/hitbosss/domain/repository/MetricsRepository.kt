@@ -2,7 +2,6 @@ package com.hitbosss.domain.repository
 
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
-import com.hitbosss.domain.model.BodyTrend
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.LoadPart
@@ -16,7 +15,6 @@ import java.io.File
 interface MetricsRepository {
     suspend fun getBodyComposition(unit: String): Result<BodyComposition?>
     suspend fun getBodyCompositionHistory(metric: String, range: String, unit: String): Result<List<BodyHistoryPoint>>
-    suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend>
     suspend fun updateBodyComposition(
         weight: Double? = null, height: Double? = null,
         muscle: Double? = null, fat: Double? = null, unit: String,

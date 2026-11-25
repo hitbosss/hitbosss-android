@@ -3,7 +3,6 @@ package com.hitbosss.presentation.feature.metrics
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
-import com.hitbosss.domain.model.BodyTrend
 import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
@@ -126,7 +125,6 @@ internal class FakeBodyMetrics(
         historyGate?.await()
         return result
     }
-    override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> = error("no usado")
 
     /** `PATCH …/points/{id}` y `DELETE …/points/{id}`: respuestas y lo que se pidió. */
     var updatePointResult: Result<Unit> = Result.success(Unit)

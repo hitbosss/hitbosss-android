@@ -12,7 +12,6 @@ import com.hitbosss.data.remote.dto.UpdateTrainingRequestDto
 import com.hitbosss.data.remote.dto.v2.LoadInputDto
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
-import com.hitbosss.domain.model.BodyTrend
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.LoadPart
@@ -43,9 +42,6 @@ class MetricsRepositoryImpl @Inject constructor(
 
     override suspend fun getBodyCompositionHistory(metric: String, range: String, unit: String): Result<List<BodyHistoryPoint>> =
         runCatching { api.getBodyCompositionHistory(metric, range, unit).mapNotNull { it.toDomain() } }
-
-    override suspend fun getBodyTrend(period: String, unit: String, tzOffset: Int): Result<BodyTrend> =
-        runCatching { api.getBodyTrend(period, unit, tzOffset).toDomain() }
 
     // Minutos al este de UTC del dispositivo (convención del backend para el "día local": upsert/gate de foto/goals).
     private fun tzOffsetMin() = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000

@@ -283,13 +283,13 @@ class StrengthViewModel @Inject constructor(
     /** Sistema de medida de la última carga: al cambiar de ejercicio no se vuelve a pedir. */
     private var system: MeasureSystem? = null
 
-    private val goalRetry = Retry({ it.goal }, { loaded, section -> loaded.copy(goal = section) }) { exercise, system ->
+    private val goalRetry = sectionRetry({ it.goal }, { loaded, section -> loaded.copy(goal = section) }) { exercise, system ->
         goalSection(exercise, system)
     }
-    private val statsRetry = Retry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { exercise, system ->
+    private val statsRetry = sectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { exercise, system ->
         statsSection(exercise, system)
     }
-    private val rankingRetry = Retry({ it.ranking }, { loaded, section -> loaded.copy(ranking = section) }) { exercise, system ->
+    private val rankingRetry = sectionRetry({ it.ranking }, { loaded, section -> loaded.copy(ranking = section) }) { exercise, system ->
         rankingSection(exercise, system)
     }
 
@@ -673,36 +673,27 @@ class StrengthViewModel @Inject constructor(
         }
     }
 
-    /** «Reintentar» de una sección: la vuelve a pedir sola (una a la vez); la carga siguiente la cancela. */
-    private inner class Retry<T>(
-        private val read: (StrengthContent.Loaded) -> PhysicalSection<T>,
-        private val write: (StrengthContent.Loaded, PhysicalSection<T>) -> StrengthContent.Loaded,
-        private val fetch: suspend (ExerciseId, MeasureSystem) -> PhysicalSection<T>,
-    ) {
-        private var job: Job? = null
-
-        fun retry() {
-            val loaded = _state.value.content as? StrengthContent.Loaded ?: return
-            if (read(loaded) == PhysicalSection.Loading) return
-            val exercise = _state.value.exercise
-            set(PhysicalSection.Loading)
-            job = viewModelScope.launch {
-                val section = fetch(exercise, loaded.system)
-                ensureActive()
-                set(section)
+    /** Un [SectionRetry] sobre el contenido cargado de Fuerza (pide el ejercicio que se ve al pulsar). */
+    private fun <T> sectionRetry(
+        read: (StrengthContent.Loaded) -> PhysicalSection<T>,
+        write: (StrengthContent.Loaded, PhysicalSection<T>) -> StrengthContent.Loaded,
+        fetch: suspend (ExerciseId, MeasureSystem) -> PhysicalSection<T>,
+    ) = SectionRetry(
+        scope = viewModelScope,
+        current = { _state.value.content as? StrengthContent.Loaded },
+        update = { change ->
+            _state.update { state ->
+                val loaded = state.content as? StrengthContent.Loaded ?: return@update state
+                state.copy(content = change(loaded))
             }
-        }
-
-        fun cancel() {
-            job?.cancel()
-            job = null
-        }
-
-        private fun set(section: PhysicalSection<T>) = _state.update { state ->
-            val loaded = state.content as? StrengthContent.Loaded ?: return@update state
-            state.copy(content = write(loaded, section))
-        }
-    }
+        },
+        read = read,
+        write = write,
+        request = { loaded ->
+            val exercise = _state.value.exercise
+            suspend { fetch(exercise, loaded.system) }
+        },
+    )
 
     companion object {
         const val STALE_MS = 5 * 60 * 1000L

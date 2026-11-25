@@ -316,6 +316,9 @@ class ProgressViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var lastLoadedAt = 0L
 
+    /** Llegó una invalidación con una carga en vuelo: al acabar, se recarga otra vez en silencio. */
+    private var reloadPending = false
+
     /** Envíos de medidas en vuelo: un «Reintentar» del mismo envío no manda otro mientras dura. */
     private val bodyInFlight = mutableSetOf<BodyUpdate>()
 
@@ -325,15 +328,15 @@ class ProgressViewModel @Inject constructor(
     /** Borrados en vuelo (por `id`). */
     private val deletesInFlight = mutableSetOf<Long>()
 
-    private val goalsRetry = SectionRetry({ it.goals }, { loaded, section -> loaded.copy(goals = section) }) { goalsSection(it) }
-    private val statsRetry = SectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { statsSection(it) }
+    private val goalsRetry = sectionRetry({ it.goals }, { loaded, section -> loaded.copy(goals = section) }) { goalsSection(it) }
+    private val statsRetry = sectionRetry({ it.stats }, { loaded, section -> loaded.copy(stats = section) }) { statsSection(it) }
     /**
      * Foto que volvió de la cámara o del selector antes de que hubiera datos (el proceso murió con la cámara abierta y la
      * actividad se recreó): se sube en cuanto llega la carga.
      */
     private var pendingPhoto: String? = null
 
-    private val photosRetry = SectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
+    private val photosRetry = sectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
 
     /** Idioma de los textos (separador decimal de los campos). */
     private val locale: Locale get() = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
@@ -397,13 +400,14 @@ class ProgressViewModel @Inject constructor(
     }
 
     private enum class Reload { Full, Pull, Silent }
-
     /** [restart]: corta la recarga en curso (podría traer lo de antes de un guardado) en vez de dejarla. */
     private fun load(reload: Reload, restart: Boolean = false) {
         if (loadJob?.isActive == true) {
+            if (reload == Reload.Silent && !restart) reloadPending = true
             if (reload != Reload.Full && !restart) return
             loadJob?.cancel()
         }
+        reloadPending = false
         val uid = authRepository.currentUser()?.uid
         if (uid == null) {
             val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(R.string.err_no_session))
@@ -450,6 +454,11 @@ class ProgressViewModel @Inject constructor(
                 }
                 // Con datos a la vista solo se avisa si lo pidió el usuario (tirar); el refresco silencioso calla.
                 if (hasData && reload == Reload.Pull) _events.trySend(ProgressEvent.RefreshFailed(error))
+            }
+            if (reloadPending) {
+                reloadPending = false
+                loadJob = null
+                load(Reload.Silent)
             }
         }
     }
@@ -506,38 +515,24 @@ class ProgressViewModel @Inject constructor(
         PhysicalSection.Ready(PhysicalStats(history))
     }
 
-    /**
-     * «Reintentar» de una sección secundaria: la pone cargando y vuelve a pedir solo ella. El trabajo se guarda para
-     * cortarlo cuando llega una carga entera (más nueva): así una respuesta vieja no pisa la sección fresca.
-     */
-    private inner class SectionRetry<T>(
-        private val read: (PhysicalContent.Loaded) -> PhysicalSection<T>,
-        private val write: (PhysicalContent.Loaded, PhysicalSection<T>) -> PhysicalContent.Loaded,
-        private val fetch: suspend (MeasureSystem) -> PhysicalSection<T>,
-    ) {
-        private var job: Job? = null
-
-        fun retry() {
-            val loaded = _state.value.physical as? PhysicalContent.Loaded ?: return
-            if (read(loaded) == PhysicalSection.Loading) return
-            set(PhysicalSection.Loading)
-            job = viewModelScope.launch {
-                val section = fetch(loaded.data.system)
-                ensureActive()
-                set(section)
+    /** Un [SectionRetry] sobre el contenido cargado de Físico. */
+    private fun <T> sectionRetry(
+        read: (PhysicalContent.Loaded) -> PhysicalSection<T>,
+        write: (PhysicalContent.Loaded, PhysicalSection<T>) -> PhysicalContent.Loaded,
+        fetch: suspend (MeasureSystem) -> PhysicalSection<T>,
+    ) = SectionRetry(
+        scope = viewModelScope,
+        current = { _state.value.physical as? PhysicalContent.Loaded },
+        update = { change ->
+            _state.update { state ->
+                val loaded = state.physical as? PhysicalContent.Loaded ?: return@update state
+                state.copy(physical = change(loaded))
             }
-        }
-
-        fun cancel() {
-            job?.cancel()
-            job = null
-        }
-
-        private fun set(section: PhysicalSection<T>) = _state.update { state ->
-            val loaded = state.physical as? PhysicalContent.Loaded ?: return@update state
-            state.copy(physical = write(loaded, section))
-        }
-    }
+        },
+        read = read,
+        write = write,
+        request = { loaded -> suspend { fetch(loaded.data.system) } },
+    )
 
     private val shownGoals: PhysicalSection<PhysicalGoals>?
         get() = (_state.value.physical as? PhysicalContent.Loaded)?.goals

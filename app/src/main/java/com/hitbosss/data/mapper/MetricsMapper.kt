@@ -5,23 +5,17 @@ import com.hitbosss.data.remote.dto.BodyHistoryPointDto
 import com.hitbosss.data.remote.dto.GoalDto
 import com.hitbosss.data.remote.dto.GoalHistoryEntryDto
 import com.hitbosss.data.remote.dto.MeasurementDto
-import com.hitbosss.data.remote.dto.MetricSeriesDto
 import com.hitbosss.data.remote.dto.ProgressPhotoDto
-import com.hitbosss.data.remote.dto.SeriesPointDto
 import com.hitbosss.data.remote.dto.StrengthStatsDto
 import com.hitbosss.data.remote.dto.EvolutionPointDto
 import com.hitbosss.data.remote.dto.TrainingEntryDto
-import com.hitbosss.data.remote.dto.TrendDto
 import com.hitbosss.domain.model.BodyComposition
 import com.hitbosss.domain.model.BodyHistoryPoint
-import com.hitbosss.domain.model.BodyTrend
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MetricGoal
-import com.hitbosss.domain.model.MetricTrend
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.model.StrengthStats
 import com.hitbosss.domain.model.StrengthMark
-import com.hitbosss.domain.model.TrendPoint
 
 // El valor ya viene en la unidad pedida; nos quedamos con el número (la etiqueta la pone la UI).
 private fun MeasurementDto?.value(): Double? = this?.value
@@ -65,20 +59,6 @@ fun GoalHistoryEntryDto.toDomain(): GoalHistoryEntry? {
     val at = createdAt ?: return null
     return GoalHistoryEntry(id = id, targetValue = t, createdAt = at, archivedAt = archivedAt, reached = reached)
 }
-
-private fun SeriesPointDto.toTrendPoint(): TrendPoint = TrendPoint(
-    date = date ?: weekStart ?: 0L,
-    value = value ?: average,
-    days = days?.map { it.toTrendPoint() } ?: emptyList(),
-)
-private fun MetricSeriesDto?.toTrendPoints(): List<TrendPoint> = this?.points?.map { it.toTrendPoint() } ?: emptyList()
-
-fun TrendDto.toDomain(): BodyTrend = BodyTrend(
-    period = period ?: "week",
-    weight = MetricTrend(current?.weight.toTrendPoints(), previous?.weight.toTrendPoints(), current?.weight?.average, previous?.weight?.average),
-    fat = MetricTrend(current?.fat.toTrendPoints(), previous?.fat.toTrendPoints(), current?.fat?.average, previous?.fat?.average),
-    muscle = MetricTrend(current?.muscle.toTrendPoints(), previous?.muscle.toTrendPoints(), current?.muscle?.average, previous?.muscle?.average),
-)
 
 fun StrengthStatsDto.toDomain(): StrengthStats = StrengthStats(
     accumulatedImprovementKg = accumulatedImprovement.value(),

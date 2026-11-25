@@ -38,34 +38,6 @@ data class UpdateBodyCompositionDto(
 @Serializable
 data class UpdateBodyPointDto(val value: Double, val unit: String)
 
-// ===== Tendencia (body-composition/trend) =====
-
-/** Punto de serie: semana → {date, value}; mes → {weekStart, weekEnd, average, days}. */
-@Serializable
-data class SeriesPointDto(
-    val date: Long? = null,
-    val value: Double? = null,
-    val weekStart: Long? = null,
-    val weekEnd: Long? = null,
-    val average: Double? = null,
-    val days: List<SeriesPointDto>? = null,   // solo en mes: desglose diario (7 puntos) del bucket semanal
-)
-
-@Serializable
-data class MetricSeriesDto(val unit: String? = null, val average: Double? = null, val points: List<SeriesPointDto> = emptyList())
-
-@Serializable
-data class TrendPeriodDto(
-    val rangeStart: Long? = null,
-    val rangeEnd: Long? = null,
-    val weight: MetricSeriesDto? = null,
-    val fat: MetricSeriesDto? = null,
-    val muscle: MetricSeriesDto? = null,
-)
-
-@Serializable
-data class TrendDto(val period: String? = null, val current: TrendPeriodDto? = null, val previous: TrendPeriodDto? = null)
-
 // ===== Objetivos =====
 
 @Serializable

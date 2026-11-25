@@ -14,7 +14,6 @@ import com.hitbosss.data.remote.dto.ProgressPhotoDto
 import com.hitbosss.data.remote.dto.StrengthStatsDto
 import com.hitbosss.data.remote.dto.EvolutionPointDto
 import com.hitbosss.data.remote.dto.TrainingEntryDto
-import com.hitbosss.data.remote.dto.TrendDto
 import com.hitbosss.data.remote.dto.UpdateBodyCompositionDto
 import com.hitbosss.data.remote.dto.UpdateBodyPointDto
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
@@ -142,14 +141,6 @@ interface HitbosssApi {
     /** DELETE /metrics/body-composition/{metric}/points/{pointId} — borra un punto de la gráfica. */
     @DELETE("metrics/body-composition/{metric}/points/{pointId}")
     suspend fun deleteBodyPoint(@Path("metric") metric: String, @Path("pointId") pointId: Long)
-
-    /** GET /metrics/body-composition/trend — período actual vs anterior (weight/fat/muscle) para la Tendencia. */
-    @GET("metrics/body-composition/trend")
-    suspend fun getBodyTrend(
-        @Query("period") period: String,
-        @Query("unit") unit: String? = null,
-        @Query("tzOffset") tzOffset: Int? = null,
-    ): TrendDto
 
     /**
      * GET /metrics/goals — objetivo activo de una body-metric (weight/fat/muscle). Sin activo responde `200 null`:

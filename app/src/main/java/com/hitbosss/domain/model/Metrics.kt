@@ -45,29 +45,6 @@ data class GoalHistoryEntry(
     val reached: Boolean?,
 )
 
-/**
- * Tendencia (M5): punto unificado (semana → día+valor; mes → inicio-de-semana+promedio) y comparación
- * período actual vs anterior por métrica. Las medias las calcula mobile ignorando los huecos.
- */
-data class TrendPoint(val date: Long, val value: Double?, val days: List<TrendPoint> = emptyList())
-
-data class MetricTrend(
-    val current: List<TrendPoint>,
-    val previous: List<TrendPoint>,
-    // Media del período que YA calcula el API (`series.average`), tanto en semana como en mes.
-    // El tile "actual/pasado" la lee tal cual; el cliente NO recalcula nada (fuente única = servidor).
-    val currentAvg: Double? = null,
-    val previousAvg: Double? = null,
-)
-
-data class BodyTrend(val period: String, val weight: MetricTrend, val fat: MetricTrend, val muscle: MetricTrend) {
-    fun forMetric(key: String): MetricTrend = when (key) {
-        "fat" -> fat
-        "muscle" -> muscle
-        else -> weight
-    }
-}
-
 /** Datos competitivos de fuerza, calculados en el servidor. Cualquier campo puede ser null. */
 data class StrengthStats(
     val accumulatedImprovementKg: Double?,

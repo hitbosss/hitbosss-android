@@ -193,6 +193,28 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `una invalidacion con una recarga en vuelo vuelve a cargar al acabar`() = runTest(dispatcher) {
+        val metrics = goalMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        // Una recarga en silencio en vuelo que ya trae el objetivo de antes (75).
+        val gate = CompletableDeferred<Unit>()
+        metrics.compositionGate = gate
+        refresh.invalidateMetrics()
+        runCurrent()
+        // Mientras dura, el objetivo cambia en otra pantalla y llega otra invalidación: no se puede perder.
+        metrics.goals = metrics.goals + ("weight" to Result.success(MetricGoal("weight", 78.0, reached = false)))
+        refresh.invalidateMetrics()
+        runCurrent()
+        assertEquals(2, metrics.compositionCalls.size)
+        metrics.compositionGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(3, metrics.compositionCalls.size)
+        assertEquals(ActiveGoal(78.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
     fun `cambia de sub-pestana`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onAction(ProgressAction.SelectTab(ProgressTab.Strength))
@@ -227,7 +249,7 @@ class ProgressViewModelTest {
         assertEquals("70", (vm.state.value.sheet as PhysicalSheet.Measures).weight)
 
         metrics.composition = Result.success(ProgressFixtures.composition(weight = 70.0))
-        // La recarga queda en vuelo: la que pide el perfil invalidado no se suma a ella.
+        // La recarga queda en vuelo; el perfil invalidado deja otra en silencio al acabar.
         metrics.compositionGate = CompletableDeferred()
         metrics.updateGate!!.complete(Unit)
         runCurrent()
@@ -237,7 +259,7 @@ class ProgressViewModelTest {
         assertEquals(22.09, vm.data.bmi!!, 1e-2)
         metrics.compositionGate!!.complete(Unit)
         advanceUntilIdle()
-        assertEquals(2, metrics.compositionCalls.size)
+        assertEquals(3, metrics.compositionCalls.size)
         assertEquals(1, invalidations.size)
     }
 
