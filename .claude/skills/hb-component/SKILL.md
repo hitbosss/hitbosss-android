@@ -28,5 +28,3 @@ Componente del Design System: $ARGUMENTS
    Grabar: `.claude/tools/gw :app:recordRoborazziDebug --tests '*Hb<Nombre>ScreenshotTest'`.
 8. **Paridad**: `/figma-check` contra la hoja de variantes y la ficha. Corrige hasta OK.
 9. **Catálogo**: añade el componente a la pantalla de catálogo debug (`designsystem/catalog/`).
-10. Si sustituye a un componente viejo (`HitButton`, `HitPopup`…), **no** borres el viejo todavía (lo usan
-    pantallas aún no migradas, A4); se borra en F10.

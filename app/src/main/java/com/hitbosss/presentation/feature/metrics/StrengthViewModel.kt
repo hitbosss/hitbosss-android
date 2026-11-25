@@ -295,9 +295,10 @@ class StrengthViewModel @Inject constructor(
 
     init {
         load(Reload.Full)
-        viewModelScope.launch { refreshCoordinator.metrics.collect { load(Reload.Silent) } }
-        viewModelScope.launch { refreshCoordinator.ranking.collect { load(Reload.Silent) } }
-        viewModelScope.launch { refreshCoordinator.profile.collect { load(Reload.Silent) } }
+        viewModelScope.launch {
+            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.ranking, refreshCoordinator.profile)
+                .collect { load(Reload.Silent) }
+        }
     }
 
     fun onAction(action: StrengthAction) {

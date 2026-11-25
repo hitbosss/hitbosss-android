@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -201,17 +202,51 @@ class ProgressViewModelTest {
         val gate = CompletableDeferred<Unit>()
         metrics.compositionGate = gate
         refresh.invalidateMetrics()
-        runCurrent()
+        passCoalesce()
         // Mientras dura, el objetivo cambia en otra pantalla y llega otra invalidación: no se puede perder.
         metrics.goals = metrics.goals + ("weight" to Result.success(MetricGoal("weight", 78.0, reached = false)))
         refresh.invalidateMetrics()
-        runCurrent()
+        passCoalesce()
         assertEquals(2, metrics.compositionCalls.size)
         metrics.compositionGate = null
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(3, metrics.compositionCalls.size)
         assertEquals(ActiveGoal(78.0, false), vm.goals.active[GoalMetric.Weight])
+    }
+
+    @Test
+    fun `las senales seguidas de un cambio de sistema de medida dan una sola recarga`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics()
+        val users = FakePersonalInfo()
+        viewModel(metrics, users)
+        advanceUntilIdle()
+        // Lo que lanza Ajustes al cambiar el sistema de medida.
+        refresh.invalidateRanking()
+        refresh.invalidateProfile()
+        refresh.invalidateMetrics()
+        advanceTimeBy(REFRESH_COALESCE_MS - 1)
+        runCurrent()
+        assertEquals(1, metrics.compositionCalls.size)
+        advanceUntilIdle()
+        assertEquals(2, metrics.compositionCalls.size)
+        assertEquals(2, users.calls.size)
+    }
+
+    @Test
+    fun `subir, cambiar o borrar un hit da una sola recarga cada vez`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics()
+        viewModel(metrics)
+        advanceUntilIdle()
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        assertEquals(2, metrics.compositionCalls.size)
+        refresh.onHitChanged(7)
+        advanceUntilIdle()
+        assertEquals(3, metrics.compositionCalls.size)
+        refresh.onHitDeleted()
+        advanceUntilIdle()
+        assertEquals(4, metrics.compositionCalls.size)
     }
 
     @Test
@@ -580,7 +615,7 @@ class ProgressViewModelTest {
         // Una recarga en vuelo que ya trae el objetivo de antes (75).
         metrics.compositionGate = CompletableDeferred()
         refresh.invalidateMetrics()
-        runCurrent()
+        passCoalesce()
         metrics.goals = metrics.goals + ("weight" to Result.success(MetricGoal("weight", 78.0, reached = false)))
         vm.onAction(ProgressAction.OpenGoal(GoalMetric.Weight))
         vm.onAction(ProgressAction.ChangeGoalTarget("78"))
@@ -1086,4 +1121,10 @@ class ProgressViewModelTest {
     }
 
     private fun TestScope.runCurrent() = testScheduler.runCurrent()
+
+    /** Deja pasar la ventana en la que se juntan las señales de [RefreshCoordinator]: la recarga sale. */
+    private fun TestScope.passCoalesce() {
+        testScheduler.advanceTimeBy(REFRESH_COALESCE_MS)
+        testScheduler.runCurrent()
+    }
 }

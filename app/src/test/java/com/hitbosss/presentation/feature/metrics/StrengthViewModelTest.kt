@@ -16,7 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -629,6 +631,43 @@ class StrengthViewModelTest {
         assertEquals(false, edit.saving)
         assertTrue(edit.error != null)
         assertEquals(savedRecord().total, (vm.state.value.sheet as StrengthSheet.Edit).record.total)
+    }
+
+    @Test
+    fun `las senales seguidas de un cambio de sistema de medida dan una sola recarga`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val ranking = FakeStrengthRanking()
+        val users = FakePersonalInfo()
+        viewModel(metrics, ranking, users)
+        advanceUntilIdle()
+        val rankingCalls = ranking.calls.size
+        // Lo que lanza Ajustes al cambiar el sistema de medida.
+        refresh.invalidateRanking()
+        refresh.invalidateProfile()
+        refresh.invalidateMetrics()
+        advanceTimeBy(REFRESH_COALESCE_MS - 1)
+        runCurrent()
+        assertEquals(1, metrics.evolutionCalls.size)
+        advanceUntilIdle()
+        assertEquals(2, metrics.evolutionCalls.size)
+        assertEquals(2, users.calls.size)
+        assertEquals(2 * rankingCalls, ranking.calls.size)
+    }
+
+    @Test
+    fun `subir, cambiar o borrar un hit da una sola recarga cada vez`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        viewModel(metrics)
+        advanceUntilIdle()
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        assertEquals(2, metrics.evolutionCalls.size)
+        refresh.onHitChanged(7)
+        advanceUntilIdle()
+        assertEquals(3, metrics.evolutionCalls.size)
+        refresh.onHitDeleted()
+        advanceUntilIdle()
+        assertEquals(4, metrics.evolutionCalls.size)
     }
 
     @Test

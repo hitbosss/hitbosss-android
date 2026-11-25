@@ -345,8 +345,9 @@ class ProgressViewModel @Inject constructor(
 
     init {
         load(Reload.Full)
-        viewModelScope.launch { refreshCoordinator.metrics.collect { load(Reload.Silent) } }
-        viewModelScope.launch { refreshCoordinator.profile.collect { load(Reload.Silent) } }
+        viewModelScope.launch {
+            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.profile).collect { load(Reload.Silent) }
+        }
     }
 
     fun onAction(action: ProgressAction) {
