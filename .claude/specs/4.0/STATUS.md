@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f10-done` · **Siguiente**: F12.1 · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f10-done` · **Siguiente**: F12.2 · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -90,8 +90,8 @@
 | F10.2 | Release con R8 y versión | F10.1 | done | `versionName` 4.0.0 y `versionCode` 10 (José) en `app/build.gradle.kts` (local, ignorado) y `.example`; fuera `material.icons.extended` (build, `.example`, toml); `release-notes-4.0.0.xml`. `assembleRelease` firmada con la clave de producción, sin ganchos de desarrollo (mapping/dex comprobados); recorrido completo con `qaRelease` (R8) contra el API local sin `SerializationException`/`NoClassDefFound`/`VerifyError`/`FATAL`; sin tocar reglas R8 (solo se quitó el `-keep` de `GlitchEffect`, clase inexistente) |
 | F10.3 | Recorrido completo y documentación | F10.2 | done | Parte 1 (5048d17): `adjustResize`, teclado físico, ayuda de `HbTextField` por TalkBack. Parte 2: `e2e/F10.md` (30 pasos F0–F9, debug y qaRelease, reducido: sin publicar ni repetir escrituras), F0/F2/F3 al día con los tutoriales 4.0, `CLAUDE.md`, `architecture-map.md` y `migration-status.md` pasados a la 4.0, ADR-006 (subida con WorkManager) y ADR-007 (DS 4.0). Sin AVD de API 26–29 |
 | F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
-| F12.1 | Recargar solo cuando hace falta | tag `a4-f10-done` | todo | Pedida por José (2026-11-25): optimización de llamadas |
-| F12.2 | Sesión y caché en memoria | F12.1 | todo | |
+| F12.1 | Recargar solo cuando hace falta | tag `a4-f10-done` | done | Señales con motivo (`RefreshReason` Hits/Units/Info/Body): Físico solo escucha `metrics`, Fuerza no escucha `profile` (HP salen del `bodyweight_kg` del Hit), Perfil recarga según motivo (RK solo con Hits), Ranking pide `summary` solo con Hits, carrusel espera 300 ms tras deslizar. Guardar peso 34 → 11 peticiones, cambio de sistema 28 → 24. 3058 tests |
+| F12.2 | Sesión y caché en memoria | F12.1 | todo | Incluye la carrera de Perfil de F12.1 (ver Hallazgos) |
 | F12.3 | Endpoints que agrupan | F12.2, GA-API-OPT | gate | Cambios del API en `../hitbosss-api` |
 | F12.4 | kg↔lbs sin recargar | GA-API-OPT | gate | Prioridad baja |
 
@@ -1355,6 +1355,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F10.3 → F10.fix-1 (**resuelto**: `coalescedRefresh` = `merge` + `debounce` 200 ms en Fuerza y Progreso; 46 → 22 peticiones por cambio, ~9 v2): un cambio de sistema de medida dispara ~46 peticiones en ~6 s (`SettingsViewModel` lanza `invalidateRanking`/`invalidateProfile`/`invalidateMetrics` seguidas; Fuerza escucha las tres y Progreso dos; `reloadPending` deja una segunda carga completa; Progreso pide un `getGoal` y un historial por métrica). Unas 12–16 son v2 (50/min por usuario): 3–4 cambios en el mismo minuto darían `RATE_LIMITED`. Arreglo propuesto: una señal única o `merge` + `conflate`/`debounce` por ViewModel. Antes de GA-PRE.
 - F10.3: con qaRelease, «Pasar al levantamiento» antes de que la cámara empiece a grabar deja «Inicio» en 0:00 y se acepta (no reproducido por el revisor). Pregunta para José.
 - F10.3: el guion F5 no contempla el teclado en pantalla (el toque del paso 4 cae sobre el teclado; atrás solo cierra el teclado). `emu.py ui` no ve hojas ni diálogos recién abiertos hasta tocarlos. ANR aislado en Ver Hit con TUT-03 en debug con el emulador saturado (no se repitió): vigilar en móvil real.
+- F12.1 → F12.2: en `ProfileViewModel.onInvalidated`/`load`, un motivo que llega con una carga en vuelo se descarta; un `Body`/`Info` en vuelo seguido de `Hits` (Hit publicado en segundo plano) deja RK y pestañas viejos hasta `STALE_MS`. Arreglo: `reloadPending` con el motivo más amplio (Hits > Units > Info/Body) y test con puerta.
+- F12.1 (anterior): añadir un peso desde Evolución de Físico y guardar/editar entrenamientos solo emiten `metrics`; la cabecera (peso) y la pestaña Progreso del perfil propio pueden quedarse viejas hasta `STALE_MS`. Tenerlo en cuenta al cachear (F12.2). API: PATCH/DELETE de puntos de peso no sincronizan `user_metric` (F7.4b), y afecta a los HitPoints del siguiente Hit.
+- F12.1 e2e: en la base local queda una fila `body_log` (id 3, 82,4 kg) de `tester`; `user_metric` como al empezar.
 - Revisión de fase: lanzar los tests con `--rerun-tasks`; si no, Gradle reutiliza resultados UP-TO-DATE.
 
 ## Registro
@@ -1467,3 +1470,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F10.fix-1 done: Fuerza y Progreso juntan las señales de `RefreshCoordinator` en una recarga (`coalescedRefresh`, 200 ms); cambio de sistema de medida 46 → 22 peticiones. Notas de versión 4.0.0 corregidas («Hit», sin «faster feed», aviso de Comunidad). 1 vuelta. 3049 tests. |
 | 2026-11-25 | Cierre F10: 3049 tests (`--rerun-tasks` en F10.fix-1), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F10.fix-1 aprobado. Tag `a4-f10-done`. Queda lo de José (puertas) y la pasada de optimización de llamadas. |
 | 2026-11-25 | F12 abierta (optimización de llamadas, pedida por José) tras medir en el emulador: sin caché, ~90 peticiones por sesión típica; F12.1–F12.2 solo Android, F12.3–F12.4 con cambio de API (GA-API-OPT). |
+| 2026-11-25 | F12.1 done: recargas con motivo; guardar peso 34 → 11 peticiones, cambio de sistema 28 → 24. 1 vuelta (carrera menor de Perfil pasa a F12.2). 3058 tests. |

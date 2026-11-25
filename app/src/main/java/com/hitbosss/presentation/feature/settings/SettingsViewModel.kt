@@ -261,9 +261,7 @@ class SettingsViewModel @Inject constructor(
             val fields = mapOf(FIELD_SYSTEM to target.apiName, FIELD_UNIT to target.apiName)
             users.updateProfile(uid, fields, profilePic = null, coverPic = null)
                 .onSuccess {
-                    refresh.invalidateRanking()
-                    refresh.invalidateProfile()
-                    refresh.invalidateMetrics()
+                    refresh.onUnitsChanged()
                 }
                 .onFailure {
                     Log.w(TAG, "No se pudo guardar el sistema de medida: ${it.javaClass.simpleName}")

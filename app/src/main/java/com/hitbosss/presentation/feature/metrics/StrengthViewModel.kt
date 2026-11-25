@@ -237,9 +237,11 @@ sealed interface StrengthEvent {
  * sistema de medida, falla la pantalla; si falla una sección, solo ella queda en error con su «Reintentar».
  *
  * Cambiar de ejercicio corta la carga en curso y vuelve al Skeleton (MTS-15.4). Recarga al tirar, al reintentar, al
- * volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas, ranking o perfil (si
- * llega con una carga en vuelo, se repite al acabar: la que va puede traer datos de antes del cambio). Peticiones por
- * carga: 5 o 6 (4 o 5 al cambiar de ejercicio), dentro del límite de A21.
+ * volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas o ranking (si llega con
+ * una carga en vuelo, se repite al acabar: la que va puede traer datos de antes del cambio). El perfil no: Fuerza no
+ * depende del peso corporal (los HitPoints y niveles de cada HIT se guardan al publicarlo) y lo que sí le afecta (HITs,
+ * sistema de medida, género) llega también por métricas o ranking (F12.1). Peticiones por carga: 5 o 6 (4 o 5 al
+ * cambiar de ejercicio), dentro del límite de A21.
  *
  * Objetivo (MTS-18.x, 19.x): la hoja pide solo el objetivo (B22) y `POST …/goal` lo activa (el servidor archiva el
  * anterior); después se vuelven a pedir el objetivo (el POST no trae lo actual) y, si está desplegado, el historial. El
@@ -296,8 +298,7 @@ class StrengthViewModel @Inject constructor(
     init {
         load(Reload.Full)
         viewModelScope.launch {
-            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.ranking, refreshCoordinator.profile)
-                .collect { load(Reload.Silent) }
+            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.ranking).collect { load(Reload.Silent) }
         }
     }
 

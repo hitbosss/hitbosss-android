@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.ExerciseProgress
@@ -120,10 +121,18 @@ class ProfileTabsViewModelTest {
             return progress
         }
 
-        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> =
-            Result.success(ProfileFixtures.user(isOwn = userId == "uid-marcos", id = userId))
+        var userCalls = 0
+        val positionCalls = mutableListOf<Sport>()
 
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = Result.success(null)
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
+            userCalls++
+            return Result.success(ProfileFixtures.user(isOwn = userId == "uid-marcos", id = userId))
+        }
+
+        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> {
+            positionCalls += sport
+            return Result.success(null)
+        }
         override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
@@ -458,6 +467,63 @@ class ProfileTabsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(calls + 2, profiles.hitsCalls.size)
+    }
+
+    /** Ficha propia con Hits y Progreso abiertos; devuelve las llamadas de la carga. */
+    private fun kotlinx.coroutines.test.TestScope.openBothTabs(profiles: FakeProfiles): ProfileViewModel {
+        val vm = openHits(profiles)
+        vm.onAction(ProfileAction.SelectTab(ProfileTab.Progress))
+        advanceUntilIdle()
+        return vm
+    }
+
+    private data class Calls(val user: Int, val positions: Int, val hits: Int, val counts: Int, val progress: Int)
+
+    private val FakeProfiles.calls get() = Calls(userCalls, positionCalls.size, hitsCalls.size, countCalls.size, progressCalls)
+
+    @Test
+    fun `el peso, la altura o los datos de la ficha recargan solo la ficha`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+
+        refresh.invalidateProfile(RefreshReason.Body)
+        advanceUntilIdle()
+        assertEquals(before.copy(user = before.user + 1), profiles.calls)
+
+        refresh.invalidateProfile(RefreshReason.Info)
+        advanceUntilIdle()
+        assertEquals(before.copy(user = before.user + 2), profiles.calls)
+    }
+
+    @Test
+    fun `el sistema de medida recarga la ficha y las pestanas abiertas pero no los RK`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+
+        refresh.onUnitsChanged()
+        advanceUntilIdle()
+
+        assertEquals(
+            before.copy(user = before.user + 1, hits = before.hits + 2, counts = before.counts + 2, progress = before.progress + 1),
+            profiles.calls,
+        )
+    }
+
+    @Test
+    fun `un Hit nuevo recarga la ficha, los RK y las pestanas abiertas`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+
+        assertEquals(
+            Calls(before.user + 1, before.positions + 2, before.hits + 2, before.counts + 2, before.progress + 1),
+            profiles.calls,
+        )
     }
 
     // Progreso

@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.metrics
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 
 /**
@@ -13,4 +14,5 @@ internal const val REFRESH_COALESCE_MS = 200L
 
 /** Las [signals] que escucha una pantalla, juntas: una ráfaga dentro de [REFRESH_COALESCE_MS] da un solo aviso. */
 @OptIn(FlowPreview::class)
-internal fun coalescedRefresh(vararg signals: Flow<Unit>): Flow<Unit> = merge(*signals).debounce(REFRESH_COALESCE_MS)
+internal fun coalescedRefresh(vararg signals: Flow<Any?>): Flow<Unit> =
+    merge(*signals).map { }.debounce(REFRESH_COALESCE_MS)

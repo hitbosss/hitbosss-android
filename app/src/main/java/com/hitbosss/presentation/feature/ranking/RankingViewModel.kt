@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
@@ -251,8 +252,11 @@ sealed interface RankingAction {
     /** «Ver todos» del hero o título de la barra compacta: abre «Todos los ejercicios» (RNK-03.2). */
     data object SeeAllExercises : RankingAction
 
-    /** Página del carrusel asentada u opción de «Todos los ejercicios» (RNK-02, RNK-03.3). */
-    data class SelectExercise(val exercise: RankingExercise) : RankingAction
+    /**
+     * Página del carrusel asentada ([swiped]) u opción de «Todos los ejercicios» (RNK-02, RNK-03.3). Con [swiped], la
+     * petición espera [CAROUSEL_SETTLE_MS] por si llega otro deslizamiento.
+     */
+    data class SelectExercise(val exercise: RankingExercise, val swiped: Boolean = false) : RankingAction
 
     /**
      * La hoja abierta se ha cerrado sin elegir («Cerrar», velo, deslizar o atrás). En Nivel y Edad aplica lo marcado
@@ -362,7 +366,10 @@ class RankingViewModel @Inject constructor(
 
     init {
         reload(Reload.Initial)
-        viewModelScope.launch { refreshCoordinator.ranking.collect { reload(Reload.Silent) } }
+        // Los competidores sin filtros solo cambian con los Hits (no con la unidad ni con la ficha).
+        viewModelScope.launch {
+            refreshCoordinator.ranking.collect { reason -> reload(Reload.Silent, competitors = reason == RefreshReason.Hits) }
+        }
     }
 
     fun onAction(action: RankingAction) {
@@ -390,7 +397,7 @@ class RankingViewModel @Inject constructor(
                 state.copy(draft = draft.copy(ages = draft.ages.toggled(action.age)))
             }
             RankingAction.SeeAllExercises -> _state.update { it.copy(sheet = RankingSheet.Exercises) }
-            is RankingAction.SelectExercise -> selectExercise(action.exercise)
+            is RankingAction.SelectExercise -> selectExercise(action.exercise, action.swiped)
             RankingAction.DismissSheet -> {
                 val draft = _state.value.draft
                 _state.update { it.copy(sheet = null, draft = null) }
@@ -426,12 +433,13 @@ class RankingViewModel @Inject constructor(
         /** Pull-to-refresh: indicador; si falla con filas, Toast. */
         Refresh,
 
-        /** Tras publicar un Hit: sin indicador ni Toast. */
+        /** Tras publicar un Hit o cambiar la unidad o la ficha: sin indicador ni Toast. */
         Silent,
     }
 
-    private fun reload(kind: Reload) {
-        loadCompetitors()
+    /** Con [competitors], también `/summary` de cada deporte. */
+    private fun reload(kind: Reload, competitors: Boolean = true) {
+        if (competitors) loadCompetitors()
         val hadRows = _state.value.window != null
         _state.update {
             it.copy(
@@ -475,20 +483,27 @@ class RankingViewModel @Inject constructor(
         changeQuery(query)
     }
 
-    private fun selectExercise(exercise: RankingExercise) {
+    /**
+     * Con [swiped] (carrusel), la petición espera [CAROUSEL_SETTLE_MS]: un deslizamiento más dentro de ese tiempo la
+     * cancela antes de salir, y pasar rápido por varios ejercicios pide solo el último.
+     */
+    private fun selectExercise(exercise: RankingExercise, swiped: Boolean) {
         cancelNear()
         _state.update { it.copy(sheet = null) }
-        changeQuery(_state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise))
+        changeQuery(
+            _state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise),
+            delayMs = if (swiped) CAROUSEL_SETTLE_MS else 0L,
+        )
     }
 
     /**
      * Ranking nuevo con puestos nuevos: se descarta la lista y se pide desde el puesto 1 («Paginación…»). Con [force],
-     * aunque la query no cambie (otra vez «Actual» con la ubicación recién guardada).
+     * aunque la query no cambie (otra vez «Actual» con la ubicación recién guardada). La petición sale tras [delayMs].
      */
-    private fun changeQuery(query: RankingQuery, force: Boolean = false) {
+    private fun changeQuery(query: RankingQuery, force: Boolean = false, delayMs: Long = 0L) {
         if (query == _state.value.query && !force) return
         _state.update { it.copy(query = query, content = RankingContent.Loading, refreshing = false) }
-        replaceWindow(offset = 0) { result ->
+        replaceWindow(offset = 0, delayMs = delayMs) { result ->
             result.fold(
                 onSuccess = { page -> showPage(page) },
                 onFailure = { error -> onReloadFailed(error, Reload.Initial) },
@@ -527,14 +542,18 @@ class RankingViewModel @Inject constructor(
         }
     }
 
-    /** Pide la página de [offset] con la query actual y la entrega a [onResult] si nadie la ha cancelado antes. */
-    private fun replaceWindow(offset: Int, onResult: (Result<RankingPage>) -> Unit) {
+    /**
+     * Pide la página de [offset] con la query actual (tras [delayMs]) y la entrega a [onResult] si nadie la ha cancelado
+     * antes.
+     */
+    private fun replaceWindow(offset: Int, delayMs: Long = 0L, onResult: (Result<RankingPage>) -> Unit) {
         loadJob?.cancel()
         pageJob?.cancel()
         pagingBlocked = false
         _state.update { it.copy(loadingPage = null) }
         val query = _state.value.query
         loadJob = viewModelScope.launch {
+            if (delayMs > 0) delay(delayMs)
             val result = repository.getRankingPage(query, offset = offset)
             ensureActive()
             onResult(result)
@@ -728,6 +747,9 @@ internal const val LOCATION_TIMEOUT_MS = 10_000L
 
 /** Espera sin escribir antes de buscar (A21; límite de 50 peticiones/min, H19). */
 internal const val SEARCH_DEBOUNCE_MS = 400L
+
+/** Espera tras asentarse una página del carrusel antes de pedir su ranking (F12.1). */
+internal const val CAROUSEL_SETTLE_MS = 300L
 
 /** «Actual» sin ubicación guardada (409). */
 private const val NEAR_NO_LOCATION = "RANK_NEAR_NO_LOCATION"

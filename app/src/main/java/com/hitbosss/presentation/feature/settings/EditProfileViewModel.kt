@@ -9,6 +9,7 @@ import coil.annotation.ExperimentalCoilApi
 import coil.imageLoader
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.di.DispatchersModule
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
@@ -491,8 +492,8 @@ class EditProfileViewModel @Inject constructor(
                         forgetCachedPhoto(_state.value.photoUrl)
                         photos.clear()
                     }
-                    refresh.invalidateProfile()
-                    refresh.invalidateRanking()
+                    refresh.invalidateProfile(RefreshReason.Info)
+                    refresh.invalidateRanking(RefreshReason.Info)
                     _state.update { it.copy(saving = false, original = form, newPhoto = null) }
                     _events.trySend(EditProfileEvent.Saved)
                 }

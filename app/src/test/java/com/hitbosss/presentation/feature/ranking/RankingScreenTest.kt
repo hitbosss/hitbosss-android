@@ -178,7 +178,7 @@ class RankingScreenTest {
         compose.waitForIdle()
 
         assertEquals(
-            listOf(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress))),
+            listOf(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress), swiped = true)),
             actions.filterIsInstance<RankingAction.SelectExercise>(),
         )
     }

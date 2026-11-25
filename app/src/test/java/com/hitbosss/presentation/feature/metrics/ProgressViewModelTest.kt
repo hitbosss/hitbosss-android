@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
@@ -74,8 +75,8 @@ class ProgressViewModelTest {
         get() = (state.value.physical as PhysicalContent.Loaded).data
 
     /** Cuenta las invalidaciones del perfil mientras dura la prueba. */
-    private fun TestScope.profileInvalidations(): MutableList<Unit> {
-        val seen = mutableListOf<Unit>()
+    private fun TestScope.profileInvalidations(): MutableList<RefreshReason> {
+        val seen = mutableListOf<RefreshReason>()
         backgroundScope.launch { refresh.profile.collect { seen += it } }
         return seen
     }
@@ -222,9 +223,7 @@ class ProgressViewModelTest {
         viewModel(metrics, users)
         advanceUntilIdle()
         // Lo que lanza Ajustes al cambiar el sistema de medida.
-        refresh.invalidateRanking()
-        refresh.invalidateProfile()
-        refresh.invalidateMetrics()
+        refresh.onUnitsChanged()
         advanceTimeBy(REFRESH_COALESCE_MS - 1)
         runCurrent()
         assertEquals(1, metrics.compositionCalls.size)
@@ -234,19 +233,41 @@ class ProgressViewModelTest {
     }
 
     @Test
-    fun `subir, cambiar o borrar un hit da una sola recarga cada vez`() = runTest(dispatcher) {
+    fun `subir, cambiar o borrar un hit o editar la ficha no recarga Fisico`() = runTest(dispatcher) {
         val metrics = FakeBodyMetrics()
-        viewModel(metrics)
+        val users = FakePersonalInfo()
+        viewModel(metrics, users)
         advanceUntilIdle()
         refresh.onHitUploaded()
-        advanceUntilIdle()
-        assertEquals(2, metrics.compositionCalls.size)
         refresh.onHitChanged(7)
-        advanceUntilIdle()
-        assertEquals(3, metrics.compositionCalls.size)
         refresh.onHitDeleted()
+        refresh.invalidateProfile(RefreshReason.Info)
+        refresh.invalidateRanking(RefreshReason.Info)
+        refresh.invalidateProfile(RefreshReason.Body)
         advanceUntilIdle()
-        assertEquals(4, metrics.compositionCalls.size)
+        assertEquals(1, metrics.compositionCalls.size)
+        assertEquals(3, metrics.goalCalls.size)
+        assertEquals(1, users.calls.size)
+    }
+
+    @Test
+    fun `guardar el peso con el perfil escuchado no repite la carga por su propio aviso`() = runTest(dispatcher) {
+        val invalidations = profileInvalidations()
+        val metrics = FakeBodyMetrics()
+        val users = FakePersonalInfo()
+        val vm = viewModel(metrics, users)
+        advanceUntilIdle()
+        vm.onAction(ProgressAction.OpenMeasures)
+        vm.onAction(ProgressAction.ChangeWeight("70"))
+        vm.onAction(ProgressAction.Save)
+        advanceUntilIdle()
+        // personal-info + composición + 3 objetivos + 3 historiales + fotos, una vez tras guardar (9, no 18).
+        assertEquals(2, users.calls.size)
+        assertEquals(2, metrics.compositionCalls.size)
+        assertEquals(6, metrics.goalCalls.size)
+        assertEquals(6, metrics.historyCalls.size)
+        assertEquals(2, metrics.photoCalls.size)
+        assertEquals(listOf(RefreshReason.Body), invalidations)
     }
 
     @Test
@@ -267,7 +288,7 @@ class ProgressViewModelTest {
     }
 
     @Test
-    fun `guardar el peso actualiza la tarjeta, recarga e invalida el perfil`() = runTest(dispatcher) {
+    fun `guardar el peso actualiza la tarjeta, recarga una sola vez e invalida la ficha del perfil`() = runTest(dispatcher) {
         val invalidations = profileInvalidations()
         val metrics = FakeBodyMetrics()
         val vm = viewModel(metrics)
@@ -284,7 +305,7 @@ class ProgressViewModelTest {
         assertEquals("70", (vm.state.value.sheet as PhysicalSheet.Measures).weight)
 
         metrics.composition = Result.success(ProgressFixtures.composition(weight = 70.0))
-        // La recarga queda en vuelo; el perfil invalidado deja otra en silencio al acabar.
+        // La recarga queda en vuelo; el perfil invalidado no deja otra al acabar (Físico no lo escucha: F12.1).
         metrics.compositionGate = CompletableDeferred()
         metrics.updateGate!!.complete(Unit)
         runCurrent()
@@ -294,8 +315,11 @@ class ProgressViewModelTest {
         assertEquals(22.09, vm.data.bmi!!, 1e-2)
         metrics.compositionGate!!.complete(Unit)
         advanceUntilIdle()
-        assertEquals(3, metrics.compositionCalls.size)
-        assertEquals(1, invalidations.size)
+        // La carga inicial y una recarga: `getBodyComposition` una vez más y `getGoal` ×3 más (no ×6).
+        assertEquals(2, metrics.compositionCalls.size)
+        assertEquals(6, metrics.goalCalls.size)
+        assertEquals(6, metrics.historyCalls.size)
+        assertEquals(listOf(RefreshReason.Body), invalidations)
     }
 
     @Test
@@ -1050,9 +1074,9 @@ class ProgressViewModelTest {
         assertNull(vm.state.value.sheet)
         assertEquals(72.4, vm.data.weight)
         // Se recarga (la gráfica pinta el punto nuevo, MTF-07.4).
-        assertTrue(metrics.compositionCalls.size >= 2)
-        assertTrue(metrics.historyCalls.count { it.first == "weight" } >= 2)
-        assertEquals(1, invalidations.size)
+        assertEquals(2, metrics.compositionCalls.size)
+        assertEquals(2, metrics.historyCalls.count { it.first == "weight" })
+        assertEquals(listOf(RefreshReason.Body), invalidations)
     }
 
     @Test

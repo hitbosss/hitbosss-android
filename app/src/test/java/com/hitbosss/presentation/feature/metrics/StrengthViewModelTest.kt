@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.RankingOrder
@@ -642,9 +643,7 @@ class StrengthViewModelTest {
         advanceUntilIdle()
         val rankingCalls = ranking.calls.size
         // Lo que lanza Ajustes al cambiar el sistema de medida.
-        refresh.invalidateRanking()
-        refresh.invalidateProfile()
-        refresh.invalidateMetrics()
+        refresh.onUnitsChanged()
         advanceTimeBy(REFRESH_COALESCE_MS - 1)
         runCurrent()
         assertEquals(1, metrics.evolutionCalls.size)
@@ -668,6 +667,35 @@ class StrengthViewModelTest {
         refresh.onHitDeleted()
         advanceUntilIdle()
         assertEquals(4, metrics.evolutionCalls.size)
+    }
+
+    @Test
+    fun `el peso o la altura no recargan Fuerza`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val ranking = FakeStrengthRanking()
+        val users = FakePersonalInfo()
+        viewModel(metrics, ranking, users)
+        advanceUntilIdle()
+        val rankingCalls = ranking.calls.size
+        // Lo que lanza Físico al guardar peso o altura: los HitPoints de cada HIT ya están guardados.
+        refresh.invalidateProfile(RefreshReason.Body)
+        advanceUntilIdle()
+        assertEquals(1, metrics.evolutionCalls.size)
+        assertEquals(1, metrics.goalCalls.size)
+        assertEquals(1, users.calls.size)
+        assertEquals(rankingCalls, ranking.calls.size)
+    }
+
+    @Test
+    fun `editar la ficha recarga Fuerza una vez por el ranking`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        viewModel(metrics)
+        advanceUntilIdle()
+        // Lo que lanza Editar perfil (el género cambia el rival).
+        refresh.invalidateProfile(RefreshReason.Info)
+        refresh.invalidateRanking(RefreshReason.Info)
+        advanceUntilIdle()
+        assertEquals(2, metrics.evolutionCalls.size)
     }
 
     @Test

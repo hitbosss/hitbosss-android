@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.isOffline
 import com.hitbosss.core.network.toApiError
@@ -263,13 +264,15 @@ sealed interface ProgressEvent {
  * IMC, M2 Composición corporal) sobre el API v1 (API·P18). Carga el sistema de medida del usuario
  * (`GET /api/users/{uid}/personal-info`) y con él su composición (`GET metrics/body-composition`); la altura y el peso
  * del perfil cubren lo que la composición no tenga. Recarga al tirar, al reintentar, al volver a la pestaña con datos de
- * más de [STALE_MS] y cuando otra pantalla invalida métricas o perfil ([RefreshCoordinator]); una recarga en curso no
- * se repite.
+ * más de [STALE_MS] y cuando otra pantalla invalida métricas ([RefreshCoordinator]; el cambio de sistema de medida
+ * también las invalida). El perfil no: nada de Físico depende de los HITs ni de la ficha, y escucharlo traía de vuelta
+ * el aviso que manda el propio guardado (F12.1). Una invalidación con una carga en vuelo la repite al acabar.
  *
  * Hojas de Medidas y de Composición: los campos se validan con los límites de H6 (B45: «Guardar» desactivado si no
  * valen) y solo se manda lo que cambia, con la grasa en masa (B21). Al guardar bien, se cierra la hoja, la tarjeta pinta
  * los valores nuevos y se recarga; si falla, se cierra, la tarjeta conserva lo anterior y sale el aviso con «Reintentar»
- * (MTF-01.6). Guardar peso o altura cambia también el perfil (el peso de los HitPoints): se invalida el perfil.
+ * (MTF-01.6). Guardar peso o altura cambia también la ficha del perfil: se invalida el perfil con
+ * [RefreshReason.Body].
  *
  * Objetivos (M3, MTF-03.x–06.x): el activo de cada métrica llega con la carga (`GET metrics/goals`, uno por métrica) y
  * su progreso lo calcula la app ([GoalProgress], H7). La hoja «Añadir objetivo» pide el objetivo en la unidad de la
@@ -346,7 +349,7 @@ class ProgressViewModel @Inject constructor(
     init {
         load(Reload.Full)
         viewModelScope.launch {
-            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.profile).collect { load(Reload.Silent) }
+            coalescedRefresh(refreshCoordinator.metrics).collect { load(Reload.Silent) }
         }
     }
 
@@ -614,7 +617,8 @@ class ProgressViewModel @Inject constructor(
 
     /**
      * Manda [update] (desde la hoja, con su botón cargando, o desde «Reintentar»). Bien: la tarjeta pinta los valores
-     * nuevos, se recarga y, con peso o altura, se invalida el perfil. Mal: la hoja se cierra y sale el aviso.
+     * nuevos, se recarga (una sola vez: Físico no escucha el perfil) y, con peso o altura, se invalida la ficha del perfil
+     * ([RefreshReason.Body]). Mal: la hoja se cierra y sale el aviso.
      */
     private fun send(update: BodyUpdate, kind: PhysicalSaveKind, fromSheet: Boolean) {
         val system = data?.system ?: return
@@ -637,7 +641,7 @@ class ProgressViewModel @Inject constructor(
                     )
                 }
                 load(Reload.Silent, restart = true)
-                if (update.weight != null || update.height != null) refreshCoordinator.invalidateProfile()
+                if (update.weight != null || update.height != null) refreshCoordinator.invalidateProfile(RefreshReason.Body)
             }.onFailure { failure ->
                 if (fromSheet) _state.update { it.copy(sheet = null) }
                 _events.trySend(ProgressEvent.SaveFailed(failure.toUiError(context), kind, update))

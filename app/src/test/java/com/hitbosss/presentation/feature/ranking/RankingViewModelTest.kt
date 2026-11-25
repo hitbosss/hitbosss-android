@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.CreateUserData
@@ -406,6 +407,28 @@ class RankingViewModelTest {
     }
 
     @Test
+    fun `un hit nuevo vuelve a pedir los competidores y la unidad o la ficha no`() = runTest(dispatcher) {
+        viewModel()
+        advanceUntilIdle()
+        assertEquals(2, ranking.summaryCalls.size)
+
+        refresh.onUnitsChanged()
+        advanceUntilIdle()
+        assertEquals(2, ranking.calls.size)
+        assertEquals(2, ranking.summaryCalls.size)
+
+        refresh.invalidateRanking(RefreshReason.Info)
+        advanceUntilIdle()
+        assertEquals(3, ranking.calls.size)
+        assertEquals(2, ranking.summaryCalls.size)
+
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        assertEquals(4, ranking.calls.size)
+        assertEquals(4, ranking.summaryCalls.size)
+    }
+
+    @Test
     fun `cambiar los filtros con una pagina en camino descarta la respuesta vieja`() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         ranking.gate = gate
@@ -589,6 +612,44 @@ class RankingViewModelTest {
         assertEquals(deadlift, vm.state.value.exercise)
         assertEquals(1586, vm.state.value.competitors)
         assertTrue(vm.state.value.content is RankingContent.Rows)
+    }
+
+    @Test
+    fun `pasar rapido por el carrusel pide solo el ultimo ejercicio`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertEquals(1, ranking.calls.size)
+
+        // Las otras ocho páginas asentadas seguidas, cada una antes de que acabe la espera de la anterior.
+        val pages = RankingCarousel.pages.filter { it != RankingCarousel.default }
+        pages.forEach { exercise ->
+            vm.onAction(RankingAction.SelectExercise(exercise, swiped = true))
+            assertEquals(exercise, vm.state.value.exercise)
+            assertEquals(RankingContent.Loading, vm.state.value.content)
+            advanceTimeBy(CAROUSEL_SETTLE_MS - 1)
+            runCurrent()
+        }
+        assertEquals(1, ranking.calls.size)
+        advanceUntilIdle()
+
+        assertEquals(2, ranking.calls.size)
+        assertEquals(RankingQuery(pages.last().sport, pages.last().exercise), ranking.calls.last().query)
+        assertTrue(vm.state.value.content is RankingContent.Rows)
+    }
+
+    @Test
+    fun `una pagina del carrusel pide su ranking tras la espera`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.BenchPress), swiped = true))
+        advanceTimeBy(CAROUSEL_SETTLE_MS - 1)
+        runCurrent()
+        assertEquals(1, ranking.calls.size)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(2, ranking.calls.size)
+        assertEquals(ExerciseId.BenchPress, ranking.calls.last().query.exercise)
     }
 
     @Test

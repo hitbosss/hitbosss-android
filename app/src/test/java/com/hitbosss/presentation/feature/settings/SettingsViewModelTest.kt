@@ -77,8 +77,8 @@ class SettingsViewModelTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         workManager = WorkManager.getInstance(context)
         File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
-        jobs += scope.launch { refresh.ranking.collect { refreshed += "ranking" } }
-        jobs += scope.launch { refresh.profile.collect { refreshed += "profile" } }
+        jobs += scope.launch { refresh.ranking.collect { refreshed += "ranking:$it" } }
+        jobs += scope.launch { refresh.profile.collect { refreshed += "profile:$it" } }
         jobs += scope.launch { refresh.metrics.collect { refreshed += "metrics" } }
     }
 
@@ -194,7 +194,7 @@ class SettingsViewModelTest {
         assertNull(vm.state.value.dialog)
         assertEquals(listOf(mapOf("measurementSystem" to "imperial", "unit" to "imperial")), users.patches.toList())
         awaitTrue { refreshed.size == 3 }
-        assertEquals(setOf("ranking", "profile", "metrics"), refreshed.toSet())
+        assertEquals(setOf("ranking:Units", "profile:Units", "metrics"), refreshed.toSet())
         assertTrue(events.isEmpty())
     }
 

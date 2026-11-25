@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -199,8 +200,8 @@ class UploadPipelineTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `publicar invalida ranking y perfil una sola vez aunque se repita la pasada`() = runTest {
-        val ranking = mutableListOf<Unit>()
-        val profile = mutableListOf<Unit>()
+        val ranking = mutableListOf<RefreshReason>()
+        val profile = mutableListOf<RefreshReason>()
         val collectors = listOf(
             launch(UnconfinedTestDispatcher(testScheduler)) { refresh.ranking.collect { ranking += it } },
             launch(UnconfinedTestDispatcher(testScheduler)) { refresh.profile.collect { profile += it } },
@@ -212,8 +213,8 @@ class UploadPipelineTest {
         // Otra pasada sobre el que ya está `Published` (p. ej. el trabajo repetido): no vuelve a invalidar.
         assertTrue(pipeline().run(ID) is UploadOutcome.Published)
 
-        assertEquals(1, ranking.size)
-        assertEquals(1, profile.size)
+        assertEquals(listOf(RefreshReason.Hits), ranking)
+        assertEquals(listOf(RefreshReason.Hits), profile)
         collectors.forEach { it.cancel() }
     }
 

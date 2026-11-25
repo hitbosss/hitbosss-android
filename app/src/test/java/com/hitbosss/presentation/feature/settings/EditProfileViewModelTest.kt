@@ -78,8 +78,8 @@ class EditProfileViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        jobs += scope.launch { refresh.profile.collect { refreshed += "profile" } }
-        jobs += scope.launch { refresh.ranking.collect { refreshed += "ranking" } }
+        jobs += scope.launch { refresh.profile.collect { refreshed += "profile:$it" } }
+        jobs += scope.launch { refresh.ranking.collect { refreshed += "ranking:$it" } }
         jobs += scope.launch { refresh.metrics.collect { refreshed += "metrics" } }
     }
 
@@ -423,7 +423,7 @@ class EditProfileViewModelTest {
             users.patches.single().first,
         )
         assertNull(users.patches.single().second)
-        assertEquals(listOf("profile", "ranking"), refreshed)
+        assertEquals(listOf("profile:Info", "ranking:Info"), refreshed)
         assertFalse(vm.state.value.saving)
     }
 

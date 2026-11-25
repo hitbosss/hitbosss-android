@@ -225,7 +225,7 @@ private fun RankingHeroCarousel(state: RankingUiState, onAction: (RankingAction)
     val currentExercise by rememberUpdatedState(state.exercise)
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (pages[page] != currentExercise) currentOnAction(RankingAction.SelectExercise(pages[page]))
+            if (pages[page] != currentExercise) currentOnAction(RankingAction.SelectExercise(pages[page], swiped = true))
         }
     }
     LaunchedEffect(target) {
