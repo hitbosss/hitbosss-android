@@ -293,7 +293,9 @@ sealed interface ProfileEvent {
  * (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al volver a la pestaña si han
  * pasado [STALE_MS] y, solo la propia, cuando [RefreshCoordinator] invalida el perfil, según el motivo (F12.1): Hits →
  * todo (ficha, RK y pestañas abiertas); sistema de medida → la ficha y las pestañas abiertas (el RK no depende de la
- * unidad); peso, altura o datos de la ficha → solo la ficha. Una recarga en curso no se repite.
+ * unidad); peso, altura o datos de la ficha → solo la ficha; entrenamientos → solo la pestaña Progreso. Un motivo que
+ * llega con la ficha cargándose no se pierde: al acabar se recarga con el más amplio de los que llegaron (Hits >
+ * unidad > ficha). La ficha sale de la caché corta del repositorio (F12.2), que la señal ya ha vaciado; tirar la salta.
  *
  * Las pestañas Hits (PRF-01.3–01.9) y Progreso (PRF-02.1) se cargan la primera vez que se abren y se recargan con la
  * ficha (tirar, al publicar, datos viejos) si ya estaban cargadas. Hits: «En ranking» (una página) y «Superados»
@@ -350,6 +352,9 @@ class ProfileViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var lastLoadedAt = 0L
+
+    /** Motivo que llegó con la ficha cargándose: al acabar se recarga con él (el más amplio si llegaron varios). */
+    private var pendingReason: RefreshReason? = null
     private var hitsJob: Job? = null
     private var progressJob: Job? = null
 
@@ -396,7 +401,10 @@ class ProfileViewModel @Inject constructor(
             ProfileAction.RetryMoreHits -> loadMoreHits(userInitiated = true)
             ProfileAction.RetryHits -> loadHits(Reload.Full)
             ProfileAction.RetryProgress -> loadProgress(Reload.Full)
-            ProfileAction.Refresh -> load(Reload.Pull)
+            ProfileAction.Refresh -> {
+                profileRepository.forgetCachedUsers()
+                load(Reload.Pull)
+            }
             ProfileAction.Retry -> load(Reload.Full)
             ProfileAction.Appear ->
                 if (System.currentTimeMillis() - lastLoadedAt > STALE_MS) load(Reload.Silent)
@@ -493,12 +501,30 @@ class ProfileViewModel @Inject constructor(
 
     /** Solo lo que depende del [reason]: los RK, de los Hits; las pestañas, de los Hits o de la unidad. */
     private fun onInvalidated(reason: RefreshReason) {
+        if (reason == RefreshReason.Trainings) {
+            // Solo cambian las marcas de la pestaña Progreso (si está abierta); se reinicia aunque vaya una carga.
+            if (_state.value.progress != null) loadProgress(Reload.Silent)
+            return
+        }
+        if (loadJob?.isActive == true) {
+            pendingReason = widest(pendingReason, reason)
+            return
+        }
         val positions = (_state.value.content as? ProfileContent.Loaded)?.data?.positions
         when (reason) {
             RefreshReason.Hits -> load(Reload.Silent)
             RefreshReason.Units -> load(Reload.Silent, knownPositions = positions)
             RefreshReason.Info, RefreshReason.Body -> load(Reload.Silent, tabs = false, knownPositions = positions)
+            RefreshReason.Trainings -> Unit
         }
+    }
+
+    /** Hits lo recarga todo; la unidad, ficha y pestañas; ficha, peso y altura, solo la ficha. */
+    private fun widest(pending: RefreshReason?, reason: RefreshReason): RefreshReason = when {
+        pending == null -> reason
+        pending == RefreshReason.Hits || reason == RefreshReason.Hits -> RefreshReason.Hits
+        pending == RefreshReason.Units || reason == RefreshReason.Units -> RefreshReason.Units
+        else -> reason
     }
 
     /**
@@ -517,6 +543,8 @@ class ProfileViewModel @Inject constructor(
             return
         }
         lastLoadedAt = System.currentTimeMillis()
+        // Una carga de todo que empieza ahora ya incluye cualquier motivo pendiente.
+        if (tabs && knownPositions == null) pendingReason = null
         // Las pestañas ya abiertas se recargan con la ficha (en silencio: sus fallos no tapan lo que se ve).
         val tabReload = if (reload == Reload.Full) Reload.Full else Reload.Silent
         if (tabs && _state.value.hits != null) loadHits(tabReload)
@@ -546,6 +574,11 @@ class ProfileViewModel @Inject constructor(
                 _state.update { if (hasData) it.copy(refreshing = false) else it.copy(content = ProfileContent.Error(error), refreshing = false) }
                 // Con la ficha a la vista, solo se avisa si lo pidió el usuario (tirar); el refresco silencioso calla.
                 if (hasData && reload == Reload.Pull) _events.trySend(ProfileEvent.ShowError(error))
+            }
+            pendingReason?.let { reason ->
+                pendingReason = null
+                loadJob = null
+                onInvalidated(reason)
             }
         }
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.network.UiError
@@ -13,6 +14,7 @@ import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.ProgressPhotoRepository
@@ -261,9 +263,9 @@ sealed interface ProgressEvent {
 
 /**
  * Progreso (metrics-physical.md MTF-01.1): la sub-pestaña elegida y Físico › Estado físico (M1 Medidas corporales con el
- * IMC, M2 Composición corporal) sobre el API v1 (API·P18). Carga el sistema de medida del usuario
- * (`GET /api/users/{uid}/personal-info`) y con él su composición (`GET metrics/body-composition`); la altura y el peso
- * del perfil cubren lo que la composición no tenga. Recarga al tirar, al reintentar, al volver a la pestaña con datos de
+ * IMC, M2 Composición corporal) sobre el API v1 (API·P18). Con el sistema de medida de la sesión ([fetch]) pide su
+ * composición (`GET metrics/body-composition`); la altura y el peso del perfil (`GET /api/users/{uid}/personal-info`)
+ * cubren lo que la composición no tenga. Recarga al tirar, al reintentar, al volver a la pestaña con datos de
  * más de [STALE_MS] y cuando otra pantalla invalida métricas ([RefreshCoordinator]; el cambio de sistema de medida
  * también las invalida). El perfil no: nada de Físico depende de los HITs ni de la ficha, y escucharlo traía de vuelta
  * el aviso que manda el propio guardado (F12.1). Una invalidación con una carga en vuelo la repite al acabar.
@@ -307,6 +309,7 @@ class ProgressViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val refreshCoordinator: RefreshCoordinator,
     private val photoRepository: ProgressPhotoRepository,
+    private val measureSystems: MeasureSystemStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -472,18 +475,28 @@ class ProgressViewModel @Inject constructor(
         if (this !is PhysicalSection.Ready && previous is PhysicalSection.Ready && reload != Reload.Full) previous else this
 
     /**
-     * El sistema de medida primero (la composición y los objetivos se piden en él: si no, llegarían en otra unidad que
-     * la de las etiquetas) y después, a la vez, la composición y las secciones secundarias. Si fallan `personal-info` o
-     * la composición, falla la pantalla; si falla una sección, solo ella queda en error.
+     * El sistema de medida de la sesión ([MeasureSystemStore]; solo si no se sabe, `personal-info` primero: la
+     * composición y los objetivos se piden en él, si no llegarían en otra unidad que la de las etiquetas) y, a la vez,
+     * la composición y las secciones secundarias. `personal-info` también se pide si la composición no trae altura o
+     * peso (los del alta). Si fallan el sistema o la composición, falla la pantalla; si falla una sección, solo ella
+     * queda en error.
      */
     private suspend fun fetch(uid: String): Result<PhysicalContent.Loaded> = coroutineScope {
-        val info = userRepository.getPersonalInfo(uid).getOrElse { return@coroutineScope Result.failure(it) }
-        val system = MeasureSystem.fromApi(info.measurementSystem) ?: MeasureSystem.Metric
+        val known = measureSystems.current
+        var info: PersonalInfo? = null
+        val system = known ?: userRepository.getPersonalInfo(uid).fold(
+            onSuccess = { info = it; MeasureSystem.fromApi(it.measurementSystem) ?: MeasureSystem.Metric },
+            onFailure = { return@coroutineScope Result.failure(it) },
+        )
         val composition = async { metricsRepository.getBodyComposition(system.apiName) }
         val goals = async { goalsSection(system) }
         val stats = async { statsSection(system) }
         val photos = async { photosSection(system) }
         val data = composition.await().getOrElse { return@coroutineScope Result.failure(it) }
+        // Sin altura o peso medidos, los del alta; si esa lectura falla, la pantalla sale con lo que hay.
+        if (info == null && PhysicalData.needsProfileFallback(data)) {
+            info = userRepository.getPersonalInfo(uid).getOrNull()
+        }
         Result.success(PhysicalContent.Loaded(PhysicalData.of(info, data, system), goals.await(), stats.await(), photos.await()))
     }
 

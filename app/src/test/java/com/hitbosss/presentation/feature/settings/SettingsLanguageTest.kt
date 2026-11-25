@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHitStore
 import com.hitbosss.core.upload.UploadScheduler
@@ -62,6 +63,7 @@ class SettingsLanguageTest {
             store = store,
             scheduler = scheduler,
             refresh = RefreshCoordinator(),
+            measureSystems = MeasureSystemStore(RefreshCoordinator()),
         )
     }
 

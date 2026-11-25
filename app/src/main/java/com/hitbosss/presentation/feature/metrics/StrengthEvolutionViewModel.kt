@@ -331,7 +331,7 @@ class StrengthEvolutionViewModel @Inject constructor(
                     }
                 }
                 _events.trySend(StrengthEvolutionEvent.RecordUpdated)
-                refreshCoordinator.invalidateMetrics()
+                refreshCoordinator.onTrainingsChanged()
             }.onFailure { failure ->
                 val apiError = failure.toApiError()
                 val gone = apiError.isTrainingNotFound()
@@ -355,7 +355,7 @@ class StrengthEvolutionViewModel @Inject constructor(
             if (result.isSuccess || apiError.isTrainingNotFound()) {
                 replaceMarks { marks -> marks.filterNot { it.trainingId == trainingId } }
                 _events.trySend(StrengthEvolutionEvent.RecordDeleted)
-                refreshCoordinator.invalidateMetrics()
+                refreshCoordinator.onTrainingsChanged()
             } else {
                 val error = result.exceptionOrNull()!!.toUiError(context, apiError)
                 _events.trySend(StrengthEvolutionEvent.DeleteFailed(error, trainingId))

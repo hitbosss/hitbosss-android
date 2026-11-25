@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.network.ApiError
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
@@ -323,12 +324,13 @@ class PhysicalEvolutionViewModel @Inject constructor(
             result.onSuccess {
                 replaceReadings { readings -> readings.map { if (it.id == update.readingId) it.copy(value = update.shownValue) else it } }
                 _events.trySend(PhysicalEvolutionEvent.RecordUpdated)
-                refreshCoordinator.invalidateMetrics()
+                onBodyChanged()
             }.onFailure { failure ->
                 val apiError = failure.toApiError()
                 val gone = apiError.isPointNotFound()
                 _events.trySend(PhysicalEvolutionEvent.UpdateFailed(failure.toUiError(context, apiError), update.takeIf { !gone }))
-                if (gone) refreshCoordinator.invalidateMetrics()
+                // El registro ya no está (lo borró otro dispositivo): cambia lo mismo que al guardarlo bien.
+                if (gone) onBodyChanged()
             }
         }.invokeOnCompletion { inFlight -= update.readingId }
     }
@@ -347,12 +349,18 @@ class PhysicalEvolutionViewModel @Inject constructor(
             if (result.isSuccess || apiError.isPointNotFound()) {
                 replaceReadings { readings -> readings.filterNot { it.id == reading.id } }
                 _events.trySend(PhysicalEvolutionEvent.RecordDeleted)
-                refreshCoordinator.invalidateMetrics()
+                onBodyChanged()
             } else {
                 val error = result.exceptionOrNull()!!.toUiError(context, apiError)
                 _events.trySend(PhysicalEvolutionEvent.DeleteFailed(error, reading))
             }
         }.invokeOnCompletion { inFlight -= reading.id }
+    }
+
+    /** Métricas y, si es el peso (sale en la cabecera del perfil), la ficha del perfil ([RefreshReason.Body]). */
+    private fun onBodyChanged() {
+        refreshCoordinator.invalidateMetrics()
+        if (metric == GoalMetric.Weight) refreshCoordinator.invalidateProfile(RefreshReason.Body)
     }
 
     /** Cambia los registros a la vista y recalcula el período (media, lista, gráfica, flechas). */

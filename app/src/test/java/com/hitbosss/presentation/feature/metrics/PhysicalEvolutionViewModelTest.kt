@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -314,6 +316,56 @@ class PhysicalEvolutionViewModelTest {
         // Invalida las métricas: este detalle (y Físico) recargan.
         assertEquals(2, metrics.historyCalls.size)
         assertEquals(70.2, vm.loaded.readings.last().value, 1e-9)
+    }
+
+    @Test
+    fun `editar o borrar un peso avisa a la ficha del perfil y la grasa no`() = runTest(dispatcher) {
+        val reasons = mutableListOf<RefreshReason>()
+        backgroundScope.launch { refresh.profile.collect { reasons += it } }
+        val metrics = recordMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+        vm.onAction(PhysicalEvolutionAction.ChangeEditValue("70,2"))
+        vm.onAction(PhysicalEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertEquals(listOf(RefreshReason.Body), reasons)
+
+        vm.onAction(PhysicalEvolutionAction.OpenMenu(2))
+        vm.onAction(PhysicalEvolutionAction.AskDelete(2))
+        vm.onAction(PhysicalEvolutionAction.ConfirmDelete)
+        advanceUntilIdle()
+        assertEquals(listOf(RefreshReason.Body, RefreshReason.Body), reasons)
+
+        val fatMetrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 70.0))).apply {
+            history = mapOf(
+                "weight" to Result.success(listOf(point(1, today.minusDays(10), 80.0))),
+                "fat" to Result.success(listOf(point(2, today.minusDays(5), 16.0))),
+            )
+        }
+        val fat = viewModel("fat", fatMetrics)
+        advanceUntilIdle()
+        fat.onAction(PhysicalEvolutionAction.EditRecord(2))
+        fat.onAction(PhysicalEvolutionAction.ChangeEditValue("17,5"))
+        fat.onAction(PhysicalEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertEquals(1, fatMetrics.pointUpdates.size)
+        assertEquals(2, reasons.size)
+    }
+
+    @Test
+    fun `editar un peso que ya no existe tambien avisa a la ficha del perfil`() = runTest(dispatcher) {
+        val reasons = mutableListOf<RefreshReason>()
+        backgroundScope.launch { refresh.profile.collect { reasons += it } }
+        val metrics = recordMetrics().apply { updatePointResult = Result.failure(notFound()) }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(PhysicalEvolutionAction.EditRecord(2))
+        vm.onAction(PhysicalEvolutionAction.ChangeEditValue("70,2"))
+        vm.onAction(PhysicalEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(RefreshReason.Body), reasons)
     }
 
     @Test

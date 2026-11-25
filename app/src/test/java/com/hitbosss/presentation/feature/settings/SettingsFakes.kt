@@ -43,9 +43,13 @@ internal class SettingsFakeUsers(var system: String = "metric") : UserRepository
     var patchFails = false
     var deleteFails = false
 
-    override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> =
-        if (personalInfoFails) Result.failure(IOException("sin red"))
+    val personalInfoReads = java.util.concurrent.atomic.AtomicInteger()
+
+    override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> {
+        personalInfoReads.incrementAndGet()
+        return if (personalInfoFails) Result.failure(IOException("sin red"))
         else Result.success(PersonalInfo(gender = "male", weight = Measurement(82.0, "kg"), measurementSystem = system))
+    }
 
     override suspend fun updateProfile(
         userId: String,

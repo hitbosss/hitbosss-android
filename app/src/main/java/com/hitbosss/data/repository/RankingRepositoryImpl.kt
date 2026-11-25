@@ -1,5 +1,8 @@
 package com.hitbosss.data.repository
 
+import com.hitbosss.core.MeasureSystemStore
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.cache.MemoryCache
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.domain.model.AgeGroup
@@ -11,11 +14,41 @@ import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.repository.RankingRepository
+import java.time.Clock
 import javax.inject.Inject
 
+/**
+ * Ranking v2. Las páginas se cachean [PAGE_TTL_MS] (F12.2) con clave = la petición tal como sale (deporte, ejercicio,
+ * orden y filtros) + offset + limit + unidad (sin unidad, la de la sesión: la que aplica el servidor); si la misma ya
+ * está en camino, se espera a esa. Se vacía con `RefreshCoordinator.ranking` (un Hit publicado, ocultado o borrado, la
+ * unidad, la ficha) y al cambiar de sesión. El `summary` no se cachea.
+ */
 class RankingRepositoryImpl @Inject constructor(
     private val apiV2: HitbosssApiV2,
+    private val measureSystems: MeasureSystemStore,
+    refreshCoordinator: RefreshCoordinator,
+    clock: Clock,
 ) : RankingRepository {
+
+    private data class PageKey(
+        val sport: String,
+        val exercise: String,
+        val order: String,
+        val gender: String?,
+        val levels: String?,
+        val ages: String?,
+        val place: String?,
+        val q: String?,
+        val offset: Int,
+        val limit: Int,
+        val unit: String?,
+    )
+
+    private val pages = MemoryCache<PageKey, RankingPage>(PAGE_TTL_MS, clock)
+
+    init {
+        refreshCoordinator.clearWithRanking(pages::clear)
+    }
 
     override suspend fun getRankingPage(
         query: RankingQuery,
@@ -23,7 +56,7 @@ class RankingRepositoryImpl @Inject constructor(
         limit: Int,
         unit: MeasureSystem?,
     ): Result<RankingPage> = runCatching {
-        apiV2.getRanking(
+        val key = PageKey(
             sport = query.sport.apiName,
             exercise = query.exercise.apiName,
             order = query.order.apiName,
@@ -34,9 +67,26 @@ class RankingRepositoryImpl @Inject constructor(
             q = query.q?.trim()?.takeIf { it.isNotEmpty() },
             offset = offset,
             limit = limit,
-            unit = unit?.apiName,
-        ).toDomain()
+            unit = (unit ?: measureSystems.current)?.apiName,
+        )
+        pages.get(key) {
+            apiV2.getRanking(
+                sport = key.sport,
+                exercise = key.exercise,
+                order = key.order,
+                gender = key.gender,
+                levels = key.levels,
+                ages = key.ages,
+                place = key.place,
+                q = key.q,
+                offset = offset,
+                limit = limit,
+                unit = unit?.apiName,
+            ).toDomain()
+        }
     }
+
+    override fun forgetCachedPages() = pages.clear()
 
     override suspend fun getRankingSummary(query: RankingQuery): Result<List<RankingSummaryItem>> = runCatching {
         apiV2.getRankingSummary(
@@ -47,6 +97,10 @@ class RankingRepositoryImpl @Inject constructor(
             ages = query.agesParam,
             place = query.placeParam,
         ).toDomain()
+    }
+
+    companion object {
+        const val PAGE_TTL_MS = 60_000L
     }
 }
 

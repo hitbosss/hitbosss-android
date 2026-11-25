@@ -5,17 +5,23 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.RefreshReason
+import com.hitbosss.core.di.NetworkModule
+import com.hitbosss.data.repository.RankingRepositoryImpl
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.Place
+import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.testing.OpenApiFixtures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -23,6 +29,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +53,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
+import java.time.Clock
 import java.time.LocalDate
 
 /**
@@ -59,6 +69,7 @@ class StrengthViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val refresh = RefreshCoordinator()
+    private val measureSystems = MeasureSystemStore(refresh)
     private val viewModels = mutableListOf<StrengthViewModel>()
 
     @Before
@@ -76,7 +87,8 @@ class StrengthViewModelTest {
         ranking: FakeStrengthRanking = FakeStrengthRanking(),
         users: FakePersonalInfo = FakePersonalInfo(),
         uid: String? = "uid-marcos",
-    ) = StrengthViewModel(metrics, ranking, users, FakeSession(uid), refresh, context).also { viewModels += it }
+    ) = StrengthViewModel(metrics, ranking, users, FakeSession(uid), refresh, measureSystems, context)
+        .also { viewModels += it }
 
     private val StrengthViewModel.loaded: StrengthContent.Loaded
         get() = state.value.content as StrengthContent.Loaded
@@ -114,13 +126,111 @@ class StrengthViewModelTest {
         assertNull(first.query.gender)
         assertTrue(first.query.levels.isEmpty() && first.query.ages.isEmpty())
         assertEquals(Place.World, first.query.place)
-        assertEquals(0 to 1, first.offset to first.limit)
+        // La misma página que la pestaña Ranking (F12.2): #23 y su rival, el #22, llegan en ella; una sola petición.
+        assertEquals(0 to 50, first.offset to first.limit)
         assertEquals(MeasureSystem.Metric, first.unit)
-        // #23: la fila de encima está en el offset 21.
-        assertEquals(21 to 1, ranking.calls[1].offset to ranking.calls[1].limit)
+        assertEquals(1, ranking.calls.size)
         val result = vm.loaded.ranking.ready()
         assertEquals(22, result.rival?.position)
         assertEquals(8, result.topPercent)
+    }
+
+    @Test
+    fun `con el rival fuera de la primera pagina se pide la suya de 50`() = runTest(dispatcher) {
+        // #75: el rival es el #74 (fila 73), en la página que empieza en el offset 50.
+        val ranking = FakeStrengthRanking(me = StrengthFixtures.row(75, "MARCOS_VIDAL", 225.0))
+        val vm = viewModel(ranking = ranking)
+        advanceUntilIdle()
+
+        assertEquals(listOf(0 to 50, 50 to 50), ranking.calls.map { it.offset to it.limit })
+        assertEquals(74, vm.loaded.ranking.ready().rival?.position)
+    }
+
+    @Test
+    fun `con el sistema de medida de la sesion no pide personal-info`() = runTest(dispatcher) {
+        measureSystems.update(MeasureSystem.Imperial)
+        val users = FakePersonalInfo()
+        val metrics = FakeStrengthMetrics()
+        val ranking = FakeStrengthRanking()
+        val vm = viewModel(metrics = metrics, ranking = ranking, users = users)
+        advanceUntilIdle()
+
+        assertTrue(users.calls.isEmpty())
+        assertEquals(MeasureSystem.Imperial, vm.loaded.system)
+        assertEquals(MeasureSystem.Imperial, ranking.calls.single().unit)
+    }
+
+    @Test
+    fun `volver a un ejercicio ya visto no recarga nada`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val ranking = FakeStrengthRanking()
+        val vm = viewModel(metrics = metrics, ranking = ranking)
+        advanceUntilIdle()
+        val squat = vm.loaded
+        vm.onAction(StrengthAction.SelectExercise(ExerciseId.Deadlift))
+        advanceUntilIdle()
+        val rankingCalls = ranking.calls.size
+        val evolutionCalls = metrics.evolutionCalls.size
+
+        vm.onAction(StrengthAction.SelectExercise(ExerciseId.Squat))
+        advanceUntilIdle()
+
+        assertEquals(ExerciseId.Squat, vm.state.value.exercise)
+        assertEquals(squat, vm.loaded)
+        assertEquals(rankingCalls, ranking.calls.size)
+        assertEquals(evolutionCalls, metrics.evolutionCalls.size)
+    }
+
+    @Test
+    fun `una invalidacion olvida los ejercicios vistos`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        vm.onAction(StrengthAction.SelectExercise(ExerciseId.Deadlift))
+        advanceUntilIdle()
+        refresh.invalidateMetrics()
+        advanceUntilIdle()
+        val evolutionCalls = metrics.evolutionCalls.size
+
+        vm.onAction(StrengthAction.SelectExercise(ExerciseId.Squat))
+        advanceUntilIdle()
+
+        assertEquals(evolutionCalls + 1, metrics.evolutionCalls.size)
+        assertEquals(ExerciseId.Squat.apiName, metrics.evolutionCalls.last().first)
+    }
+
+    @Test
+    fun `con la pagina del ranking ya en cache no sale ninguna peticion de ranking`() = runTest(dispatcher) {
+        val server = MockWebServer().apply { start() }
+        try {
+            server.enqueue(
+                MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json")
+                    .setBody(OpenApiFixtures.read("getRanking.200.squat.json")),
+            )
+            val apiV2 = NetworkModule.hitbosssApiV2(
+                apiBaseUrl = server.url("/api/").toString(),
+                json = NetworkModule.provideJson(),
+                client = OkHttpClient(),
+            )
+            val ranking = RankingRepositoryImpl(apiV2, measureSystems, refresh, Clock.systemUTC())
+            measureSystems.update(MeasureSystem.Metric)
+            // Lo que deja la pestaña Ranking: la primera página de Sentadilla sin filtros y en la unidad de la sesión.
+            val squat = RankingQuery(Sport.Powerlifting, ExerciseId.Squat)
+            kotlinx.coroutines.runBlocking { ranking.getRankingPage(squat).getOrThrow() }
+            assertEquals(1, server.requestCount)
+
+            val metrics = FakeStrengthMetrics()
+            val users = FakePersonalInfo()
+            val session = FakeSession("uid-marcos")
+            val vm = StrengthViewModel(metrics, ranking, users, session, refresh, measureSystems, context)
+                .also { viewModels += it }
+            advanceUntilIdle()
+
+            assertEquals(1, server.requestCount)
+            assertEquals(16, vm.loaded.ranking.ready().me?.position)
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test
@@ -612,6 +722,24 @@ class StrengthViewModelTest {
             update.load,
         )
         assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `guardar y editar un registro avisan al perfil por sus entrenamientos`() = runTest(dispatcher) {
+        val reasons = mutableListOf<RefreshReason>()
+        backgroundScope.launch { refresh.profile.collect { reasons += it } }
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+        assertEquals(listOf(RefreshReason.Trainings), reasons)
+
+        vm.onAction(StrengthAction.EditSavedRecord)
+        vm.onAction(StrengthAction.ChangeEditTotal("182,5"))
+        vm.onAction(StrengthAction.SaveEdit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(RefreshReason.Trainings, RefreshReason.Trainings), reasons)
     }
 
     @Test

@@ -50,17 +50,21 @@ data class PhysicalData(
     companion object {
         /**
          * Medidas del usuario: lo último de `GET metrics/body-composition` y, si no hay, la altura y el peso del perfil
-         * (los del alta, `personal-info`), pasados a la unidad del usuario.
+         * (los del alta, `personal-info`), pasados a la unidad del usuario. Sin [info], solo lo de la composición.
          */
-        fun of(info: PersonalInfo, composition: BodyComposition?, system: MeasureSystem): PhysicalData = PhysicalData(
+        fun of(info: PersonalInfo?, composition: BodyComposition?, system: MeasureSystem): PhysicalData = PhysicalData(
             system = system,
-            height = composition?.heightCm ?: info.height.value.takeIf { it > 0.0 }
-                ?.let { lengthIn(it, info.height.unit, system) },
-            weight = composition?.weightKg ?: info.weight.value.takeIf { it > 0.0 }
-                ?.let { massIn(it, info.weight.unit, system) },
+            height = composition?.heightCm ?: info?.height?.takeIf { it.value > 0.0 }
+                ?.let { lengthIn(it.value, it.unit, system) },
+            weight = composition?.weightKg ?: info?.weight?.takeIf { it.value > 0.0 }
+                ?.let { massIn(it.value, it.unit, system) },
             fatMass = composition?.fatKg,
             muscle = composition?.muscleKg,
         )
+
+        /** A la composición le falta la altura o el peso: hacen falta los del alta (`personal-info`) para [of]. */
+        fun needsProfileFallback(composition: BodyComposition?): Boolean =
+            composition?.heightCm == null || composition.weightKg == null
 
         private fun massIn(value: Double, unit: String, system: MeasureSystem): Double {
             val isLbs = unit.equals("lbs", ignoreCase = true) || unit.equals("lb", ignoreCase = true)

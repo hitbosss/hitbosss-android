@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.BodyHistoryPoint
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -52,6 +54,7 @@ class ProgressViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val refresh = RefreshCoordinator()
+    private val measureSystems = MeasureSystemStore(refresh)
     private val viewModels = mutableListOf<ProgressViewModel>()
 
     @Before
@@ -69,7 +72,8 @@ class ProgressViewModelTest {
         metrics: FakeBodyMetrics = FakeBodyMetrics(),
         users: FakePersonalInfo = FakePersonalInfo(),
         uid: String? = "uid-marcos",
-    ) = ProgressViewModel(metrics, users, FakeSession(uid), refresh, FakeProgressPhotos(), context).also { viewModels += it }
+    ) = ProgressViewModel(metrics, users, FakeSession(uid), refresh, FakeProgressPhotos(), measureSystems, context)
+        .also { viewModels += it }
 
     private val ProgressViewModel.data: PhysicalData
         get() = (state.value.physical as PhysicalContent.Loaded).data
@@ -94,6 +98,36 @@ class ProgressViewModelTest {
         assertEquals(listOf("metric"), metrics.compositionCalls)
         assertEquals(PhysicalData(MeasureSystem.Metric, 178.0, 51.0, 14.4536, 38.9), vm.data)
         assertEquals(ProgressTab.Physical, vm.state.value.tab)
+    }
+
+    @Test
+    fun `con el sistema de la sesion y composicion completa pide todo a la vez sin personal-info`() = runTest(dispatcher) {
+        measureSystems.update(MeasureSystem.Imperial)
+        val metrics = FakeBodyMetrics().apply { compositionGate = CompletableDeferred() }
+        val users = FakePersonalInfo()
+        val vm = viewModel(metrics, users)
+        runCurrent()
+        // Sin la espera de personal-info: la composición aún no ha respondido y los objetivos ya han salido.
+        assertEquals(listOf("imperial"), metrics.compositionCalls)
+        assertEquals(3, metrics.goalCalls.size)
+        metrics.compositionGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(users.calls.isEmpty())
+        assertEquals(MeasureSystem.Imperial, vm.data.system)
+        assertEquals(178.0, vm.data.height!!, 0.0)
+    }
+
+    @Test
+    fun `con el sistema de la sesion y sin altura medida pide personal-info para la del alta`() = runTest(dispatcher) {
+        measureSystems.update(MeasureSystem.Metric)
+        val users = FakePersonalInfo(Result.success(ProgressFixtures.info(height = 181.0)))
+        val vm = viewModel(FakeBodyMetrics(Result.success(ProgressFixtures.composition(height = null))), users)
+        advanceUntilIdle()
+
+        assertEquals(listOf("uid-marcos"), users.calls)
+        assertEquals(181.0, vm.data.height!!, 0.0)
+        assertEquals(51.0, vm.data.weight!!, 0.0)
     }
 
     @Test

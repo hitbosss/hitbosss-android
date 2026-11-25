@@ -1,6 +1,8 @@
 package com.hitbosss.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.MeasureSystemStore
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -17,7 +19,11 @@ import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.testing.MutableClock
 import com.hitbosss.testing.OpenApiFixtures
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -31,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import java.io.IOException
+import java.time.Clock
 
 /**
  * `GET /v2/ranking/{sport}/{exercise}` y `GET /v2/ranking/{sport}/summary` con la v2 montada como en la app, contra
@@ -48,7 +55,11 @@ class RankingRepositoryImplTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun repository(): RankingRepositoryImpl {
+    private fun repository(
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+        measureSystems: MeasureSystemStore = MeasureSystemStore(refresh),
+        clock: Clock = Clock.systemUTC(),
+    ): RankingRepositoryImpl {
         val json = NetworkModule.provideJson()
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
@@ -57,6 +68,9 @@ class RankingRepositoryImplTest {
         val baseUrl = server.url("/api/").toString()
         return RankingRepositoryImpl(
             apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client),
+            measureSystems = measureSystems,
+            refreshCoordinator = refresh,
+            clock = clock,
         )
     }
 
@@ -299,5 +313,121 @@ class RankingRepositoryImplTest {
 
         assertEquals("RANK_FILTER_INVALID", error.errorCode)
         assertEquals("order", error.details?.param)
+    }
+
+    // Caché de páginas (F12.2)
+
+    /** Encola [n] respuestas iguales de Sentadilla. */
+    private fun enqueuePages(n: Int) = repeat(n) { enqueue("getRanking.200.squat.json") }
+
+    @Test
+    fun `dos peticiones iguales hacen una llamada`() = runBlocking {
+        enqueuePages(2)
+        val repo = repository()
+
+        val first = repo.getRankingPage(squat).getOrThrow()
+        val second = repo.getRankingPage(squat).getOrThrow()
+
+        assertEquals(1, server.requestCount)
+        assertEquals(first, second)
+    }
+
+    @Test
+    fun `la misma peticion en camino se espera`() = runBlocking {
+        enqueuePages(2)
+        val repo = repository()
+
+        val pages = coroutineScope { List(3) { async { repo.getRankingPage(squat).getOrThrow() } }.awaitAll() }
+
+        assertEquals(1, server.requestCount)
+        assertEquals(1, pages.toSet().size)
+    }
+
+    @Test
+    fun `otra consulta, otra pagina u otra unidad son otra llamada`() = runBlocking {
+        enqueuePages(4)
+        val repo = repository()
+
+        repo.getRankingPage(squat)
+        repo.getRankingPage(squat.copy(gender = Gender.Female))
+        repo.getRankingPage(squat, offset = 50)
+        repo.getRankingPage(squat, unit = MeasureSystem.Imperial)
+
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun `sin unidad cuenta como la de la sesion`() = runBlocking {
+        enqueuePages(2)
+        val refresh = RefreshCoordinator()
+        val measureSystems = MeasureSystemStore(refresh).apply { update(MeasureSystem.Metric) }
+        val repo = repository(refresh, measureSystems)
+
+        repo.getRankingPage(squat, unit = null)
+        repo.getRankingPage(squat, unit = MeasureSystem.Metric)
+
+        assertEquals(1, server.requestCount)
+        // Lo que sale es la petición tal cual: sin unidad, el servidor aplica la del usuario.
+        assertEquals("/api/v2/ranking/powerlifting/squat?order=kg&offset=0&limit=50", server.takeRequest().path)
+    }
+
+    @Test
+    fun `tras invalidar el ranking se vuelve a pedir`() = runBlocking {
+        enqueuePages(4)
+        val refresh = RefreshCoordinator()
+        val repo = repository(refresh)
+
+        repo.getRankingPage(squat)
+        refresh.onHitUploaded()
+        repo.getRankingPage(squat)
+        refresh.onUnitsChanged()
+        repo.getRankingPage(squat)
+        refresh.onHitChanged(812)
+        repo.getRankingPage(squat)
+
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun `tras caducar se vuelve a pedir`() = runBlocking {
+        enqueuePages(2)
+        val clock = MutableClock()
+        val repo = repository(clock = clock)
+
+        repo.getRankingPage(squat)
+        clock.advance(RankingRepositoryImpl.PAGE_TTL_MS - 1)
+        repo.getRankingPage(squat)
+        assertEquals(1, server.requestCount)
+        clock.advance(1)
+        repo.getRankingPage(squat)
+
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `al cambiar de sesion o al tirar no queda nada`() = runBlocking {
+        enqueuePages(3)
+        val refresh = RefreshCoordinator()
+        val repo = repository(refresh)
+
+        repo.getRankingPage(squat)
+        refresh.onSessionChanged()
+        repo.getRankingPage(squat)
+        repo.forgetCachedPages()
+        repo.getRankingPage(squat)
+
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun `un fallo no se guarda`() = runBlocking {
+        enqueue("getRanking.429.RATE_LIMITED.json", code = 429)
+        enqueuePages(1)
+        val repo = repository()
+
+        assertTrue(repo.getRankingPage(squat).isFailure)
+        assertTrue(repo.getRankingPage(squat).isSuccess)
+
+        assertEquals(2, server.requestCount)
     }
 }

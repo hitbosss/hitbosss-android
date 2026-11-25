@@ -24,10 +24,13 @@ import javax.inject.Inject
 
 class ProfileRepositoryImpl @Inject constructor(
     private val api: HitbosssApiV2,
+    private val users: UserCache,
 ) : ProfileRepository {
 
     override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> =
-        runCatching { api.getUser(userId, unit?.apiName).toDomain() }
+        runCatching { users.get(userId, unit).toDomain() }
+
+    override fun forgetCachedUsers() = users.clear()
 
     override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> =
         runCatching { api.getUserByUsername(username, unit?.apiName).toDomain() }

@@ -12,6 +12,8 @@ interface RankingRepository {
      * Paginación por [offset] (ver [RankingPaging] y `RankingWindow`). [unit] `null` = el sistema de medida del
      * usuario (lo resuelve el servidor, A19). Fallos con su `errorCode`: `RANK_NEAR_NO_LOCATION` (Cerca sin ubicación
      * guardada), `RANK_FILTER_INVALID`, `RATE_LIMITED`…
+     *
+     * La implementación cachea cada página unos segundos (F12.2): volver a un ejercicio o filtro ya visto no la pide.
      */
     suspend fun getRankingPage(
         query: RankingQuery,
@@ -25,4 +27,7 @@ interface RankingRepository {
      * cuentan `exercise` ni `q`), en el orden del servidor con `official` al final.
      */
     suspend fun getRankingSummary(query: RankingQuery): Result<List<RankingSummaryItem>>
+
+    /** Olvida las páginas cacheadas: lo que se pida después va al servidor (tirar para recargar). */
+    fun forgetCachedPages() = Unit
 }

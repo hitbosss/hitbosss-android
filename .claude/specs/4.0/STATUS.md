@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f10-done` · **Siguiente**: F12.2 · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f10-done` · **Siguiente**: cierre de F12 (F12.3–F12.4: GA-API-OPT) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -91,7 +91,7 @@
 | F10.3 | Recorrido completo y documentación | F10.2 | done | Parte 1 (5048d17): `adjustResize`, teclado físico, ayuda de `HbTextField` por TalkBack. Parte 2: `e2e/F10.md` (30 pasos F0–F9, debug y qaRelease, reducido: sin publicar ni repetir escrituras), F0/F2/F3 al día con los tutoriales 4.0, `CLAUDE.md`, `architecture-map.md` y `migration-status.md` pasados a la 4.0, ADR-006 (subida con WorkManager) y ADR-007 (DS 4.0). Sin AVD de API 26–29 |
 | F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
 | F12.1 | Recargar solo cuando hace falta | tag `a4-f10-done` | done | Señales con motivo (`RefreshReason` Hits/Units/Info/Body): Físico solo escucha `metrics`, Fuerza no escucha `profile` (HP salen del `bodyweight_kg` del Hit), Perfil recarga según motivo (RK solo con Hits), Ranking pide `summary` solo con Hits, carrusel espera 300 ms tras deslizar. Guardar peso 34 → 11 peticiones, cambio de sistema 28 → 24. 3058 tests |
-| F12.2 | Sesión y caché en memoria | F12.1 | todo | Incluye la carrera de Perfil de F12.1 (ver Hallazgos) |
+| F12.2 | Sesión y caché en memoria | F12.1 | done | `MeasureSystemStore` (sesión; avisa `onUnitsChanged` si cambia por otro lado), `MemoryCache` (TTL con `Clock`, espera a la petición en curso, sin fallos, purga y tope 100), páginas de ranking y `v2/users/{id}` (`UserCache`) 60 s, vaciado por señal, al tirar y al cambiar de sesión (`signOut` y `/login`); rival de Fuerza desde la página 0/50, caché por ejercicio; Perfil con `pendingReason` (motivo más amplio) y `RefreshReason.Trainings`. Fuerza 6 → 3, volver a ejercicio 0, Hit → perfil 3 → 2, Ajustes 1 → 0, cambio de sistema 24 → 21, Físico 9 → 8 (con altura). 2 vueltas. 3106 tests |
 | F12.3 | Endpoints que agrupan | F12.2, GA-API-OPT | gate | Cambios del API en `../hitbosss-api` |
 | F12.4 | kg↔lbs sin recargar | GA-API-OPT | gate | Prioridad baja |
 
@@ -1358,6 +1358,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F12.1 → F12.2: en `ProfileViewModel.onInvalidated`/`load`, un motivo que llega con una carga en vuelo se descarta; un `Body`/`Info` en vuelo seguido de `Hits` (Hit publicado en segundo plano) deja RK y pestañas viejos hasta `STALE_MS`. Arreglo: `reloadPending` con el motivo más amplio (Hits > Units > Info/Body) y test con puerta.
 - F12.1 (anterior): añadir un peso desde Evolución de Físico y guardar/editar entrenamientos solo emiten `metrics`; la cabecera (peso) y la pestaña Progreso del perfil propio pueden quedarse viejas hasta `STALE_MS`. Tenerlo en cuenta al cachear (F12.2). API: PATCH/DELETE de puntos de peso no sincronizan `user_metric` (F7.4b), y afecta a los HitPoints del siguiente Hit.
 - F12.1 e2e: en la base local queda una fila `body_log` (id 3, 82,4 kg) de `tester`; `user_metric` como al empezar.
+- F12.2 (menores, aceptados): una lectura de `personalInformation` que sale antes del PATCH de Ajustes y llega después puede dejar el sistema viejo en el store hasta la siguiente lectura o login (cerrar: ignorar lecturas mientras `savingSystem`); sin test de que `getPersonalInfo` alimenta el store; Subir Hit usa la ficha cacheada 60 s (no afecta a la publicación: el servidor usa su peso; solo B40/H4 si se cambia el peso en otro dispositivo); las Evoluciones de Físico y Fuerza siguen pidiendo `personal-info` (candidato F12.3); e2e de cambio de sesión hecho con el mismo `tester` (otro uid crearía el usuario en Firebase).
 - Revisión de fase: lanzar los tests con `--rerun-tasks`; si no, Gradle reutiliza resultados UP-TO-DATE.
 
 ## Registro
@@ -1471,3 +1472,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | Cierre F10: 3049 tests (`--rerun-tasks` en F10.fix-1), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F10.fix-1 aprobado. Tag `a4-f10-done`. Queda lo de José (puertas) y la pasada de optimización de llamadas. |
 | 2026-11-25 | F12 abierta (optimización de llamadas, pedida por José) tras medir en el emulador: sin caché, ~90 peticiones por sesión típica; F12.1–F12.2 solo Android, F12.3–F12.4 con cambio de API (GA-API-OPT). |
 | 2026-11-25 | F12.1 done: recargas con motivo; guardar peso 34 → 11 peticiones, cambio de sistema 28 → 24. 1 vuelta (carrera menor de Perfil pasa a F12.2). 3058 tests. |
+| 2026-11-25 | F12.2 done: sistema de medida en la sesión y caché en memoria de ranking y usuarios (60 s, vaciado por señal y por sesión); Fuerza 6 → 3, volver a ejercicio 0, Ajustes 0. 2 vueltas + `getAndUpdate` atómico. 3106 tests. |

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.presentation.feature.metrics.ProgressFixtures.DEC_14_2025
@@ -63,7 +64,10 @@ class ProgressPhotosViewModelTest {
     }
 
     private fun viewModel(metrics: FakeBodyMetrics = FakeBodyMetrics(), files: FakeProgressPhotos = FakeProgressPhotos()) =
-        ProgressViewModel(metrics, FakePersonalInfo(), FakeSession("uid-marcos"), refresh, files, context)
+        ProgressViewModel(
+            metrics, FakePersonalInfo(), FakeSession("uid-marcos"), refresh, files, MeasureSystemStore(refresh),
+            context,
+        )
             .also { viewModels += it }
 
     private val ProgressViewModel.loaded: PhysicalContent.Loaded

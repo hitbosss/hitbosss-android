@@ -21,6 +21,7 @@ import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ProfileRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -124,8 +125,17 @@ class ProfileTabsViewModelTest {
         var userCalls = 0
         val positionCalls = mutableListOf<Sport>()
 
+        /** Retiene la respuesta de la ficha hasta completarla (una carga en vuelo). */
+        var userGate: CompletableDeferred<Unit>? = null
+        var forgotUsers = 0
+
+        override fun forgetCachedUsers() {
+            forgotUsers++
+        }
+
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
             userCalls++
+            userGate?.await()
             return Result.success(ProfileFixtures.user(isOwn = userId == "uid-marcos", id = userId))
         }
 
@@ -524,6 +534,97 @@ class ProfileTabsViewModelTest {
             Calls(before.user + 1, before.positions + 2, before.hits + 2, before.counts + 2, before.progress + 1),
             profiles.calls,
         )
+    }
+
+    @Test
+    fun `un Hit que llega con la ficha cargandose por el peso no se pierde`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+        val gate = CompletableDeferred<Unit>()
+        profiles.userGate = gate
+
+        refresh.invalidateProfile(RefreshReason.Body)
+        advanceUntilIdle()
+        refresh.onHitUploaded()
+        advanceUntilIdle()
+        // Con la del peso en vuelo, la del Hit espera.
+        assertEquals(before.copy(user = before.user + 1), profiles.calls)
+
+        profiles.userGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            Calls(before.user + 2, before.positions + 2, before.hits + 2, before.counts + 2, before.progress + 1),
+            profiles.calls,
+        )
+    }
+
+    @Test
+    fun `varios motivos con la ficha en vuelo dan una sola recarga con el mas amplio`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+        val gate = CompletableDeferred<Unit>()
+        profiles.userGate = gate
+
+        refresh.invalidateProfile(RefreshReason.Info)
+        advanceUntilIdle()
+        refresh.invalidateProfile(RefreshReason.Body)
+        refresh.onUnitsChanged()
+        refresh.invalidateProfile(RefreshReason.Info)
+        advanceUntilIdle()
+        profiles.userGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        // La de Info y, al acabar, una de unidad (ficha y pestañas, sin RK).
+        assertEquals(
+            before.copy(
+                user = before.user + 2,
+                hits = before.hits + 2,
+                counts = before.counts + 2,
+                progress = before.progress + 1,
+            ),
+            profiles.calls,
+        )
+    }
+
+    @Test
+    fun `un entrenamiento recarga solo la pestana Progreso`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        openBothTabs(profiles)
+        val before = profiles.calls
+
+        refresh.onTrainingsChanged()
+        advanceUntilIdle()
+
+        assertEquals(before.copy(progress = before.progress + 1), profiles.calls)
+    }
+
+    @Test
+    fun `un entrenamiento sin la pestana Progreso abierta no pide nada`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = openHits(profiles)
+        val before = profiles.calls
+
+        refresh.onTrainingsChanged()
+        advanceUntilIdle()
+
+        assertEquals(before, profiles.calls)
+        assertEquals(null, vm.state.value.progress)
+    }
+
+    @Test
+    fun `tirar para recargar salta la cache de fichas`() = runTest(dispatcher) {
+        val profiles = FakeProfiles()
+        val vm = openHits(profiles)
+
+        vm.onAction(ProfileAction.Refresh)
+        advanceUntilIdle()
+
+        assertEquals(1, profiles.forgotUsers)
     }
 
     // Progreso

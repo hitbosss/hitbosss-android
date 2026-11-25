@@ -8,6 +8,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.repository.AuthRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -23,6 +24,7 @@ import javax.inject.Inject
  */
 class AuthRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val refreshCoordinator: RefreshCoordinator,
 ) : AuthRepository {
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
@@ -75,8 +77,10 @@ class AuthRepositoryImpl @Inject constructor(
             }
         }
 
+    /** Además vacía lo cacheado en memoria (F12.2): quien entre después no ve nada de esta cuenta. */
     override fun signOut() {
         runCatching { auth.signOut() }
+        refreshCoordinator.onSessionChanged()
     }
 
     override suspend fun clearSavedCredentials() {

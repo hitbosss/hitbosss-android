@@ -1,8 +1,8 @@
 package com.hitbosss.data.repository
 
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApi
-import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
 import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.Gender
@@ -18,16 +18,19 @@ import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
     private val api: HitbosssApi,
-    private val apiV2: HitbosssApiV2,
+    private val users: UserCache,
+    private val measureSystems: MeasureSystemStore,
 ) : UserRepository {
+    /** Solo se pide la del usuario de la sesión: su sistema de medida queda en [MeasureSystemStore] (F12.2). */
     override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> =
         runCatching { api.getPersonalInfo(userId).toDomain() }
+            .onSuccess { measureSystems.update(MeasureSystem.fromApi(it.measurementSystem)) }
 
     override suspend fun getUserGender(userId: String): Result<Gender?> =
-        runCatching { Gender.fromApi(apiV2.getUser(userId).gender) }
+        runCatching { Gender.fromApi(users.get(userId, unit = null).gender) }
 
     override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> =
-        runCatching { apiV2.getUser(userId, unit?.apiName).toDomain() }
+        runCatching { users.get(userId, unit).toDomain() }
 
     override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> =
         runCatching {
@@ -66,6 +69,6 @@ class UserRepositoryImpl @Inject constructor(
                 MultipartBody.Part.createFormData("coverPic", "$userId-cover.jpg", it.asRequestBody(imageType))
             }
             api.updateProfile(userId, parts, profilePart, coverPart)
-            Unit
+            users.clear()
         }
 }

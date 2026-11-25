@@ -375,7 +375,11 @@ class RankingViewModel @Inject constructor(
     fun onAction(action: RankingAction) {
         when (action) {
             RankingAction.Retry -> reload(Reload.Initial)
-            RankingAction.Refresh -> reload(Reload.Refresh)
+            RankingAction.Refresh -> {
+                // Tirar pide lo último, no las páginas en caché del repositorio (F12.2).
+                repository.forgetCachedPages()
+                reload(Reload.Refresh)
+            }
             is RankingAction.ListScrolled -> onScrolled(action.firstVisibleIndex, action.lastVisibleIndex)
             is RankingAction.RetryPage -> {
                 pagingBlocked = false

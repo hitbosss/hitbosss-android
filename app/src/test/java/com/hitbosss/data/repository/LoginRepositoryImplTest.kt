@@ -1,7 +1,10 @@
 package com.hitbosss.data.repository
 
+import com.hitbosss.core.MeasureSystemStore
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.data.remote.HitbosssApi
+import com.hitbosss.domain.model.MeasureSystem
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,14 +34,17 @@ class LoginRepositoryImplTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun repository(): LoginRepositoryImpl {
+    private fun repository(
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+        measureSystems: MeasureSystemStore = MeasureSystemStore(refresh),
+    ): LoginRepositoryImpl {
         val api = Retrofit.Builder()
             .baseUrl(server.url("/api/"))
             .client(OkHttpClient())
             .addConverterFactory(NetworkModule.provideJson().asConverterFactory("application/json".toMediaType()))
             .build()
             .create(HitbosssApi::class.java)
-        return LoginRepositoryImpl(api)
+        return LoginRepositoryImpl(api, refresh, measureSystems)
     }
 
     private fun respond(body: String, code: Int = 200) {
@@ -82,5 +88,30 @@ class LoginRepositoryImplTest {
         respond("""{"error": "boom"}""", code = 500)
 
         assertTrue(repository().checkUserExists().isFailure)
+    }
+
+    @Test
+    fun `login deja el sistema de medida en la sesion tras vaciar lo de la anterior`() = runBlocking {
+        respond("""{"isUserInApi": true, "measurementSystem": "imperial"}""")
+        val refresh = RefreshCoordinator()
+        val measureSystems = MeasureSystemStore(refresh).apply { update(MeasureSystem.Metric) }
+        var cleared = 0
+        refresh.clearWithRanking { cleared++ }
+
+        repository(refresh, measureSystems).checkUserExists().getOrThrow()
+
+        assertEquals(1, cleared)
+        assertEquals(MeasureSystem.Imperial, measureSystems.current)
+    }
+
+    @Test
+    fun `si login falla la sesion queda sin sistema de medida`() = runBlocking {
+        respond("""{"errorCode": 5001}""", code = 500)
+        val refresh = RefreshCoordinator()
+        val measureSystems = MeasureSystemStore(refresh).apply { update(MeasureSystem.Imperial) }
+
+        assertTrue(repository(refresh, measureSystems).checkUserExists().isFailure)
+
+        assertEquals(null, measureSystems.current)
     }
 }

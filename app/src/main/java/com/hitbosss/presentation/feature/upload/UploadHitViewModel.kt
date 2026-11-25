@@ -367,7 +367,7 @@ class UploadHitViewModel @Inject constructor(
             val performedAt = System.currentTimeMillis() / MILLIS_PER_SECOND
             metricsRepository.saveRecord(s.exercise, s.load(), s.total, performedAt)
                 .onSuccess { record ->
-                    refreshCoordinator.invalidateMetrics()
+                    refreshCoordinator.onTrainingsChanged()
                     _state.update { it.copy(savingRecord = false, savedRecord = record, sheet = UploadHitSheet.RecordSaved) }
                 }
                 .onFailure { error ->
@@ -406,7 +406,7 @@ class UploadHitViewModel @Inject constructor(
             val result = metricsRepository.updateSavedRecord(record, edit) ?: return@launch
             result
                 .onSuccess {
-                    refreshCoordinator.invalidateMetrics()
+                    refreshCoordinator.onTrainingsChanged()
                     _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
                     _events.trySend(UploadHitEvent.RecordUpdated)
                 }

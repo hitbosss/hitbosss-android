@@ -1,6 +1,8 @@
 package com.hitbosss.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.MeasureSystemStore
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -35,6 +37,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import retrofit2.Retrofit
+import java.time.Clock
 
 /**
  * Guardado de la ficha (login.md «Guardado de la ficha», B14) con el v1 montado como en la app, contra MockWebServer:
@@ -57,7 +60,10 @@ class UserRepositoryImplTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun repository(): UserRepositoryImpl {
+    private fun repository(
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+        measureSystems: MeasureSystemStore = MeasureSystemStore(refresh),
+    ): UserRepositoryImpl {
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
@@ -70,7 +76,7 @@ class UserRepositoryImplTest {
             .build()
             .create(HitbosssApi::class.java)
         val apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = server.url("/api/").toString(), json = json, client = client)
-        return UserRepositoryImpl(api, apiV2)
+        return UserRepositoryImpl(api, UserCache(apiV2, measureSystems, refresh, Clock.systemUTC()), measureSystems)
     }
 
     private fun respond(body: String, code: Int = 200) {

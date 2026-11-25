@@ -19,8 +19,11 @@ import com.hitbosss.domain.model.UserSummary
  */
 interface ProfileRepository {
 
-    /** Perfil por id (`GET /v2/users/{id}`). */
+    /** Perfil por id (`GET /v2/users/{id}`). Puede salir de la caché corta de la implementación (F12.2). */
     suspend fun getUser(userId: String, unit: MeasureSystem? = null): Result<UserSummary>
+
+    /** Olvida las fichas cacheadas: lo que se pida después va al servidor (tirar para recargar). */
+    fun forgetCachedUsers() = Unit
 
     /** Perfil por nombre exacto, sensible a mayúsculas (`GET /v2/users/by-username/{username}`, H16). */
     suspend fun getUserByUsername(username: String, unit: MeasureSystem? = null): Result<UserSummary>

@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHitStore
 import com.hitbosss.core.upload.UploadScheduler
@@ -130,7 +131,8 @@ sealed interface SettingsEvent {
  * Ajustes (SET-00.1) y lo que se resuelve encima de ella: idioma (SET-03.1), sistema de medida (SET-04.1/04.2), las hojas
  * de Soporte, Feedback y Compartir app (SET-09.1–11.1), cerrar sesión (SET-12.1) y eliminar cuenta (SET-13.1).
  *
- * - Sistema de medida: se lee de `GET personalInformation`; al cambiarlo se aplica al momento, se guarda con `PATCH
+ * - Sistema de medida: el de la sesión ([MeasureSystemStore], de `/api/login`); solo si no se sabe, `GET
+ *   personalInformation`. Al cambiarlo se aplica al momento, se guarda con `PATCH
  *   personal-info` (`measurementSystem` y `unit`, como iOS) y, si falla, vuelve al anterior. Si sale bien, ranking,
  *   perfil y métricas recargan (las lecturas v2 sin `unit` ya llegan en el sistema nuevo).
  * - Badge: Hits locales de la cuenta que esperan al usuario (los mismos que lista Hits pendientes), en vivo.
@@ -146,6 +148,7 @@ class SettingsViewModel @Inject constructor(
     private val store: PendingHitStore,
     private val scheduler: UploadScheduler,
     private val refresh: RefreshCoordinator,
+    private val measureSystems: MeasureSystemStore,
 ) : ViewModel() {
 
     private val uid: String? = auth.currentUser()?.uid
@@ -169,13 +172,18 @@ class SettingsViewModel @Inject constructor(
                     .map { hits -> hits.count { it.state.waitsForUser } }
                     .collect { n -> _state.update { it.copy(pendingHits = n) } }
             }
-            viewModelScope.launch {
-                users.getPersonalInfo(uid)
-                    .onSuccess { info ->
-                        val system = MeasureSystem.fromApi(info.measurementSystem)
-                        if (!systemChosen) _state.update { it.copy(system = system) }
-                    }
-                    .onFailure { Log.w(TAG, "No se pudo leer el sistema de medida: ${it.javaClass.simpleName}") }
+            val known = measureSystems.current
+            if (known != null) {
+                _state.update { it.copy(system = known) }
+            } else {
+                viewModelScope.launch {
+                    users.getPersonalInfo(uid)
+                        .onSuccess { info ->
+                            val system = MeasureSystem.fromApi(info.measurementSystem)
+                            if (!systemChosen) _state.update { it.copy(system = system) }
+                        }
+                        .onFailure { Log.w(TAG, "No se pudo leer el sistema de medida: ${it.javaClass.simpleName}") }
+                }
             }
         }
     }
@@ -261,7 +269,9 @@ class SettingsViewModel @Inject constructor(
             val fields = mapOf(FIELD_SYSTEM to target.apiName, FIELD_UNIT to target.apiName)
             users.updateProfile(uid, fields, profilePic = null, coverPic = null)
                 .onSuccess {
-                    refresh.onUnitsChanged()
+                    // Primero la sesión (quien recarga con la señal ya pide en el sistema nuevo); si la sesión no lo
+                    // sabía, no ha avisado y se avisa aquí: una sola señal.
+                    if (!measureSystems.update(target)) refresh.onUnitsChanged()
                 }
                 .onFailure {
                     Log.w(TAG, "No se pudo guardar el sistema de medida: ${it.javaClass.simpleName}")

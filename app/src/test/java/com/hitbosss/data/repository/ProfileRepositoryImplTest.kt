@@ -1,6 +1,8 @@
 package com.hitbosss.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.core.MeasureSystemStore
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.core.network.AuthInterceptor
@@ -30,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 
 /**
  * [ProfileRepositoryImpl] con la v2 montada como en la app, contra MockWebServer y los ejemplos del OpenAPI: método,
@@ -48,13 +51,18 @@ class ProfileRepositoryImplTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun repository(): ProfileRepositoryImpl {
+    private fun repository(
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+        clock: Clock = Clock.systemUTC(),
+    ): ProfileRepositoryImpl {
         val json = NetworkModule.provideJson()
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
         )
-        return ProfileRepositoryImpl(NetworkModule.hitbosssApiV2(apiBaseUrl = server.url("/api/").toString(), json = json, client = client))
+        val baseUrl = server.url("/api/").toString()
+        val apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client)
+        return ProfileRepositoryImpl(apiV2, UserCache(apiV2, MeasureSystemStore(refresh), refresh, clock))
     }
 
     private fun enqueue(fixture: String, code: Int = 200) {

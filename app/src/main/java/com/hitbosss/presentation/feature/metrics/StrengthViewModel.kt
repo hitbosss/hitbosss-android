@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
@@ -14,6 +15,7 @@ import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
+import com.hitbosss.domain.model.RankingPaging
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.model.RankingQuery
@@ -229,19 +231,22 @@ sealed interface StrengthEvent {
 /**
  * Progreso › Fuerza (metrics-strength.md MTS-15.1–15.4, 16.1) sobre el API v1 de Métricas (API·P18) y el ranking v2.
  *
- * Carga el sistema de medida del usuario (`personal-info`) y, a la vez, del ejercicio elegido: la evolución
- * (`GET metrics/strength/{exercise}/evolution?range=all`: decide el vacío y alimenta la tarjeta «Evolución», que se
- * calcula en la app, H10–H11), el objetivo (`…/goal`, `200 null` = sin objetivo), los datos competitivos (`…/stats`) y la
- * posición en el ranking v2 sin filtros (`GET /v2/ranking/{sport}/{exercise}`, B33): una página de 1 con `me`; si no es
- * el #1, la fila de encima (`offset = posición − 2`; con el #2 ya llega en la primera). Si falla la evolución o el
- * sistema de medida, falla la pantalla; si falla una sección, solo ella queda en error con su «Reintentar».
+ * Con el sistema de medida de la sesión ([MeasureSystemStore]; si no se sabe, `personal-info` primero) pide a la vez,
+ * del ejercicio elegido: la evolución (`GET metrics/strength/{exercise}/evolution?range=all`: decide el vacío y
+ * alimenta la tarjeta «Evolución», que se calcula en la app, H10–H11), el objetivo (`…/goal`, `200 null` = sin
+ * objetivo), los datos competitivos (`…/stats`) y la posición en el ranking v2 sin filtros
+ * (`GET /v2/ranking/{sport}/{exercise}`, B33): la misma página que la pestaña Ranking (offset 0, `limit` 50, la unidad
+ * del usuario; sale de su caché si ya la tenía, F12.2) con `me` y, si no es el #1, la fila de encima (otra página de 50
+ * solo si el rival no está en la primera). Si falla la evolución o el sistema de medida, falla la pantalla; si falla
+ * una sección, solo ella queda en error con su «Reintentar».
  *
- * Cambiar de ejercicio corta la carga en curso y vuelve al Skeleton (MTS-15.4). Recarga al tirar, al reintentar, al
- * volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas o ranking (si llega con
- * una carga en vuelo, se repite al acabar: la que va puede traer datos de antes del cambio). El perfil no: Fuerza no
- * depende del peso corporal (los HitPoints y niveles de cada HIT se guardan al publicarlo) y lo que sí le afecta (HITs,
- * sistema de medida, género) llega también por métricas o ranking (F12.1). Peticiones por carga: 5 o 6 (4 o 5 al
- * cambiar de ejercicio), dentro del límite de A21.
+ * Cambiar de ejercicio corta la carga en curso y vuelve al Skeleton (MTS-15.4); volver a uno ya visto hace menos de
+ * [STALE_MS] lo enseña tal como estaba, sin pedir nada (F12.2; una invalidación o tirar olvidan los vistos). Recarga al
+ * tirar, al reintentar, al volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas
+ * o ranking (si llega con una carga en vuelo, se repite al acabar: la que va puede traer datos de antes del cambio). El
+ * perfil no: Fuerza no depende del peso corporal (los HitPoints y niveles de cada HIT se guardan al publicarlo) y lo
+ * que sí le afecta (HITs, sistema de medida, género) llega también por métricas o ranking (F12.1). Peticiones por
+ * carga: 4 (5 si el rival está en otra página; el ranking, 0 si ya estaba en caché), dentro del límite de A21.
  *
  * Objetivo (MTS-18.x, 19.x): la hoja pide solo el objetivo (B22) y `POST …/goal` lo activa (el servidor archiva el
  * anterior); después se vuelven a pedir el objetivo (el POST no trae lo actual) y, si está desplegado, el historial. El
@@ -252,7 +257,8 @@ sealed interface StrengthEvent {
  * Registros (MTS-20.x): «Nuevo registro» guarda con el desglose (`POST …/trainings` con `load` en la unidad del usuario,
  * API·P14; B19 para la etiqueta y el id, [saveRecord]) y abre «Registro guardado»: «Editar» (total y fecha, B20),
  * «Ver en mi progreso» (cierra y deja Fuerza en el ejercicio del registro, P20) y «Convertir en Hit» (Subir Hit con el
- * ejercicio y el desglose). Tras guardar o editar se invalidan las métricas.
+ * ejercicio y el desglose). Tras guardar o editar se invalidan las métricas y el Progreso del perfil
+ * ([RefreshCoordinator.onTrainingsChanged]).
  */
 @HiltViewModel
 class StrengthViewModel @Inject constructor(
@@ -261,6 +267,7 @@ class StrengthViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val refreshCoordinator: RefreshCoordinator,
+    private val measureSystems: MeasureSystemStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -285,6 +292,14 @@ class StrengthViewModel @Inject constructor(
     /** Sistema de medida de la última carga: al cambiar de ejercicio no se vuelve a pedir. */
     private var system: MeasureSystem? = null
 
+    /** Ejercicio del contenido cargado a la vista (con una carga en vuelo puede no ser el elegido). */
+    private var loadedExercise: ExerciseId? = null
+
+    /** Ejercicios ya vistos, como se dejaron y desde cuándo (F12.2): volver a uno dentro de [STALE_MS] no pide nada. */
+    private val seen = mutableMapOf<ExerciseId, SeenExercise>()
+
+    private class SeenExercise(val content: StrengthContent.Loaded, val loadedAt: Long)
+
     private val goalRetry = sectionRetry({ it.goal }, { loaded, section -> loaded.copy(goal = section) }) { exercise, system ->
         goalSection(exercise, system)
     }
@@ -298,14 +313,22 @@ class StrengthViewModel @Inject constructor(
     init {
         load(Reload.Full)
         viewModelScope.launch {
-            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.ranking).collect { load(Reload.Silent) }
+            coalescedRefresh(refreshCoordinator.metrics, refreshCoordinator.ranking).collect {
+                seen.clear()
+                load(Reload.Silent)
+            }
         }
     }
 
     fun onAction(action: StrengthAction) {
         when (action) {
             StrengthAction.Appear -> if (System.currentTimeMillis() - lastLoadedAt > STALE_MS) load(Reload.Silent)
-            StrengthAction.Refresh -> load(Reload.Pull)
+            StrengthAction.Refresh -> {
+                // Tirar pide lo último: ni los ejercicios vistos ni las páginas del ranking en caché.
+                seen.clear()
+                rankingRepository.forgetCachedPages()
+                load(Reload.Pull)
+            }
             StrengthAction.Retry -> load(Reload.Full)
             StrengthAction.RetryGoal -> goalRetry.retry()
             StrengthAction.RetryStats -> statsRetry.retry()
@@ -386,9 +409,26 @@ class StrengthViewModel @Inject constructor(
 
     private fun selectExercise(exercise: ExerciseId) {
         _state.update { it.copy(exerciseSheet = false) }
-        if (exercise == _state.value.exercise || exercise.sport == null) return
+        val previous = _state.value.exercise
+        if (exercise == previous || exercise.sport == null) return
+        val shown = loadedContent
+        if (shown != null && loadedExercise == previous && loadJob?.isActive != true) {
+            seen[previous] = SeenExercise(shown, lastLoadedAt)
+        }
         _state.update { it.copy(exercise = exercise, goalHistory = null, goalDeletion = null) }
-        load(Reload.Exercise)
+        val again = seen[exercise]?.takeIf { System.currentTimeMillis() - it.loadedAt <= STALE_MS }
+        if (again == null) {
+            load(Reload.Exercise)
+            return
+        }
+        loadJob?.cancel()
+        reloadPending = false
+        goalRetry.cancel()
+        statsRetry.cancel()
+        rankingRetry.cancel()
+        lastLoadedAt = again.loadedAt
+        loadedExercise = exercise
+        _state.update { it.copy(content = again.content, refreshing = false) }
     }
 
     private enum class Reload { Full, Exercise, Pull, Silent }
@@ -422,6 +462,7 @@ class StrengthViewModel @Inject constructor(
             ensureActive()
             result.onSuccess { loaded ->
                 system = loaded.system
+                loadedExercise = exercise
                 _state.update {
                     val old = it.content as? StrengthContent.Loaded
                     val keep = reload == Reload.Pull || reload == Reload.Silent
@@ -466,7 +507,7 @@ class StrengthViewModel @Inject constructor(
      */
     private suspend fun fetch(uid: String, exercise: ExerciseId, known: MeasureSystem?): Result<StrengthContent.Loaded> =
         coroutineScope {
-            val system = known ?: userRepository.getPersonalInfo(uid).fold(
+            val system = known ?: measureSystems.current ?: userRepository.getPersonalInfo(uid).fold(
                 onSuccess = { MeasureSystem.fromApi(it.measurementSystem) ?: MeasureSystem.Metric },
                 onFailure = { return@coroutineScope Result.failure(it) },
             )
@@ -484,21 +525,28 @@ class StrengthViewModel @Inject constructor(
     private suspend fun statsSection(exercise: ExerciseId, system: MeasureSystem): PhysicalSection<StrengthStats> =
         metricsRepository.getStrengthStats(exercise.apiName, system.apiName).toSection()
 
-    /** Ranking v2 sin filtros del ejercicio (B33): `me`, el total y la fila de encima. */
+    /**
+     * Ranking v2 sin filtros del ejercicio (B33): `me`, el total y la fila de encima, de las mismas páginas que pide la
+     * pestaña Ranking (`limit` 50): con la caché del repositorio, si Ranking ya las tenía no sale ninguna petición.
+     */
     private suspend fun rankingSection(exercise: ExerciseId, system: MeasureSystem): PhysicalSection<StrengthRanking> {
         val sport = exercise.sport ?: return PhysicalSection.Ready(StrengthRanking(null, 0, null))
         val query = RankingQuery(sport, exercise)
-        val first = rankingRepository.getRankingPage(query, offset = 0, limit = 1, unit = system)
+        val first = rankingRepository.getRankingPage(query, offset = 0, limit = RankingPaging.LIMIT, unit = system)
             .getOrElse { return PhysicalSection.Error(it.toUiError(context)) }
         val me = first.me
         val total = first.rows.total
         if (me == null || me.position <= 1) return PhysicalSection.Ready(StrengthRanking(me, total, null))
-        val offset = me.position - 2
-        val rival = first.rows.items.getOrNull(offset) ?: rankingRepository
-            .getRankingPage(query, offset = offset, limit = 1, unit = system)
-            .getOrElse { return PhysicalSection.Error(it.toUiError(context)) }
-            .rows.items.firstOrNull()
-        return PhysicalSection.Ready(StrengthRanking(me, total, rival))
+        // El rival es el puesto de encima (posición − 1), en la fila posición − 2 del ranking.
+        val rivalIndex = me.position - 2
+        val pageOffset = RankingPaging.pageOffsetOf(me.position - 1)
+        val page = if (pageOffset == 0) {
+            first
+        } else {
+            rankingRepository.getRankingPage(query, offset = pageOffset, limit = RankingPaging.LIMIT, unit = system)
+                .getOrElse { return PhysicalSection.Error(it.toUiError(context)) }
+        }
+        return PhysicalSection.Ready(StrengthRanking(me, total, page.rows.items.getOrNull(rivalIndex - pageOffset)))
     }
 
     private fun <T> Result<T>.toSection(): PhysicalSection<T> =
@@ -637,7 +685,7 @@ class StrengthViewModel @Inject constructor(
             metricsRepository.saveRecord(form.exercise, load, total, performedAt)
                 .onSuccess { record ->
                     _state.update { it.copy(sheet = StrengthSheet.Saved(record)) }
-                    refreshCoordinator.invalidateMetrics()
+                    refreshCoordinator.onTrainingsChanged()
                 }
                 .onFailure { failure ->
                     updateSheet<StrengthSheet.NewRecord> { it.copy(form = it.form.copy(saving = false)) }
@@ -668,7 +716,7 @@ class StrengthViewModel @Inject constructor(
             result.onSuccess {
                 _state.update { if (it.sheet is StrengthSheet.Edit) it.copy(sheet = null) else it }
                 _events.trySend(StrengthEvent.RecordUpdated)
-                refreshCoordinator.invalidateMetrics()
+                refreshCoordinator.onTrainingsChanged()
             }.onFailure { failure ->
                 updateSheet<StrengthSheet.Edit> { it.copy(edit = it.edit.copy(saving = false, error = failure.toUiError(context).message)) }
             }

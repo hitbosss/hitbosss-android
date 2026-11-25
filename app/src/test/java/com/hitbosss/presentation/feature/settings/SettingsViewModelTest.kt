@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
@@ -65,6 +66,7 @@ class SettingsViewModelTest {
     private val users = SettingsFakeUsers()
     private val terms = SettingsFakeTerms(UploadTestKit.UID, OTHER)
     private val refresh = RefreshCoordinator()
+    private val measureSystems = MeasureSystemStore(refresh)
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val jobs = mutableListOf<Job>()
     private val viewModels = CopyOnWriteArrayList<SettingsViewModel>()
@@ -98,7 +100,7 @@ class SettingsViewModelTest {
     }
 
     private fun viewModel(): Pair<SettingsViewModel, MutableList<SettingsEvent>> {
-        val vm = SettingsViewModel(auth, users, terms, store, scheduler, refresh)
+        val vm = SettingsViewModel(auth, users, terms, store, scheduler, refresh, measureSystems)
         viewModels += vm
         val events = CopyOnWriteArrayList<SettingsEvent>()
         jobs += scope.launch { vm.events.collect { events += it } }
@@ -199,6 +201,56 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `con el sistema de la sesion no lee personal-info`() {
+        measureSystems.update(MeasureSystem.Imperial)
+        val (vm, _) = viewModel()
+
+        assertEquals(MeasureSystem.Imperial, vm.state.value.system)
+        assertEquals(0, users.personalInfoReads.get())
+    }
+
+    @Test
+    fun `guardar el sistema lo deja en la sesion antes de avisar`() {
+        measureSystems.update(MeasureSystem.Metric)
+        var seenOnSignal: MeasureSystem? = null
+        jobs += scope.launch { refresh.ranking.collect { seenOnSignal = measureSystems.current } }
+        val (vm, _) = viewModel()
+
+        vm.onAction(SettingsAction.SelectSystem(MeasureSystem.Imperial))
+        vm.onAction(SettingsAction.ConfirmSystem)
+
+        awaitTrue { seenOnSignal != null }
+        assertEquals(MeasureSystem.Imperial, seenOnSignal)
+        assertEquals(MeasureSystem.Imperial, measureSystems.current)
+    }
+
+    @Test
+    fun `con el sistema en la sesion guardar otro da una sola tanda de avisos`() {
+        measureSystems.update(MeasureSystem.Metric)
+        val (vm, _) = viewModel()
+
+        vm.onAction(SettingsAction.SelectSystem(MeasureSystem.Imperial))
+        vm.onAction(SettingsAction.ConfirmSystem)
+
+        awaitTrue { refreshed.size >= 3 }
+        runBlocking { delay(200) }
+        assertEquals(listOf("ranking:Units", "profile:Units", "metrics"), refreshed.toList())
+    }
+
+    @Test
+    fun `si no se puede guardar el sistema la sesion sigue con el anterior`() {
+        measureSystems.update(MeasureSystem.Metric)
+        users.patchFails = true
+        val (vm, events) = viewModel()
+
+        vm.onAction(SettingsAction.SelectSystem(MeasureSystem.Imperial))
+        vm.onAction(SettingsAction.ConfirmSystem)
+
+        awaitTrue { events.isNotEmpty() }
+        assertEquals(MeasureSystem.Metric, measureSystems.current)
+    }
+
+    @Test
     fun `si no se puede guardar vuelve al anterior, avisa y Reintentar guarda sin preguntar`() {
         users.patchFails = true
         val (vm, events) = viewModel()
@@ -229,7 +281,8 @@ class SettingsViewModelTest {
                 return users.getPersonalInfo(userId)
             }
         }
-        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh).also { viewModels += it }
+        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems)
+            .also { viewModels += it }
         assertNull(vm.state.value.system)
 
         vm.onAction(SettingsAction.SelectSystem(MeasureSystem.Imperial))
@@ -362,7 +415,8 @@ class SettingsViewModelTest {
                 return users.deleteAccount(userId)
             }
         }
-        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh).also { viewModels += it }
+        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems)
+            .also { viewModels += it }
 
         vm.onAction(SettingsAction.OpenDeleteAccount)
         vm.onAction(SettingsAction.ConfirmDeleteAccount)
