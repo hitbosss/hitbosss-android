@@ -24,7 +24,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
-import com.hitbosss.presentation.designsystem.theme.Gray100
 import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlin.math.sign
@@ -34,7 +33,6 @@ import kotlin.math.sign
  * ficha apilada lleva la pestaña de origen), el FAB solo en la raíz de Ranking (B1) y la cola de Toast global en
  * [LocalHbToastHostState]. Tocar la pestaña activa no hace nada en su raíz y vuelve a ella desde la ficha apilada
  * ([selectTab]).
- * Mientras haya pantallas de la 3.x compuestas ([LegacyScreen]), el fondo es el blanco de la 3.x.
  *
  * Transiciones (las de la 3.x; el Figma no las define, Q6 de ds-navigation-feedback): entre pestañas, barrido
  * horizontal de 280 ms hacia el lado de la pestaña elegida; el resto, la de «push» de 300 ms (entra por la derecha y la
@@ -59,8 +57,7 @@ internal fun AppShell(
     val splashShown = visibleEntries.any { it.isLaunch() }
     // La ficha apilada (`Routes.UserProfile`) lleva la barra con la pestaña de origen (la raíz de debajo).
     val currentTab = currentEntry?.let { navController.tabOf(it.destination) }?.takeUnless { splashShown }
-    val legacyScreens = remember { LegacyScreensState() }
-    CompositionLocalProvider(LocalHbToastHostState provides toastHostState, LocalLegacyScreens provides legacyScreens) {
+    CompositionLocalProvider(LocalHbToastHostState provides toastHostState) {
         MainScaffold(
             selectedTab = currentTab,
             onSelectTab = { tab -> navController.selectTab(tab, currentTab) },
@@ -70,7 +67,7 @@ internal fun AppShell(
             onUploadHit = onUploadHit,
             toastHostState = toastHostState,
             modifier = modifier,
-            containerColor = if (legacyScreens.count > 0) Gray100 else HbTheme.colors.bgCanvas,
+            containerColor = HbTheme.colors.bgCanvas,
         ) {
             NavHost(
                 navController = navController,

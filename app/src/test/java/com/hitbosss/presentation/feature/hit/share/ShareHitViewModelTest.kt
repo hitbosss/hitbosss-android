@@ -10,7 +10,6 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
@@ -80,7 +79,6 @@ class ShareHitViewModelTest {
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
     }
 
     private class FakeRanking(

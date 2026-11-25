@@ -39,7 +39,8 @@ import org.robolectric.annotation.GraphicsMode
  * - SET-03.1 «Cambia el idioma»; SET-04.1 la hoja con Métrico marcado y con Imperial recién elegido; SET-04.2 el diálogo
  *   y el resultado («Imperial»); SET-12.1 y SET-13.1 sobre la lista desplazada hasta Sesión; el Toast de error de
  *   SET-13.1;
- * - sin dibujo: borrando la cuenta (velo y Spinner).
+ * - SET-09.1, SET-10.1 y SET-11.1, las hojas de «Comunidad y ayuda»;
+ * - sin dibujo: borrando la cuenta (velo y Spinner) y «Enlace copiado» en Compartir app.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(AndroidJUnit4::class)
@@ -167,6 +168,34 @@ class SettingsScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun deleteErrorDark() = capture(figma, toast = true)
+
+    // SET-09.1, SET-10.1, SET-11.1 (Feedback con la fila de Instagram, como el Figma)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun supportLight() = capture(figma.copy(sheet = SettingsSheet.Support), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun supportDark() = capture(figma.copy(sheet = SettingsSheet.Support), screen = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun feedbackLight() = capture(figma.copy(sheet = SettingsSheet.Feedback, instagram = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun feedbackDark() = capture(figma.copy(sheet = SettingsSheet.Feedback, instagram = true), screen = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun inviteLight() = capture(figma.copy(sheet = SettingsSheet.Invite), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun inviteDark() = capture(figma.copy(sheet = SettingsSheet.Invite), screen = true)
+
+    // Sin dibujo: «Copiar» ya tocado.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun inviteCopiedLight() = capture(figma.copy(sheet = SettingsSheet.Invite, inviteCopied = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun inviteCopiedDark() = capture(figma.copy(sheet = SettingsSheet.Invite, inviteCopied = true), screen = true)
 
     // Sin dibujo: borrando la cuenta.
 

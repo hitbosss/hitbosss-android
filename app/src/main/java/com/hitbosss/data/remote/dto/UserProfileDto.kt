@@ -46,7 +46,3 @@ data class ParticipationDto(
     val levelWilks: String? = null,
     val position: Int? = null,
 )
-
-/** GET /ranking/hits/hidden → hits con la misma forma que participations. */
-@Serializable
-data class HiddenHitsResponseDto(val hits: List<ParticipationDto>? = null)

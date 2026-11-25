@@ -19,7 +19,6 @@ import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Sport
@@ -94,7 +93,6 @@ class UploadHitViewModelTest {
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
             Result<UploadHitResult> = error("no usado")
-        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
     }
 
     private class FakeUsers(

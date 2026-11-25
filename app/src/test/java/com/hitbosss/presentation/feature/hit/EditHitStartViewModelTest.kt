@@ -16,7 +16,6 @@ import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.repository.HitRepository
@@ -84,7 +83,6 @@ class EditHitStartViewModelTest {
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
     }
 
     /** Escribe unos bytes en el destino (nunca sale a la red); [failures] = lo que lanza en cada llamada, por orden. */

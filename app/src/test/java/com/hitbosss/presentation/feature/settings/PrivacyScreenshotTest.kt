@@ -54,7 +54,7 @@ class PrivacyScreenshotTest {
         if (screen) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
-    private fun privacy() = capture { PrivacyScreen(onBack = {}, onPrivacyPolicy = {}, onTerms = {}) }
+    private fun privacy() = capture { PrivacyScreen(onBack = {}, onPrivacyPolicy = {}, onTerms = {}, onHiddenHits = {}) }
 
     // SET-02.1
 

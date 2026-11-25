@@ -4,7 +4,6 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.ReportReason
 import java.io.File
 
@@ -39,11 +38,4 @@ interface HitRepository {
      * se manda). Fallos: `RANK_SELF_REPORT` (el propio), `HIT_NOT_FOUND`, `RANK_COMMENT_INVALID`…
      */
     suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String? = null): Result<Unit>
-
-    /**
-     * Hits ocultos del usuario en v1 (misma forma que participations): solo para Ajustes › HITs ocultos de la 3.x hasta
-     * que F8.4 la rehaga con `ProfileRepository.listHiddenHits` (v2). Ocultar, mostrar, editar y borrar ya van en v2
-     * (`ProfileRepository`, F6.4).
-     */
-    suspend fun getHiddenHits(unit: String): Result<List<Participation>>
 }

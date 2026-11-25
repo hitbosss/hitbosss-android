@@ -1,9 +1,8 @@
 package com.hitbosss.presentation.feature.settings
 
-import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,17 +19,21 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -68,11 +72,11 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlinx.coroutines.launch
 
 /**
- * Conecta Ajustes con su ViewModel: navega con los callbacks, abre los ajustes de idioma del sistema (B24), el correo
- * de Feedback y Soporte y la hoja de compartir del sistema (los de la 3.x hasta sus hojas del Figma, F8.4), y pone los
- * Toast de error con «Reintentar» en la cola global.
+ * Conecta Ajustes con su ViewModel: navega con los callbacks, abre los ajustes de idioma del sistema (B24), lanza lo que
+ * sale de las hojas de «Comunidad y ayuda» a otras apps (correo de soporte y de feedback, mensaje de Instagram,
+ * compartir la app por cada acceso, copiar el enlace con háptica de éxito) y pone los Toast de error con «Reintentar»
+ * en la cola global. Sin app de correo, copia la dirección y lo avisa en la hoja (SET-09.1, no dibujado).
  *
- * @param onHiddenHits «HITs ocultos» de la 3.x (provisional: su sitio es Privacidad y seguridad, F8.4).
  * @param onLeaveToAccess sesión cerrada o cuenta eliminada: a Acceso vaciando la pila.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,7 +86,6 @@ fun SettingsRoute(
     onEditProfile: () -> Unit,
     onPrivacy: () -> Unit,
     onPendingHits: () -> Unit,
-    onHiddenHits: () -> Unit,
     onRules: () -> Unit,
     onRecordGuide: () -> Unit,
     onCalculator: () -> Unit,
@@ -117,25 +120,54 @@ fun SettingsRoute(
     }
     // Mientras se borra la cuenta no se sale (la respuesta decide a dónde ir).
     BackHandler(enabled = state.deleting) {}
+    val view = LocalView.current
+    val clipboard = LocalClipboardManager.current
+    val sheetToasts = remember { SnackbarHostState() }
     val feedbackLabel = stringResource(R.string.settings_feedback)
     val supportLabel = stringResource(R.string.settings_support)
-    val inviteLabel = stringResource(R.string.settings_invite)
-    val shareText = stringResource(R.string.settings_share_text)
+    val inviteLabel = stringResource(R.string.settings_invite_title)
+    val shareText = stringResource(R.string.settings_share_text, INVITE_LINK)
+    val mailCopied = stringResource(R.string.settings_mail_copied)
+    val linkCopied = stringResource(R.string.profile_share_copied)
+    // Sin app de correo: la dirección al portapapeles y el aviso en la hoja.
+    val mailTo: (String, String) -> Unit = { address, subject ->
+        if (!context.sendMail(address, subject)) {
+            clipboard.setText(AnnotatedString(address))
+            scope.launch { sheetToasts.showHbToast(HbToastType.Info, mailCopied.format(address)) }
+        }
+    }
     SettingsScreen(
         state = state,
+        sheetToasts = sheetToasts,
         onAction = { action ->
             when (action) {
                 SettingsAction.Back -> onBack()
                 SettingsAction.EditProfile -> onEditProfile()
                 SettingsAction.Privacy -> onPrivacy()
                 SettingsAction.PendingHits -> onPendingHits()
-                SettingsAction.HiddenHits -> onHiddenHits()
                 SettingsAction.Rules -> onRules()
                 SettingsAction.RecordGuide -> onRecordGuide()
                 SettingsAction.Calculator -> onCalculator()
-                SettingsAction.Feedback -> sendMail(context, FEEDBACK_EMAIL, feedbackLabel)
-                SettingsAction.Support -> sendMail(context, SUPPORT_EMAIL, supportLabel)
-                SettingsAction.Invite -> shareApp(context, inviteLabel, shareText)
+                SettingsAction.SupportWrite -> mailTo(SUPPORT_EMAIL, supportLabel)
+                SettingsAction.SupportRules -> {
+                    viewModel.onAction(action)
+                    onRules()
+                }
+                SettingsAction.FeedbackMail -> mailTo(FEEDBACK_EMAIL, feedbackLabel)
+                SettingsAction.FeedbackInstagram -> INSTAGRAM_DM_ACCOUNT?.let { context.openInstagramMessage(it) }
+                is SettingsAction.InviteShare -> context.shareInvite(action.target, shareText, INVITE_LINK, inviteLabel)
+                SettingsAction.InviteCopy -> {
+                    clipboard.setText(AnnotatedString(INVITE_LINK))
+                    view.performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                        else HapticFeedbackConstants.CONTEXT_CLICK,
+                    )
+                    // En Android 13+ ya avisa el sistema al copiar (Q20 de profile.md).
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        scope.launch { sheetToasts.showHbToast(HbToastType.Success, linkCopied) }
+                    }
+                    viewModel.onAction(action)
+                }
                 else -> viewModel.onAction(action)
             }
         },
@@ -145,10 +177,9 @@ fun SettingsRoute(
 /**
  * Ajustes (settings.md SET-00.1), pasiva: Header Nav «Ajustes» y, sobre gris, los grupos Cuenta, Competir, Comunidad y
  * ayuda y Sesión (título Label/S `content/tertiary` y tarjeta redondeada de [HbListItem]) y la versión al pie. Encima,
- * según [SettingsUiState]: la hoja «Elige sistema de medida» (SET-04.1), los diálogos de idioma (SET-03.1), cambio de
+ * según [SettingsUiState]: la hoja «Elige sistema de medida» (SET-04.1), las hojas de Soporte, Feedback y Compartir app
+ * (SET-09.1–11.1, [SettingsHelpSheet], con sus avisos en [sheetToasts]), los diálogos de idioma (SET-03.1), cambio de
  * sistema (SET-04.2), cerrar sesión (SET-12.1) y eliminar cuenta (SET-13.1), y el bloqueo mientras se borra la cuenta.
- *
- * Provisional: «HITs ocultos» (3.x) bajo «Hits pendientes» hasta que F8.4 lo lleve a Privacidad y seguridad (B5).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,6 +188,8 @@ fun SettingsScreen(
     onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    helpSheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    sheetToasts: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
     val colors = HbTheme.colors
@@ -178,6 +211,7 @@ fun SettingsScreen(
     }
 
     if (state.measureSheet) MeasureSystemSheet(state.sheetSelection, sheetState, onAction)
+    state.sheet?.let { SettingsHelpSheet(it, state, helpSheetState, sheetToasts, onAction) }
     if (!state.measureSheet) state.dialog?.let { SettingsDialogs(it, onAction) }
 }
 
@@ -237,11 +271,6 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
                         null
                     },
                     onClick = { onAction(SettingsAction.PendingHits) },
-                ),
-                settingsRow(
-                    label = stringResource(R.string.settings_hidden_hits),
-                    icon = HbIcons.VisibilityOff,
-                    onClick = { onAction(SettingsAction.HiddenHits) },
                 ),
                 settingsRow(
                     label = stringResource(R.string.settings_rules),
@@ -416,27 +445,6 @@ private fun MeasureSystem.valueRes(): Int = when (this) {
     MeasureSystem.Metric -> R.string.settings_measurement_metric
     MeasureSystem.Imperial -> R.string.settings_measurement_imperial
 }
-
-/** Correo a [recipient] con [subject] (Feedback y Soporte de la 3.x, B27; las hojas del Figma llegan en F8.4). */
-private fun sendMail(context: Context, recipient: String, subject: String) {
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
-        putExtra(Intent.EXTRA_SUBJECT, subject)
-    }
-    runCatching { context.startActivity(Intent.createChooser(intent, subject)) }
-}
-
-/** Hoja de compartir del sistema con el enlace de Google Play (3.x, B26; la hoja del Figma llega en F8.4). */
-private fun shareApp(context: Context, title: String, text: String) {
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    runCatching { context.startActivity(Intent.createChooser(intent, title)) }
-}
-
-private const val FEEDBACK_EMAIL = "feedback@hitbosss.com"
-private const val SUPPORT_EMAIL = "help@hitbosss.com"
 
 /** Etiquetas de prueba (tests de interacción y `emu.py`). */
 const val SETTINGS_LIST_TAG = "settings_list"

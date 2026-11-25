@@ -296,7 +296,6 @@ fun HbHitThumbnail(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
     Column(
         modifier
             .combinedClickable(
@@ -317,18 +316,7 @@ fun HbHitThumbnail(
                         .clip(shape)
                         .background(HbTheme.colors.bgInverse),
                 ) {
-                    if (videoUrl != null) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(videoUrl)
-                                .videoFramePercent(THUMBNAIL_FRAME)
-                                .decoderFactory(VideoFrameDecoder.Factory())
-                                .build(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    if (videoUrl != null) HbHitVideoFrame(videoUrl, Modifier.fillMaxSize())
                     Box(Modifier.fillMaxSize().background(ThumbnailScrim))
                     HbTag(
                         text = tag,
@@ -511,6 +499,26 @@ internal fun ProfileFilterSheet(state: ProfileUiState, onAction: (ProfileAction)
             )
         }
     }
+}
+
+/**
+ * El fotograma de un Hit publicado al 50 % de su vídeo (C5, B36: generado en el dispositivo con Coil y
+ * `VideoFrameDecoder`, con la caché de disco del cargador de la app), recortado para llenar [modifier]. Lo usan la
+ * miniatura del perfil y las filas de Hits ocultos (SET-14.1).
+ */
+@Composable
+internal fun HbHitVideoFrame(videoUrl: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    AsyncImage(
+        model = ImageRequest.Builder(context)
+            .data(videoUrl)
+            .videoFramePercent(THUMBNAIL_FRAME)
+            .decoderFactory(VideoFrameDecoder.Factory())
+            .build(),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
 }
 
 /** Degradado oscuro bajo el peso (C5), de la mitad de la tarjeta hacia abajo; el vídeo siempre va con texto blanco. */

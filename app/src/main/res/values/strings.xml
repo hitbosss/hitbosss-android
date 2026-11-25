@@ -82,13 +82,6 @@
 
     <!-- Subir / grabar HIT -->
     <string name="hit_upload">Subir HIT</string>
-    <string name="hidden_hits_title">HITs ocultos</string>
-    <string name="hidden_hits_empty">No tienes HITs ocultos.</string>
-    <string name="hit_restore">Restaurar</string>
-    <string name="hit_restore_confirm_title">Restaurar HIT</string>
-    <string name="hit_restore_confirm_msg">¿Seguro que quieres restaurar este HIT?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
-    <string name="hit_delete_hidden_confirm_title">Eliminar HIT oculto</string>
-    <string name="hit_delete_hidden_confirm_msg">¿Seguro que quieres eliminar este HIT oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
     <string name="common_exit">Salir</string>
 
     <!-- Errores de VMs -->

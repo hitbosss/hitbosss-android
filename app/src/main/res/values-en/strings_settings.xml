@@ -15,14 +15,15 @@
     <string name="settings_measurement_metric">Metric</string>
     <string name="settings_measurement_imperial">Imperial</string>
     <string name="settings_privacy">Privacy and security</string>
-    <string name="settings_hidden_hits">Hidden HITs</string>
+    <string name="settings_hidden_hits">Hidden Hits</string>
     <string name="settings_rules">HitBosss rules</string>
     <string name="settings_record_guide">How to record a Hit</string>
     <string name="settings_calculator">HitPoints calculator</string>
     <string name="settings_feedback">Feedback and community</string>
     <string name="settings_support">Support and help</string>
     <string name="settings_invite">Invite your friends</string>
-    <string name="settings_share_text">Join our community on HitBoss and compete in the ranking. Download the app here: https://play.google.com/store/apps/details?id=com.hitbosss</string>
+    <!-- %1$s: the app link on Google Play (B26) -->
+    <string name="settings_share_text">Join our community on HitBosss and compete in the ranking. Download the app here: %1$s</string>
     <string name="settings_logout">Sign out</string>
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_version">HitBosss · version %1$s</string>
@@ -31,6 +32,35 @@
     <!-- Privacy and security (SET-02.1) and terms (SET-02.3; the policy uses legal_privacy_policy from strings.xml) -->
     <string name="settings_privacy_intro">See how we handle your data and the HitBosss terms of use.</string>
     <string name="settings_terms_of_use">Terms and conditions of use</string>
+
+    <!-- SET-09.1 "Support and help" sheet -->
+    <string name="settings_support_message">Having a problem with the app or a Hit? Write to us and we\'ll get back to you as soon as possible.</string>
+    <string name="settings_support_write">Write to the support team</string>
+    <string name="settings_support_rules">Check the rules</string>
+    <!-- No email app (not drawn): the address is copied. %1$s: the address -->
+    <string name="settings_mail_copied">No email app found. We\'ve copied the address: %1$s</string>
+
+    <!-- SET-10.1 "Feedback and community" sheet -->
+    <string name="settings_feedback_message">How would you like to reach us? Tell us anything, we can\'t wait to read it.</string>
+    <string name="settings_feedback_mail">Email</string>
+    <string name="settings_feedback_instagram">Instagram message</string>
+
+    <!-- SET-11.1 "Share app" sheet -->
+    <string name="settings_invite_title">Share app</string>
+    <string name="settings_invite_message">Share the app and compete with your friends in the ranking.</string>
+    <string name="settings_invite_mail">Email</string>
+    <string name="settings_invite_copy">Copy</string>
+    <string name="settings_invite_link_label">App link</string>
+
+    <!-- SET-14.1 Hidden Hits (proposal, not in the Figma, B5) -->
+    <string name="settings_hidden_empty_title">You have no hidden Hits</string>
+    <string name="settings_hidden_empty_message">Hits you hide from your profile will show up here so you can show them again.</string>
+    <string name="settings_hidden_show">Show</string>
+    <string name="settings_hidden_delete">Delete Hit</string>
+    <string name="settings_hidden_restore_title">Restore Hit</string>
+    <string name="settings_hidden_restore_message">Are you sure you want to restore this Hit?\nIt will reappear on your profile and regain its visibility.</string>
+    <string name="settings_hidden_delete_title">Delete hidden Hit</string>
+    <string name="settings_hidden_delete_message">Are you sure you want to delete this hidden Hit?\nThis action is permanent and you cannot recover it.</string>
 
     <!-- SET-03.1 -->
     <string name="settings_language_title">Change the language</string>

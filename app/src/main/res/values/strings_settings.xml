@@ -15,14 +15,15 @@
     <string name="settings_measurement_metric">Métrico</string>
     <string name="settings_measurement_imperial">Imperial</string>
     <string name="settings_privacy">Privacidad y seguridad</string>
-    <string name="settings_hidden_hits">HITs ocultos</string>
+    <string name="settings_hidden_hits">Hits ocultos</string>
     <string name="settings_rules">Reglas de HitBosss</string>
     <string name="settings_record_guide">Guía para grabar un Hit</string>
     <string name="settings_calculator">Calculadora de HitPoints</string>
     <string name="settings_feedback">Feedback y comunidad</string>
     <string name="settings_support">Soporte y ayuda</string>
     <string name="settings_invite">Invita a tus amigos</string>
-    <string name="settings_share_text">Únete a nuestra comunidad en HitBoss y compite en el ranking. Descarga la app aquí: https://play.google.com/store/apps/details?id=com.hitbosss</string>
+    <!-- %1$s: enlace de la app en Google Play (B26) -->
+    <string name="settings_share_text">Únete a nuestra comunidad en HitBosss y compite en el ranking. Descarga la app aquí: %1$s</string>
     <string name="settings_logout">Cerrar sesión</string>
     <string name="settings_delete_account">Eliminar cuenta</string>
     <string name="settings_version">HitBosss · versión %1$s</string>
@@ -31,6 +32,47 @@
     <!-- Privacidad y seguridad (SET-02.1) y términos (SET-02.3; la política usa legal_privacy_policy de strings.xml) -->
     <string name="settings_privacy_intro">Consulta cómo tratamos tus datos y las condiciones de uso de HitBosss.</string>
     <string name="settings_terms_of_use">Términos y condiciones de uso</string>
+
+    <!-- SET-09.1 Hoja «Soporte y ayuda» -->
+    <string name="settings_support_message">¿Tienes algún problema con la app o con un Hit? Escríbenos y te responderemos lo antes posible.</string>
+    <string name="settings_support_write">Escribir al equipo de soporte</string>
+    <string name="settings_support_rules">Consultar las reglas</string>
+    <!-- Sin app de correo (no dibujado): se copia la dirección. %1$s: la dirección -->
+    <string name="settings_mail_copied">No hay ninguna app de correo. Hemos copiado la dirección: %1$s</string>
+
+    <!-- SET-10.1 Hoja «Feedback y comunidad» -->
+    <string name="settings_feedback_message">¿Cómo prefieres escribirnos? Cuéntanos lo que quieras, estamos deseando leerte.</string>
+    <string name="settings_feedback_mail">Correo electrónico</string>
+    <string name="settings_feedback_instagram">Mensaje de Instagram</string>
+
+    <!-- SET-11.1 Hoja «Compartir app» -->
+    <string name="settings_invite_title">Compartir app</string>
+    <string name="settings_invite_message">Comparte la app y compite con tus amigos en el ranking.</string>
+    <string name="settings_invite_mail">Correo</string>
+    <string name="settings_invite_copy">Copiar</string>
+    <!-- Accesos de la hoja: nombres de marca y su marcador (iniciales en el círculo, como el Figma hasta tener los iconos de marca) -->
+    <string name="settings_invite_whatsapp" translatable="false">WhatsApp</string>
+    <string name="settings_invite_instagram" translatable="false">Instagram</string>
+    <string name="settings_invite_facebook" translatable="false">Facebook</string>
+    <string name="settings_invite_tiktok" translatable="false">TikTok</string>
+    <string name="settings_invite_x" translatable="false">X</string>
+    <string name="settings_invite_whatsapp_mark" translatable="false">WA</string>
+    <string name="settings_invite_instagram_mark" translatable="false">IG</string>
+    <string name="settings_invite_facebook_mark" translatable="false">FB</string>
+    <string name="settings_invite_tiktok_mark" translatable="false">TT</string>
+    <string name="settings_invite_x_mark" translatable="false">X</string>
+    <string name="settings_invite_mail_mark" translatable="false">@</string>
+    <string name="settings_invite_link_label">Enlace de la app</string>
+
+    <!-- SET-14.1 Hits ocultos (propuesta sin Figma, B5: textos propios) -->
+    <string name="settings_hidden_empty_title">No tienes Hits ocultos</string>
+    <string name="settings_hidden_empty_message">Los Hits que ocultes desde tu perfil aparecerán aquí para que puedas mostrarlos de nuevo.</string>
+    <string name="settings_hidden_show">Mostrar</string>
+    <string name="settings_hidden_delete">Eliminar Hit</string>
+    <string name="settings_hidden_restore_title">Restaurar Hit</string>
+    <string name="settings_hidden_restore_message">¿Seguro que quieres restaurar este Hit?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
+    <string name="settings_hidden_delete_title">Eliminar Hit oculto</string>
+    <string name="settings_hidden_delete_message">¿Seguro que quieres eliminar este Hit oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
 
     <!-- SET-03.1 -->
     <string name="settings_language_title">Cambia el idioma</string>

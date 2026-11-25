@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Privacidad y seguridad (SET-02.1): cada fila abre su documento y la flecha vuelve a Ajustes. */
+/** Privacidad y seguridad (SET-02.1 + «Hits ocultos», B5): cada fila abre lo suyo y la flecha vuelve a Ajustes. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
 class PrivacyScreenTest {
@@ -29,6 +29,7 @@ class PrivacyScreenTest {
                 onBack = { calls += "back" },
                 onPrivacyPolicy = { calls += "policy" },
                 onTerms = { calls += "terms" },
+                onHiddenHits = { calls += "hidden" },
             )
         }
     }
@@ -39,8 +40,9 @@ class PrivacyScreenTest {
 
         compose.onNodeWithTag(PRIVACY_POLICY_ROW_TAG).performClick()
         compose.onNodeWithTag(PRIVACY_TERMS_ROW_TAG).performClick()
+        compose.onNodeWithTag(PRIVACY_HIDDEN_HITS_ROW_TAG).performClick()
 
-        assertEquals(listOf("policy", "terms"), calls)
+        assertEquals(listOf("policy", "terms", "hidden"), calls)
     }
 
     @Test

@@ -24,7 +24,6 @@ import com.hitbosss.data.remote.dto.PersonalInfoDto
 import com.hitbosss.data.remote.dto.ReportRequestDto
 import com.hitbosss.data.remote.dto.SportRankingDto
 import com.hitbosss.data.remote.dto.UploadHitResponseDto
-import com.hitbosss.data.remote.dto.HiddenHitsResponseDto
 import com.hitbosss.data.remote.dto.UserProfileDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -103,14 +102,6 @@ interface HitbosssApi {
         @Part video: MultipartBody.Part,
         @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
     ): UploadHitResponseDto
-
-    /** GET /ranking/hits/hidden — hits ocultos del usuario (misma forma que participations). */
-    @GET("ranking/hits/hidden")
-    suspend fun getHiddenHits(
-        @Query("unit") unit: String? = null,
-        @Query("limit") limit: Int? = null,
-        @Query("offset") offset: Int? = null,
-    ): HiddenHitsResponseDto
 
     // ============ Métricas (contrato iOS 663: /user/..., usuario del token) ============
 

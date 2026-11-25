@@ -76,7 +76,7 @@ class SettingsLanguageTest {
             HbTheme {
                 CompositionLocalProvider(LocalHbToastHostState provides SnackbarHostState()) {
                     SettingsRoute(
-                        onBack = {}, onEditProfile = {}, onPrivacy = {}, onPendingHits = {}, onHiddenHits = {},
+                        onBack = {}, onEditProfile = {}, onPrivacy = {}, onPendingHits = {},
                         onRules = {}, onRecordGuide = {}, onCalculator = {}, onLeaveToAccess = {},
                         viewModel = viewModel,
                     )

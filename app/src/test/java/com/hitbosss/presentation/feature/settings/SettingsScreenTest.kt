@@ -23,7 +23,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Ajustes pasiva: qué acción manda cada fila, la hoja de sistema de medida, cada diálogo, el Badge y el bloqueo. */
+/**
+ * Ajustes pasiva: qué acción manda cada fila, la hoja de sistema de medida, las de Soporte, Feedback y Compartir app,
+ * cada diálogo, el Badge y el bloqueo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp")
@@ -55,7 +58,6 @@ class SettingsScreenTest {
         tap("Sistema de medida")
         tap("Privacidad y seguridad")
         tap("Hits pendientes")
-        tap("HITs ocultos")
         tap("Reglas de HitBosss")
         tap("Guía para grabar un Hit")
         tap("Calculadora de HitPoints")
@@ -69,7 +71,7 @@ class SettingsScreenTest {
         assertEquals(
             listOf(
                 SettingsAction.EditProfile, SettingsAction.OpenLanguage, SettingsAction.OpenMeasureSheet,
-                SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.HiddenHits, SettingsAction.Rules,
+                SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.Rules,
                 SettingsAction.RecordGuide, SettingsAction.Calculator, SettingsAction.Feedback, SettingsAction.Support,
                 SettingsAction.Invite, SettingsAction.OpenLogout, SettingsAction.OpenDeleteAccount, SettingsAction.Back,
             ),
@@ -155,6 +157,58 @@ class SettingsScreenTest {
         compose.onNodeWithText(
             "Una vez eliminada no podrás recuperarla. Quizás prefieras darte un tiempo de descanso y cerrar sesión.",
         ).assertExists()
+    }
+
+    @Test
+    fun `hoja de Soporte con los textos del Figma, correo y reglas`() {
+        setScreen(base.copy(sheet = SettingsSheet.Support))
+
+        compose.onNodeWithText("SOPORTE Y AYUDA").assertExists()
+        compose.onNodeWithText(
+            "¿Tienes algún problema con la app o con un Hit? Escríbenos y te responderemos lo antes posible.",
+        ).assertExists()
+        compose.onNodeWithText(SUPPORT_EMAIL).assertExists()
+        compose.onNodeWithTag(SETTINGS_SUPPORT_WRITE_TAG).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag(SETTINGS_SUPPORT_RULES_TAG).performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        assertEquals(listOf(SettingsAction.SupportWrite, SettingsAction.SupportRules), actions)
+    }
+
+    @Test
+    fun `hoja de Feedback con Instagram solo si hay cuenta`() {
+        var state by mutableStateOf(base.copy(sheet = SettingsSheet.Feedback, instagram = false))
+        setScreenWith { state }
+
+        compose.onNodeWithText("FEEDBACK Y COMUNIDAD").assertExists()
+        compose.onNodeWithText("Mensaje de Instagram").assertDoesNotExist()
+        compose.onNodeWithTag(SETTINGS_FEEDBACK_MAIL_TAG).performSemanticsAction(SemanticsActions.OnClick)
+
+        state = state.copy(instagram = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(SETTINGS_FEEDBACK_INSTAGRAM_TAG).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf(SettingsAction.FeedbackMail, SettingsAction.FeedbackInstagram), actions)
+    }
+
+    @Test
+    fun `hoja de Compartir app manda cada acceso y Copiar pasa a Enlace copiado`() {
+        var state by mutableStateOf(base.copy(sheet = SettingsSheet.Invite))
+        setScreenWith { state }
+
+        compose.onNodeWithText("COMPARTIR APP").assertExists()
+        compose.onNodeWithText("Comparte la app y compite con tus amigos en el ranking.").assertExists()
+        InviteTarget.entries.forEach {
+            compose.onNodeWithTag(inviteTargetTag(it)).performSemanticsAction(SemanticsActions.OnClick)
+        }
+        compose.onNodeWithTag(SETTINGS_INVITE_COPY_TAG).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(InviteTarget.entries.map { SettingsAction.InviteShare(it) } + SettingsAction.InviteCopy, actions)
+
+        state = state.copy(inviteCopied = true)
+        compose.waitForIdle()
+        compose.onNodeWithText("ENLACE COPIADO").assertExists()
     }
 
     @Test

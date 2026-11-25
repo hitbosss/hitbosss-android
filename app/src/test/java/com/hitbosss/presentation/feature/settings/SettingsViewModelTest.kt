@@ -46,8 +46,9 @@ import org.junit.runner.RunWith
 /**
  * Ajustes (F8.1, SET-00.1/03.1/04.1/04.2/12.1/13.1): sistema de medida (lectura, hoja, confirmación, guardado con
  * `measurementSystem` y `unit`, vuelta atrás y «Reintentar» si falla, recarga de lo que depende de la unidad), Badge de
- * Hits pendientes, idioma, cerrar sesión (conserva los pendientes) y eliminar cuenta (borra los pendientes locales de la
- * cuenta y sus trabajos, lo recordado de ella y la sesión; si falla, todo sigue y «Reintentar» repite sin preguntar).
+ * Hits pendientes, idioma, hojas de Soporte, Feedback y Compartir app (F8.4), cerrar sesión (conserva los pendientes) y
+ * eliminar cuenta (borra los pendientes locales de la cuenta y sus trabajos, lo recordado de ella y la sesión; si falla,
+ * todo sigue y «Reintentar» repite sin preguntar).
  *
  * Almacén y scheduler reales (Robolectric y WorkManager de pruebas; el servidor de la subida nunca se llama).
  */
@@ -362,6 +363,68 @@ class SettingsViewModelTest {
         gate.complete(Unit)
         awaitTrue { auth.signOuts == 1 }
         assertEquals(1, users.deletes.size)
+    }
+
+    @Test
+    fun `Soporte, Feedback e Invitar abren su hoja y cerrarla la quita`() {
+        val (vm) = viewModel()
+
+        vm.onAction(SettingsAction.Support)
+        assertEquals(SettingsSheet.Support, vm.state.value.sheet)
+        vm.onAction(SettingsAction.Feedback)
+        assertEquals(SettingsSheet.Feedback, vm.state.value.sheet)
+        vm.onAction(SettingsAction.Invite)
+        assertEquals(SettingsSheet.Invite, vm.state.value.sheet)
+
+        vm.onAction(SettingsAction.CloseSheet)
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `Consultar las reglas cierra la hoja y las salidas a otras apps no cambian nada`() {
+        val (vm, events) = viewModel()
+        vm.onAction(SettingsAction.Support)
+        vm.onAction(SettingsAction.SupportWrite)
+        vm.onAction(SettingsAction.FeedbackMail)
+        vm.onAction(SettingsAction.InviteShare(InviteTarget.WhatsApp))
+        assertEquals(SettingsSheet.Support, vm.state.value.sheet)
+
+        vm.onAction(SettingsAction.SupportRules)
+        assertNull(vm.state.value.sheet)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `Copiar pasa a Enlace copiado hasta cerrar la hoja y al abrirla de nuevo vuelve a Copiar`() {
+        val (vm) = viewModel()
+        vm.onAction(SettingsAction.Invite)
+        assertFalse(vm.state.value.inviteCopied)
+
+        vm.onAction(SettingsAction.InviteCopy)
+        assertTrue(vm.state.value.inviteCopied)
+
+        vm.onAction(SettingsAction.CloseSheet)
+        vm.onAction(SettingsAction.Invite)
+        assertFalse(vm.state.value.inviteCopied)
+    }
+
+    @Test
+    fun `sin cuenta de Instagram definida no hay Mensaje de Instagram`() {
+        val (vm) = viewModel()
+        assertEquals(INSTAGRAM_DM_ACCOUNT != null, vm.state.value.instagram)
+    }
+
+    @Test
+    fun `una hoja y un dialogo nunca se abren a la vez`() {
+        val (vm) = viewModel()
+        vm.onAction(SettingsAction.Invite)
+        vm.onAction(SettingsAction.OpenLogout)
+        assertNull(vm.state.value.sheet)
+        assertEquals(SettingsDialog.Logout, vm.state.value.dialog)
+
+        vm.onAction(SettingsAction.Feedback)
+        assertNull(vm.state.value.dialog)
+        assertEquals(SettingsSheet.Feedback, vm.state.value.sheet)
     }
 
     private companion object {

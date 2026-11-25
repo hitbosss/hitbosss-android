@@ -8,7 +8,6 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UploadHitResult
@@ -87,7 +86,4 @@ class HitRepositoryImpl @Inject constructor(
         apiV2.reportHit(hitId, ReportRequestV2Dto(reason.apiName, comment?.takeIf { it.isNotBlank() }))
         Unit
     }
-
-    override suspend fun getHiddenHits(unit: String): Result<List<Participation>> =
-        runCatching { api.getHiddenHits(unit).hits.orEmpty().map { it.toDomain() } }
 }

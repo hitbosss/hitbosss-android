@@ -52,6 +52,12 @@ data class SettingsUiState(
     val dialog: SettingsDialog? = null,
     /** Borrando la cuenta: la pantalla queda bloqueada hasta la respuesta. */
     val deleting: Boolean = false,
+    /** Hoja de «Comunidad y ayuda» abierta (SET-09.1, 10.1, 11.1). */
+    val sheet: SettingsSheet? = null,
+    /** «Copiar» de Compartir app ya tocado: pasa a «Enlace copiado» hasta cerrar la hoja. */
+    val inviteCopied: Boolean = false,
+    /** «Mensaje de Instagram» en Feedback: solo con la cuenta de HitBosss definida ([INSTAGRAM_DM_ACCOUNT]). */
+    val instagram: Boolean = false,
 ) {
     /** El sistema marcado en la hoja: el recién elegido (a la espera de confirmar) o el actual. */
     val sheetSelection: MeasureSystem?
@@ -65,13 +71,23 @@ sealed interface SettingsAction {
     data object EditProfile : SettingsAction
     data object Privacy : SettingsAction
     data object PendingHits : SettingsAction
-    data object HiddenHits : SettingsAction
     data object Rules : SettingsAction
     data object RecordGuide : SettingsAction
     data object Calculator : SettingsAction
+
+    // Hojas de «Comunidad y ayuda»: las abre el ViewModel; lo que sale a otra app o pantalla, la `Route`.
     data object Feedback : SettingsAction
     data object Support : SettingsAction
     data object Invite : SettingsAction
+    data object CloseSheet : SettingsAction
+    data object SupportWrite : SettingsAction
+
+    /** «Consultar las reglas»: la hoja ya se ha cerrado; se abre Reglas. */
+    data object SupportRules : SettingsAction
+    data object FeedbackMail : SettingsAction
+    data object FeedbackInstagram : SettingsAction
+    data class InviteShare(val target: InviteTarget) : SettingsAction
+    data object InviteCopy : SettingsAction
 
     data object OpenLanguage : SettingsAction
     data object ConfirmLanguage : SettingsAction
@@ -111,8 +127,8 @@ sealed interface SettingsEvent {
 }
 
 /**
- * Ajustes (SET-00.1) y lo que se resuelve encima de ella: idioma (SET-03.1), sistema de medida (SET-04.1/04.2), cerrar
- * sesión (SET-12.1) y eliminar cuenta (SET-13.1).
+ * Ajustes (SET-00.1) y lo que se resuelve encima de ella: idioma (SET-03.1), sistema de medida (SET-04.1/04.2), las hojas
+ * de Soporte, Feedback y Compartir app (SET-09.1–11.1), cerrar sesión (SET-12.1) y eliminar cuenta (SET-13.1).
  *
  * - Sistema de medida: se lee de `GET personalInformation`; al cambiarlo se aplica al momento, se guarda con `PATCH
  *   personal-info` (`measurementSystem` y `unit`, como iOS) y, si falla, vuelve al anterior. Si sale bien, ranking,
@@ -134,7 +150,9 @@ class SettingsViewModel @Inject constructor(
 
     private val uid: String? = auth.currentUser()?.uid
 
-    private val _state = MutableStateFlow(SettingsUiState(versionName = BuildConfig.VERSION_NAME))
+    private val _state = MutableStateFlow(
+        SettingsUiState(versionName = BuildConfig.VERSION_NAME, instagram = INSTAGRAM_DM_ACCOUNT != null),
+    )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -170,7 +188,7 @@ class SettingsViewModel @Inject constructor(
                 _events.trySend(SettingsEvent.OpenLanguageSettings)
             }
             SettingsAction.OpenMeasureSheet ->
-                if (!busy()) _state.update { it.copy(measureSheet = true, dialog = null) }
+                if (!busy()) _state.update { it.copy(measureSheet = true, dialog = null, sheet = null) }
             SettingsAction.CloseMeasureSheet -> _state.update {
                 it.copy(measureSheet = false, dialog = it.dialog.takeUnless { d -> d is SettingsDialog.ConfirmSystem })
             }
@@ -191,10 +209,16 @@ class SettingsViewModel @Inject constructor(
             }
             SettingsAction.RetryDeleteAccount -> deleteAccount()
             SettingsAction.DismissDialog -> closeDialog()
-            // Navegación: la hace la `Route`.
+            SettingsAction.Support -> openSheet(SettingsSheet.Support)
+            SettingsAction.Feedback -> openSheet(SettingsSheet.Feedback)
+            SettingsAction.Invite -> openSheet(SettingsSheet.Invite)
+            SettingsAction.CloseSheet, SettingsAction.SupportRules ->
+                _state.update { it.copy(sheet = null, inviteCopied = false) }
+            SettingsAction.InviteCopy -> _state.update { it.copy(inviteCopied = true) }
+            // Navegación y salidas a otras apps: las hace la `Route`.
             SettingsAction.Back, SettingsAction.EditProfile, SettingsAction.Privacy, SettingsAction.PendingHits,
-            SettingsAction.HiddenHits, SettingsAction.Rules, SettingsAction.RecordGuide, SettingsAction.Calculator,
-            SettingsAction.Feedback, SettingsAction.Support, SettingsAction.Invite -> Unit
+            SettingsAction.Rules, SettingsAction.RecordGuide, SettingsAction.Calculator, SettingsAction.SupportWrite,
+            SettingsAction.FeedbackMail, SettingsAction.FeedbackInstagram, is SettingsAction.InviteShare -> Unit
         }
     }
 
@@ -202,10 +226,15 @@ class SettingsViewModel @Inject constructor(
 
     private fun openDialog(dialog: SettingsDialog) {
         if (busy()) return
-        _state.update { it.copy(dialog = dialog, measureSheet = false) }
+        _state.update { it.copy(dialog = dialog, measureSheet = false, sheet = null) }
     }
 
     private fun closeDialog() = _state.update { it.copy(dialog = null) }
+
+    private fun openSheet(sheet: SettingsSheet) {
+        if (busy()) return
+        _state.update { it.copy(sheet = sheet, inviteCopied = false, dialog = null, measureSheet = false) }
+    }
 
     /** Tocar el otro sistema: se cierra la hoja y se pide confirmación; tocar el activo solo cierra (como iOS). */
     private fun selectSystem(system: MeasureSystem) {
@@ -256,7 +285,7 @@ class SettingsViewModel @Inject constructor(
     private fun deleteAccount() {
         val uid = uid ?: return
         if (busy()) return
-        _state.update { it.copy(deleting = true, dialog = null, measureSheet = false) }
+        _state.update { it.copy(deleting = true, dialog = null, measureSheet = false, sheet = null) }
         viewModelScope.launch {
             users.deleteAccount(uid)
                 .onSuccess {

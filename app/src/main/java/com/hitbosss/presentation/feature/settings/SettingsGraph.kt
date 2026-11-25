@@ -8,16 +8,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.hitbosss.presentation.feature.legal.LegalDocumentScreen
 import com.hitbosss.presentation.feature.legal.LegalSheet
-import com.hitbosss.presentation.feature.profile.HiddenHitsScreen
 import com.hitbosss.presentation.feature.ranking.TutorialTracker
-import com.hitbosss.presentation.navigation.LegacyScreen
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
  * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3),
- * Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0, SET-07.1–07.2), Calculadora de HitPoints (4.0, SET-08.1) y
- * lo que cuelga de Ajustes aún de la 3.x (Hits ocultos). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
+ * Hits ocultos (4.0, SET-14.1, desde Privacidad y seguridad), Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0,
+ * SET-07.1–07.2) y Calculadora de HitPoints (4.0, SET-08.1). Las hojas de Soporte, Feedback y Compartir app van sobre
+ * Ajustes, sin ruta. Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
@@ -26,7 +25,6 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onEditProfile = { navController.navigate(Routes.EditProfile) },
             onPrivacy = { navController.navigate(Routes.Privacy) },
             onPendingHits = { navController.navigate(Routes.PendingHits) },
-            onHiddenHits = { navController.navigate(Routes.HiddenHits) },
             onRules = { navController.navigate(Routes.Rules) },
             onRecordGuide = { navController.navigate(Routes.RecordGuide) },
             onCalculator = { navController.navigate(Routes.Calculator) },
@@ -57,12 +55,10 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     composable<Routes.HiddenHits> {
-        LegacyScreen {
-            HiddenHitsScreen(
-                onBack = { navController.popBackStack() },
-                onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
-            )
-        }
+        HiddenHitsRoute(
+            onBack = { navController.popBackStack() },
+            onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
+        )
     }
 
     composable<Routes.RecordGuide> {
@@ -86,6 +82,7 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
             onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
             onTerms = { navController.navigate(Routes.Terms) },
+            onHiddenHits = { navController.navigate(Routes.HiddenHits) },
         )
     }
 

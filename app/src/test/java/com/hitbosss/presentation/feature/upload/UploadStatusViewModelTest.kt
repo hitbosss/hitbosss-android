@@ -24,7 +24,6 @@ import com.hitbosss.domain.model.HitUser
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.domain.model.Participation
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
@@ -142,7 +141,6 @@ class UploadStatusViewModelTest {
             Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun getHiddenHits(unit: String): Result<List<Participation>> = error("no usado")
     }
 
     @Before
