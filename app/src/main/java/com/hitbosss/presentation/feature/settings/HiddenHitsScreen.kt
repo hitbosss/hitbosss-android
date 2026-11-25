@@ -67,12 +67,8 @@ import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
-import com.hitbosss.presentation.designsystem.components.HbHeader
-import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSpinner
-import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
-import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
@@ -147,18 +143,11 @@ fun HiddenHitsScreen(
     onAction: (HiddenHitsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    HbSystemBars(style = HbStatusBarStyle.Default)
-    val colors = HbTheme.colors
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(if (colors.isDark) colors.bgCanvas else colors.bgSubtle),
+    SettingsFrame(
+        title = stringResource(R.string.settings_hidden_hits),
+        onBack = { onAction(HiddenHitsAction.Back) },
+        modifier = modifier,
     ) {
-        HbHeader(
-            title = stringResource(R.string.settings_hidden_hits),
-            type = HbHeaderType.Nav,
-            onBack = { onAction(HiddenHitsAction.Back) },
-        )
         val error = state.error
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { HbSpinner() }

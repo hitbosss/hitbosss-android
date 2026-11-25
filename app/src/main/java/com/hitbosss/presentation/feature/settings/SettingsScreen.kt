@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -39,7 +38,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -53,15 +51,11 @@ import com.hitbosss.presentation.designsystem.components.HbBadge
 import com.hitbosss.presentation.designsystem.components.HbBadgeValue
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
-import com.hitbosss.presentation.designsystem.components.HbHeader
-import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbListItem
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbOptionRow
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbSpinnerSize
-import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
-import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.showHbToast
@@ -191,20 +185,8 @@ fun SettingsScreen(
     helpSheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetToasts: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    HbSystemBars(style = HbStatusBarStyle.Default)
-    val colors = HbTheme.colors
     Box(modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                // Gris de «zonas sutiles» con tarjetas `bg/surface`; en oscuro la superficie ya destaca sobre el lienzo.
-                .background(if (colors.isDark) colors.bgCanvas else colors.bgSubtle),
-        ) {
-            HbHeader(
-                title = stringResource(R.string.settings_title),
-                type = HbHeaderType.Nav,
-                onBack = { onAction(SettingsAction.Back) },
-            )
+        SettingsFrame(title = stringResource(R.string.settings_title), onBack = { onAction(SettingsAction.Back) }) {
             SettingsList(state, onAction)
         }
         if (state.deleting) DeletingOverlay()

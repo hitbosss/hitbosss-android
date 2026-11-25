@@ -186,7 +186,8 @@ fun EditProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
-    BackHandler { onAction(EditProfileAction.Back) }
+    // Solo intercepta el atrás cuando hay algo que decidir; si no, el sistema sale (y conserva el atrás predictivo).
+    BackHandler(enabled = state.interceptsBack) { onAction(EditProfileAction.Back) }
     Column(
         modifier
             .fillMaxSize()

@@ -1,6 +1,9 @@
 package com.hitbosss.presentation.feature.settings
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +24,7 @@ import com.hitbosss.domain.model.Gender
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.auth.UsernameStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -119,5 +123,27 @@ class EditProfileScreenTest {
         compose.onNodeWithText("Cancelar", ignoreCase = true).performClick()
 
         assertEquals(listOf(EditProfileAction.ConfirmLeave, EditProfileAction.DismissLeave), actions)
+    }
+
+    @Test
+    fun `el atras del sistema solo se intercepta si hay algo que decidir`() {
+        var dispatcher: OnBackPressedDispatcher? = null
+        var state by mutableStateOf(figma)
+        compose.setContent {
+            dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            HbTheme { EditProfileScreen(state = state, onAction = { actions += it }) }
+        }
+
+        // Sin cambios: nadie intercepta, el sistema sale (atrás predictivo).
+        compose.runOnIdle { assertFalse(dispatcher!!.hasEnabledCallbacks()) }
+
+        state = figma.copy(form = figma.form.copy(username = "otro"))
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        state = figma.copy(saving = true, form = figma.form.copy(username = "otro"))
+        compose.runOnIdle { dispatcher!!.onBackPressed() }
+        state = figma.copy(sheet = EditProfileSheet.Social)
+        compose.runOnIdle { assertTrue(dispatcher!!.hasEnabledCallbacks()) }
+
+        assertEquals(listOf(EditProfileAction.Back, EditProfileAction.Back), actions)
     }
 }

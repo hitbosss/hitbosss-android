@@ -200,7 +200,10 @@ class SettingsViewModel @Inject constructor(
             }
             is SettingsAction.RetrySystem -> saveSystem(action.system)
             SettingsAction.OpenLogout -> openDialog(SettingsDialog.Logout)
-            SettingsAction.ConfirmLogout -> logout()
+            SettingsAction.ConfirmLogout -> {
+                if (_state.value.dialog != SettingsDialog.Logout) return
+                logout()
+            }
             SettingsAction.OpenDeleteAccount -> openDialog(SettingsDialog.DeleteAccount)
             SettingsAction.ConfirmDeleteAccount -> {
                 if (_state.value.dialog != SettingsDialog.DeleteAccount) return

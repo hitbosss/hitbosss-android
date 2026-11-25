@@ -279,6 +279,20 @@ class SettingsViewModelTest {
         assertTrue(users.deletes.isEmpty())
     }
 
+    @Test
+    fun `confirmar cerrar sesion sin su dialogo abierto no cierra la sesion`() {
+        val (vm, events) = viewModel()
+
+        vm.onAction(SettingsAction.ConfirmLogout)
+        vm.onAction(SettingsAction.OpenDeleteAccount)
+        vm.onAction(SettingsAction.ConfirmLogout)
+
+        assertEquals(SettingsDialog.DeleteAccount, vm.state.value.dialog)
+        assertTrue(events.isEmpty())
+        assertEquals(0, auth.signOuts)
+        assertEquals(0, auth.credentialClears)
+    }
+
     // ── Eliminar cuenta ───────────────────────────────────────────────────────────────────────────────────────
 
     @Test

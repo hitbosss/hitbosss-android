@@ -6,20 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -28,10 +22,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbDivider
-import com.hitbosss.presentation.designsystem.components.HbHeader
-import com.hitbosss.presentation.designsystem.components.HbHeaderType
-import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
-import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -176,40 +166,6 @@ private fun RuleRow(number: Int, title: String, text: String, error: Boolean) {
                 modifier = Modifier.padding(top = HbSpacing.xs2),
             )
         }
-    }
-}
-
-/**
- * Esqueleto de las subpáginas de Ajustes con fondo gris (Reglas, sus bloques y la Guía para grabar un Hit): Header Nav
- * fijo y el contenido con scroll, márgenes de 16 y 16 por encima. Como Ajustes: `bg/subtle` con tarjetas `bg/surface`;
- * en oscuro, el lienzo.
- */
-@Composable
-internal fun SettingsSubpage(
-    title: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentTag: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    HbSystemBars(style = HbStatusBarStyle.Default)
-    val colors = HbTheme.colors
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(if (colors.isDark) colors.bgCanvas else colors.bgSubtle),
-    ) {
-        HbHeader(title = title, type = HbHeaderType.Nav, onBack = onBack)
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .then(contentTag?.let { Modifier.testTag(it) } ?: Modifier)
-                .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(top = HbSpacing.md, bottom = HbSpacing.xl)
-                .navigationBarsPadding(),
-            content = content,
-        )
     }
 }
 

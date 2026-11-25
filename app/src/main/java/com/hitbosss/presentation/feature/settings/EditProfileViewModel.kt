@@ -135,6 +135,10 @@ data class EditProfileUiState(
     val hasChanges: Boolean
         get() = original != null && (newPhoto != null || !form.sameAs(original))
 
+    /** El atrás del sistema pasa por [EditProfileAction.Back]: hay cambios, una hoja o diálogo abierto, o se guarda. */
+    val interceptsBack: Boolean
+        get() = hasChanges || sheet != null || datePicker || leaveDialog || saving
+
     /** Foto que pinta el avatar: la recién elegida o la guardada. */
     val shownPhoto: String? get() = newPhoto ?: photoUrl?.takeIf { it.isNotBlank() }
 
