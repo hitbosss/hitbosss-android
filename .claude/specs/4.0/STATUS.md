@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F10 · **Último tag**: `a4-f9-done` · **Siguiente**: F10.3 (F9.4 bloqueada: GA-ANALYTICS) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F10 · **Último tag**: `a4-f9-done` · **Siguiente**: cierre de F10 (F9.4 bloqueada: GA-ANALYTICS) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -88,7 +88,7 @@
 | F9.4 | Analítica | GA-ANALYTICS | blocked | Decisión de José (A16) |
 | F10.1 | Borrar lo viejo | tag `a4-f9-done` | done | Fuera el DS 3.x (`theme/Color.kt`, `Type.kt`, `Theme.kt`, `Hit*`, `Common.kt`, `ErrorConnectionView`, fuentes Inter), restos 3.x de ranking/ejercicios, endpoints v1 sin uso (`HitbosssApi` = `02-api-client.md` §3) con DTOs/mappers/repos/dominio, `SavedHitStore` (la migración de Hits 3.x lee el índice ella misma: mismo formato, probada en emulador; si el índice se vuelve ilegible a mitad, no se vacía ni se marca), `ScreenshotInfraTest`, 8 drawables y strings sin uso. `loadMyCountry` con `GET v2/users/{id}`; prefs `hitbosss_tutorial` 3.x borradas al arrancar; `tutorial_ranking_exercises_text` a `plurals`; lint 0 errores (`VideoInspector` en API 26, `IosCompatibleRemux`) y 0 `UnusedResources`. Se queda el filtro `hitbosss://` (deep link de perfil del API y «Ver» de la notificación de subida) |
 | F10.2 | Release con R8 y versión | F10.1 | done | `versionName` 4.0.0 y `versionCode` 10 (José) en `app/build.gradle.kts` (local, ignorado) y `.example`; fuera `material.icons.extended` (build, `.example`, toml); `release-notes-4.0.0.xml`. `assembleRelease` firmada con la clave de producción, sin ganchos de desarrollo (mapping/dex comprobados); recorrido completo con `qaRelease` (R8) contra el API local sin `SerializationException`/`NoClassDefFound`/`VerifyError`/`FATAL`; sin tocar reglas R8 (solo se quitó el `-keep` de `GlitchEffect`, clase inexistente) |
-| F10.3 | Recorrido completo y documentación | F10.2 | todo | |
+| F10.3 | Recorrido completo y documentación | F10.2 | done | Parte 1 (5048d17): `adjustResize`, teclado físico, ayuda de `HbTextField` por TalkBack. Parte 2: `e2e/F10.md` (30 pasos F0–F9, debug y qaRelease, reducido: sin publicar ni repetir escrituras), F0/F2/F3 al día con los tutoriales 4.0, `CLAUDE.md`, `architecture-map.md` y `migration-status.md` pasados a la 4.0, ADR-006 (subida con WorkManager) y ADR-007 (DS 4.0). Sin AVD de API 26–29 |
 | F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
 
 ## Dudas para el equipo
@@ -1347,6 +1347,9 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.fix-4: `HbUploadChip(compact)` + `chipPlacement` puro + `UploadChipOverlay` con `SubcomposeLayout` (mide y coloca en una pasada); `Clock` inyectado (`DispatchersModule`) y `@Named(DEFAULT_DISPATCHER)`; `UploadActivity.retrying/nextRunAt`. Menores: en forma corta el chip entero se compone sin colocar (comprobar que TalkBack no lo lee dos veces: `onAllNodesWithContentDescription` → 1); `chipPlacement` no comprueba que la forma corta tras un recorte lateral quede antes de la reserva (raro).
 - F5.fix-3: `PendingHitsViewModelTest` intermitente («Dispatchers.Main is used concurrently with setting it») arreglado con el patrón de F5.fix-2 (`cancelAndJoin` del viewModelScope antes de `resetMain()`; 5/5 pasadas).
 - F6.6 → e2e: al reintentar tras un 403 la barra de «Preparando el vídeo» vuelve a empezar (cosmético).
+- F10.3 → fix: un cambio de sistema de medida dispara ~46 peticiones en ~6 s (`SettingsViewModel` lanza `invalidateRanking`/`invalidateProfile`/`invalidateMetrics` seguidas; Fuerza escucha las tres y Progreso dos; `reloadPending` deja una segunda carga completa; Progreso pide un `getGoal` y un historial por métrica). Unas 12–16 son v2 (50/min por usuario): 3–4 cambios en el mismo minuto darían `RATE_LIMITED`. Arreglo propuesto: una señal única o `merge` + `conflate`/`debounce` por ViewModel. Antes de GA-PRE.
+- F10.3: con qaRelease, «Pasar al levantamiento» antes de que la cámara empiece a grabar deja «Inicio» en 0:00 y se acepta (no reproducido por el revisor). Pregunta para José.
+- F10.3: el guion F5 no contempla el teclado en pantalla (el toque del paso 4 cae sobre el teclado; atrás solo cierra el teclado). `emu.py ui` no ve hojas ni diálogos recién abiertos hasta tocarlos. ANR aislado en Ver Hit con TUT-03 en debug con el emulador saturado (no se repitió): vigilar en móvil real.
 - Revisión de fase: lanzar los tests con `--rerun-tasks`; si no, Gradle reutiliza resultados UP-TO-DATE.
 
 ## Registro
@@ -1455,3 +1458,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F10.1 done: fuera el DS 3.x, endpoints v1 sin uso, `SavedHitStore` y recursos muertos; lint 0 errores; migración de Hits 3.x probada en emulador y protegida ante índice ilegible. 1 vuelta + arreglo. 3039 tests. |
 | 2026-11-25 | F10.2 done: release 4.0.0 (versionCode 10) con R8 firmada y sin ganchos de desarrollo; recorrido completo con qaRelease sin errores de R8. 1 vuelta. |
 | 2026-11-25 | F10.3 parte 1: `adjustResize`, teclado físico en Crear cuenta/Nueva contraseña, ayuda de `HbTextField` legible por TalkBack, pruebas con TalkBack real del velo y diálogos. 3045 tests. |
+| 2026-11-25 | F10.3 done (parte 2): recorrido F0–F9 en debug y qaRelease (reducido; emulador saturado y reiniciado), docs 4.0 (CLAUDE.md, mapa, migration-status, ADR-006/007). 1 vuelta + 3 erratas menores. 3045 tests. |

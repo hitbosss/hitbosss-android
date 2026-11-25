@@ -1,32 +1,40 @@
-# Estado de la migración iOS → Android
+# Estado de la app Android
 
 > Estado vivo. Actualizar cuando una feature se complete o cambie el estado de deploy.
-> Última actualización: 2026-11-18.
+> Última actualización: 2026-11-25.
 
 ## Resumen
 
-Migración iOS→Android **TERMINADA**. El trabajo actual son **fixes + features nuevas** y preparar el release
-a la tienda. La versión vive en `app/build.gradle.kts` (local, ignorado; hoy 3.0.2 / versionCode 9). `release` va **ofuscado con R8** (ADR-004).
+La migración iOS→Android (3.x) está **terminada** y publicada desde `develop`. El trabajo actual es la **4.0**
+(rama `feature/4.0-android`): rediseño del Figma sobre el API v2, con claro y oscuro. F0–F10 hechas salvo F9.4
+(analítica, bloqueada por GA-ANALYTICS); falta la puerta GA-PRE (subida real en PRE y release interna en Play). La
+versión vive en `app/build.gradle.kts` (local, ignorado; en la rama 4.0: 4.0.0 / versionCode 10; en `develop`:
+3.0.2 / 9). `release` va **ofuscado con R8** (ADR-004).
 
 ## Features
 
-| Feature | Estado |
-|---|---|
-| Ranking (global, filtros, orden peso/Points, detalle) | ✅ (spec: feature-ranking.md) |
-| Community (grupos/eventos) | ❌ eliminada en la 4.0 (F0.5, API·P2) |
-| Hit (grabar + trim/pin + subida multipart idempotente + compartir/export + saved hits) | ✅ (spec: feature-hit-pipeline.md) |
-| Métricas (Físico + Fuerza) | ✅ 3.x en develop; 4.0 «Progreso» hecho en F7 |
-| Auth (Firebase + Google Sign-In + check-user-exists) | ✅ |
-| ForceUpdate · Navigation root + MainTab · CompleteProfile · Profile · Settings | ✅ |
-| Design system (theme + components) | ✅ 3.x; 4.0 (`Hb*`) hecho en F1 y en uso en las pantallas 4.0 (F3–F7) |
-| i18n (es base + values-en) | ✅ base; migración por fases en curso (ADR-005) |
-| Deeplinks | ✅ |
+| Feature | 3.x (`develop`) | 4.0 (`feature/4.0-android`) |
+|---|---|---|
+| Ranking (filtros, orden peso/HitPoints, búsqueda, Ver Hit) | ✅ (spec 3.x: feature-ranking.md) | ✅ F4, API v2 |
+| Comunidad (grupos/eventos) | ✅ | ❌ eliminada (F0.5, API·P2) |
+| Subida de Hits | ✅ multipart + foreground service (spec 3.x: feature-hit-pipeline.md) | ✅ F5, WorkManager + S3 firmado (ADR-006); pendiente GA-PRE |
+| Progreso (Físico + Fuerza) | ✅ «Métricas» | ✅ F7 |
+| Auth (Firebase + Google + `/login`) y ficha | ✅ | ✅ F3 (Apple fuera, B12) |
+| Perfil (propio, ajeno, cromo, compartir Hit) | ✅ | ✅ F6 |
+| Ajustes | ✅ | ✅ F8 |
+| Tutoriales | ✅ onboarding del Ranking | ✅ F9 (coach-marks de Ranking, Mi perfil y Ver Hit) |
+| Design System | ✅ `Hit*` solo claro | ✅ `Hb*` claro y oscuro (ADR-007); el 3.x borrado en F10.1 |
+| i18n (es base + values-en) | ✅ (ADR-005) | ✅; inglés nuevo pendiente de revisión (GA-COPY) |
+| Enlaces | ✅ `hitbosss://` | ✅ `https://hitbosss.app/…` + `hitbosss://` |
+| Analítica | — | ⛔ F9.4 bloqueada (GA-ANALYTICS) |
 
 ## Ramas
 
-- **`develop`** (activa): contiene todo — la migración, la eliminación de la capa de use-cases (ADR-001
+- **`develop`**: la 3.x publicada. Contiene — la migración, la eliminación de la capa de use-cases (ADR-001
   enmienda), la sección de Métricas (antes en `feature/metrics`) y el untracking de artefactos (antes
   `slim_refactor`). Esas ramas ya se integraron/limpiaron; no existen sueltas.
+- **`feature/4.0-android`** (activa): la 4.0, un commit local por tarea y tag `a4-f<n>-done` por fase. Nunca push ni
+  merge sin José.
 - **iOS** counterpart: `../Hitbosss_iOS` rama `develop` (verificar que esté actualizada antes de paridad).
 
 ## 4.0 (rama `feature/4.0-android`)
@@ -88,6 +96,13 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   «HIT», lista del inglés para GA-COPY (`copy-review.md`, 826 claves). Fuera de la 3.x: onboarding del Ranking y
   `TutorialTracker`. Pendiente: correcciones de inglés (F9.fix-copy, tras GA-COPY), analítica (F9.4, GA-ANALYTICS),
   ilustración de bienvenida (GA-ASSETS), TalkBack sobre el velo y teclado físico (F10.3).
+- **F10 Cierre** (F10.1–F10.3): fuera todo lo de la 3.x (DS `Hit*`/`HitPopup`, tema solo claro, fuentes Inter, endpoints
+  v1 sin uso, `SavedHitStore`), release 4.0.0 / versionCode 10 con R8 comprobada (`qaRelease` contra el API local y
+  `release` firmada sin ganchos), `adjustResize` y teclado físico en los formularios, recorrido F0–F9 en debug y
+  `qaRelease` (`e2e/F10.md`; reducido: sin publicar ni repetir escrituras ya probadas en su fase) y documentación al
+  día (este fichero, `architecture-map.md`, `CLAUDE.md`, ADR-006 y ADR-007). Pendiente: GA-PRE (subida real en PRE,
+  aviso de S3 con la app cerrada, release interna), `MINIMUM_VERSION_ANDROID`, probar en un AVD de API 26–29 (no hay
+  ninguno creado) y la ráfaga de peticiones al cambiar el sistema de medida (`e2e/F10.md`, hallazgo).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

@@ -4,16 +4,19 @@
 > Para el *porqué* de las decisiones ver `.claude/specs/decisions/`. Para features concretas ver
 > `.claude/specs/features/`. Convenciones de código en `CLAUDE.md`.
 >
-> **4.0 en curso** (rama `feature/4.0-android`): la fuente de verdad pasa a ser el Figma y el API v2; plan y estado en
-> `.claude/specs/4.0/` (`README.md`, `STATUS.md`). Este mapa refleja el código hasta el último tag `a4-f*-done`.
+> **4.0** (rama `feature/4.0-android`): la fuente de verdad es el Figma y el API v2; plan y estado en
+> `.claude/specs/4.0/` (`README.md`, `STATUS.md`). Este mapa refleja el código de la 4.0 (F0–F10, sin nada de la 3.x
+> tras F10.1).
 
 ## Qué es
-App Android (Kotlin + Jetpack Compose) **1:1 con la app iOS** (`../Hitbosss_iOS`). iOS es la **fuente de
-verdad** de estética y comportamiento. Antes de comparar con iOS, **verifica que su rama esté actualizada**
-(`git -C ../Hitbosss_iOS fetch && git status` — normalmente `develop`).
+App Android (Kotlin + Jetpack Compose). La 3.x fue una migración 1:1 de la app iOS (`../Hitbosss_iOS`); la **4.0** es
+un rediseño cuya fuente de verdad es el **Figma** (`.claude/specs/4.0/design/`) para pantallas, textos y
+comportamiento, y el **API v2** para los datos (A1). iOS solo sigue siendo referencia para lo que el Figma no cambia
+(doble capa de auth, remux compatible con iOS, textos legales).
 
 Núcleo del producto: **ranking de levantamientos (hits)** — grabar vídeo del lift, subirlo, competir en
-ranking global. Más: métricas, perfil, ajustes. (Comunidad —grupos y eventos— se eliminó en la 4.0, F0.5.)
+ranking. Más: progreso (físico y fuerza), perfil, ajustes. Pestañas Ranking · Progreso · Perfil (Comunidad —grupos y
+eventos— se eliminó en la 4.0, F0.5).
 
 ## Capas (flujo unidireccional)
 ```
@@ -31,23 +34,25 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `core/network/` | `AuthInterceptor` (token Firebase en cada request), `TokenAuthenticator` (401 → token nuevo → 1 repetición; si no, `SessionEvents.expired`), `ApiError` (+ `details`), `ApiErrorMessages` (errorCode → texto) |
 | `core/` | `RefreshCoordinator` (recarga por acción, ver más abajo), `SessionEvents` (sesión caducada) |
 | `core/format/` | `NumberFormats`: peso (hasta 2 decimales), HitPoints, conteos, con `Locale` explícito |
-| `core/dev/` | `DevLogin`: extra `dev_custom_token` solo con `BuildConfig.DEV_HOOKS` (R8 lo quita en release) |
-| `core/upload/` | `HitUploadManager` + `HitUploadService` (foreground service de subida de hit) |
-| `data/remote/` | `HitbosssApi.kt` (v1, 38 endpoints), `HitbosssApiV2.kt` (v2, `/api/v2/`), `dto/` y `dto/v2/` (`@Serializable`) |
+| `core/dev/` | Solo con `BuildConfig.DEV_HOOKS` (R8 lo quita en release): `DevLogin` (extra `dev_custom_token`), `DevTestTags` (testTags como resource-id), `FakeS3Interceptor` (S3 falso, A25), `DevShareHitSample` |
+| `core/upload/` | Subida de Hits 4.0 (ADR-006): `PendingHitStore`, `UploadPipeline`, `UploadWorker` + `UploadScheduler` (WorkManager), `UploadNotifications` (detalle en F5, abajo) |
+| `core/video/`, `core/media/` | Exportar/recortar/remux (Media3), descarga del vídeo publicado; `ImageExporter` (cromo a la galería) |
+| `core/deeplink/` | `AppLink` (parseo de `https://hitbosss.app/…` y `hitbosss://`) + `DeepLinkBus` |
+| `data/remote/` | `HitbosssApi.kt` (v1: solo lo que no migra, 26 endpoints = `02-api-client.md` §3), `HitbosssApiV2.kt` (v2, `/api/v2/`, 18), `dto/` y `dto/v2/` (`@Serializable`) |
 | `data/mapper/` | `toDomain()` DTO→modelo |
 | `data/repository/` | `XRepositoryImpl` — `runCatching { api...toDomain() }` → `Result` |
 | `domain/model/` | modelos de dominio (sin framework) |
 | `domain/repository/` | interfaces de repositorio (la frontera real entre capas) |
-| `domain/usecase/` | los ~9 use cases **con lógica** (ej. `UploadHitUseCase`) |
+| `domain/usecase/` | los 3 use cases **con lógica**: `ResolvePostLoginUseCase` y `GetCurrentUserUseCase` (`AuthUseCases.kt`), `CheckMinimumVersionUseCase` |
 | `presentation/navigation/` | 4.0 (F2): `Routes.kt` (rutas `@Serializable` en `object Routes`), `AppNavHost` (compone los grafos `feature/<área>/<Área>Graph.kt`), `AppShell` + `MainScaffold` (barra de 3 pestañas, FAB solo en Ranking, `HbToastHost` global), `MainTabNavigation` (`navigateToTab`, `leaveMainTo`), `SessionViewModel` + `SessionExpiry` (sesión caducada), `AppLinks` + `AppLinksViewModel` (enlaces) — TODA la navegación |
-| `presentation/designsystem/theme/` | 3.x: `HitbosssType`, `Color.kt`. **4.0**: `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion) — única fuente de tipografía/color |
+| `presentation/designsystem/theme/` | DS 4.0 (ADR-007): `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion), `HbWindowLayout` — única fuente de tipografía/color |
 | `presentation/designsystem/icons/` | 4.0: `HbIcons` (Material Symbols como `@DrawableRes`, `symbols.py`), `HbBrand`, `HbFlags` (201 banderas, `flags.py`) |
-| `presentation/designsystem/components/` | 3.x: `Hit*` (incl. `HitPopup`). **4.0**: los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`) |
+| `presentation/designsystem/components/` | Los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking, `HbCoachMark`, `HbLineChart`); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`). El DS 3.x (`Hit*`, `HitPopup`) se borró en F10.1 |
 | `presentation/designsystem/catalog/` | 4.0, solo `DEV_HOOKS`: catálogo de todos los `Hb*` (`adb shell am start --activity-clear-task -n com.hitbosss/.MainActivity --ez dev_ds_catalog true`); R8 lo quita de release |
 | `presentation/feature/<x>/` | `XScreen` + `XViewModel` (+ `XUi`/`XState`) por feature |
 
-Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `main`, `metrics`,
-`profile`, `ranking`, `settings`, `whatsnew`.
+Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `legal`, `metrics` (Progreso), `profile`,
+`ranking`, `report`, `settings`, `tutorial`, `upload`, `whatsnew`.
 
 4.0 (F3) en `feature/auth/`: `Access*` (Acceso y «Sin conexión» de la primera apertura), `SignIn*`, `SignUp*` +
 `TermsSheet` (casillas por uid en `TermsRepository`), `RecoverPassword*` y `NewPassword*` (enlace de Firebase),
@@ -125,14 +130,13 @@ región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.
   pila guardada (`navigateToTab`); salir de la sesión = `leaveMainTo(ruta)`. `MainActivity` es `singleTop` y los enlaces
   (`https://hitbosss.app/…`, `hitbosss://` de la 3.x) pasan por `AppLink` → `DeepLinkBus` → `AppLinksEffect`. Arranque:
   splash de Compose (`feature/launch/`) sobre `core-splashscreen`; `LaunchViewModel` decide (config → sesión → `/login`,
-  topes 4 + 6 s; si `/login` falla → a la app). Flujo 3.x de antes (rutas en texto, hoy tipadas):
-  LAUNCH → (force-update | auth: welcome/signin/signup/recover/complete-profile) → MAIN (tab bar:
-  Ranking / Metrics / Profile). En la 4.0 (F3) auth es: Acceso → Iniciar sesión | Crear cuenta (→ hoja de términos
-  con Google) | Recuperar contraseña → ficha (`Routes.CompleteProfile` = `ProfileSetupRoute`) → Ranking; el enlace de
-  cambiar la contraseña (`?mode=resetPassword&oobCode=`) abre `Routes.NewPassword` también sin sesión. Saved-hits, settings,
-  edit-profile, etc. cuelgan de ahí. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
-- **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. tras subir un
-  hit se recargan ranking/perfil) + pull-to-refresh. Guarda de concurrencia, sin polling.
+  topes 4 + 6 s; si `/login` falla → a la app). Arranque → (actualización obligatoria | Acceso → Iniciar sesión |
+  Crear cuenta (→ hoja de términos con Google) | Recuperar contraseña → ficha (`Routes.CompleteProfile` =
+  `ProfileSetupRoute`)) → shell con Ranking · Progreso · Perfil; el enlace de cambiar la contraseña
+  (`?mode=resetPassword&oobCode=`) abre `Routes.NewPassword` también sin sesión. Subir Hit, Hits pendientes, Ajustes,
+  Editar perfil, etc. cuelgan de las pestañas. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
+- **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. al publicarse un Hit o
+  cambiar el sistema de medida se recargan ranking/perfil/progreso). Guarda de concurrencia, sin polling.
 - **Auth**: Firebase Auth + Google Sign-In. El token va en cada request vía `AuthInterceptor`. `req.user.uid`
   es la identidad; el mismo uid se usa en todos los entornos (por eso el media de S3 se comparte entre
   prod/pre — ver feature-hit-pipeline).
@@ -156,9 +160,12 @@ todos: `.claude/tools/gw :app:assemble --max-workers=2 -Pkotlin.daemon.jvmargs=-
 1. **R8 solo en release**: un DTO nuevo `@Serializable` debe seguir deserializando bajo ofuscación. Al añadir
    DTOs, **compila `assembleRelease`** y valida (ver ADR-004 + skill `release-build`). Un bug de keep-rules
    NO aparece en debug, solo en release/tienda.
-2. **Localización**: nada de strings de usuario hardcodeados; siempre recurso en `values/` (es) **y**
-   `values-en/` (en). Inglés desde el `.xcstrings` de iOS (ver ADR-005 + skill `add-string`).
-3. **Paridad iOS**: comportamiento y estética 1:1 con `../Hitbosss_iOS` (rama actualizada).
+2. **Localización**: nada de strings de usuario hardcodeados; siempre recurso en `strings_<área>.xml` de `values/`
+   (es, literal del Figma) **y** `values-en/` (en). El inglés nuevo lo escribe la tarea y lo revisa José
+   (`.claude/specs/4.0/copy-review.md`, GA-COPY); los textos legales salen del `.xcstrings` de iOS
+   (`legal_texts.py`). Ver ADR-005 + skill `add-string`.
+3. **Paridad con el Figma**: cada pantalla y componente se compara con el Figma en claro y oscuro (`/figma-check`,
+   capturas Roborazzi). La paridad con iOS solo vale para la 3.x.
 4. **`ignoreUnknownKeys`**: los DTOs no petan si la API añade campos; campos opcionales = nullable con default.
 
 ## Tests (`app/src/test/`)
