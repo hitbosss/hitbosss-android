@@ -118,6 +118,12 @@ class OtherProfileScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun resumenOscuro() = capture(other)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun resumen130() = capture(other)
+
     // 06.3
 
     private val noHits = other.copy(content = ProfileContent.Loaded(ProfileFixtures.data(jorge.copy(bests = emptyList()), emptyMap())))

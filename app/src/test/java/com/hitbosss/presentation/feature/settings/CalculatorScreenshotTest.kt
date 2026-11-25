@@ -74,6 +74,16 @@ class CalculatorScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun initialDark() = initial()
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun initial130() = initial()
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun result130() = result()
+
     @Test @Config(qualifiers = LIGHT)
     fun writingLight() = writing()
 

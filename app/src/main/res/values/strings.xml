@@ -1,11 +1,10 @@
 <resources>
-    <string name="app_name">HitBosss</string>
+    <string name="app_name" translatable="false">HitBosss</string>
 
     <!-- Comunes -->
     <string name="common_cancel">Cancelar</string>
     <string name="common_accept">Aceptar</string>
     <string name="common_continue">Continuar</string>
-    <string name="common_confirm">Confirmar</string>
     <string name="common_delete">Eliminar</string>
     <string name="common_something_wrong">Algo salió mal</string>
     <string name="common_male">Hombre</string>
@@ -45,7 +44,6 @@
     <!-- Comunes (acciones) -->
     <string name="common_back">Atrás</string>
     <string name="common_close">Cerrar</string>
-    <string name="common_options">Opciones</string>
     <string name="common_select">Seleccionar</string>
     <string name="common_description">Descripción</string>
 
@@ -68,30 +66,14 @@
     <string name="common_unexpected_error">Error inesperado</string>
     <string name="common_unexpected_error_msg">Ha ocurrido un problema al procesar tu solicitud. Por favor, vuelve a intentarlo más tarde.</string>
 
-    <!-- Acciones de HIT -->
-
-    <!-- Perfil -->
-
     <!-- Configurar perfil (onboarding) -->
     <string name="onboarding_username_taken">Este nombre de usuario ya está en uso. Por favor, elige otro.</string>
-    <string name="sport_powerlifting">Powerlifting</string>
-    <string name="sport_crosshit">CrossHIT</string>
 
     <!-- Editar perfil -->
     <string name="common_edit">Editar</string>
 
-    <!-- Subir / grabar HIT -->
-    <string name="hit_upload">Subir HIT</string>
-    <string name="common_exit">Salir</string>
-
     <!-- Errores de VMs -->
     <string name="err_no_session">No hay sesión activa</string>
-    <string name="err_load_data">No se pudieron cargar tus datos</string>
-    <string name="err_identify_hit">No se pudo identificar el HIT</string>
-    <string name="err_edit_hit">No se pudo editar el HIT</string>
-    <string name="err_identify_user">No se pudo identificar al usuario</string>
-    <string name="err_upload_hit">No se pudo subir el HIT</string>
-    <string name="err_create_profile">No se pudo crear el perfil</string>
     <string name="err_delete_account">No se ha podido eliminar la cuenta. Inténtalo más tarde</string>
     <string name="err_measurement_system">No se ha podido cambiar el sistema de medida. Inténtalo más tarde</string>
     <string name="err_save_profile">No se han podido guardar los cambios</string>
@@ -132,7 +114,7 @@
     <string name="err_upload_not_image">Solo puedes subir imágenes.</string>
     <string name="err_last_admin">Nombra a otro administrador antes de salir, o elimina la comunidad si ya no la necesitas.</string>
     <string name="err_event_time_range">La fecha de fin tiene que ser posterior a la de inicio.</string>
-    <string name="err_exercise_has_hits">Este ejercicio ya tiene HITs registrados y no se puede quitar.</string>
+    <string name="err_exercise_has_hits">Este ejercicio ya tiene Hits registrados y no se puede quitar.</string>
     <string name="err_official_sport_has_data">Este deporte oficial ya tiene datos y no se puede quitar.</string>
     <string name="err_official_sport_missing_exercises">Un deporte oficial necesita al menos un ejercicio.</string>
     <!-- 4.0 · errores v2 con texto propio (contrato v2 §1) -->
@@ -141,7 +123,7 @@
     <string name="err_title_near_no_location">Guarda tu ubicación</string>
     <string name="err_near_no_location">Para ver quién levanta cerca de ti, guarda tu ubicación.</string>
     <string name="err_title_bodyweight_required">Añade tu peso</string>
-    <string name="err_bodyweight_required">Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.</string>
+    <string name="err_bodyweight_required">Necesitamos tu peso corporal para calcular los HitPoints de tu Hit.</string>
     <string name="err_title_username_invalid">Nombre no válido</string>
     <string name="err_username_invalid">Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.</string>
     <!-- Métricas -->

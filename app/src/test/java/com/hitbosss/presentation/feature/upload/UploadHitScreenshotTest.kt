@@ -117,6 +117,12 @@ class UploadHitScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun uploadDark() { setScreen(figma()); capture() }
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun upload130() { setScreen(figma()); capture() }
+
     @Test @Config(qualifiers = LIGHT)
     fun noPendingLight() { setScreen(figma(pendingCount = 0)); capture() }
 

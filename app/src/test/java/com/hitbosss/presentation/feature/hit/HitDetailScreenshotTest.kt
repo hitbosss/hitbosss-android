@@ -104,6 +104,12 @@ class HitDetailScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun hitDark() = capture(loaded())
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun hit130() = capture(loaded())
+
     // 07.1 reproduciendo (sin play)
 
     @Test @Config(qualifiers = LIGHT)

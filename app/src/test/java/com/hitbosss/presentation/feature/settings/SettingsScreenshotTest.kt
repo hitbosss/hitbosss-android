@@ -108,6 +108,16 @@ class SettingsScreenshotTest {
     @Test @Config(qualifiers = LONG_LIGHT)
     fun settingsLongLight() = capture(figma)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun settings130() = capture(figma)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1400dp-xxhdpi", fontScale = 1.3f)
+    fun settingsLong130() = capture(figma)
+
     @Test @Config(qualifiers = LONG_DARK)
     fun settingsLongDark() = capture(figma)
 

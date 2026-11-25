@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -140,31 +139,43 @@ internal fun UploadChipOverlay(chip: UploadChip, modifier: Modifier = Modifier) 
                 .heightIn(min = CHIP_HEIGHT),
             contentAlignment = Alignment.CenterStart,
         ) {
-            // Se mide y se coloca en la misma pasada: la forma corta solo se compone si la entera no cabe.
+            // Se mide y se coloca en la misma pasada: la forma corta solo se mide si la entera no cabe. Las medidas
+            // de prueba van sin semántica (compuestas sin colocar seguirían en el árbol de TalkBack y el chip se
+            // leería dos veces); solo la forma elegida se lee.
             SubcomposeLayout { constraints ->
                 val loose = constraints.copy(minWidth = 0, minHeight = 0)
-                fun measure(compact: Boolean) = subcompose(compact) {
+                fun measure(slot: ChipSlot, compact: Boolean, probe: Boolean) = subcompose(slot) {
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                        HbUploadChip(chip, compact = compact)
+                        if (probe) {
+                            Box(Modifier.clearAndSetSemantics {}) { HbUploadChip(chip, compact = compact) }
+                        } else {
+                            HbUploadChip(chip, compact = compact)
+                        }
                     }
                 }.single().measure(loose)
-                val full = measure(compact = false)
-                var compactChip: Placeable? = null
+                val full = measure(ChipSlot.ProbeFull, compact = false, probe = true)
                 val placement = chipPlacement(
                     cutouts = cutoutsDp,
                     maxWidth = constraints.maxWidth.toDp(),
                     fullWidth = full.width.toDp(),
                     compactWidth = {
-                        if (chip.retrying) measure(compact = true).also { compactChip = it }.width.toDp() else null
+                        if (chip.retrying) {
+                            measure(ChipSlot.ProbeCompact, compact = true, probe = true).width.toDp()
+                        } else {
+                            null
+                        }
                     },
                 )
-                val placeable = if (placement.compact) compactChip ?: full else full
+                val placeable = measure(ChipSlot.Shown, compact = placement.compact, probe = false)
                 val x = placement.start.roundToPx()
                 layout(x + placeable.width, placeable.height) { placeable.place(x, 0) }
             }
         }
     }
 }
+
+/** Huecos de la subcomposición del chip: las dos medidas de prueba y el que se coloca. */
+private enum class ChipSlot { ProbeFull, ProbeCompact, Shown }
 
 /**
  * Borde izquierdo del chip: [CHIP_START] salvo que un recorte de cámara (sus bordes izquierdo y derecho) se cruce con

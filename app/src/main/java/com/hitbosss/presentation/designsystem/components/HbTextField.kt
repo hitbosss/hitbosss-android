@@ -68,7 +68,8 @@ private enum class HbFieldState { Default, Focused, Error, Disabled }
  * Estados: Default (borde 1 `border/strong`), Focused al escribir (borde 2 `border/inverse`), Error (borde 2
  * `border/error`; manda sobre el foco) y Disabled (fondo `bg/disabled`, borde 1 `border/default`). El texto empieza
  * siempre a 17 (16 + borde) y no salta al enfocar. El error va con icono y mensaje, nunca solo con el color, y sustituye
- * a la ayuda; se expone a TalkBack como error.
+ * a la ayuda; se expone a TalkBack como error del campo (que TalkBack anuncia al cambiar) y su texto va en una línea
+ * propia que no se funde en el campo.
  *
  * @param label en frase («Comentario»); se pinta en mayúsculas. Si es `null`, hace falta [accessibilityLabel].
  * @param errorText distinto de `null` → estado Error con este mensaje.
@@ -212,7 +213,14 @@ fun HbTextField(
                 val support = errorText ?: helperText
                 if (support != null) {
                     Spacer(Modifier.height(HbSpacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // El error es un nodo propio (no se funde en el campo) para que al recorrer no se lea dos veces
+                    // (texto hijo + `error`). Sin región viva: TalkBack ya anuncia el cambio de `error` del campo,
+                    // tenga o no el foco (p. ej. el error de credenciales tras «Iniciar sesión»). La ayuda sí va con
+                    // el campo.
+                    Row(
+                        modifier = if (errorText != null) Modifier.semantics(mergeDescendants = true) {} else Modifier,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (errorText != null) {
                             Icon(
                                 painter = painterResource(HbIcons.Error),

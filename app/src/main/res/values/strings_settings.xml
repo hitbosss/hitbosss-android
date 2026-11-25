@@ -69,8 +69,8 @@
     <string name="settings_hidden_empty_message">Los Hits que ocultes desde tu perfil aparecerán aquí para que puedas mostrarlos de nuevo.</string>
     <string name="settings_hidden_show">Mostrar</string>
     <string name="settings_hidden_delete">Eliminar Hit</string>
-    <string name="settings_hidden_restore_title">Restaurar Hit</string>
-    <string name="settings_hidden_restore_message">¿Seguro que quieres restaurar este Hit?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
+    <string name="settings_hidden_restore_title">Mostrar Hit</string>
+    <string name="settings_hidden_restore_message">¿Seguro que quieres mostrar este Hit?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
     <string name="settings_hidden_delete_title">Eliminar Hit oculto</string>
     <string name="settings_hidden_delete_message">¿Seguro que quieres eliminar este Hit oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
 

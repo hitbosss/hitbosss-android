@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
@@ -230,13 +231,19 @@ fun HbIconButton(
         if (badge != null) {
             // Se coloca por su inicio para que una píldora («12», «99+») crezca hacia fuera.
             val half = (if (badge == HbBadgeValue.Dot) BADGE_DOT_SIZE else BADGE_COUNT_SIZE) / 2
+            // Sin tamaño propio: no ensancha la zona táctil ni el nodo de TalkBack (con «99+» o letra grande).
             HbBadge(
                 value = badge,
                 ringColor = badgeRingColor,
-                modifier = Modifier.offset(
-                    x = size.iconOnlyDiameter - BADGE_CENTER_FROM_END - half,
-                    y = BADGE_CENTER_FROM_TOP - half,
-                ),
+                modifier = Modifier.layout { measurable, _ ->
+                    val placeable = measurable.measure(Constraints())
+                    layout(0, 0) {
+                        placeable.placeRelative(
+                            x = (size.iconOnlyDiameter - BADGE_CENTER_FROM_END - half).roundToPx(),
+                            y = (BADGE_CENTER_FROM_TOP - half).roundToPx(),
+                        )
+                    }
+                },
             )
         }
     }

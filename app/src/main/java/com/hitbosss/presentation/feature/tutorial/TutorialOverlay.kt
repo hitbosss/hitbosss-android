@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -201,7 +200,7 @@ private const val SETTLE_MS = 250L
 @Composable
 private fun RankingTutorialWelcomePreview() {
     HbTheme {
-        BoxWithConstraints(Modifier.fillMaxSize().background(HbTheme.colors.bgOverlay)) {
+        Box(Modifier.fillMaxSize().background(HbTheme.colors.bgOverlay)) {
             RankingTutorialWelcome(heroTop = null, onStart = {}, onSkip = {})
         }
     }

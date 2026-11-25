@@ -159,6 +159,16 @@ class TutorialScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun ranking1WelcomeDark() = capture(Tutorial.Ranking, 0)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun ranking1Welcome130() = capture(Tutorial.Ranking, 0)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun ranking2Exercises130() = capture(Tutorial.Ranking, 1)
+
     @Test @Config(qualifiers = LIGHT)
     fun ranking2ExercisesLight() = capture(Tutorial.Ranking, 1)
 

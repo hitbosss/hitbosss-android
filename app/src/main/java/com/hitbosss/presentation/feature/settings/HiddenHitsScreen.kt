@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -230,6 +232,7 @@ private fun LoadMoreEffect(listState: LazyListState, state: HiddenHitsUiState, o
 }
 
 /** «180 KG  Peso muerto» / fecha de publicación, con la miniatura delante y «Mostrar» y la papelera detrás. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HiddenHitRow(hit: HitSummary, enabled: Boolean, onAction: (HiddenHitsAction) -> Unit) {
     val colors = HbTheme.colors
@@ -257,7 +260,8 @@ private fun HiddenHitRow(hit: HitSummary, enabled: Boolean, onAction: (HiddenHit
         }
         Spacer(Modifier.width(HbSpacing.sm))
         Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            // Con letra grande, el ejercicio baja a la línea siguiente si no cabe junto al peso (F9.2).
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
                 HbText(hitWeightLabel(hit.total, locale), HbTheme.type.bodyMBold, maxLines = 1)
                 HbText(stringResource(hit.exercise.exerciseName()), HbTheme.type.bodyM, maxLines = 1)
             }

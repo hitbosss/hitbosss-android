@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -100,8 +101,9 @@ fun HbBestMarksTable(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(ROW_HEIGHT)
-                    .padding(horizontal = HbSpacing.md)
+                    // Con letra grande el nombre del ejercicio pasa a dos líneas y la fila crece (F9.2).
+                    .heightIn(min = ROW_HEIGHT)
+                    .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs2)
                     .clearAndSetSemantics { contentDescription = row.description },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -112,7 +114,7 @@ fun HbBestMarksTable(
                     Cell(row.hitPoints, figure, colors.contentPrimary, Modifier.width(HIT_POINTS_WIDTH))
                     Cell(row.position, figure, colors.contentPrimary, Modifier.width(RANK_WIDTH))
                 } else {
-                    Cell(row.name, HbTheme.type.bodyM, colors.contentPrimary, Modifier.weight(1f), TextAlign.Start)
+                    Cell(row.name, HbTheme.type.bodyM, colors.contentPrimary, Modifier.weight(1f), TextAlign.Start, maxLines = 2)
                     Cell(row.weight, figure, colors.contentPrimary, Modifier.width(WEIGHT_WIDTH))
                     Cell(row.hitPoints, figure, colors.contentSecondary, Modifier.width(HIT_POINTS_WIDTH))
                     Cell(row.position, figure, colors.contentSecondary, Modifier.width(RANK_WIDTH))
@@ -123,8 +125,15 @@ fun HbBestMarksTable(
 }
 
 @Composable
-private fun Cell(text: String, style: HbTextStyle, color: Color, modifier: Modifier, align: TextAlign = TextAlign.End) {
-    HbText(text, style, modifier, color = color, textAlign = align, overflow = TextOverflow.Ellipsis, maxLines = 1)
+private fun Cell(
+    text: String,
+    style: HbTextStyle,
+    color: Color,
+    modifier: Modifier,
+    align: TextAlign = TextAlign.End,
+    maxLines: Int = 1,
+) {
+    HbText(text, style, modifier, color = color, textAlign = align, overflow = TextOverflow.Ellipsis, maxLines = maxLines)
 }
 
 /** Medidas del marco PRF-01.1: cabecera 40, filas 44 (45 con el divisor), columnas de cifras. */

@@ -104,6 +104,16 @@ class EditProfileScreenshotTest {
     @Test @Config(qualifiers = LONG_DARK)
     fun formLongDark() = capture(figma)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun form130() = capture(figma)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1600dp-xxhdpi", fontScale = 1.3f)
+    fun formLong130() = capture(figma)
+
     @Test @Config(qualifiers = LIGHT)
     fun formLight() = capture(figma)
 

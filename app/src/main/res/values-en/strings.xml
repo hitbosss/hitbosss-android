@@ -4,7 +4,6 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_accept">Accept</string>
     <string name="common_continue">Continue</string>
-    <string name="common_confirm">Confirm</string>
     <string name="common_delete">Delete</string>
     <string name="common_something_wrong">Something went wrong</string>
     <string name="common_male">Male</string>
@@ -43,7 +42,6 @@
     <!-- Common (actions) -->
     <string name="common_back">Back</string>
     <string name="common_close">Close</string>
-    <string name="common_options">Options</string>
     <string name="common_select">Select</string>
     <string name="common_description">Description</string>
 
@@ -66,30 +64,14 @@
     <string name="common_unexpected_error">Unexpected error</string>
     <string name="common_unexpected_error_msg">There was a problem processing your request. Please try again later.</string>
 
-    <!-- HIT actions -->
-
-    <!-- Profile -->
-
     <!-- Set up profile (onboarding) -->
     <string name="onboarding_username_taken">This username is already taken. Please try another one.</string>
-    <string name="sport_powerlifting">Powerlifting</string>
-    <string name="sport_crosshit">CrossHIT</string>
 
     <!-- Editar perfil -->
     <string name="common_edit">Edit</string>
 
-    <!-- Subir / grabar HIT -->
-    <string name="hit_upload">Upload HIT</string>
-    <string name="common_exit">Exit</string>
-
     <!-- Errores de VMs -->
     <string name="err_no_session">No active session</string>
-    <string name="err_load_data">Couldn\'t load your data</string>
-    <string name="err_identify_hit">Couldn\'t identify the HIT</string>
-    <string name="err_edit_hit">Couldn\'t edit the HIT</string>
-    <string name="err_identify_user">Couldn\'t identify the user</string>
-    <string name="err_upload_hit">Couldn\'t upload the HIT</string>
-    <string name="err_create_profile">Couldn\'t create the profile</string>
     <string name="err_delete_account">Couldn\'t delete the account. Try again later</string>
     <string name="err_measurement_system">Couldn\'t change the measurement system. Try again later</string>
     <string name="err_save_profile">Couldn\'t save the changes</string>
@@ -130,7 +112,7 @@
     <string name="err_upload_not_image">You can only upload images.</string>
     <string name="err_last_admin">Make someone else an admin before leaving, or delete the community if you no longer need it.</string>
     <string name="err_event_time_range">The end date must be after the start date.</string>
-    <string name="err_exercise_has_hits">This exercise already has HITs and can\'t be removed.</string>
+    <string name="err_exercise_has_hits">This exercise already has Hits and can\'t be removed.</string>
     <string name="err_official_sport_has_data">This official sport already has data and can\'t be removed.</string>
     <string name="err_official_sport_missing_exercises">An official sport needs at least one exercise.</string>
     <!-- 4.0 · v2 errors with their own copy (contract v2 §1) -->
@@ -139,7 +121,7 @@
     <string name="err_title_near_no_location">Save your location</string>
     <string name="err_near_no_location">To see who lifts near you, save your location.</string>
     <string name="err_title_bodyweight_required">Add your weight</string>
-    <string name="err_bodyweight_required">We need your body weight to work out your HIT\'s HitPoints.</string>
+    <string name="err_bodyweight_required">We need your body weight to work out your Hit\'s HitPoints.</string>
     <string name="err_title_username_invalid">Invalid username</string>
     <string name="err_username_invalid">Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.</string>
     <!-- Métricas -->

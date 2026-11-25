@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +16,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -69,8 +69,7 @@ fun HbBadge(
         HbBadgeValue.Dot -> Box(base.size(BADGE_DOT_SIZE))
         is HbBadgeValue.Count -> Box(
             modifier = base
-                .height(BADGE_COUNT_SIZE)
-                .widthIn(min = BADGE_COUNT_SIZE)
+                .hbBadgePill()
                 .padding(horizontal = HbSpacing.xs2),
             contentAlignment = Alignment.Center,
         ) {
@@ -81,6 +80,20 @@ fun HbBadge(
             }
             HbText(label, HbTheme.type.labelSSemiBold, color = content, maxLines = 1, softWrap = false)
         }
+    }
+}
+
+/**
+ * Alto 16 (o el de la cifra si la letra del sistema la hace más alta, para no recortarla) y ancho al menos ese alto:
+ * una cifra es un círculo y dos o más, una píldora.
+ */
+private fun Modifier.hbBadgePill(): Modifier = layout { measurable, constraints ->
+    val content = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val height = maxOf(BADGE_COUNT_SIZE.roundToPx(), content.height)
+    val width = maxOf(height, content.width)
+    layout(width, height) {
+        // Centrado con el mismo redondeo que `Alignment.Center` (el de la caja de antes).
+        content.place(Alignment.Center.align(IntSize(content.width, content.height), IntSize(width, height), layoutDirection))
     }
 }
 

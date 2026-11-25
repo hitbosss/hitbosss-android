@@ -68,6 +68,12 @@ class RecordHitScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun guideDark() = capture(figma())
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun guide130() = capture(figma())
+
     // 09.4
 
     @Test @Config(qualifiers = LIGHT)

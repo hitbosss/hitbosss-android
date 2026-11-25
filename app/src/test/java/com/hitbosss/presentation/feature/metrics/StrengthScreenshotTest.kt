@@ -96,6 +96,16 @@ class StrengthScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h2000dp-night-xxhdpi")
     fun principalEnteraOscuro() = capture(bench)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun principal130() = capture(bench)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h2600dp-xxhdpi", fontScale = 1.3f)
+    fun principalEntera130() = capture(bench)
+
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
     fun hojaEjercicio() = capture(bench.copy(exerciseSheet = true), sheet = true)

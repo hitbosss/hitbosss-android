@@ -211,7 +211,7 @@
     <string name="metrics_strength_info_ok">Got it</string>
     <string name="metrics_strength_info_action">What %1$s means</string>
     <string name="metrics_strength_evolution_title">Progress</string>
-    <string name="metrics_strength_legend_record">Log</string>
+    <string name="metrics_strength_legend_record">Record</string>
     <string name="metrics_strength_legend_hit">Hit</string>
     <string name="metrics_strength_gained_week">You\'re up %1$s %2$s from last week</string>
     <string name="metrics_strength_lost_week">You\'re down %1$s %2$s from last week</string>
@@ -222,7 +222,7 @@
     <string name="metrics_strength_empty_title">No strength data</string>
     <string name="metrics_strength_empty_message">Upload your first %1$s Hit to see your progress, your pace and your next rival.</string>
     <!-- Strength: goals, records and evolution (MTS-17.1–23.1) -->
-    <string name="metrics_record_view">View entry</string>
+    <string name="metrics_record_view">View record</string>
     <string name="metrics_strength_evolution_detail_title">Progress · %1$s</string>
     <string name="metrics_strength_best">Best lift</string>
     <string name="metrics_strength_record_title">New record</string>

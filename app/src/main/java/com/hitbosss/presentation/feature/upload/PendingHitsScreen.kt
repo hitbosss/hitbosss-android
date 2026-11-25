@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -313,6 +315,7 @@ private fun PendingHitPlayer(row: PendingHitRow, video: HitVideo, onClose: () ->
 }
 
 /** «185 KG» (mayúsculas por estilo) y el ejercicio: separados por 8 en la fila, o por « · » en el visor. */
+@kotlin.OptIn(ExperimentalLayoutApi::class) // `OptIn` a secas es el de androidx.annotation (Media3)
 @Composable
 private fun WeightAndExercise(
     hit: PendingHitRow,
@@ -320,10 +323,8 @@ private fun WeightAndExercise(
     exerciseStyle: HbTextStyle,
     separator: String?,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(if (separator == null) HbSpacing.xs else HbSpacing.xs2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // Con letra grande o un nombre largo, el ejercicio baja a la línea siguiente si no cabe (F9.2).
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(if (separator == null) HbSpacing.xs else HbSpacing.xs2)) {
         HbText(formatWeight(hit.total, hbResourceLocale()), weightStyle.copy(allCaps = true), maxLines = 1)
         separator?.let { HbText(it, exerciseStyle, maxLines = 1) }
         HbText(stringResource(heroTitleRes(hit.sport, hit.exercise)), exerciseStyle, maxLines = 1)

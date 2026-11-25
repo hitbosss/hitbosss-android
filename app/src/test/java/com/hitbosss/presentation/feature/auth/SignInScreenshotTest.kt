@@ -114,6 +114,16 @@ class SignInScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun emptyDark() = signIn(SignInUiState())
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun empty130() = signIn(SignInUiState())
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun credentialsError130() = signIn(CREDENTIALS_ERROR)
+
     @Test @Config(qualifiers = LIGHT)
     fun focusedLight() = focused()
 

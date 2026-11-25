@@ -65,6 +65,12 @@ class AccessScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun accessDark() = access()
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun access130() = access()
+
     @Test @Config(qualifiers = LIGHT)
     fun offlineLight() = access(offline = true)
 

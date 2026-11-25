@@ -149,6 +149,16 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun initialDark() = capture(initial())
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun initial130() = capture(initial())
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun collapsedMyRow130() = capture(myRow())
+
     // 01.2
 
     @Test @Config(qualifiers = LIGHT)

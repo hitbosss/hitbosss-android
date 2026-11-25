@@ -260,4 +260,14 @@ class ProgressScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h1100dp-night-xxhdpi")
     fun fisicoEnteroOscuro() = capture(measures)
+
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun fisico130() = capture(measures)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1450dp-xxhdpi", fontScale = 1.3f)
+    fun fisicoEntero130() = capture(measures)
 }

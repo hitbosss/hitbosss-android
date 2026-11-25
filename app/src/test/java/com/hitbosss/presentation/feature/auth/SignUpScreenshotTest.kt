@@ -104,6 +104,16 @@ class SignUpScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun emptyDark() = signUp(SignUpUiState())
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun empty130() = signUp(SignUpUiState())
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun passwordError130() = signUp(PASSWORD_ERROR)
+
     @Test @Config(qualifiers = LIGHT)
     fun emailErrorLight() = signUp(EMAIL_ERROR)
 

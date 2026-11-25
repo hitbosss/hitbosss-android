@@ -64,7 +64,7 @@ class HiddenHitsScreenTest {
         var state by mutableStateOf(loaded.copy(dialog = HiddenHitsDialog.Restore(790)))
         show { state }
 
-        compose.onNodeWithText("RESTAURAR HIT").assertExists()
+        compose.onNodeWithText("MOSTRAR HIT").assertExists()
         compose.onNode(hasText("MOSTRAR") and hasAnyAncestor(isDialog())).performClick()
         state = loaded.copy(dialog = HiddenHitsDialog.Delete(790))
         compose.waitForIdle()

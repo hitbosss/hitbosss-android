@@ -91,6 +91,16 @@ class ProfileSetupStepsScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun photoDark() = setup(PHOTO)
 
+    // Letra del sistema al 130 % (F9.2): nada cortado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun photo130() = setup(PHOTO)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun weight130() = setup(WEIGHT)
+
     /** Sin dibujo: de vuelta en la foto con la foto ya puesta, «Continuar» en vez de «Ahora no». */
     @Test @Config(qualifiers = LIGHT)
     fun photoChosenLight() = setup(PHOTO.copy(photo = HbTestImages.PHOTO))
