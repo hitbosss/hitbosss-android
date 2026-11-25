@@ -325,9 +325,11 @@ private fun WeightAndExercise(
 ) {
     // Con letra grande o un nombre largo, el ejercicio baja a la línea siguiente si no cabe (F9.2).
     FlowRow(horizontalArrangement = Arrangement.spacedBy(if (separator == null) HbSpacing.xs else HbSpacing.xs2)) {
-        HbText(formatWeight(hit.total, hbResourceLocale()), weightStyle.copy(allCaps = true), maxLines = 1)
-        separator?.let { HbText(it, exerciseStyle, maxLines = 1) }
-        HbText(stringResource(heroTitleRes(hit.sport, hit.exercise)), exerciseStyle, maxLines = 1)
+        // Centrados en su línea (esta versión de FlowRow no tiene `itemVerticalAlignment`).
+        val centered = Modifier.align(Alignment.CenterVertically)
+        HbText(formatWeight(hit.total, hbResourceLocale()), weightStyle.copy(allCaps = true), centered, maxLines = 1)
+        separator?.let { HbText(it, exerciseStyle, centered, maxLines = 1) }
+        HbText(stringResource(heroTitleRes(hit.sport, hit.exercise)), exerciseStyle, centered, maxLines = 1)
     }
 }
 

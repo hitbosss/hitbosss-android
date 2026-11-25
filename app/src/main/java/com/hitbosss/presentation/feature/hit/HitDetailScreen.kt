@@ -106,6 +106,7 @@ fun HitDetailRoute(
             }
         }
     }
+    val tour by tutorial.state.collectAsStateWithLifecycle()
     HitDetailScreen(
         state = state,
         onAction = { action ->
@@ -120,13 +121,13 @@ fun HitDetailRoute(
             }
         },
         onBack = onBack,
+        tutorialShowing = tour != null,
     )
     // «No existe» lo dice el Dialog de Ver Hit al recargar: sin Toast.
     OwnHitActionsHost(ownActions, onEditStart = onEditStart, onDeleted = { currentOnBack() }, notFoundToast = false)
     ShareHitHost(share)
     // TUT-03: la primera vez que se ve un Hit publicado (con Peso y Compartir), sin hojas ni menús abiertos.
     val ownMenu by ownActions.state.collectAsStateWithLifecycle()
-    val tour by tutorial.state.collectAsStateWithLifecycle()
     val published = (state.content as? HitDetailContent.Loaded)?.hit?.videoUrl != null
     val ready = published && state.sheet == null && !state.notFound && ownMenu.menu == null
     LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Hit) }
@@ -143,7 +144,7 @@ fun HitDetailRoute(
  * Ver Hit (ranking.md RNK-07.1; RNK-06.3 con tu Hit), pasiva: barra con atrás, avatar, nombre, «{n} Hits subidos» y «Ver
  * perfil», y debajo la tarjeta del Hit ([HitCard]) centrada. Un solo Hit (deslizar a los otros es de la 4.1, B4): sin
  * tarjetas vecinas ni indicador de página. Con [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la
- * denuncia ([ReportReasonSheet]); abrir una pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando (skeleton
+ * denuncia ([ReportReasonSheet]); abrir una (o empezar TUT-03, [tutorialShowing]) pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando (skeleton
  * de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
  *
  * @param video crea el reproductor de un vídeo ([rememberHitPlayer]); las capturas ponen un fotograma fijo.
@@ -157,6 +158,7 @@ fun HitDetailScreen(
     modifier: Modifier = Modifier,
     video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo =
         { url, start, loop -> rememberHitPlayer(url, start, loop) },
+    tutorialShowing: Boolean = false,
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
     Column(
@@ -179,8 +181,9 @@ fun HitDetailScreen(
                 val hit = content.hit
                 // Ver Hit: del inicio del levantamiento al final, en bucle (B55; Hits antiguos sin segundo: desde 0, B50).
                 val player = hit.videoUrl?.let { video(it, hit.segments.liftStart, true) }
-                LaunchedEffect(player, state.sheet) {
-                    if (state.sheet != null) player?.pause()
+                // Una hoja o el velo de TUT-03 paran el vídeo.
+                LaunchedEffect(player, state.sheet, tutorialShowing) {
+                    if (state.sheet != null || tutorialShowing) player?.pause()
                 }
                 Column(
                     Modifier

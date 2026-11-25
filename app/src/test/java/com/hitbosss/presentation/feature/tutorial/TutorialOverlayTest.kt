@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +67,22 @@ class TutorialOverlayTest {
 
         assertEquals(1, next)
         assertEquals(1, skip)
+    }
+
+    @Test
+    fun `saltar de la bienvenida tiene zona tactil de 48`() {
+        show(TutorialUiState(Tutorial.Ranking, 0))
+
+        compose.onNodeWithText("Saltar").assertHeightIsAtLeast(48.dp).performClick()
+
+        assertEquals(1, skip)
+    }
+
+    @Test
+    fun `saltar de la tarjeta tiene zona tactil de 48`() {
+        show(TutorialUiState(Tutorial.Hit, 0))
+
+        compose.onNodeWithText("Saltar").assertHeightIsAtLeast(48.dp)
     }
 
     @Test

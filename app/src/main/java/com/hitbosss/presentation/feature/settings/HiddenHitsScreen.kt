@@ -262,8 +262,10 @@ private fun HiddenHitRow(hit: HitSummary, enabled: Boolean, onAction: (HiddenHit
         Column(Modifier.weight(1f)) {
             // Con letra grande, el ejercicio baja a la línea siguiente si no cabe junto al peso (F9.2).
             FlowRow(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
-                HbText(hitWeightLabel(hit.total, locale), HbTheme.type.bodyMBold, maxLines = 1)
-                HbText(stringResource(hit.exercise.exerciseName()), HbTheme.type.bodyM, maxLines = 1)
+                // Centrados en su línea (esta versión de FlowRow no tiene `itemVerticalAlignment`).
+                val centered = Modifier.align(Alignment.CenterVertically)
+                HbText(hitWeightLabel(hit.total, locale), HbTheme.type.bodyMBold, centered, maxLines = 1)
+                HbText(stringResource(hit.exercise.exerciseName()), HbTheme.type.bodyM, centered, maxLines = 1)
             }
             Spacer(Modifier.height(HbSpacing.xs3))
             HbText(hitDate(hit.publishedAt, locale), HbTheme.type.bodyS, color = colors.contentSecondary, maxLines = 1)

@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
@@ -381,30 +382,75 @@ fun HbCoachMarkTooltip(
         Spacer(Modifier.height(HbSpacing.xs))
         HbText(text, HbTheme.type.bodyM, color = colors.contentSecondary)
         Spacer(Modifier.height(HbSpacing.sm))
-        // La fila mide lo que el botón (28); la zona táctil de 48 de «Saltar» sobresale sin empujar nada.
-        Box(Modifier.fillMaxWidth().height(ROW_HEIGHT), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .requiredHeight(TOUCH)
-                    .clickable(role = Role.Button, onClick = onSkip),
-                contentAlignment = Alignment.CenterStart,
-            ) {
+        ActionRow(
+            skip = {
                 HbText(
                     text = stringResource(R.string.ds_coachmark_skip),
                     style = HbTheme.type.bodyMSemiBold,
                     color = colors.contentSecondary,
+                    modifier = Modifier
+                        .hbTouchHeight()
+                        .clickable(role = Role.Button, onClick = onSkip)
+                        .wrapContentHeight(),
                 )
+            },
+            dots = { StepDots(step, stepCount) },
+            button = {
+                HbButton(
+                    text = stringResource(if (last) R.string.ds_coachmark_done else R.string.ds_coachmark_next),
+                    onClick = onNext,
+                    size = HbButtonSize.S,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * La fila de abajo de [HbCoachMarkTooltip]: «Saltar» al principio y el botón al final, con el alto del Button S (crece
+ * si «Saltar» o los puntos piden más con letra grande); la zona táctil de 48 de «Saltar» y del botón sobresale sin
+ * empujar nada. Los puntos van al centro de la tarjeta (Figma) y, si ahí pisan a sus vecinos, se corren dentro del hueco
+ * libre, a 8 de ellos como mínimo; si ni así caben, bajan a su propia línea, centrados, entre el texto y la fila.
+ */
+@Composable
+private fun ActionRow(skip: @Composable () -> Unit, dots: @Composable () -> Unit, button: @Composable () -> Unit) {
+    Layout(contents = listOf(skip, dots, button), modifier = Modifier.fillMaxWidth()) { (skipM, dotsM, buttonM), constraints ->
+        val width = constraints.maxWidth
+        val loose = Constraints(maxWidth = width)
+        val skipP = skipM.first().measure(loose)
+        val dotsP = dotsM.first().measure(loose)
+        val gap = HbSpacing.xs.roundToPx()
+        val rowHeight = maxOf(HbButtonSize.S.height.roundToPx(), skipP.height, dotsP.height)
+        val buttonP = buttonM.first().measure(
+            Constraints(maxWidth = (width - skipP.width - gap).coerceAtLeast(0), maxHeight = rowHeight),
+        )
+        val freeStart = skipP.width + gap
+        val freeEnd = width - buttonP.width - gap
+        val inline = freeEnd - freeStart >= dotsP.width
+        val dotsLine = if (inline) 0 else dotsP.height + HbSpacing.sm.roundToPx()
+        layout(width, rowHeight + dotsLine) {
+            val centered = (width - dotsP.width) / 2
+            if (inline) {
+                dotsP.place(centered.coerceIn(freeStart, freeEnd - dotsP.width), (rowHeight - dotsP.height) / 2)
+            } else {
+                dotsP.place(centered, 0)
             }
-            StepDots(step, stepCount)
-            HbButton(
-                text = stringResource(if (last) R.string.ds_coachmark_done else R.string.ds_coachmark_next),
-                onClick = onNext,
-                size = HbButtonSize.S,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
+            skipP.place(0, dotsLine + (rowHeight - skipP.height) / 2)
+            buttonP.place(width - buttonP.width, dotsLine + (rowHeight - buttonP.height) / 2)
         }
     }
+}
+
+/**
+ * Zona táctil de al menos 48 de alto (centrada) sin ocupar más sitio que el contenido: el elemento mide lo suyo y el
+ * nodo que se toca sobresale. Va antes del `clickable`; detrás, `wrapContentHeight()` para que el contenido siga
+ * centrado (un texto con alto mínimo se pinta arriba).
+ */
+internal fun Modifier.hbTouchHeight(): Modifier = layout { measurable, constraints ->
+    val visual = measurable.minIntrinsicHeight(constraints.maxWidth)
+    val touch = maxOf(visual, TOUCH.roundToPx())
+    val placeable = measurable.measure(constraints.copy(minHeight = touch, maxHeight = touch))
+    layout(placeable.width, visual) { placeable.place(0, (visual - touch) / 2) }
 }
 
 /** Puntos del paso (los del Figma: 6 de diámetro y 8 entre ellos; no es el Page Indicator del carrusel). */
@@ -441,8 +487,6 @@ private val INSIDE_MARGIN = 4.dp
 private val INSIDE_BOTTOM = 16.dp
 private val TOOLTIP_SHAPE = RoundedCornerShape(20.dp)
 private val TOUCH = 48.dp
-/** La fila de «Saltar», los puntos y el botón: el alto del Button S. */
-private val ROW_HEIGHT = 28.dp
 private val DOT = 6.dp
 private val DOT_GAP = 8.dp
 

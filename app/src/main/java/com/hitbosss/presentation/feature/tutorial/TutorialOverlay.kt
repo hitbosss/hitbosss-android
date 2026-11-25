@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +48,7 @@ import com.hitbosss.presentation.designsystem.components.HbCoachMarkTooltip
 import com.hitbosss.presentation.designsystem.components.HbLogo
 import com.hitbosss.presentation.designsystem.components.HbLogoVariant
 import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
+import com.hitbosss.presentation.designsystem.components.hbTouchHeight
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -155,8 +157,11 @@ fun RankingTutorialWelcome(heroTop: Float?, onStart: () -> Unit, onSkip: () -> U
                         text = stringResource(R.string.ds_coachmark_skip),
                         style = HbTheme.type.bodyMSemiBold,
                         color = colors.contentPrimary,
+                        // Zona táctil de 48 sin mover el dibujo (la fila sigue midiendo lo que el texto).
                         modifier = Modifier
+                            .hbTouchHeight()
                             .clickable(role = Role.Button, onClick = onSkip)
+                            .wrapContentHeight()
                             .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs),
                     )
                 }

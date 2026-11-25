@@ -37,6 +37,8 @@ fun NavGraphBuilder.rankingGraph(navController: NavController, publishedHitShown
                 onRequestedExerciseShown = { entry.savedStateHandle[RANKING_SHOW_EXERCISE] = null },
                 // Novedades primero y TUT-01 al cerrarla (F3.6 → F9.1); con «Hit publicado» abierto, tampoco.
                 tutorialAllowed = pendingNews == null && !publishedHitShown(),
+                // Si «Hit publicado» sale con TUT-01 en marcha, el velo se aparta sin perder el paso.
+                tutorialHidden = publishedHitShown(),
             )
             WhatsNewRoute(entry, whatsNew)
         }

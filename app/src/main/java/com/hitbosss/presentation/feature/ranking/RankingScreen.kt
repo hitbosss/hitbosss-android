@@ -132,6 +132,7 @@ fun RankingRoute(
     requestedExercise: RankingExercise? = null,
     onRequestedExerciseShown: () -> Unit = {},
     tutorialAllowed: Boolean = true,
+    tutorialHidden: Boolean = false,
     viewModel: RankingViewModel = hiltViewModel(),
     tutorial: TutorialViewModel = hiltViewModel(),
 ) {
@@ -179,7 +180,7 @@ fun RankingRoute(
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     TutorialOverlay(
         state = tour,
-        visible = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+        visible = lifecycle.isAtLeast(Lifecycle.State.RESUMED) && !tutorialHidden,
         onNext = tutorial::next,
         onSkip = tutorial::skip,
     )
