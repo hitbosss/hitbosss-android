@@ -106,6 +106,13 @@ desde Subir Hit), `Calculator*` (fórmula `WilksCalculator`, la misma del servid
 `feature/legal/`: un solo documento legal (`LegalDocumentScreen`, `parseLegalMarkdown`) para Ajustes y Login
 (`LegalSheetHost`); textos generados desde iOS con `.claude/tools/legal_texts.py` (`--check`).
 
+4.0 (F9) tutoriales y accesibilidad: DS `HbCoachMark` (dianas con `Modifier.hbCoachMarkTarget` + `LocalHbCoachMarkTargets`
+en la raíz, velo en ventana `Dialog` propia, tarjeta con `ActionRow`, `hbTouchHeight()` para toques de 48) y `feature/tutorial/`
+(`TutorialSteps`, `TutorialViewModel` con paso en `SavedStateHandle`, `TutorialOverlay`, bienvenida); «visto» en
+`TutorialRepository` (prefs `hitbosss_tutorials`, claves `_v4`). Recorridos en Ranking (tras «Novedades», oculto con «Hit
+publicado»), Mi perfil y Ver Hit. Error de `HbTextField` como nodo propio; TalkBack lo anuncia por `error()` del campo (sin
+región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.md`.
+
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).

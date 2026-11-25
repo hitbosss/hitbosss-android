@@ -83,6 +83,11 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   de ocultos. Pendiente: erratas legales en el xcstrings de iOS (antes de publicar), cuenta de Instagram, correo de soporte
   (help@ / soporte@), enlace de invitación propio, iconos de marca, decimales lbs (A19) y altura imperial (P17), Hits ocultos sin
   Figma (GA-DESIGN).
+- **F9 Tutoriales y accesibilidad** (`a4-f9-done`): tutoriales (coach-marks) de Ranking, Mi perfil y Ver Hit, una vez cada
+  uno; repaso de accesibilidad al 130 % y con TalkBack real (error de credenciales, chip de subida, badge), «Hit» en vez de
+  «HIT», lista del inglés para GA-COPY (`copy-review.md`, 826 claves). Fuera de la 3.x: onboarding del Ranking y
+  `TutorialTracker`. Pendiente: correcciones de inglés (F9.fix-copy, tras GA-COPY), analítica (F9.4, GA-ANALYTICS),
+  ilustración de bienvenida (GA-ASSETS), TalkBack sobre el velo y teclado físico (F10.3).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).
