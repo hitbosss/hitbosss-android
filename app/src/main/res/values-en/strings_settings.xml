@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings (SET-00.1) -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_compete">Compete</string>
+    <string name="settings_section_community">Community and help</string>
+    <string name="settings_section_session">Session</string>
+    <string name="settings_edit_profile">Edit profile</string>
+    <string name="settings_edit_profile_note">Photo, username, socials and personal details</string>
+    <string name="settings_language">Language</string>
+    <!-- Name of the language the app is shown in, in that language. -->
+    <string name="settings_language_current">English</string>
+    <string name="settings_measurement">Measurement system</string>
+    <string name="settings_measurement_metric">Metric</string>
+    <string name="settings_measurement_imperial">Imperial</string>
+    <string name="settings_privacy">Privacy and security</string>
+    <string name="settings_hidden_hits">Hidden HITs</string>
+    <string name="settings_rules">HitBosss rules</string>
+    <string name="settings_record_guide">How to record a Hit</string>
+    <string name="settings_calculator">HitPoints calculator</string>
+    <string name="settings_feedback">Feedback and community</string>
+    <string name="settings_support">Support and help</string>
+    <string name="settings_invite">Invite your friends</string>
+    <string name="settings_share_text">Join our community on HitBoss and compete in the ranking. Download the app here: https://play.google.com/store/apps/details?id=com.hitbosss</string>
+    <string name="settings_logout">Sign out</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_version">HitBosss · version %1$s</string>
+    <string name="settings_deleting_account">Deleting account…</string>
+
+    <!-- Community rules (3.x, until F8.3b) -->
+    <string name="settings_community_rules">HitBosss rules</string>
+
+    <!-- SET-03.1 -->
+    <string name="settings_language_title">Change the language</string>
+    <string name="settings_language_message">Choose the HitBosss language on the next screen and get back to competing.</string>
+
+    <!-- SET-04.1 / SET-04.2 -->
+    <string name="settings_measurement_sheet_title">Choose measurement system</string>
+    <string name="settings_measurement_metric_option">Metric system</string>
+    <string name="settings_measurement_metric_note">Kilograms and centimetres</string>
+    <string name="settings_measurement_imperial_option">Imperial system</string>
+    <string name="settings_measurement_imperial_note">Pounds, feet and inches</string>
+    <string name="settings_measurement_confirm_title">Change the measurement system?</string>
+    <string name="settings_measurement_confirm_message">All units will update automatically. You can change it back whenever you like.</string>
+    <string name="settings_measurement_confirm">Change</string>
+
+    <!-- SET-12.1 -->
+    <string name="settings_logout_title">Do you want to sign out?</string>
+    <string name="settings_logout_message">If you stay signed in, you\'ll be able to check the ranking faster.</string>
+
+    <!-- SET-13.1 -->
+    <string name="settings_delete_title">Do you really want to delete your account?</string>
+    <string name="settings_delete_message">Once deleted, you won\'t be able to recover it. Maybe you\'d rather take a break and sign out.</string>
+    <string name="settings_delete_confirm">Delete</string>
+</resources>

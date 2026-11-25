@@ -25,4 +25,16 @@ class TermsRepositoryImplTest {
         assertFalse(terms.isAccepted("uid-b"))
         assertTrue(TermsRepositoryImpl(context).isAccepted("uid-a"))
     }
+
+    @Test
+    fun `olvidar una cuenta borra solo lo suyo`() {
+        val terms = TermsRepositoryImpl(context)
+        terms.accept("uid-a")
+        terms.accept("uid-b")
+
+        terms.forget("uid-a")
+
+        assertFalse(TermsRepositoryImpl(context).isAccepted("uid-a"))
+        assertTrue(TermsRepositoryImpl(context).isAccepted("uid-b"))
+    }
 }

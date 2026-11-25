@@ -9,4 +9,7 @@ interface TermsRepository {
     fun isAccepted(uid: String): Boolean
 
     fun accept(uid: String)
+
+    /** Borra lo recordado de [uid] (cuenta eliminada, SET-13.1). */
+    fun forget(uid: String)
 }

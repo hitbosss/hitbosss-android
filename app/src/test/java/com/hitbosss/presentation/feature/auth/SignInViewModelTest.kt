@@ -101,6 +101,9 @@ class SignInViewModelTest {
         override fun accept(uid: String) {
             accepted += uid
         }
+        override fun forget(uid: String) {
+            accepted -= uid
+        }
     }
 
     private val auth = FakeAuth(Result.success(user))

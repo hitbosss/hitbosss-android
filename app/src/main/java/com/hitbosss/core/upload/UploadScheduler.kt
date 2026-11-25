@@ -103,6 +103,18 @@ open class UploadScheduler @Inject constructor(
         return outcome
     }
 
+    /**
+     * Cuenta eliminada (SET-13.1): quita todos los Hits locales de [uid] (vídeo y `meta`), estén como estén. Primero
+     * para sus trabajos y después borra la copia; sin llamar al servidor (la cuenta ya no existe y el API borró sus
+     * pendientes). Devuelve cuántos ha borrado.
+     */
+    open suspend fun forgetAccount(uid: String): Int {
+        val hits = withContext(Dispatchers.IO) { store.list(uid) }
+        hits.forEach { workManager.cancelUniqueWork(workName(it.clientHitId)).await() }
+        withContext(Dispatchers.IO) { hits.forEach { store.delete(it.clientHitId) } }
+        return hits.size
+    }
+
     /** Progreso (0–1) de la subida que esté corriendo, o `null` si no hay ninguna. */
     fun observeRunningProgress(): Flow<Float?> =
         workManager.getWorkInfosByTagFlow(TAG)

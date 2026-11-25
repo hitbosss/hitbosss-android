@@ -13,24 +13,22 @@ import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
- * Ajustes y lo que cuelga de ellos (editar perfil, calculadora, normas, Hits ocultos, tutoriales, privacidad). Hits
- * pendientes es del grafo de la subida ([Routes.PendingHits]).
+ * Ajustes (4.0, SET-00.1) y lo que cuelga de ellos, aún de la 3.x (editar perfil, calculadora, normas, Hits ocultos,
+ * tutoriales, privacidad). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
-        LegacyScreen {
-            SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onOpenCalculator = { navController.navigate(Routes.Calculator) },
-                onEditProfile = { navController.navigate(Routes.EditProfile) },
-                onCommunityRules = { navController.navigate(Routes.CommunityRules) },
-                onTutorials = { navController.navigate(Routes.Tutorials) },
-                onHiddenHits = { navController.navigate(Routes.HiddenHits) },
-                onPendingHits = { navController.navigate(Routes.PendingHits) },
-                onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
-                onLoggedOut = { navController.leaveMainTo(Routes.Access()) },
-            )
-        }
+        SettingsRoute(
+            onBack = { navController.popBackStack() },
+            onEditProfile = { navController.navigate(Routes.EditProfile) },
+            onPrivacy = { navController.navigate(Routes.PrivacyPolicy) },
+            onPendingHits = { navController.navigate(Routes.PendingHits) },
+            onHiddenHits = { navController.navigate(Routes.HiddenHits) },
+            onRules = { navController.navigate(Routes.CommunityRules) },
+            onRecordGuide = { navController.navigate(Routes.Tutorials) },
+            onCalculator = { navController.navigate(Routes.Calculator) },
+            onLeaveToAccess = { navController.leaveMainTo(Routes.Access()) },
+        )
     }
 
     composable<Routes.EditProfile> {

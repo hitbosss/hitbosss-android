@@ -27,4 +27,11 @@ interface AuthRepository {
     suspend fun signInWithGoogle(googleIdToken: String): Result<AuthUser>
 
     fun signOut()
+
+    /**
+     * Olvida la cuenta de Google que recuerda el sistema para entrar (Credential Manager), para que el siguiente
+     * «Continuar con Google» vuelva a preguntar en vez de entrar solo con la de antes. Nunca falla. Por defecto no hace
+     * nada (dobles de prueba).
+     */
+    suspend fun clearSavedCredentials() = Unit
 }

@@ -192,6 +192,29 @@ class UserRepositoryImplTest {
         assertEquals("PAYLOAD_TOO_LARGE", tooLarge.exceptionOrNull()?.toApiError()?.errorCode)
     }
 
+    // DELETE /api/users/delete/{id} (Eliminar cuenta, SET-13.1). Solo aquí: contra el API local borraría la cuenta.
+
+    @Test
+    fun `eliminar la cuenta manda el DELETE con el token y acaba bien con success true`() = runBlocking {
+        respond("""{"success":true}""")
+
+        repository().deleteAccount("uid-1").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/users/delete/uid-1", request.path)
+        assertEquals("Bearer token-falso", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `un error al eliminar la cuenta llega como fallo con su errorCode`() = runBlocking {
+        respond("""{"error":"Internal server error","code":9000,"errorCode":"INTERNAL","requestId":"2b5e8c1f"}""", code = 500)
+
+        val result = repository().deleteAccount("uid-1")
+
+        assertEquals("INTERNAL", result.exceptionOrNull()?.toApiError()?.errorCode)
+    }
+
     // GET /v2/users/{id} (getUser): solo el género, para los umbrales de nivel de Ver Hit.
 
     @Test

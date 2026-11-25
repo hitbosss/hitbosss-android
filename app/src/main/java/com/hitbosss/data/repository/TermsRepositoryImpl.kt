@@ -19,6 +19,10 @@ class TermsRepositoryImpl @Inject constructor(
         prefs.edit { putBoolean(key(uid), true) }
     }
 
+    override fun forget(uid: String) {
+        prefs.edit { remove(key(uid)) }
+    }
+
     private fun key(uid: String) = "accepted_$uid"
 
     private companion object {

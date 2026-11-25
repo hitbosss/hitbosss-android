@@ -10,28 +10,6 @@
     <string name="common_male">Male</string>
     <string name="common_female">Female</string>
 
-    <!-- Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_edit_profile">Edit profile</string>
-    <string name="settings_community_rules">HitBosss rules</string>
-    <string name="settings_exercise_tutorial">How to record a HIT</string>
-    <string name="settings_points_calculator">Points calculator</string>
-    <string name="settings_feedback">Feedback and community</string>
-    <string name="settings_privacy">Privacy and security</string>
-    <string name="settings_support">Support and help</string>
-    <string name="settings_language">Language</string>
-    <string name="settings_share_app">Invite your friends</string>
-    <string name="settings_logout">Sign out</string>
-    <string name="settings_delete_account">Delete account</string>
-    <string name="settings_deleting_account">Deleting account…</string>
-    <string name="settings_share_text">Join our community on HitBoss and compete in the ranking. Download the app here: https://play.google.com/store/apps/details?id=com.hitbosss</string>
-    <string name="settings_logout_title">Do you want to sign out?</string>
-    <string name="settings_logout_message">If you remain signed in, you will be able to check the ranking more quickly.</string>
-    <string name="settings_delete_title">Are you sure you want to delete your account?</string>
-    <string name="settings_delete_message">Once your account is deleted, you won\'t be able to recover it. Maybe you\'d prefer to take a break.</string>
-    <string name="settings_language_title">Change language</string>
-    <string name="settings_language_message">Change the app\'s language on the next screen and carry on competing without any distractions.</string>
-
     <!-- Points calculator -->
     <string name="calculator_title">Points calculator</string>
     <string name="calculator_your_points">Your Points</string>
@@ -151,7 +129,6 @@
     <string name="hit_restore_confirm_msg">Are you sure you want to restore this HIT?\nIt will reappear on your profile and regain its visibility.</string>
     <string name="hit_delete_hidden_confirm_title">Delete hidden HIT</string>
     <string name="hit_delete_hidden_confirm_msg">Are you sure you want to delete this hidden HIT?\nThis action is permanent and you cannot recover it.</string>
-    <string name="settings_hidden_hits">Hidden HITs</string>
     <string name="common_exit">Exit</string>
 
     <!-- Errores de VMs -->
@@ -162,7 +139,8 @@
     <string name="err_identify_user">Couldn\'t identify the user</string>
     <string name="err_upload_hit">Couldn\'t upload the HIT</string>
     <string name="err_create_profile">Couldn\'t create the profile</string>
-    <string name="err_delete_account">Couldn\'t delete the account</string>
+    <string name="err_delete_account">Couldn\'t delete the account. Try again later</string>
+    <string name="err_measurement_system">Couldn\'t change the measurement system. Try again later</string>
     <string name="err_verify_account">Couldn\'t verify your account. Please try again.</string>
 
     <!-- Error de conexión -->

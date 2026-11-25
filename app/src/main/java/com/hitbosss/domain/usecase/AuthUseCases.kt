@@ -53,9 +53,3 @@ class GetCurrentUserUseCase @Inject constructor(
 ) {
     operator fun invoke(): AuthUser? = authRepository.currentUser()
 }
-
-class SignOutUseCase @Inject constructor(
-    private val authRepository: AuthRepository,
-) {
-    operator fun invoke() = authRepository.signOut()
-}

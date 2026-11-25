@@ -1,5 +1,8 @@
 package com.hitbosss.data.repository
 
+import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -7,8 +10,10 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.repository.AuthRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ExecutionException
 import javax.inject.Inject
 
@@ -16,7 +21,9 @@ import javax.inject.Inject
  * Firebase Auth. Los fallos llegan con la excepción de Firebase tal cual (`FirebaseAuthException` con su `errorCode`,
  * `FirebaseNetworkException`…), que es lo que traducen las pantallas.
  */
-class AuthRepositoryImpl @Inject constructor() : AuthRepository {
+class AuthRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : AuthRepository {
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
@@ -70,6 +77,19 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
 
     override fun signOut() {
         runCatching { auth.signOut() }
+    }
+
+    override suspend fun clearSavedCredentials() {
+        // Sin Play Services o sin respuesta, se sigue: no debe parar el cierre de sesión.
+        runCatching {
+            withTimeoutOrNull(CLEAR_CREDENTIALS_TIMEOUT_MS) {
+                CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+            }
+        }
+    }
+
+    private companion object {
+        const val CLEAR_CREDENTIALS_TIMEOUT_MS = 2_000L
     }
 }
 

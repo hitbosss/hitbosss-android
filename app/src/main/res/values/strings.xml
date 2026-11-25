@@ -11,28 +11,6 @@
     <string name="common_male">Hombre</string>
     <string name="common_female">Mujer</string>
 
-    <!-- Ajustes -->
-    <string name="settings_title">Ajustes</string>
-    <string name="settings_edit_profile">Editar perfil</string>
-    <string name="settings_community_rules">Normas de la comunidad</string>
-    <string name="settings_exercise_tutorial">Tutorial ejercicios</string>
-    <string name="settings_points_calculator">Calculadora de Points</string>
-    <string name="settings_feedback">Feedback y comunidad</string>
-    <string name="settings_privacy">Privacidad y seguridad</string>
-    <string name="settings_support">Soporte y ayuda</string>
-    <string name="settings_language">Idioma</string>
-    <string name="settings_share_app">Compartir la app</string>
-    <string name="settings_logout">Cerrar sesión</string>
-    <string name="settings_delete_account">Eliminar cuenta</string>
-    <string name="settings_deleting_account">Eliminando cuenta…</string>
-    <string name="settings_share_text">Únete a nuestra comunidad en HitBoss y compite en el ranking. Descarga la app aquí: https://play.google.com/store/apps/details?id=com.hitbosss</string>
-    <string name="settings_logout_title">¿Quieres cerrar sesión?</string>
-    <string name="settings_logout_message">Si sigues con la sesión iniciada, podrás consultar el ranking más rápido.</string>
-    <string name="settings_delete_title">¿Seguro que quieres eliminar tu cuenta?</string>
-    <string name="settings_delete_message">Una vez eliminada tu cuenta, no podrás recuperarla. Quizá prefieras tomarte un descanso.</string>
-    <string name="settings_language_title">Cambia el idioma</string>
-    <string name="settings_language_message">Configura el idioma de HitBosss en la siguiente pantalla y sigue compitiendo sin distracciones.</string>
-
     <!-- Calculadora de Points -->
     <string name="calculator_title">Calculadora de Points</string>
     <string name="calculator_your_points">Tus Points</string>
@@ -153,7 +131,6 @@
     <string name="hit_restore_confirm_msg">¿Seguro que quieres restaurar este HIT?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
     <string name="hit_delete_hidden_confirm_title">Eliminar HIT oculto</string>
     <string name="hit_delete_hidden_confirm_msg">¿Seguro que quieres eliminar este HIT oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
-    <string name="settings_hidden_hits">HITs ocultos</string>
     <string name="common_exit">Salir</string>
 
     <!-- Errores de VMs -->
@@ -164,7 +141,8 @@
     <string name="err_identify_user">No se pudo identificar al usuario</string>
     <string name="err_upload_hit">No se pudo subir el HIT</string>
     <string name="err_create_profile">No se pudo crear el perfil</string>
-    <string name="err_delete_account">No se pudo eliminar la cuenta</string>
+    <string name="err_delete_account">No se ha podido eliminar la cuenta. Inténtalo más tarde</string>
+    <string name="err_measurement_system">No se ha podido cambiar el sistema de medida. Inténtalo más tarde</string>
     <string name="err_verify_account">No se pudo verificar tu cuenta. Inténtalo de nuevo.</string>
 
     <!-- Error de conexión -->

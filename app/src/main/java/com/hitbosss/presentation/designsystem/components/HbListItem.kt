@@ -22,7 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,12 +57,17 @@ enum class HbListItemType { Default, Destructive }
  * - Icono en `content/primary` en los dos tipos (la ficha; Ajustes lo pinta rojo en «Eliminar cuenta»: P7, A20).
  *   El glifo de Material Symbols se pinta a 24 dentro de la caja de 20 de la ficha (así mide 16, como en el Figma).
  * - Toda la fila es una zona (rol botón) con la etiqueta, la nota y el valor leídos juntos; icono y chevron son
- *   decorativos. Pulsado: ripple de M3. Foco con teclado: anillo de 2 por fuera, esquinas rectas.
+ *   decorativos. Pulsado: ripple de M3. Foco con teclado: anillo de 2 por fuera (esquinas rectas salvo [shape]).
  *
  * @param onClick `null` = fila informativa (sin toque, sin foco).
  * @param trailing pieza a la derecha, donde el valor, a 8 del chevron (el Badge de «Hits pendientes»). No se anuncia
  *   sola: si dice algo (la cifra), dáselo en su semántica (`Modifier.semantics { contentDescription = … }`).
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
+ * @param shape forma del fondo, del pulsado y del anillo de foco: la primera y la última fila de una tarjeta redondeada
+ *   (Ajustes) llevan las esquinas de la tarjeta, que así no tiene que recortar las filas (recortarlas cortaría el anillo,
+ *   que va por fuera).
+ * @param iconTint color del icono si no es `content/primary` (Ajustes pinta en `content/error` el de «Eliminar cuenta»,
+ *   ds-content P7).
  */
 @Composable
 fun HbListItem(
@@ -71,6 +82,8 @@ fun HbListItem(
     showChevron: Boolean = true,
     showDivider: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
+    shape: Shape = RectangleShape,
+    iconTint: Color? = null,
 ) {
     val colors = HbTheme.colors
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -91,7 +104,8 @@ fun HbListItem(
             // Con foco se pinta encima de las filas vecinas: si no, la siguiente tapa la mitad de abajo del anillo.
             .zIndex(if (showFocus) 1f else 0f)
             .fillMaxWidth()
-            .hbFocusRing(showFocus, RectangleShape)
+            .hbFocusRing(showFocus, shape)
+            .clipDrawing(shape)
             .background(colors.bgSurface)
             .then(interaction),
     ) {
@@ -103,7 +117,12 @@ fun HbListItem(
         ) {
             if (icon != null) {
                 Box(Modifier.size(ICON_BOX), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.requiredSize(ICON_GLYPH), tint = colors.contentPrimary)
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        modifier = Modifier.requiredSize(ICON_GLYPH),
+                        tint = iconTint ?: colors.contentPrimary,
+                    )
                 }
                 Spacer(Modifier.width(HbSpacing.sm))
             }
@@ -145,6 +164,16 @@ fun HbListItem(
         }
     }
 }
+
+/**
+ * Recorta solo lo que se pinta (fondo y pulsado) a [shape], sin tocar la zona táctil: `clip` también recorta el toque
+ * por la forma y en las esquinas de la tarjeta no aporta nada.
+ */
+private fun Modifier.clipDrawing(shape: Shape): Modifier =
+    if (shape == RectangleShape) this else drawWithContent {
+        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
+        clipPath(path) { this@drawWithContent.drawContent() }
+    }
 
 /** Medidas de la ficha `List Item`: alto, caja del icono y del chevron (20) y glifo del icono a 24 (mide 16). */
 private val ROW_HEIGHT = 56.dp

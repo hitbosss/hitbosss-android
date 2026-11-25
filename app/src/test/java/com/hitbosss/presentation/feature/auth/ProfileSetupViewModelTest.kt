@@ -112,6 +112,9 @@ class ProfileSetupViewModelTest {
         override fun accept(uid: String) {
             accepted += uid
         }
+        override fun forget(uid: String) {
+            accepted -= uid
+        }
     }
 
     /** Un `PATCH personal-info`. */
