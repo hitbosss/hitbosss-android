@@ -15,7 +15,6 @@ import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.StrengthStats
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
@@ -208,7 +207,6 @@ internal class FakeBodyMetrics(
         uploadGate?.await()
         return uploadResult ?: Result.success(ProgressFixtures.uploadedPhoto)
     }
-    override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> = error("no usado")
     override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =
         error("no usado")
@@ -237,12 +235,10 @@ internal class FakePersonalInfo(var info: Result<PersonalInfo> = Result.success(
         return info
     }
 
-    override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
     override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
     override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
     override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
     override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
-    override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
     override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?):
         Result<Unit> = error("no usado")
 }

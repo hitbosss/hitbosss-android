@@ -3,13 +3,11 @@ package com.hitbosss.data.repository
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.HitbosssApiV2
-import com.hitbosss.data.remote.dto.ReportRequestDto
 import com.hitbosss.data.remote.dto.CreateUserRequestDto
 import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.UserRepository
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -22,9 +20,6 @@ class UserRepositoryImpl @Inject constructor(
     private val api: HitbosssApi,
     private val apiV2: HitbosssApiV2,
 ) : UserRepository {
-    override suspend fun getUserProfile(userId: String): Result<UserProfile> =
-        runCatching { api.getUserProfile(userId).toDomain() }
-
     override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> =
         runCatching { api.getPersonalInfo(userId).toDomain() }
 
@@ -50,9 +45,6 @@ class UserRepositoryImpl @Inject constructor(
             )
             Unit
         }
-
-    override suspend fun reportUser(userId: String, comment: String?): Result<Unit> =
-        runCatching { api.reportUser(userId, ReportRequestDto(comment?.takeIf { it.isNotBlank() })); Unit }
 
     override suspend fun deleteAccount(userId: String): Result<Unit> =
         runCatching { api.deleteAccount(userId); Unit }

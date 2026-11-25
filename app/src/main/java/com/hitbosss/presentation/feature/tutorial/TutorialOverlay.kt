@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
@@ -88,7 +89,7 @@ fun TutorialOverlay(state: TutorialUiState?, visible: Boolean, onNext: () -> Uni
                 HbCoachMarkOverlay(spots = spots, onBack = onSkip, placement = step.placement, anchor = anchor) {
                     HbCoachMarkTooltip(
                         title = stringResource(step.title),
-                        text = step.textArg?.let { stringResource(step.text, it) } ?: stringResource(step.text),
+                        text = step.textArg?.let { pluralStringResource(step.text, it, it) } ?: stringResource(step.text),
                         step = state.dot ?: 0,
                         stepCount = state.dotCount,
                         onSkip = onSkip,

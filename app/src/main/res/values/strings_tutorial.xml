@@ -8,7 +8,10 @@
     <string name="tutorial_welcome_start">Empezar</string>
     <!-- Sin StreetHIT (B3): el Figma dice «12 rankings… en POWERHIT, CROSSHIT y STREETHIT». -->
     <string name="tutorial_ranking_exercises_title">Elige tu ejercicio</string>
-    <string name="tutorial_ranking_exercises_text">%1$d rankings donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralos.</string>
+    <plurals name="tutorial_ranking_exercises_text">
+        <item quantity="one">%1$d ranking donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralo.</item>
+        <item quantity="other">%1$d rankings donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralos.</item>
+    </plurals>
     <string name="tutorial_ranking_upload_title">Sube tu primer Hit</string>
     <string name="tutorial_ranking_upload_text">Un Hit es un levantamiento en vídeo que entra en el ranking. Súbelo.</string>
     <string name="tutorial_ranking_list_title">Escala puestos del ranking</string>

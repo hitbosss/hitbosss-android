@@ -5,7 +5,9 @@ import android.net.Uri
 
 /**
  * Un enlace que abre la app (A17), ya leído: adónde lleva. Los de la 4.0 son App Links de `https://hitbosss.app`
- * (verificados con `assetlinks.json`, puerta GA-LINKS); los `hitbosss://` son de la 3.x y se van con su pantalla.
+ * (verificados con `assetlinks.json`, puerta GA-LINKS). Del esquema `hitbosss://` de la 3.x quedan `profile/<id>` (el
+ * API aún redirige `<api>/deeplink/profile/{id}` ahí: hay enlaces de la 3.x en circulación) y `savedhits` (el de la
+ * notificación de la subida).
  * Lo abre el shell ([com.hitbosss.presentation.navigation.AppLinksEffect]) cuando el usuario está en la app (API·P3).
  */
 sealed interface AppLink {
@@ -37,7 +39,10 @@ sealed interface AppLink {
         override fun toString() = "ResetPassword"
     }
 
-    /** 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Hasta F6. */
+    /**
+     * 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Se queda
+     * mientras el API sirva esa redirección.
+     */
     data class LegacyProfile(val userId: String) : AppLink
 
     /**

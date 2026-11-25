@@ -45,7 +45,7 @@ data class HbEmptyAction(val label: String, val onClick: () -> Unit)
 
 /**
  * Pantalla sin contenido del DS (ds-navigation-feedback.md, Empty State): emblema, título, mensaje y hasta dos botones,
- * todo centrado. Sustituye a `ErrorConnectionView`. Mientras carga, [HbSkeleton].
+ * todo centrado. Mientras carga, [HbSkeleton].
  *
  * Bloque de la ficha: 24 de margen a los lados y 40 arriba y abajo (en una pantalla de 390 con su margen de 16, mide
  * 358); emblema (fantasma de 254 de ancho o emblema de sistema de 106), título Title/L a 23, mensaje Body/M/Regular

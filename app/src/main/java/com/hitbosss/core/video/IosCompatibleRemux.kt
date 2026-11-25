@@ -167,7 +167,9 @@ object IosCompatibleRemux {
             val start = this.size - offset - size
             val track = token
             if (track != null && start >= 0) {
-                info.set(0, size, timeUs, flags and C.BUFFER_FLAG_KEY_FRAME)
+                // Solo la marca de fotograma clave (C.BUFFER_FLAG_KEY_FRAME = MediaCodec.BUFFER_FLAG_KEY_FRAME).
+                val keyFrame = if ((flags and C.BUFFER_FLAG_KEY_FRAME) != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                info.set(0, size, timeUs, keyFrame)
                 muxer.writeSampleData(track, ByteBuffer.wrap(data, start, size).slice(), info)
             }
             // Los bytes de después de esta muestra (si los hay) son de la siguiente.

@@ -18,3 +18,10 @@ data class PersonalInfo(
     val bodyWeightKg: Double
         get() = if (weight.unit.equals("lbs", true)) weight.value / 2.20462 else weight.value
 }
+
+/** Una red social del perfil ([name] en crudo: `instagram`, `tiktok`…). */
+data class SocialNetwork(
+    val name: String,
+    val url: String,
+    val username: String,
+)

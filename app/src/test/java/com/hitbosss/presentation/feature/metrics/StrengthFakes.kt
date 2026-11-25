@@ -14,7 +14,6 @@ import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingSummaryItem
-import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.StrengthStats
 import com.hitbosss.domain.model.UserRef
@@ -150,7 +149,6 @@ internal class FakeStrengthMetrics : MetricsRepository {
     override suspend fun deleteGoal(goalId: Long): Result<Unit> = error("no usado")
     override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> = error("no usado")
     override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?> = error("no usado")
-    override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
     override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> {
         trainingCreates += TrainingCreate(exercise, load, performedAt)
         return createTrainingResult()
@@ -202,6 +200,5 @@ internal class FakeStrengthRanking(
         return Result.success(RankingPage(Page(items, rows.size, offset, limit), me))
     }
 
-    override suspend fun getRanking(sport: String, unit: String?): Result<SportRanking> = error("no usado")
     override suspend fun getRankingSummary(query: RankingQuery): Result<List<RankingSummaryItem>> = error("no usado")
 }

@@ -8,10 +8,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * «Ya visto» de los tutoriales en el móvil (B16): cada recorrido con su bandera, recordada entre arranques (otra
- * instancia = otro arranque) y sin leer lo que guardaba la 3.x.
+ * instancia = otro arranque), sin leer lo que guardaba la 3.x y borrando su fichero al arrancar.
  */
 @RunWith(AndroidJUnit4::class)
 class TutorialRepositoryImplTest {
@@ -42,6 +43,24 @@ class TutorialRepositoryImplTest {
             .commit()
 
         assertFalse(TutorialRepositoryImpl(context).hasSeen(Tutorial.Ranking))
+    }
+
+    @Test
+    fun `al arrancar se borra el fichero de la 3x y se conservan los de la 4_0`() {
+        TutorialRepositoryImpl(context).markSeen(Tutorial.Hit)
+        context.getSharedPreferences("hitbosss_tutorial", Context.MODE_PRIVATE).edit()
+            .putBoolean("powerlifting_onboarding", true)
+            .commit()
+        val legacyFile = File(context.dataDir, "shared_prefs/hitbosss_tutorial.xml")
+        assertTrue(legacyFile.exists())
+
+        TutorialRepositoryImpl.deleteLegacyPrefs(context)
+
+        assertFalse(legacyFile.exists())
+        assertTrue(context.getSharedPreferences("hitbosss_tutorial", Context.MODE_PRIVATE).all.isEmpty())
+        assertTrue(TutorialRepositoryImpl(context).hasSeen(Tutorial.Hit))
+        // Sin fichero viejo (instalación nueva o segundo arranque) no pasa nada.
+        TutorialRepositoryImpl.deleteLegacyPrefs(context)
     }
 
     @Test

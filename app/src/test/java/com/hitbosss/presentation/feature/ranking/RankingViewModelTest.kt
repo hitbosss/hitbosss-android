@@ -23,8 +23,6 @@ import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.model.Sport
-import com.hitbosss.domain.model.SportRanking
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.Weight
@@ -89,8 +87,6 @@ class RankingViewModelTest {
 
         /** Una espera por cada `q` (búsquedas en camino). */
         val searchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
-
-        override suspend fun getRanking(sport: String, unit: String?): Result<SportRanking> = error("v1")
 
         override suspend fun getRankingPage(
             query: RankingQuery,
@@ -160,10 +156,17 @@ class RankingViewModelTest {
         val updates = mutableListOf<Pair<String, Map<String, String>>>()
         var updateAnswer: Result<Unit> = Result.success(Unit)
 
-        override suspend fun getUserProfile(userId: String): Result<UserProfile> {
+        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
             profileCalls++
             return Result.success(
-                UserProfile(userId, "", "MARCOS_VIDAL", null, null, null, country, null, emptyList(), emptyList()),
+                UserSummary(
+                    ref = UserRef(userId, "MARCOS_VIDAL", null, country),
+                    gender = null,
+                    weight = null,
+                    age = null,
+                    bests = emptyList(),
+                    isOwn = true,
+                ),
             )
         }
 
@@ -180,10 +183,8 @@ class RankingViewModelTest {
 
         override suspend fun getPersonalInfo(userId: String): Result<PersonalInfo> = error("no usado")
         override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
-        override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
         override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
-        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
     }
 
     /** Ubicación del dispositivo ([location] `null` = no se pudo leer). */

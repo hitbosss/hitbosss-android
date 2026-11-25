@@ -24,14 +24,12 @@ import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.UserBest
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
-import com.hitbosss.domain.repository.UploadHitResult
 import com.hitbosss.domain.repository.UserRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -91,8 +89,6 @@ class UploadHitViewModelTest {
 
         override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
-            Result<UploadHitResult> = error("no usado")
     }
 
     private class FakeUsers(
@@ -110,10 +106,8 @@ class UploadHitViewModelTest {
         }
 
         override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
-        override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
         override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
-        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
         override suspend fun updateProfile(userId: String, fields: Map<String, String>, profilePic: File?, coverPic: File?):
             Result<Unit> = error("no usado")
     }

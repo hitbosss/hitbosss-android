@@ -612,8 +612,8 @@ class RankingViewModel @Inject constructor(
         if (_state.value.myCountryLoaded || countryJob?.isActive == true) return
         val uid = authRepository.currentUser()?.uid ?: return
         countryJob = viewModelScope.launch {
-            userRepository.getUserProfile(uid).onSuccess { profile ->
-                val country = profile.countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+            userRepository.getUser(uid).onSuccess { user ->
+                val country = user.ref.countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
                 _state.update { it.copy(myCountry = country, myCountryLoaded = true) }
             }
         }

@@ -10,7 +10,8 @@ import javax.inject.Inject
 /**
  * En `SharedPreferences` propias (`hitbosss_tutorials`, nuevas de la 4.0) con una bandera por recorrido
  * (`tutorial_ranking_v4`, `tutorial_profile_v4`, `tutorial_hit_v4`; login.md TUT «Cuándo salen»). Las de la 3.x
- * (`hitbosss_tutorial`) no se leen: quien actualiza también ve los de la 4.0.
+ * (`hitbosss_tutorial`) no se leen: quien actualiza también ve los de la 4.0; al arrancar se borran
+ * ([deleteLegacyPrefs]).
  */
 class TutorialRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -31,7 +32,16 @@ class TutorialRepositoryImpl @Inject constructor(
             Tutorial.Hit -> "tutorial_hit_v4"
         }
 
-    private companion object {
-        const val PREFS = "hitbosss_tutorials"
+    companion object {
+        private const val PREFS = "hitbosss_tutorials"
+        private const val LEGACY_PREFS = "hitbosss_tutorial"
+
+        /**
+         * Borra el fichero de preferencias de los tutoriales de la 3.x si sigue en el móvil (quien actualiza). Sin él
+         * no hace nada; se llama en cada arranque desde la `Application`.
+         */
+        fun deleteLegacyPrefs(context: Context) {
+            context.deleteSharedPreferences(LEGACY_PREFS)
+        }
     }
 }

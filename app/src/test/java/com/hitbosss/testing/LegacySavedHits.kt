@@ -1,6 +1,9 @@
 package com.hitbosss.testing
 
 import android.content.Context
+import com.hitbosss.core.upload.SavedHit
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
@@ -26,6 +29,8 @@ object LegacySavedHits {
         ]
     """.trimIndent()
 
+    private val JSON = Json { ignoreUnknownKeys = true }
+
     fun dir(context: Context) = File(context.filesDir, "saved_hits")
 
     /** Escribe el índice de la 3.x y un vídeo de mentira por HIT. */
@@ -33,6 +38,13 @@ object LegacySavedHits {
         val dir = dir(context).apply { mkdirs() }
         File(dir, "index.json").writeText(INDEX_JSON)
         listOf("hit_1.mp4", "hit_2.mp4", "hit_3.mp4").forEach { File(dir, it).writeBytes(byteArrayOf(0, 1, 2)) }
+    }
+
+    /** Lo que queda en el índice de la 3.x (vacío si ya no existe). */
+    fun read(context: Context): List<SavedHit> {
+        val index = File(dir(context), "index.json")
+        if (!index.exists()) return emptyList()
+        return JSON.decodeFromString(ListSerializer(SavedHit.serializer()), index.readText())
     }
 
     fun clear(context: Context) {

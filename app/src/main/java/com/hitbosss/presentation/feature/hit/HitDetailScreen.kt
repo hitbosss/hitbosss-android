@@ -168,7 +168,7 @@ fun HitDetailScreen(
             .statusBarsPadding(),
     ) {
         val loaded = state.content as? HitDetailContent.Loaded
-        HitTopBar(
+        HitDetailTopBar(
             user = loaded?.hit?.user,
             onBack = onBack,
             onOpenProfile = { onAction(HitDetailAction.OpenProfile) },
@@ -245,7 +245,12 @@ fun HitDetailScreen(
  * del DS (Icon Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde.
  */
 @Composable
-private fun HitTopBar(user: HitUser?, onBack: () -> Unit, onOpenProfile: () -> Unit, onOpenOptions: (() -> Unit)?) {
+private fun HitDetailTopBar(
+    user: HitUser?,
+    onBack: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenOptions: (() -> Unit)?,
+) {
     Row(
         Modifier
             .fillMaxWidth()

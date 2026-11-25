@@ -34,13 +34,6 @@
     <string name="loc_perm_title">Permiso de ubicación necesario</string>
     <string name="loc_perm_msg">Para ver usuarios cercanos, ve a Ajustes y concede el permiso de ubicación.</string>
 
-    <!-- Niveles -->
-    <string name="level_elite">Élite</string>
-    <string name="level_advanced">Avanzado</string>
-    <string name="level_intermediate">Intermedio</string>
-    <string name="level_noob">Novato</string>
-    <string name="level_beginner">Principiante</string>
-
     <!-- Comunes (acciones) -->
     <string name="common_back">Atrás</string>
     <string name="common_close">Cerrar</string>
@@ -79,9 +72,6 @@
     <string name="err_save_profile">No se han podido guardar los cambios</string>
     <string name="err_verify_account">No se pudo verificar tu cuenta. Inténtalo de nuevo.</string>
 
-    <!-- Error de conexión -->
-    <string name="error_conn_ranking">Ups, algo salió mal al intentar cargar el ranking.</string>
-    <string name="error_conn_refresh">Refrescar ranking</string>
     <string name="err_generic_action">No se pudo completar la acción</string>
     <!-- Mensajes por errorCode del API (ver core/network/ApiErrorMessages.kt) -->
     <string name="err_weight_invalid">El peso debe ser un número positivo</string>

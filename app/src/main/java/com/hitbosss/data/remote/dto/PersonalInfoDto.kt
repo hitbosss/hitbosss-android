@@ -19,3 +19,10 @@ data class PersonalInfoDto(
     val measurementSystem: String? = null,
     val socialNetworks: List<SocialNetworkDto> = emptyList(),
 )
+
+@Serializable
+data class SocialNetworkDto(
+    val name: String? = null,
+    val url: String? = null,
+    val username: String? = null,
+)

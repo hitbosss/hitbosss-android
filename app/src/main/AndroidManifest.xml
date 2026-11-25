@@ -51,7 +51,9 @@
                 <data android:host="hitbosss.app" />
             </intent-filter>
 
-            <!-- Deeplinks hitbosss:// de la 3.x: savedhits (notificación de la subida) y profile/<id> -->
+            <!-- Deeplinks hitbosss:// de la 3.x: profile/<id> (el API aún redirige <api>/deeplink/profile/{id} aquí y hay
+                 enlaces de la 3.x en circulación) y savedhits (notificación de la subida). Quitarlo cuando el API
+                 deje de servir esa redirección. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

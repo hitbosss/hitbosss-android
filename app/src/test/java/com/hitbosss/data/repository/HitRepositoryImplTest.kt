@@ -7,7 +7,6 @@ import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
-import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
@@ -16,9 +15,7 @@ import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.testing.OpenApiFixtures
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -27,7 +24,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import retrofit2.Retrofit
 
 /**
  * `GET /v2/hits/{id}` y `POST /v2/hits/{id}/report` con la v2 montada como en la app, contra MockWebServer y los ejemplos
@@ -51,11 +47,7 @@ class HitRepositoryImplTest {
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
         )
         val baseUrl = server.url("/api/").toString()
-        val v1 = Retrofit.Builder().baseUrl(baseUrl).client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(HitbosssApi::class.java)
-        return HitRepositoryImpl(api = v1, apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client))
+        return HitRepositoryImpl(apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client))
     }
 
     private fun enqueue(fixture: String, code: Int = 200) {

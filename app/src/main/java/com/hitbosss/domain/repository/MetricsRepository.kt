@@ -33,7 +33,6 @@ interface MetricsRepository {
      * la fecha de hoy. Devuelve la foto creada en [unit] (`null` si la respuesta no trae URL o fecha).
      */
     suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?>
-    suspend fun deleteProgressPhoto(photoId: Long): Result<Unit>
 
     suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats>
     /**

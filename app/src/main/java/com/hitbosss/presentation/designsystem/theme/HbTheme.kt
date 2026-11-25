@@ -30,7 +30,7 @@ object HbTheme {
 /**
  * Tema de la 4.0: claro u oscuro según el sistema (A5). Da los tokens por `CompositionLocal` y un `MaterialTheme`
  * derivado de ellos. Las piezas de modo fijo (Hero, Header compacto, visor de foto, notificación de subida) se
- * envuelven en `HbTheme(darkTheme = true)` (B9). Durante la transición convive con `HitbosssTheme` (A4).
+ * envuelven en `HbTheme(darkTheme = true)` (B9).
  */
 @Composable
 fun HbTheme(

@@ -1,5 +1,11 @@
 package com.hitbosss.domain.model
 
+/** `{value, unit}` del API v1 (perfil y métricas): [unit] tal cual llega (`kg`, `lbs`, `cm`, `in`…). */
+data class Measurement(
+    val value: Double,
+    val unit: String,
+)
+
 /** Sistema de medida del usuario = parámetro `unit` de cada petición v2 (A19). No se llama `Unit` (choca con kotlin.Unit). */
 enum class MeasureSystem(override val apiName: String) : ApiEnum {
     Metric("metric"),

@@ -10,7 +10,7 @@ data class ApiErrorCopy(@StringRes val title: Int, @StringRes val message: Int)
 
 /**
  * Título + cuerpo ya localizados de un error, para pintarlo con el DS según dónde ocurra (`HbErrorState` a pantalla
- * completa, `HbErrorToasts` o `HbErrorAlert`; en la 3.x, un HitPopup o un banner).
+ * completa, `HbErrorToasts` o `HbErrorAlert`).
  *
  * @param offline el fallo no tuvo respuesta del API (sin red o sin llegar al servidor): «Sin conexión» en vez de «Algo
  *   ha fallado».
@@ -122,7 +122,3 @@ fun Throwable.toUiError(context: Context, apiError: ApiError?, @StringRes fallba
  * [UiError.offline], para quien decide sin pintar un error (el arranque, LOG-01.A).
  */
 fun Throwable.isOffline(): Boolean = this is IOException
-
-/** Atajo cuando solo cabe una línea (banners). */
-fun Throwable.toUserMessage(context: Context, @StringRes fallbackMessage: Int? = null): String =
-    toUiError(context, fallbackMessage).message

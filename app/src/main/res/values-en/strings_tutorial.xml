@@ -6,7 +6,10 @@
     <string name="tutorial_welcome_message">Upload your Hit and compete.</string>
     <string name="tutorial_welcome_start">Get started</string>
     <string name="tutorial_ranking_exercises_title">Choose your exercise</string>
-    <string name="tutorial_ranking_exercises_text">%1$d rankings to measure your strength in POWERHIT and CROSSHIT. Explore them.</string>
+    <plurals name="tutorial_ranking_exercises_text">
+        <item quantity="one">%1$d ranking to measure your strength in POWERHIT and CROSSHIT. Explore it.</item>
+        <item quantity="other">%1$d rankings to measure your strength in POWERHIT and CROSSHIT. Explore them.</item>
+    </plurals>
     <string name="tutorial_ranking_upload_title">Upload your first Hit</string>
     <string name="tutorial_ranking_upload_text">A Hit is a lift on video that enters the ranking. Upload it.</string>
     <string name="tutorial_ranking_list_title">Climb the ranking</string>

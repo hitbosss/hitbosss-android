@@ -15,10 +15,8 @@ import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Sport
-import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.RankingRepository
-import com.hitbosss.domain.repository.UploadHitResult
 import com.hitbosss.presentation.feature.hit.figmaHit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -75,8 +73,6 @@ class ShareHitViewModelTest {
             return hit
         }
 
-        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
-            Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
     }
@@ -92,7 +88,6 @@ class ShareHitViewModelTest {
             return summary
         }
 
-        override suspend fun getRanking(sport: String, unit: String?): Result<SportRanking> = error("no usado")
         override suspend fun getRankingPage(query: RankingQuery, offset: Int, limit: Int, unit: MeasureSystem?):
             Result<RankingPage> = error("no usado")
     }

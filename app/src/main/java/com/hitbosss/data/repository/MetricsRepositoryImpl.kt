@@ -81,9 +81,6 @@ class MetricsRepositoryImpl @Inject constructor(
             api.uploadProgressPhoto(part, tzOffsetMin(), unit).toDomain()
         }
 
-    override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> =
-        runCatching { api.deleteProgressPhoto(photoId) }
-
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> =
         runCatching { api.getStrengthStats(exercise, unit).toDomain() }
 

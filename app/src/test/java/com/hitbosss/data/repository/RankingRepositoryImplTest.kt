@@ -7,7 +7,6 @@ import com.hitbosss.core.network.AuthInterceptor
 import com.hitbosss.core.network.TokenAuthenticator
 import com.hitbosss.core.network.TokenRefresh
 import com.hitbosss.core.network.toApiError
-import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
@@ -19,9 +18,7 @@ import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.testing.OpenApiFixtures
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
@@ -33,7 +30,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.HttpException
-import retrofit2.Retrofit
 import java.io.IOException
 
 /**
@@ -59,13 +55,7 @@ class RankingRepositoryImplTest {
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
         )
         val baseUrl = server.url("/api/").toString()
-        // La v1 (ranking de la 3.x) no se llama en estos tests.
-        val v1 = Retrofit.Builder().baseUrl(baseUrl).client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(HitbosssApi::class.java)
         return RankingRepositoryImpl(
-            api = v1,
             apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client),
         )
     }

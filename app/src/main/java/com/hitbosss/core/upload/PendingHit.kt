@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 /**
  * Hit guardado en el móvil hasta que el servidor lo publica (A10, 01-architecture §5). Es el `meta.json` de
  * `filesDir/pending/<clientHitId>/`; el vídeo va al lado (`video.mp4`). Nombres de enums y pesos como en el API v2,
- * para que el worker los mande sin traducir. Sustituye a `SavedHit` (3.x).
+ * para que el worker los mande sin traducir. Sustituye al `SavedHit` de la 3.x.
  */
 @Serializable
 data class PendingHit(

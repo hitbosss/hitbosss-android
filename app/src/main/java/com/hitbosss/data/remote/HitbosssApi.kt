@@ -21,10 +21,6 @@ import com.hitbosss.data.remote.dto.CreateUserResponseDto
 import com.hitbosss.data.remote.dto.LoginResponseDto
 import com.hitbosss.data.remote.dto.MessageResponseDto
 import com.hitbosss.data.remote.dto.PersonalInfoDto
-import com.hitbosss.data.remote.dto.ReportRequestDto
-import com.hitbosss.data.remote.dto.SportRankingDto
-import com.hitbosss.data.remote.dto.UploadHitResponseDto
-import com.hitbosss.data.remote.dto.UserProfileDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -40,8 +36,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Endpoints REST de la API HitBoss (mismos paths que el OpenAPI / la app iOS).
- * Se irá ampliando por feature en cada fase de la migración.
+ * Lo que sigue en el API v1 en la 4.0 (`02-api-client.md` §3): arranque, login, alta y edición del perfil, borrar la
+ * cuenta y métricas. El resto va por [HitbosssApiV2].
  */
 interface HitbosssApi {
 
@@ -52,27 +48,9 @@ interface HitbosssApi {
     @GET("login")
     suspend fun checkUserExists(): LoginResponseDto
 
-    /** GET /users/profile/{id}. Público. */
-    @GET("users/profile/{id}")
-    suspend fun getUserProfile(@Path("id") userId: String): UserProfileDto
-
-    /** POST /users/{id}/report — denunciar el perfil de un usuario (body opcional {comment}). */
-    @POST("users/{id}/report")
-    suspend fun reportUser(@Path("id") userId: String, @Body body: ReportRequestDto): MessageResponseDto
-
     /** DELETE /users/delete/{id} — eliminar cuenta. */
     @DELETE("users/delete/{id}")
     suspend fun deleteAccount(@Path("id") userId: String): MessageResponseDto
-
-    /**
-     * GET /ranking/{sport}. Público (sin auth).
-     * La respuesta viene como mapa { "<sport>": { officialWilksRanking: {...} } }.
-     */
-    @GET("ranking/{sport}")
-    suspend fun getRanking(
-        @Path("sport") sport: String,
-        @Query("unit") unit: String? = null,
-    ): Map<String, SportRankingDto>
 
     /** GET /users/personalInformation/{id}. Requiere auth. */
     @GET("users/personalInformation/{id}")
@@ -94,14 +72,6 @@ interface HitbosssApi {
         @Part profilePic: MultipartBody.Part?,
         @Part coverPic: MultipartBody.Part?,
     ): okhttp3.ResponseBody
-
-    /** POST /ranking/uploadhit (multipart: vídeo + campos). Requiere auth. */
-    @Multipart
-    @POST("ranking/uploadhit")
-    suspend fun uploadHit(
-        @Part video: MultipartBody.Part,
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-    ): UploadHitResponseDto
 
     // ============ Métricas (contrato iOS 663: /user/..., usuario del token) ============
 
@@ -164,10 +134,6 @@ interface HitbosssApi {
         @Query("tzOffset") tzOffset: Int? = null,
         @Query("unit") unit: String? = null,
     ): ProgressPhotoDto
-
-    /** DELETE /metrics/progress-photos/{photoId} — borra la foto (y su objeto en S3). */
-    @DELETE("metrics/progress-photos/{photoId}")
-    suspend fun deleteProgressPhoto(@Path("photoId") photoId: Long)
 
     /** GET /metrics/strength/{exercise}/stats — datos competitivos del ejercicio (server). */
     @GET("metrics/strength/{exercise}/stats")

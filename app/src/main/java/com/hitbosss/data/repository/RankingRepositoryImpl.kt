@@ -1,7 +1,6 @@
 package com.hitbosss.data.repository
 
 import com.hitbosss.data.mapper.toDomain
-import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ApiEnum
@@ -11,17 +10,12 @@ import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
-import com.hitbosss.domain.model.SportRanking
 import com.hitbosss.domain.repository.RankingRepository
 import javax.inject.Inject
 
 class RankingRepositoryImpl @Inject constructor(
-    private val api: HitbosssApi,
     private val apiV2: HitbosssApiV2,
 ) : RankingRepository {
-
-    override suspend fun getRanking(sport: String, unit: String?): Result<SportRanking> =
-        runCatching { api.getRanking(sport, unit).toDomain(sport) }
 
     override suspend fun getRankingPage(
         query: RankingQuery,

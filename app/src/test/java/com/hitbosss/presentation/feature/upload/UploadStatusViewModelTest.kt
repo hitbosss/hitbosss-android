@@ -32,7 +32,6 @@ import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
-import com.hitbosss.domain.repository.UploadHitResult
 import com.hitbosss.testing.UploadTestKit
 import java.io.File
 import java.time.Clock
@@ -137,8 +136,6 @@ class UploadStatusViewModelTest {
             gets += hitId
             return hit
         }
-        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
-            Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
     }

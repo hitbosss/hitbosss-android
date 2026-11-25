@@ -4,12 +4,10 @@ import com.hitbosss.domain.model.CreateUserData
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import java.io.File
 
 interface UserRepository {
-    suspend fun getUserProfile(userId: String): Result<UserProfile>
     suspend fun getPersonalInfo(userId: String): Result<PersonalInfo>
 
     /**
@@ -25,9 +23,6 @@ interface UserRepository {
     suspend fun getUser(userId: String, unit: MeasureSystem? = null): Result<UserSummary>
     suspend fun createUser(userId: String, data: CreateUserData): Result<Unit>
     suspend fun deleteAccount(userId: String): Result<Unit>
-
-    /** Denuncia el perfil de otro usuario (comment opcional). */
-    suspend fun reportUser(userId: String, comment: String?): Result<Unit>
 
     /** Actualiza el perfil (campos editados + fotos opcionales). */
     suspend fun updateProfile(

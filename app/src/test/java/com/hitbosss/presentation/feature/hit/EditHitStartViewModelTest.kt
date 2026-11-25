@@ -19,7 +19,6 @@ import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.repository.HitRepository
-import com.hitbosss.domain.repository.UploadHitResult
 import com.hitbosss.presentation.feature.upload.ReviewHitAction
 import com.hitbosss.presentation.feature.upload.ReviewTimeline
 import com.hitbosss.presentation.navigation.Routes
@@ -79,8 +78,6 @@ class EditHitStartViewModelTest {
             gets++
             return if (gets > 1) reread ?: hit else hit
         }
-        override suspend fun uploadHit(videoFile: File, fields: Map<String, String>, onProgress: ((Float) -> Unit)?):
-            Result<UploadHitResult> = error("no usado")
         override suspend fun getLastLoad(exercise: ExerciseId, unit: MeasureSystem?): Result<List<LoadPart>?> = error("no usado")
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
     }

@@ -6,7 +6,6 @@ import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
 import com.hitbosss.domain.model.PersonalInfo
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.TermsRepository
@@ -63,11 +62,9 @@ internal class SettingsFakeUsers(var system: String = "metric") : UserRepository
         return if (deleteFails) Result.failure(IOException("sin red")) else Result.success(Unit)
     }
 
-    override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no")
     override suspend fun getUserGender(userId: String): Result<Gender?> = error("no")
     override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no")
     override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no")
-    override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no")
 }
 
 internal class SettingsFakeTerms(vararg accepted: String) : TermsRepository {

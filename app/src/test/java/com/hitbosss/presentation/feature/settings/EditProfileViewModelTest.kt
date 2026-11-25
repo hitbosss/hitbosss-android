@@ -11,7 +11,6 @@ import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.SocialNetwork
-import com.hitbosss.domain.model.UserProfile
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.UserRepository
@@ -106,12 +105,10 @@ class EditProfileViewModelTest {
             return patchAnswer
         }
 
-        override suspend fun getUserProfile(userId: String): Result<UserProfile> = error("no usado")
         override suspend fun getUserGender(userId: String): Result<Gender?> = error("no usado")
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun createUser(userId: String, data: CreateUserData): Result<Unit> = error("no usado")
         override suspend fun deleteAccount(userId: String): Result<Unit> = error("no usado")
-        override suspend fun reportUser(userId: String, comment: String?): Result<Unit> = error("no usado")
     }
 
     /** Como el repositorio real: `runCatching` también convierte la cancelación en un fallo. */

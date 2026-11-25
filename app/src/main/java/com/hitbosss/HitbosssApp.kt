@@ -8,12 +8,12 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.hitbosss.data.repository.TutorialRepositoryImpl
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
 class HitbosssApp : Application(), ImageLoaderFactory, Configuration.Provider {
 
-    @javax.inject.Inject lateinit var savedHitStore: com.hitbosss.data.local.SavedHitStore
     @javax.inject.Inject lateinit var legacySavedHitMigration: com.hitbosss.core.upload.LegacySavedHitMigration
     @javax.inject.Inject lateinit var workerFactory: HiltWorkerFactory
 
@@ -26,12 +26,11 @@ class HitbosssApp : Application(), ImageLoaderFactory, Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        // iOS #649: si el proceso murió a mitad de una subida, el hit vuelve a "pendiente"
-        // (el vídeo se persistió antes de tocar la red, así que no se pierde nada).
-        savedHitStore.reconcile()
         // 4.0 (B38): los HITs guardados de la 3.x pasan a Hits pendientes como borrador. Una sola vez; el vídeo se
-        // mueve con rename (mismo disco), así que no tarda.
+        // mueve con rename (mismo disco), así que no tarda. Hecha, solo mira si existe la marca.
         legacySavedHitMigration.runOnce()
+        // Las preferencias de los tutoriales de la 3.x ya no se leen (B16): fuera en los móviles que actualizan.
+        TutorialRepositoryImpl.deleteLegacyPrefs(this)
     }
 
     /**

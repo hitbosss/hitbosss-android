@@ -5,21 +5,8 @@ import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.ReportReason
-import java.io.File
-
-data class UploadHitResult(
-    val hitId: Int,
-    val videoUrl: String,
-)
 
 interface HitRepository {
-    /** Sube un hit: vídeo (fichero) + campos del formulario (multipart). onProgress: 0..1 de bytes subidos. */
-    suspend fun uploadHit(
-        videoFile: File,
-        fields: Map<String, String>,
-        onProgress: ((Float) -> Unit)? = null,
-    ): Result<UploadHitResult>
-
     /**
      * Un HIT (`GET /v2/hits/{id}`): publicado o, si es tuyo, pendiente u oculto. [unit] `null` = el sistema de medida
      * del usuario (lo resuelve el servidor, A19). Fallos con su `errorCode`: `HIT_NOT_FOUND` (borrado, oculto o

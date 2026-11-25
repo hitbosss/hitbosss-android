@@ -55,7 +55,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 enum class HbDialogType { Default, Destructive }
 
 /**
- * Diálogo de confirmación o aviso del DS (ds-navigation-feedback.md, Dialog; sustituye a `HitPopup`): «diálogo de
+ * Diálogo de confirmación o aviso del DS (ds-navigation-feedback.md, Dialog): «diálogo de
  * Material con identidad HitBosss», en su propia ventana, encima de todo y con el velo `bg/overlay` (#111111 al 56 % en
  * claro, al 72 % en oscuro) también detrás de las barras del sistema.
  *

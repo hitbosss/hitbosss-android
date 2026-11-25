@@ -4,7 +4,7 @@ import com.hitbosss.data.remote.dto.v2.LoadInputDto
 import kotlinx.serialization.Serializable
 
 // Contrato /api/metrics (spec feature-metrics-api). Las masas/longitudes salen como {value, unit}
-// ya en la unidad pedida (MeasurementDto, reutilizado de RankingDto); el mapper desenvuelve a Double.
+// ya en la unidad pedida (MeasurementDto, de CommonDto); el mapper desenvuelve a Double.
 // La entrada va plana + unit compartido.
 
 // ===== Composición corporal =====

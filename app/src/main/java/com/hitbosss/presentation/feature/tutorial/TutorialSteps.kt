@@ -61,12 +61,13 @@ sealed interface TutorialStep {
 
     /**
      * Un coach-mark: [highlights] recortados y la tarjeta de ayuda con [title] y [text] según [placement] respecto a
-     * [anchor] (o al primer resaltado). [textArg], el número que lleva el texto, si lo lleva. Con [showsProfileCard] el
-     * paso enseña la hoja «Compartir perfil», que el tutorial abre (TUT-02.4).
+     * [anchor] (o al primer resaltado). [text] es un `string`; con [textArg] (el número que lleva el texto) es un
+     * `plurals` de ese número. Con [showsProfileCard] el paso enseña la hoja «Compartir perfil», que el tutorial abre
+     * (TUT-02.4).
      */
     data class CoachMark(
         @StringRes val title: Int,
-        @StringRes val text: Int,
+        val text: Int,
         val highlights: List<TutorialHighlight>,
         val placement: HbCoachMarkPlacement,
         val anchor: TutorialTarget? = null,
@@ -94,7 +95,7 @@ private val RankingSteps = listOf(
     TutorialStep.Welcome,
     TutorialStep.CoachMark(
         title = R.string.tutorial_ranking_exercises_title,
-        text = R.string.tutorial_ranking_exercises_text,
+        text = R.plurals.tutorial_ranking_exercises_text,
         highlights = listOf(TutorialHighlight(TutorialTarget.RankingHero)),
         placement = HbCoachMarkPlacement.Below,
         textArg = RankingCarousel.pages.size,
