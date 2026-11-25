@@ -1,0 +1,197 @@
+package com.hitbosss.presentation.feature.settings
+
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.hitbosss.R
+import com.hitbosss.core.network.UiError
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.HbToastVisuals
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.auth.UsernameStatus
+import com.hitbosss.presentation.navigation.MainScaffold
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Editar perfil (Ajustes/Flujo 01) con los insets del Figma Android (barra de estado de 40 y gestos de 16), en claro y
+ * oscuro, con los datos del Figma (marcos_vidal; Instagram y TikTok; Hombre; 14/03/1999; ES):
+ * - SET-01.1 entera (marco largo x1030) y en 390 × 844; foto nueva elegida (x2560: anillo y «Cambiar foto»; la foto
+ *   del Figma no se puede igualar, salen las iniciales); red añadida con el foco (x3580); Validación (x5620); Error de
+ *   guardado con el Toast (x6130);
+ * - SET-01.2 «Foto principal» (x1540), SET-01.4 «Añadir red social» (x3070), SET-01.5 «¿Salir sin guardar?» (x4090);
+ * - sin dibujo: la hoja de país, cargando y el error de carga.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EditProfileScreenshotTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val figma = editProfilePreviewState()
+
+    private fun capture(state: EditProfileUiState, screen: Boolean = false, toast: Boolean = false) {
+        compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
+        compose.setContent {
+            HbTheme {
+                HbWindow {
+                    if (toast) {
+                        val host = remember { SnackbarHostState() }
+                        val message = stringResource(R.string.err_save_profile)
+                        val retry = stringResource(R.string.ds_empty_retry)
+                        LaunchedEffect(Unit) {
+                            host.showSnackbar(HbToastVisuals(HbToastType.Error, message, retry, duration = SnackbarDuration.Indefinite))
+                        }
+                        MainScaffold(
+                            selectedTab = null,
+                            onSelectTab = {},
+                            showUploadHit = false,
+                            onUploadHit = {},
+                            toastHostState = host,
+                        ) { EditProfileScreen(state, onAction = {}) }
+                    } else {
+                        EditProfileScreen(state, onAction = {})
+                    }
+                }
+            }
+        }
+        compose.runOnUiThread {
+            val decor = compose.activity.window.decorView
+            val density = decor.resources.displayMetrics.density
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (40 * density).toInt(), 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (16 * density).toInt()))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(decor, insets)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        if (screen) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
+    }
+
+    private val newPhoto = figma.copy(newPhoto = "/sin/foto.jpg")
+    private val facebookAdded = newPhoto.copy(
+        form = figma.form.copy(socials = figma.form.socials + SocialField(SocialPlatform.Facebook, "")),
+        focusSocial = SocialPlatform.Facebook,
+    )
+    private val invalid = figma.copy(
+        form = figma.form.copy(username = "rafabruto"),
+        usernameStatus = UsernameStatus.Invalid,
+    )
+
+    // SET-01.1
+
+    @Test @Config(qualifiers = LONG_LIGHT)
+    fun formLongLight() = capture(figma)
+
+    @Test @Config(qualifiers = LONG_DARK)
+    fun formLongDark() = capture(figma)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun formLight() = capture(figma)
+
+    @Test @Config(qualifiers = DARK)
+    fun formDark() = capture(figma)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun newPhotoLight() = capture(newPhoto)
+
+    @Test @Config(qualifiers = DARK)
+    fun newPhotoDark() = capture(newPhoto)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun socialAddedLight() = capture(facebookAdded)
+
+    @Test @Config(qualifiers = DARK)
+    fun socialAddedDark() = capture(facebookAdded)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun invalidLight() = capture(invalid)
+
+    @Test @Config(qualifiers = DARK)
+    fun invalidDark() = capture(invalid)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun saveErrorLight() = capture(figma, toast = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun saveErrorDark() = capture(figma, toast = true)
+
+    // SET-01.2
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoSheetLight() = capture(figma.copy(sheet = EditProfileSheet.Photo), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoSheetDark() = capture(figma.copy(sheet = EditProfileSheet.Photo), screen = true)
+
+    // SET-01.4
+
+    @Test @Config(qualifiers = LIGHT)
+    fun socialSheetLight() = capture(newPhoto.copy(sheet = EditProfileSheet.Social), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun socialSheetDark() = capture(newPhoto.copy(sheet = EditProfileSheet.Social), screen = true)
+
+    // SET-01.5
+
+    @Test @Config(qualifiers = LIGHT)
+    fun leaveLight() = capture(newPhoto.copy(leaveDialog = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun leaveDark() = capture(newPhoto.copy(leaveDialog = true), screen = true)
+
+    // Sin dibujo
+
+    @Test @Config(qualifiers = LIGHT)
+    fun countrySheetLight() = capture(countrySheet, screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun countrySheetDark() = capture(countrySheet, screen = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun loadingLight() = capture(EditProfileUiState())
+
+    @Test @Config(qualifiers = DARK)
+    fun loadingDark() = capture(EditProfileUiState())
+
+    @Test @Config(qualifiers = LIGHT)
+    fun loadErrorLight() = capture(loadError)
+
+    @Test @Config(qualifiers = DARK)
+    fun loadErrorDark() = capture(loadError)
+
+    private val countrySheet = figma.copy(
+        sheet = EditProfileSheet.Country,
+        countries = CountryData.countries(java.util.Locale.forLanguageTag("es")),
+    )
+
+    private val loadError = EditProfileUiState(
+        loading = false,
+        loadError = UiError(title = "Sin conexión", message = "Revisa tu conexión e inténtalo de nuevo.", offline = true),
+    )
+
+    private companion object {
+        const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
+        const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
+        const val LONG_LIGHT = "es-rES-w390dp-h1215dp-xxhdpi"
+        const val LONG_DARK = "es-rES-w390dp-h1215dp-night-xxhdpi"
+    }
+}

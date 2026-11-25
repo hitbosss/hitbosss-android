@@ -53,4 +53,42 @@
     <string name="settings_delete_title">¿De verdad quieres eliminar tu cuenta?</string>
     <string name="settings_delete_message">Una vez eliminada no podrás recuperarla. Quizás prefieras darte un tiempo de descanso y cerrar sesión.</string>
     <string name="settings_delete_confirm">Eliminar</string>
+
+    <!-- SET-01.1 Editar perfil (título = settings_edit_profile). Nombres de las redes: profile_social_*; Hombre/Mujer:
+         common_male/common_female; foto de galería/cámara y sus errores: auth_profile_photo_*; error de formato del nombre:
+         err_username_invalid; nombre cogido: auth_profile_username_taken; buscador de país: auth_profile_country_search.
+         settings_edit_social_help quita «YouTube o Strava» del literal del Figma (B25: no se pueden añadir). -->
+    <string name="settings_edit_photo_section">Foto de perfil</string>
+    <string name="settings_edit_photo_title">Tu foto</string>
+    <string name="settings_edit_photo_note">Se muestra en tu perfil y en el ranking</string>
+    <string name="settings_edit_photo_add">Añadir foto</string>
+    <string name="settings_edit_photo_change">Cambiar foto</string>
+    <string name="settings_edit_profile_section">Perfil</string>
+    <string name="settings_edit_username">Nombre de usuario</string>
+    <string name="settings_edit_username_help">Es lo que verán los demás en tu perfil y en el ranking</string>
+    <string name="settings_edit_social_section">Redes sociales</string>
+    <string name="settings_edit_social_placeholder">Tu usuario de %1$s</string>
+    <string name="settings_edit_social_remove">Quitar %1$s</string>
+    <string name="settings_edit_social_add">Añadir red social</string>
+    <string name="settings_edit_social_help">Instagram, TikTok, Facebook o X. Añade solo las que quieras mostrar.</string>
+    <string name="settings_edit_personal_section">Datos personales</string>
+    <string name="settings_edit_gender">Género</string>
+    <string name="settings_edit_birth">Fecha de nacimiento</string>
+    <string name="settings_edit_birth_pattern">dd/MM/yyyy</string>
+    <string name="settings_edit_country">País</string>
+    <string name="settings_edit_info_title">¿Buscas tu peso o tu altura?</string>
+    <string name="settings_edit_info_message">Se actualizan desde Progreso › Físico, junto al resto de tus medidas.</string>
+    <string name="settings_edit_save">Guardar cambios</string>
+
+    <!-- SET-01.2 -->
+    <string name="settings_edit_photo_sheet">Foto principal</string>
+
+    <!-- SET-01.4 (título = settings_edit_social_add) -->
+    <string name="settings_edit_social_added">Ya añadida</string>
+    <string name="settings_edit_social_add_account">Añadir tu cuenta</string>
+
+    <!-- SET-01.5 -->
+    <string name="settings_edit_leave_title">¿Salir sin guardar?</string>
+    <string name="settings_edit_leave_message">Tienes cambios sin guardar. Si sales ahora, los perderás.</string>
+    <string name="settings_edit_leave_confirm">No guardar</string>
 </resources>

@@ -501,7 +501,12 @@ internal fun BirthDateStep(state: ProfileSetupUiState, onAction: (ProfileSetupAc
         }
     }
     if (state.datePicker) {
-        BirthDatePickerDialog(state, onAction)
+        BirthDatePickerDialog(
+            selected = state.birthDate,
+            today = state.today,
+            onSelect = { onAction(ProfileSetupAction.BirthDateSelected(it)) },
+            onDismiss = { onAction(ProfileSetupAction.CloseDatePicker) },
+        )
     }
 }
 
@@ -533,17 +538,22 @@ private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
  * Selector de fecha del sistema (Material 3, calendario o escribiéndola), con los colores del tema. Solo deja días hasta
- * hoy (UTC) y años de hace 100 hasta este; sin fecha, se abre en el mes de hace 25 años (el valor inicial de la 3.x).
- * Las fechas del selector son medianoches UTC, como las pide el API.
+ * [today] (UTC) y años de hace 100 hasta este; sin fecha ([selected] `null`), se abre en el mes de hace 25 años (el valor
+ * inicial de la 3.x). Las fechas del selector son medianoches UTC, como las pide el API. Lo usan la ficha (LOG-06.10) y
+ * Editar perfil (SET-01.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BirthDatePickerDialog(state: ProfileSetupUiState, onAction: (ProfileSetupAction) -> Unit) {
-    val today = state.today
+internal fun BirthDatePickerDialog(
+    selected: LocalDate?,
+    today: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val todayMillis = today.toUtcMillis()
     val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = state.birthDate?.toUtcMillis(),
-        initialDisplayedMonthMillis = (state.birthDate ?: today.minusYears(DEFAULT_AGE_YEARS)).toUtcMillis(),
+        initialSelectedDateMillis = selected?.toUtcMillis(),
+        initialDisplayedMonthMillis = (selected ?: today.minusYears(DEFAULT_AGE_YEARS)).toUtcMillis(),
         yearRange = (today.year - MAX_AGE_YEARS)..today.year,
         selectableDates = remember(todayMillis) {
             object : SelectableDates {
@@ -553,15 +563,13 @@ private fun BirthDatePickerDialog(state: ProfileSetupUiState, onAction: (Profile
         },
     )
     DatePickerDialog(
-        onDismissRequest = { onAction(ProfileSetupAction.CloseDatePicker) },
+        onDismissRequest = onDismiss,
         confirmButton = {
             HbButton(
                 text = stringResource(R.string.common_accept),
                 onClick = {
                     val millis = pickerState.selectedDateMillis
-                    if (millis != null) {
-                        onAction(ProfileSetupAction.BirthDateSelected(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()))
-                    }
+                    if (millis != null) onSelect(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
                 },
                 type = HbButtonType.Ghost,
                 size = HbButtonSize.M,
@@ -571,7 +579,7 @@ private fun BirthDatePickerDialog(state: ProfileSetupUiState, onAction: (Profile
         dismissButton = {
             HbButton(
                 text = stringResource(R.string.common_cancel),
-                onClick = { onAction(ProfileSetupAction.CloseDatePicker) },
+                onClick = onDismiss,
                 type = HbButtonType.Ghost,
                 size = HbButtonSize.M,
             )

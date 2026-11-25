@@ -13,8 +13,8 @@ import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
- * Ajustes (4.0, SET-00.1) y lo que cuelga de ellos, aún de la 3.x (editar perfil, calculadora, normas, Hits ocultos,
- * tutoriales, privacidad). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
+ * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1) y lo que cuelga de Ajustes aún de la 3.x (calculadora, normas,
+ * Hits ocultos, tutoriales, privacidad). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
@@ -32,15 +32,13 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     composable<Routes.EditProfile> {
-        LegacyScreen {
-            EditProfileScreen(
-                onBack = { navController.popBackStack() },
-                // Al guardar, vuelve al perfil (que ya se recarga vía RefreshCoordinator), saltándose Ajustes.
-                onSaved = {
-                    if (!navController.popBackStack<Routes.ProfileHome>(inclusive = false)) navController.popBackStack()
-                },
-            )
-        }
+        EditProfileRoute(
+            onBack = { navController.popBackStack() },
+            // Al guardar, vuelve al perfil (que ya se recarga vía RefreshCoordinator), también si se entró por Ajustes.
+            onSaved = {
+                if (!navController.popBackStack<Routes.ProfileHome>(inclusive = false)) navController.popBackStack()
+            },
+        )
     }
 
     composable<Routes.CommunityRules> {

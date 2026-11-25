@@ -1,374 +1,522 @@
 package com.hitbosss.presentation.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import coil.compose.AsyncImage
-import com.hitbosss.R
-import com.hitbosss.presentation.designsystem.components.placeholderPainter
-import com.hitbosss.presentation.designsystem.components.HitTopBar
-import com.hitbosss.presentation.designsystem.theme.Gray100
-import com.hitbosss.presentation.designsystem.theme.Gray200
-import com.hitbosss.presentation.designsystem.theme.Gray300
-import com.hitbosss.presentation.designsystem.theme.Gray400
-import com.hitbosss.presentation.designsystem.theme.Gray500
-import com.hitbosss.presentation.designsystem.theme.Gray700
-import com.hitbosss.presentation.designsystem.theme.Gray800
-import com.hitbosss.presentation.designsystem.theme.HitbosssType
-import com.hitbosss.presentation.designsystem.theme.Primary500
-import com.hitbosss.presentation.designsystem.theme.Secondary500
-import com.hitbosss.presentation.designsystem.theme.Secondary800
-import com.hitbosss.presentation.feature.ranking.countryFlag
-import java.util.Calendar
 import androidx.compose.ui.res.stringResource
-import com.hitbosss.presentation.designsystem.components.HitPopup
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.hitbosss.R
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.presentation.designsystem.components.HbAlert
+import com.hitbosss.presentation.designsystem.components.HbAlertType
+import com.hitbosss.presentation.designsystem.components.HbAvatar
+import com.hitbosss.presentation.designsystem.components.HbAvatarRing
+import com.hitbosss.presentation.designsystem.components.HbAvatarSize
+import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbButtonSize
+import com.hitbosss.presentation.designsystem.components.HbButtonType
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
+import com.hitbosss.presentation.designsystem.components.HbErrorState
+import com.hitbosss.presentation.designsystem.components.HbHeader
+import com.hitbosss.presentation.designsystem.components.HbHeaderType
+import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
+import com.hitbosss.presentation.designsystem.components.HbSpinner
+import com.hitbosss.presentation.designsystem.components.HbSpinnerSize
+import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
+import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbTextField
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.showHbToast
+import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.auth.BirthDatePickerDialog
+import com.hitbosss.presentation.feature.auth.UsernameStatus
+import com.hitbosss.presentation.feature.auth.launchOrElse
 import kotlinx.coroutines.launch
-import com.hitbosss.presentation.designsystem.components.Counter
-import com.hitbosss.presentation.designsystem.components.FieldLabel
-import com.hitbosss.presentation.designsystem.components.formatMillisDate
+import java.time.format.DateTimeFormatter
 
+/**
+ * Conecta Editar perfil con su ViewModel: la cámara (con su permiso) y el selector de fotos del sistema, los Toast de
+ * error (el de guardar con «Reintentar») y la salida.
+ *
+ * @param onBack salir sin guardar (sin cambios o «No guardar»).
+ * @param onSaved guardado: vuelve al perfil.
+ */
 @Composable
-fun EditProfileScreen(onBack: () -> Unit, onSaved: () -> Unit = onBack, viewModel: EditProfileViewModel = hiltViewModel()) {
+fun EditProfileRoute(
+    onBack: () -> Unit,
+    onSaved: () -> Unit,
+    viewModel: EditProfileViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pickProfile = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(viewModel::onProfilePicked) }
-    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(viewModel::onCoverPicked) }
-
-    var showDate by remember { mutableStateOf(false) }
-    var showCountry by remember { mutableStateOf(false) }
-
-    // Al guardar se vuelve al perfil (recargado); el botón atrás vuelve a Ajustes.
-    LaunchedEffect(state.saved) { if (state.saved) onSaved() }
-
-    Column(Modifier.fillMaxSize().background(Gray100)) {
-        HitTopBar(title = stringResource(R.string.settings_edit_profile), onBack = onBack)
-        if (state.isLoading) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Primary500) }
-            return@Column
+    val back by rememberUpdatedState(onBack)
+    val saved by rememberUpdatedState(onSaved)
+    val context = LocalContext.current
+    val toasts = LocalHbToastHostState.current
+    val scope = rememberCoroutineScope()
+    val saveError = stringResource(R.string.err_save_profile)
+    val retry = stringResource(R.string.ds_empty_retry)
+    // A dónde escribe la cámara mientras se pide el permiso (sobrevive a recrear la actividad).
+    var cameraTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        viewModel.onAction(EditProfileAction.CameraResult(ok))
+    }
+    val noCamera = { viewModel.onAction(EditProfileAction.PhotoAppMissing(camera = true)) }
+    val noGallery = { viewModel.onAction(EditProfileAction.PhotoAppMissing(camera = false)) }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val target = cameraTarget
+        when {
+            !granted -> viewModel.onAction(EditProfileAction.CameraDenied)
+            target != null -> takePicture.launchOrElse(target.toUri(), noCamera)
         }
-
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
-        ) {
-            LabelEditRow(stringResource(R.string.edit_main_photo)) { pickProfile.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            AsyncImage(
-                model = state.profilePicUri ?: state.profilePicUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                placeholder = placeholderPainter(), error = placeholderPainter(), fallback = placeholderPainter(),
-                // Centrada como en iOS (la foto va dentro de un VStack, que centra en horizontal).
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp).size(90.dp).clip(RoundedCornerShape(10.dp)).background(Gray200),
-            )
-            LabelEditRow(stringResource(R.string.edit_cover)) { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            AsyncImage(
-                model = state.coverPicUri ?: state.coverPicUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth().height(200.dp).clip(RoundedCornerShape(8.dp)).background(Gray400),
-            )
-
-            FieldLabel(stringResource(R.string.edit_name))
-            ProfileTextField(state.fullName, viewModel::onFullName)
-            Counter(state.fullName.length, viewModel.maxNameLength)
-            Spacer(Modifier.height(8.dp))
-
-            FieldLabel(stringResource(R.string.edit_username))
-            ProfileTextField(state.username, viewModel::onUsername)
-            Counter(state.username.length, viewModel.maxUsernameLength)
-            Spacer(Modifier.height(8.dp))
-
-            FieldLabel(stringResource(R.string.common_description))
-            DescriptionField(state.description, viewModel::onDescription)
-            Counter(state.description.length, viewModel.maxDescriptionLength)
-            Spacer(Modifier.height(8.dp))
-
-            FieldLabel(stringResource(R.string.edit_social))
-            SocialField(R.drawable.im_icon_facebook, stringResource(R.string.edit_facebook), state.facebook, viewModel::onFacebook)
-            Spacer(Modifier.height(8.dp))
-            SocialField(R.drawable.im_icon_instagram, stringResource(R.string.edit_instagram), state.instagram, viewModel::onInstagram)
-            Spacer(Modifier.height(8.dp))
-            SocialField(R.drawable.im_icon_tik_tok, stringResource(R.string.edit_tiktok), state.tiktok, viewModel::onTiktok)
-            Spacer(Modifier.height(8.dp))
-            SocialField(R.drawable.im_icon_x, stringResource(R.string.edit_x), state.x, viewModel::onX)
-            Spacer(Modifier.height(24.dp))
-
-            FieldLabel(stringResource(R.string.edit_gender))
-            GenderSegmented(state.gender, viewModel::onGender)
-            Spacer(Modifier.height(24.dp))
-
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.edit_birth), style = HitbosssType.bodyDefaultEmphasis, color = Gray500, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Gray200).clickable { showDate = true }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Text(state.birthDate?.let { formatMillisDate(it, "d MMM yyyy") } ?: stringResource(R.string.common_select), style = HitbosssType.bodyDefaultEmphasis, color = Gray800)
+    }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.onAction(EditProfileAction.PhotoPicked(uri.toString()))
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    EditProfileEvent.Leave -> back()
+                    EditProfileEvent.Saved -> saved()
+                    is EditProfileEvent.OpenCamera -> {
+                        cameraTarget = event.target
+                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            takePicture.launchOrElse(event.target.toUri(), noCamera)
+                        } else {
+                            cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
+                        }
+                    }
+                    EditProfileEvent.OpenGallery ->
+                        pickPhoto.launchOrElse(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), noGallery)
+                    is EditProfileEvent.PhotoError -> {
+                        val message = context.getString(event.message)
+                        scope.launch { toasts.showHbToast(HbToastType.Error, message) }
+                    }
+                    EditProfileEvent.SaveFailed -> scope.launch {
+                        if (toasts.showHbToast(HbToastType.Error, saveError, retry) == SnackbarResult.ActionPerformed) {
+                            viewModel.onAction(EditProfileAction.Save)
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(24.dp))
-
-            FieldLabel(stringResource(R.string.edit_country))
-            DropdownBox(
-                content = {
-                    if (state.countryCode.isNotBlank()) {
-                        Text(countryFlag(state.countryCode), style = HitbosssType.bodyLargeRegular)
-                        Spacer(Modifier.size(8.dp))
-                    }
-                    Text(CountryData.label(state.countryCode).ifBlank { stringResource(R.string.edit_select_country) }, style = HitbosssType.bodyDefaultRegular, color = Gray800)
-                },
-                onClick = { showCountry = true },
-            )
-            Spacer(Modifier.height(24.dp))
-
-            FieldLabel(stringResource(R.string.edit_measurement_system))
-            SystemDropdown(state.system, viewModel::onSystem)
-            Spacer(Modifier.height(24.dp))
-
-            FieldLabel(stringResource(R.string.edit_weight))
-            UnitField(state.weightText, viewModel::onWeight, state.weightUnit)
-            Spacer(Modifier.height(24.dp))
-
-            FieldLabel(stringResource(R.string.edit_height))
-            if (state.system == MeasureSystem.Metric) {
-                UnitField(state.heightCmText, viewModel::onHeightCm, "CM")
-            } else {
-                UnitField(state.heightFeetText, viewModel::onHeightFeet, "FT")
-                Spacer(Modifier.height(8.dp))
-                UnitField(state.heightInchesText, viewModel::onHeightInches, "IN")
-            }
         }
+    }
+    EditProfileScreen(state = state, onAction = viewModel::onAction)
+}
 
-        val enabled = state.canSave
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp)
-                .clip(RoundedCornerShape(12.dp)).background(if (enabled) Secondary800 else Gray300)
-                .clickable(enabled = enabled) { viewModel.save() }.padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (state.saving) CircularProgressIndicator(color = Gray100, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-            else Text(stringResource(R.string.edit_save), style = HitbosssType.bodyLargeEmphasis, color = if (enabled) Gray100 else Gray500)
+/**
+ * Editar perfil (settings.md SET-01.1), pasiva: Header Nav y, en un solo scroll sobre `bg/canvas`, la foto (Avatar de 56,
+ * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto»), el nombre de usuario, las redes (un campo por red
+ * con la X que la quita y «Añadir red social»), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
+ * cambios» al final. Encima, según [EditProfileUiState]: las hojas «Foto principal» (SET-01.2), «Añadir red social»
+ * (SET-01.4) y País, el selector de fecha y «¿Salir sin guardar?» (SET-01.5). Atrás del sistema = la flecha.
+ *
+ * Sin dibujo: cargando (Spinner), error de carga (Error State del DS con «Reintentar») y guardando (el botón gira).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditProfileScreen(
+    state: EditProfileUiState,
+    onAction: (EditProfileAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HbSystemBars(style = HbStatusBarStyle.Default)
+    BackHandler { onAction(EditProfileAction.Back) }
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(HbTheme.colors.bgCanvas),
+    ) {
+        HbHeader(
+            title = stringResource(R.string.settings_edit_profile),
+            type = HbHeaderType.Nav,
+            onBack = { onAction(EditProfileAction.Back) },
+        )
+        when {
+            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                HbSpinner(size = HbSpinnerSize.L)
+            }
+            state.original == null -> state.loadError?.let { error ->
+                HbErrorState(error = error, onRetry = { onAction(EditProfileAction.RetryLoad) })
+            }
+            else -> EditProfileForm(state, onAction)
         }
     }
 
-    if (showDate) BirthDatePicker(state.birthDate, onPick = { viewModel.onBirthDate(it); showDate = false }, onDismiss = { showDate = false })
-    if (showCountry) CountryPickerDialog(onPick = { viewModel.onCountry(it); showCountry = false }, onDismiss = { showCountry = false })
-
-    state.error?.let {
-        HitPopup(
-            title = it.title,      // título + cuerpo ya localizados por la VM (mapeados por errorCode)
-            message = it.message,
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = viewModel::clearError,
-            onDismissRequest = viewModel::clearError,
+    when (state.sheet) {
+        EditProfileSheet.Photo -> PhotoSheet(onAction)
+        EditProfileSheet.Social -> SocialSheet(state.addedPlatforms, onAction)
+        EditProfileSheet.Country -> CountrySheet(state, onAction)
+        null -> Unit
+    }
+    if (state.datePicker) {
+        BirthDatePickerDialog(
+            selected = state.form.birthDate,
+            today = state.today,
+            onSelect = { onAction(EditProfileAction.BirthDateSelected(it)) },
+            onDismiss = { onAction(EditProfileAction.CloseDatePicker) },
+        )
+    }
+    if (state.leaveDialog) {
+        HbDialog(
+            type = HbDialogType.Destructive,
+            title = stringResource(R.string.settings_edit_leave_title),
+            message = stringResource(R.string.settings_edit_leave_message),
+            confirmText = stringResource(R.string.settings_edit_leave_confirm),
+            onConfirm = { onAction(EditProfileAction.ConfirmLeave) },
+            onDismissRequest = { onAction(EditProfileAction.DismissLeave) },
         )
     }
 }
 
-// MARK: - Campos
-
 @Composable
-private fun LabelEditRow(label: String, onEdit: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = HitbosssType.bodySmallEmphasis, color = Gray500, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.common_edit), style = HitbosssType.bodySmallEmphasis, color = Secondary500, modifier = Modifier.clickable { onEdit() })
-    }
-}
-
-@Composable
-private fun ProfileTextField(value: String, onChange: (String) -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp)).background(Gray200)
-            .border(1.dp, Gray300, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart,
+private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = HbSpacing.screenHorizontal)
+            .padding(top = HbSpacing.xs, bottom = HbSpacing.xl2)
+            .navigationBarsPadding()
+            .testTag(EDIT_PROFILE_LIST_TAG),
     ) {
-        BasicTextField(value, onChange, singleLine = true, textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800), modifier = Modifier.fillMaxWidth())
-    }
-}
+        SectionTitle(stringResource(R.string.settings_edit_photo_section))
+        Spacer(Modifier.height(HbSpacing.sm))
+        PhotoRow(state, onAction)
 
-@Composable
-private fun DescriptionField(value: String, onChange: (String) -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(8.dp)).background(Gray200)
-            .border(1.dp, Gray300, RoundedCornerShape(8.dp)).padding(16.dp),
-    ) {
-        BasicTextField(value, onChange, textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800), modifier = Modifier.fillMaxWidth())
-    }
-}
+        SectionGap()
+        SectionTitle(stringResource(R.string.settings_edit_profile_section))
+        Spacer(Modifier.height(HbSpacing.md))
+        UsernameField(state, onAction)
 
-@Composable
-private fun SocialField(@DrawableRes icon: Int, placeholder: String, value: String, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp)).background(Gray200)
-            .border(1.dp, Gray300, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Icono de marca de iOS (iconInstagram/iconX/iconTikTok/iconFacebook), 24x24.
-        Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
-        Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(placeholder, style = HitbosssType.bodyDefaultRegular, color = Gray500)
-            BasicTextField(value, onChange, singleLine = true, textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800), modifier = Modifier.fillMaxWidth())
+        SectionGap()
+        SectionTitle(stringResource(R.string.settings_edit_social_section))
+        SocialFields(state, onAction)
+        Spacer(Modifier.height(HbSpacing.md - BUTTON_TOUCH_INSET))
+        HbButton(
+            text = stringResource(R.string.settings_edit_social_add),
+            onClick = { onAction(EditProfileAction.OpenSocialSheet) },
+            type = HbButtonType.Tertiary,
+            size = HbButtonSize.M,
+            leadingIcon = painterResource(HbIcons.Add),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(EDIT_PROFILE_ADD_SOCIAL_TAG),
+        )
+        Spacer(Modifier.height(HbSpacing.sm - BUTTON_TOUCH_INSET))
+        HbText(
+            stringResource(R.string.settings_edit_social_help),
+            HbTheme.type.bodyS,
+            color = HbTheme.colors.contentTertiary,
+        )
+
+        SectionGap()
+        SectionTitle(stringResource(R.string.settings_edit_personal_section))
+        Spacer(Modifier.height(HbSpacing.md))
+        FieldLabel(stringResource(R.string.settings_edit_gender))
+        Spacer(Modifier.height(HbSpacing.xs))
+        HbSegmentedControl(
+            items = listOf(stringResource(R.string.common_male), stringResource(R.string.common_female)),
+            // Sin género guardado (cuentas antiguas) se ve Hombre, como la 3.x; no se envía hasta que se toque.
+            selectedIndex = if (state.form.gender == Gender.Female) 1 else 0,
+            onSelect = { onAction(EditProfileAction.GenderSelected(if (it == 1) Gender.Female else Gender.Male)) },
+            modifier = Modifier.testTag(EDIT_PROFILE_GENDER_TAG),
+        )
+        Spacer(Modifier.height(HbSpacing.md))
+        val pattern = stringResource(R.string.settings_edit_birth_pattern)
+        val birth = remember(state.form.birthDate, pattern) {
+            state.form.birthDate?.format(DateTimeFormatter.ofPattern(pattern)).orEmpty()
         }
+        PickerField(
+            label = stringResource(R.string.settings_edit_birth),
+            value = birth,
+            trailing = null,
+            onClick = { onAction(EditProfileAction.OpenDatePicker) },
+            tag = EDIT_PROFILE_BIRTH_TAG,
+        )
+        Spacer(Modifier.height(HbSpacing.md))
+        val locale = hbResourceLocale()
+        PickerField(
+            label = stringResource(R.string.settings_edit_country),
+            value = remember(state.form.countryCode, locale) { CountryData.label(state.form.countryCode, locale) },
+            trailing = HbIcons.KeyboardArrowDown,
+            onClick = { onAction(EditProfileAction.OpenCountrySheet) },
+            tag = EDIT_PROFILE_COUNTRY_TAG,
+        )
+
+        Spacer(Modifier.height(INFO_GAP))
+        HbAlert(
+            type = HbAlertType.Info,
+            title = stringResource(R.string.settings_edit_info_title),
+            message = stringResource(R.string.settings_edit_info_message),
+        )
+        Spacer(Modifier.height(INFO_GAP))
+        HbButton(
+            text = stringResource(R.string.settings_edit_save),
+            onClick = { onAction(EditProfileAction.Save) },
+            loading = state.saving,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(EDIT_PROFILE_SAVE_TAG),
+        )
     }
 }
 
+/** Título de grupo (Label/S `content/tertiary`, sin caja, como los de Ajustes: el Figma no pinta la ficha Section Header). */
 @Composable
-private fun GenderSegmented(gender: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Gray200).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("male" to stringResource(R.string.common_male), "female" to stringResource(R.string.common_female)).forEach { (key, label) ->
-            val sel = gender == key
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(if (sel) Gray100 else Color.Transparent)
-                    .clickable { onSelect(key) }.padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = HitbosssType.bodyDefaultEmphasis, color = if (sel) Gray700 else Gray500)
-            }
-        }
-    }
+private fun SectionTitle(text: String) {
+    HbText(
+        text,
+        HbTheme.type.labelS,
+        color = HbTheme.colors.contentTertiary,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+/** Etiqueta de campo sin Text Field (la del género), como la del DS: Label/S SemiBold `content/secondary`. */
+@Composable
+private fun FieldLabel(text: String) {
+    HbText(text, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary)
 }
 
 @Composable
-private fun DropdownBox(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(8.dp)).background(Gray100)
-            .border(1.dp, Gray300, RoundedCornerShape(8.dp)).clickable { onClick() }.padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
-        Spacer(Modifier.weight(1f))
-        androidx.compose.material3.Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Gray800)
-    }
-}
+private fun ColumnScope.SectionGap() = Spacer(Modifier.height(HbSpacing.xl2))
 
+/** Avatar de 56 (anillo de marca con una foto nueva sin guardar), «Tu foto» y su nota, y el botón de la hoja. */
 @Composable
-private fun SystemDropdown(system: MeasureSystem, onSelect: (MeasureSystem) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        DropdownBox(content = { Text(system.display, style = HitbosssType.bodyDefaultRegular, color = Gray800) }, onClick = { expanded = true })
-        androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            MeasureSystem.entries.forEach { s ->
-                androidx.compose.material3.DropdownMenuItem(text = { Text(s.display, style = HitbosssType.bodyLargeRegular) }, onClick = { onSelect(s); expanded = false })
-            }
-        }
-    }
-}
-
-@Composable
-private fun UnitField(value: String, onChange: (String) -> Unit, unit: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(8.dp)).background(Gray200)
-                .border(1.dp, Gray300, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicTextField(
-                value, onChange, singleLine = true, textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+private fun PhotoRow(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
+    val colors = HbTheme.colors
+    // Avatar y título alineados arriba (Figma); el botón, centrado en el alto del avatar.
+    Row(verticalAlignment = Alignment.Top) {
+        HbAvatar(
+            username = state.form.username.ifBlank { state.original?.username.orEmpty() },
+            photoUrl = state.shownPhoto,
+            size = HbAvatarSize.L,
+            ring = if (state.newPhoto != null) HbAvatarRing.Brand else HbAvatarRing.None,
+            ringGapColor = colors.bgCanvas,
+        )
+        Spacer(Modifier.width(HbSpacing.md))
+        Column(Modifier.weight(1f)) {
+            HbText(stringResource(R.string.settings_edit_photo_title), HbTheme.type.bodyLSemiBold)
+            HbText(
+                stringResource(R.string.settings_edit_photo_note),
+                HbTheme.type.bodyM,
+                color = colors.contentTertiary,
             )
         }
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Gray300, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-            Text(unit, style = HitbosssType.bodyLargeEmphasis, color = Gray500)
+        Spacer(Modifier.width(HbSpacing.xs))
+        Box(Modifier.height(HbAvatarSize.L.diameter), contentAlignment = Alignment.Center) {
+            HbButton(
+                text = stringResource(if (state.hasPhoto) R.string.settings_edit_photo_change else R.string.settings_edit_photo_add),
+                onClick = { onAction(EditProfileAction.OpenPhotoSheet) },
+                type = HbButtonType.Tertiary,
+                size = HbButtonSize.S,
+                loading = state.preparingPhoto,
+                modifier = Modifier.testTag(EDIT_PROFILE_PHOTO_TAG),
+            )
         }
     }
 }
 
-// MARK: - Pickers
-
-@OptIn(ExperimentalMaterial3Api::class)
+/** Nombre de usuario: error de formato (copy de `USERNAME_INVALID`), cogido o sin comprobar en lugar de la ayuda. */
 @Composable
-private fun BirthDatePicker(current: Long?, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    val cal = Calendar.getInstance()
-    val maxMillis = cal.apply { add(Calendar.YEAR, -18) }.timeInMillis
-    val minMillis = Calendar.getInstance().apply { add(Calendar.YEAR, -90) }.timeInMillis
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = current ?: maxMillis,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in minMillis..maxMillis
-        },
+private fun UsernameField(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
+    val error = when (state.usernameStatus) {
+        UsernameStatus.Invalid -> stringResource(R.string.err_username_invalid)
+        UsernameStatus.Taken -> stringResource(R.string.auth_profile_username_taken)
+        UsernameStatus.Failed -> state.usernameFailure ?: stringResource(R.string.auth_profile_username_check_failed)
+        else -> null
+    }
+    HbTextField(
+        value = state.form.username,
+        onValueChange = { onAction(EditProfileAction.UsernameChanged(it)) },
+        label = stringResource(R.string.settings_edit_username),
+        helperText = stringResource(R.string.settings_edit_username_help),
+        errorText = error,
+        keyboardOptions = PLAIN_KEYBOARD,
+        modifier = Modifier.testTag(EDIT_PROFILE_USERNAME_TAG),
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { pickerState.selectedDateMillis?.let(onPick) }) { Text(stringResource(R.string.common_accept)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    ) { DatePicker(state = pickerState) }
 }
 
+/** Un campo por red añadida (etiqueta con el nombre, «@» delante del usuario y la X que la quita). */
 @Composable
-private fun CountryPickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(query) {
-        if (query.isBlank()) CountryData.all
-        else CountryData.all.filter { it.name.contains(query, true) || it.code.contains(query, true) }
+private fun SocialFields(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
+    val requesters = remember { SocialPlatform.entries.associateWith { FocusRequester() } }
+    state.form.socials.forEachIndexed { index, social ->
+        val name = stringResource(social.platform.label)
+        // Del título «Redes sociales» a la primera etiqueta, 12 (medido); entre redes, 16.
+        Spacer(Modifier.height(if (index == 0) HbSpacing.sm else HbSpacing.md))
+        HbTextField(
+            value = social.username,
+            onValueChange = { onAction(EditProfileAction.SocialChanged(social.platform, it)) },
+            label = name,
+            placeholder = stringResource(R.string.settings_edit_social_placeholder, name),
+            trailingIcon = painterResource(HbIcons.Close),
+            trailingIconContentDescription = stringResource(R.string.settings_edit_social_remove, name),
+            onTrailingIconClick = { onAction(EditProfileAction.RemoveSocial(social.platform)) },
+            keyboardOptions = PLAIN_KEYBOARD,
+            visualTransformation = AtPrefixTransformation,
+            modifier = Modifier
+                .focusRequester(requesters.getValue(social.platform))
+                .testTag(socialFieldTag(social.platform)),
+        )
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Gray100).padding(16.dp)) {
-            Text(stringResource(R.string.edit_country), style = HitbosssType.titleBody, color = Gray800)
-            Spacer(Modifier.height(12.dp))
-            Box(
-                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(8.dp)).background(Gray200).padding(horizontal = 12.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (query.isEmpty()) Text(stringResource(R.string.onboarding_search_country), style = HitbosssType.bodyDefaultRegular, color = Gray500)
-                BasicTextField(query, { query = it }, singleLine = true, textStyle = HitbosssType.bodyDefaultRegular.copy(color = Gray800), modifier = Modifier.fillMaxWidth())
-            }
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                items(filtered) { c ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onPick(c.code) }.padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(countryFlag(c.code), style = HitbosssType.bodyLargeRegular)
-                        Text(c.name, style = HitbosssType.bodyDefaultRegular, color = Gray800)
-                    }
-                }
-            }
+    val focus = state.focusSocial
+    LaunchedEffect(focus) {
+        if (focus != null) {
+            runCatching { requesters.getValue(focus).requestFocus() }
+            onAction(EditProfileAction.SocialFocused)
         }
     }
 }
 
+/** Campo de solo lectura que abre un selector (fecha, país): el Text Field del DS con toda su superficie tocable. */
+@Composable
+private fun PickerField(label: String, value: String, trailing: Int?, onClick: () -> Unit, tag: String) {
+    Box {
+        HbTextField(
+            value = value,
+            onValueChange = {},
+            label = label,
+            readOnly = true,
+            trailingIcon = trailing?.let { painterResource(it) },
+            modifier = Modifier.hbPickerFieldBehind(),
+        )
+        // Encima de todo el campo (etiqueta incluida): el toque abre el selector en vez de dar el foco al texto.
+        Box(
+            Modifier
+                .matchParentSize()
+                .hbPickerClick(label, value, onClick)
+                .testTag(tag),
+        )
+    }
+}
+
+/** La «@» delante del usuario de una red (se guarda sin ella). Vacío, sin «@» (sale el placeholder). */
+private object AtPrefixTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (text.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
+        return TransformedText(
+            AnnotatedString("@") + text,
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = offset + 1
+                override fun transformedToOriginal(offset: Int) = (offset - 1).coerceIn(0, text.length)
+            },
+        )
+    }
+}
+
+/** Nombre y redes: sin autocorrección ni mayúscula inicial. */
+private val PLAIN_KEYBOARD = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Ascii,
+    imeAction = ImeAction.Next,
+)
+
+/**
+ * Lo que el botón M reserva por encima y por debajo para su zona táctil de 48 (alto visible 36): se descuenta de los
+ * huecos medidos en el Figma, que van desde el borde visible.
+ */
+private val BUTTON_TOUCH_INSET = 6.dp
+
+/** Del país al aviso y del aviso a «Guardar cambios» (medido: 36). */
+private val INFO_GAP = HbSpacing.xl2 + HbSpacing.xs2
+
+internal const val EDIT_PROFILE_LIST_TAG = "edit_profile_list"
+internal const val EDIT_PROFILE_PHOTO_TAG = "edit_profile_photo"
+internal const val EDIT_PROFILE_USERNAME_TAG = "edit_profile_username"
+internal const val EDIT_PROFILE_ADD_SOCIAL_TAG = "edit_profile_add_social"
+internal const val EDIT_PROFILE_GENDER_TAG = "edit_profile_gender"
+internal const val EDIT_PROFILE_BIRTH_TAG = "edit_profile_birth"
+internal const val EDIT_PROFILE_COUNTRY_TAG = "edit_profile_country"
+internal const val EDIT_PROFILE_SAVE_TAG = "edit_profile_save"
+internal fun socialFieldTag(platform: SocialPlatform) = "edit_profile_social_${platform.apiName}"
+
+@Preview(name = "Claro", widthDp = 390, heightDp = 1220)
+@Preview(name = "Oscuro", widthDp = 390, heightDp = 1220, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun EditProfileScreenPreview() {
+    HbTheme { EditProfileScreen(state = editProfilePreviewState(), onAction = {}) }
+}
+
+/** Los datos del Figma (marcos_vidal, Instagram y TikTok, Hombre, 14/03/1999, España). */
+internal fun editProfilePreviewState(): EditProfileUiState {
+    val form = EditProfileForm(
+        username = "marcos_vidal",
+        socials = listOf(
+            SocialField(SocialPlatform.Instagram, "marcos_vidal"),
+            SocialField(SocialPlatform.TikTok, "marcosvidal.lifts"),
+        ),
+        gender = Gender.Male,
+        birthDate = java.time.LocalDate.of(1999, 3, 14),
+        countryCode = "ES",
+    )
+    return EditProfileUiState(loading = false, original = form, form = form, today = java.time.LocalDate.of(2026, 11, 25))
+}

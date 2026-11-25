@@ -1,276 +1,588 @@
 package com.hitbosss.presentation.feature.settings
 
 import android.content.Context
-import android.net.Uri
+import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil.annotation.ExperimentalCoilApi
+import coil.imageLoader
+import com.hitbosss.R
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.di.DispatchersModule
+import com.hitbosss.core.network.toApiError
+import com.hitbosss.core.network.toUiError
+import com.hitbosss.core.network.UiError
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.isValidUsername
+import com.hitbosss.domain.model.usernameInput
+import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.UserRepository
-import com.hitbosss.domain.usecase.GetCurrentUserUseCase
+import com.hitbosss.domain.repository.UsernameRepository
+import com.hitbosss.presentation.feature.auth.UsernameStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import com.hitbosss.R
-import com.hitbosss.core.network.UiError
-import com.hitbosss.core.network.toUiError
-import coil.imageLoader
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Locale
 import javax.inject.Inject
-import kotlin.math.abs
-import androidx.compose.foundation.layout.height
+import javax.inject.Named
 
-/** Sistema de medidas (igual que MeasurementSystem de iOS). */
-enum class MeasureSystem(val apiValue: String, val display: String) {
-    Metric("metric", "Métrico (Kg, Cm)"),
-    Imperial("imperial", "Imperial (Lb, Ft)"),
-}
+/**
+ * Redes que se pueden añadir en Editar perfil (SET-01.4), en el orden del Figma. Sin YouTube ni Strava: el catálogo del
+ * API no las tiene (B25, G11); cuando las tenga, se añaden aquí con su `base_url`.
+ */
+enum class SocialPlatform(val apiName: String, private val baseUrl: String, @StringRes val label: Int) {
+    Instagram("instagram", "https://www.instagram.com", R.string.profile_social_instagram),
+    TikTok("tiktok", "https://www.tiktok.com", R.string.profile_social_tiktok),
+    Facebook("facebook", "https://www.facebook.com", R.string.profile_social_facebook),
+    X("x", "https://www.x.com", R.string.profile_social_x),
+    ;
 
-data class EditProfileUiState(
-    val isLoading: Boolean = true,
-    val fullName: String = "",
-    val username: String = "",
-    val description: String = "",
-    val facebook: String = "",
-    val instagram: String = "",
-    val tiktok: String = "",
-    val x: String = "",
-    val gender: String = "male",
-    val birthDate: Long? = null,           // millis
-    val countryCode: String = "",
-    val system: MeasureSystem = MeasureSystem.Metric,
-    val weightText: String = "",
-    val heightCmText: String = "",
-    val heightFeetText: String = "",
-    val heightInchesText: String = "",
-    val profilePicUrl: String? = null,
-    val coverPicUrl: String? = null,
-    val profilePicUri: Uri? = null,
-    val coverPicUri: Uri? = null,
-    val saving: Boolean = false,
-    val saved: Boolean = false,
-    val error: UiError? = null,
-    val original: PersonalInfo? = null,
-) {
-    val canSave: Boolean get() = hasChanges && fullName.isNotBlank() && username.isNotBlank() && !saving
-    val weightUnit: String get() = if (system == MeasureSystem.Metric) "KG" else "LB"
+    /** La URL que se envía con la red (el servidor la rehace con su `base_url`; se manda como iOS). */
+    fun url(username: String): String = "$baseUrl/$username"
 
-    val hasChanges: Boolean
-        get() {
-            val o = original ?: return false
-            return fullName != o.fullName ||
-                username != o.username ||
-                description != o.description ||
-                gender != o.gender ||
-                countryCode != o.countryCode ||
-                system.apiValue != o.measurementSystem ||
-                (birthDate ?: 0L) / 1000 != o.birthDate ||
-                abs((weightText.replace(',', '.').toDoubleOrNull() ?: 0.0) - o.weight.value) > 0.1 ||
-                socialsChanged(o) ||
-                profilePicUri != null || coverPicUri != null
-        }
-
-    private fun socialsChanged(o: PersonalInfo): Boolean {
-        fun orig(name: String) = o.socialNetworks.firstOrNull { it.name.equals(name, true) }?.username ?: ""
-        return facebook != orig("facebook") || instagram != orig("instagram") ||
-            tiktok != orig("tiktok") || x != orig("x")
+    companion object {
+        fun fromApi(name: String?): SocialPlatform? = entries.firstOrNull { it.apiName.equals(name, ignoreCase = true) }
     }
 }
 
+/** Una red del formulario: su campo con el usuario sin «@» (la «@» la pinta el campo). */
+data class SocialField(val platform: SocialPlatform, val username: String)
+
+/**
+ * Lo editable de Editar perfil (SET-01.1). [birthDate] en UTC, como la manda la ficha; [countryCode] en mayúsculas.
+ * Las redes, en el orden en que se añadieron (las del servidor primero, en su orden).
+ */
+data class EditProfileForm(
+    val username: String = "",
+    val socials: List<SocialField> = emptyList(),
+    val gender: Gender? = null,
+    val birthDate: LocalDate? = null,
+    val countryCode: String = "",
+) {
+    /** Las redes que se guardarían: las que tienen usuario. Un campo añadido y dejado vacío no cuenta. */
+    val savedSocials: List<SocialField> get() = socials.filter { it.username.isNotBlank() }
+
+    /** ¿Guarda lo mismo que [other]? Compara lo que se enviaría (las redes vacías no cuentan). */
+    fun sameAs(other: EditProfileForm): Boolean =
+        copy(socials = savedSocials) == other.copy(socials = other.savedSocials)
+}
+
+/** Hoja abierta encima de Editar perfil. */
+enum class EditProfileSheet {
+    /** SET-01.2 «Foto principal». */
+    Photo,
+
+    /** SET-01.4 «Añadir red social». */
+    Social,
+
+    /** Selector de país (sin dibujo en Editar perfil, settings.md Pregunta 9). */
+    Country,
+}
+
+/**
+ * @param original lo que hay guardado; `null` mientras carga o si la carga falló ([loadError]).
+ * @param photoUrl la foto guardada (`null` = sin foto).
+ * @param newPhoto la foto recién elegida ya preparada en local (recortada y comprimida), sin guardar: anillo rojo.
+ * @param usernameStatus lo que se sabe del nombre escrito; el propio sin cambios es [UsernameStatus.Available] sin consulta.
+ * @param focusSocial red recién añadida cuyo campo debe tomar el foco (la pantalla lo consume con
+ *   [EditProfileAction.SocialFocused]).
+ * @param today hoy en UTC (límite del selector de fecha).
+ */
+data class EditProfileUiState(
+    val loading: Boolean = true,
+    val loadError: UiError? = null,
+    val original: EditProfileForm? = null,
+    val form: EditProfileForm = EditProfileForm(),
+    val photoUrl: String? = null,
+    val newPhoto: String? = null,
+    val preparingPhoto: Boolean = false,
+    val usernameStatus: UsernameStatus = UsernameStatus.Available,
+    val usernameFailure: String? = null,
+    val sheet: EditProfileSheet? = null,
+    val countries: List<CountryData.Country> = emptyList(),
+    val countryQuery: String = "",
+    val datePicker: Boolean = false,
+    val leaveDialog: Boolean = false,
+    val saving: Boolean = false,
+    val focusSocial: SocialPlatform? = null,
+    val today: LocalDate = LocalDate.now(ZoneOffset.UTC),
+) {
+    /** Hay algo que guardar (lo que activa «¿Salir sin guardar?»). */
+    val hasChanges: Boolean
+        get() = original != null && (newPhoto != null || !form.sameAs(original))
+
+    /** Foto que pinta el avatar: la recién elegida o la guardada. */
+    val shownPhoto: String? get() = newPhoto ?: photoUrl?.takeIf { it.isNotBlank() }
+
+    /** «Cambiar foto» con foto (guardada o nueva); «Añadir foto» sin ella (Pregunta 6). */
+    val hasPhoto: Boolean get() = shownPhoto != null
+
+    /** El nombre es el problema: borde y texto de error (SET-01.1 Validación). */
+    val usernameError: Boolean
+        get() = usernameStatus == UsernameStatus.Invalid || usernameStatus == UsernameStatus.Taken ||
+            usernameStatus == UsernameStatus.Failed
+
+    /** Redes que aún se pueden añadir (las demás salen «Ya añadida» en la hoja). */
+    val addedPlatforms: Set<SocialPlatform> get() = form.socials.map { it.platform }.toSet()
+
+    /** La lista de la hoja de país: todos o, buscando, los que coinciden. */
+    val countryResults: List<CountryData.Country>
+        get() = if (countryQuery.isBlank()) countries else CountryData.search(countries, countryQuery)
+}
+
+sealed interface EditProfileAction {
+    /** Flecha o atrás del sistema: sin cambios sale; con cambios, SET-01.5. */
+    data object Back : EditProfileAction
+    data object ConfirmLeave : EditProfileAction
+    data object DismissLeave : EditProfileAction
+
+    data class UsernameChanged(val value: String) : EditProfileAction
+
+    data object OpenPhotoSheet : EditProfileAction
+    data object ChooseGallery : EditProfileAction
+    data object TakePhoto : EditProfileAction
+    data class PhotoPicked(val uri: String) : EditProfileAction
+    data class CameraResult(val saved: Boolean) : EditProfileAction
+    data object CameraDenied : EditProfileAction
+    data class PhotoAppMissing(val camera: Boolean) : EditProfileAction
+
+    data object OpenSocialSheet : EditProfileAction
+    data class AddSocial(val platform: SocialPlatform) : EditProfileAction
+    data class SocialChanged(val platform: SocialPlatform, val value: String) : EditProfileAction
+    data class RemoveSocial(val platform: SocialPlatform) : EditProfileAction
+    data object SocialFocused : EditProfileAction
+
+    data class GenderSelected(val gender: Gender) : EditProfileAction
+
+    data object OpenDatePicker : EditProfileAction
+    data object CloseDatePicker : EditProfileAction
+    data class BirthDateSelected(val date: LocalDate) : EditProfileAction
+
+    data object OpenCountrySheet : EditProfileAction
+    data class CountryQueryChanged(val query: String) : EditProfileAction
+    data class CountrySelected(val code: String) : EditProfileAction
+
+    data object CloseSheet : EditProfileAction
+
+    data object Save : EditProfileAction
+    data object RetryLoad : EditProfileAction
+}
+
+sealed interface EditProfileEvent {
+    /** Salir sin guardar (sin cambios, o «No guardar»). */
+    data object Leave : EditProfileEvent
+
+    /** Guardado: vuelve al perfil (SET-01.1 Éxito). */
+    data object Saved : EditProfileEvent
+
+    /** Cámara del sistema escribiendo en [target] (con el permiso de cámara, que pide la `Route`). */
+    data class OpenCamera(val target: String) : EditProfileEvent
+
+    /** Selector de fotos del sistema (SET-01.3: Photo Picker, solo imágenes). */
+    data object OpenGallery : EditProfileEvent
+
+    /** Toast de error de la foto (sin «Reintentar»). */
+    data class PhotoError(@StringRes val message: Int) : EditProfileEvent
+
+    /** Toast «No se han podido guardar los cambios» con «Reintentar» (SET-01.1 Error). */
+    data object SaveFailed : EditProfileEvent
+}
+
+/**
+ * Editar perfil (SET-01.1–01.5): carga con `GET personalInformation` (v1), edita foto, nombre, redes, género, fecha de
+ * nacimiento y país, y guarda con `PATCH personal-info` solo lo que cambió.
+ *
+ * - **Nombre** (B11, A21): lo escrito se filtra ([usernameInput]); 400 ms después de la última tecla se valida D14 en local
+ *   y, si vale, se pregunta `GET /v2/usernames/{u}/availability` cancelando la anterior. El nombre guardado sin cambios no
+ *   se consulta (es el suyo). Guardar con el nombre cambiado y sin comprobar todavía lo comprueba antes de enviar.
+ * - **Foto**: galería (Photo Picker) o cámara; se prepara en local ([ProfilePhotoRepository]: derecha, cuadrada, ≤ 1080 px,
+ *   JPEG) y se sube como `profilePic` al guardar. Sin «Eliminar foto» (B25).
+ * - **Redes**: la lista completa en `socialNetworks` cuando cambia (el servidor borra las que no vengan; `[]` = ninguna).
+ *   La X quita la red entera, también la última (el API ya lo permite: fix v1 de 2026-11-22).
+ * - **Guardado**: bien → refresca perfil y ranking (nombre, foto, género y país salen en el ranking) y vuelve; 409
+ *   `USERNAME_TAKEN` → error en el campo; otro fallo → Toast con «Reintentar» y los datos siguen en pantalla.
+ */
 @HiltViewModel
 class EditProfileViewModel @Inject constructor(
-    private val userRepository: UserRepository,
+    private val auth: AuthRepository,
+    private val users: UserRepository,
+    private val usernames: UsernameRepository,
+    private val photos: ProfilePhotoRepository,
+    private val refresh: RefreshCoordinator,
     @ApplicationContext private val context: Context,
-    private val getCurrentUser: GetCurrentUserUseCase,
-    private val refreshCoordinator: com.hitbosss.core.RefreshCoordinator,
+    @Named(DispatchersModule.DEFAULT_DISPATCHER) private val defaultDispatcher: CoroutineDispatcher,
+    clock: Clock,
 ) : ViewModel() {
 
-    val maxNameLength = 25
-    val maxUsernameLength = 16
-    val maxDescriptionLength = 150
-    val maxSocialLength = 30
+    private val uid: String? = auth.currentUser()?.uid
 
-    private val _state = MutableStateFlow(EditProfileUiState())
+    private val _state = MutableStateFlow(EditProfileUiState(today = LocalDate.now(clock.withZone(ZoneOffset.UTC))))
     val state: StateFlow<EditProfileUiState> = _state.asStateFlow()
 
-    init { load() }
+    private val _events = Channel<EditProfileEvent>(Channel.BUFFERED)
+    val events: Flow<EditProfileEvent> = _events.receiveAsFlow()
+
+    private var checkJob: Job? = null
+    private var countriesJob: Job? = null
+
+    init {
+        load()
+    }
+
+    fun onAction(action: EditProfileAction) {
+        val current = _state.value
+        // Guardando, el formulario no cambia (evita el doble envío y que se guarde otra cosa de la que se ve).
+        if (current.saving && action !is EditProfileAction.SocialFocused) return
+        when (action) {
+            EditProfileAction.Back -> back()
+            EditProfileAction.ConfirmLeave -> leave()
+            EditProfileAction.DismissLeave -> _state.update { it.copy(leaveDialog = false) }
+            is EditProfileAction.UsernameChanged -> onUsernameChanged(action.value)
+            EditProfileAction.OpenPhotoSheet -> openSheet(EditProfileSheet.Photo)
+            EditProfileAction.ChooseGallery -> photoAction { _events.trySend(EditProfileEvent.OpenGallery) }
+            EditProfileAction.TakePhoto -> photoAction { _events.trySend(EditProfileEvent.OpenCamera(photos.cameraTarget())) }
+            is EditProfileAction.PhotoPicked -> preparePhoto(action.uri)
+            is EditProfileAction.CameraResult -> if (action.saved) preparePhoto(photos.cameraTarget())
+            EditProfileAction.CameraDenied -> _events.trySend(EditProfileEvent.PhotoError(R.string.auth_profile_photo_camera_denied))
+            is EditProfileAction.PhotoAppMissing -> _events.trySend(
+                EditProfileEvent.PhotoError(
+                    if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery,
+                ),
+            )
+            EditProfileAction.OpenSocialSheet -> openSheet(EditProfileSheet.Social)
+            is EditProfileAction.AddSocial -> addSocial(action.platform)
+            is EditProfileAction.SocialChanged -> updateForm { form ->
+                form.copy(
+                    socials = form.socials.map {
+                        if (it.platform == action.platform) it.copy(username = socialInput(action.value)) else it
+                    },
+                )
+            }
+            is EditProfileAction.RemoveSocial -> updateForm { form ->
+                form.copy(socials = form.socials.filterNot { it.platform == action.platform })
+            }
+            EditProfileAction.SocialFocused -> _state.update { it.copy(focusSocial = null) }
+            is EditProfileAction.GenderSelected -> updateForm { it.copy(gender = action.gender) }
+            EditProfileAction.OpenDatePicker -> if (current.original != null) _state.update { it.copy(datePicker = true) }
+            EditProfileAction.CloseDatePicker -> _state.update { it.copy(datePicker = false) }
+            is EditProfileAction.BirthDateSelected -> {
+                _state.update { it.copy(datePicker = false) }
+                updateForm { it.copy(birthDate = action.date) }
+            }
+            EditProfileAction.OpenCountrySheet -> {
+                openSheet(EditProfileSheet.Country)
+                loadCountries()
+            }
+            is EditProfileAction.CountryQueryChanged -> _state.update { it.copy(countryQuery = action.query) }
+            is EditProfileAction.CountrySelected -> {
+                _state.update { it.copy(sheet = null, countryQuery = "") }
+                updateForm { it.copy(countryCode = action.code.uppercase(Locale.ROOT)) }
+            }
+            EditProfileAction.CloseSheet -> _state.update { it.copy(sheet = null, countryQuery = "") }
+            EditProfileAction.Save -> save()
+            EditProfileAction.RetryLoad -> load()
+        }
+    }
+
+    // Carga
 
     private fun load() {
-        val uid = getCurrentUser()?.uid ?: return
-        viewModelScope.launch {
-            userRepository.getPersonalInfo(uid).onSuccess { p ->
-                fun social(name: String) = p.socialNetworks.firstOrNull { it.name.equals(name, true) }?.username ?: ""
-                val metric = !p.measurementSystem.equals("imperial", true)
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        original = p,
-                        fullName = p.fullName,
-                        username = p.username,
-                        description = p.description,
-                        gender = p.gender.ifBlank { "male" },
-                        birthDate = if (p.birthDate > 0) p.birthDate * 1000 else null,
-                        countryCode = p.countryCode,
-                        system = if (metric) MeasureSystem.Metric else MeasureSystem.Imperial,
-                        weightText = if (p.weight.value > 0) trimNum(p.weight.value) else "",
-                        heightCmText = if (metric && p.height.value > 0) p.height.value.toInt().toString() else "",
-                        heightFeetText = if (!metric && p.height.value > 0) (p.height.value.toInt() / 12).toString() else "",
-                        heightInchesText = if (!metric && p.height.value > 0) (p.height.value.toInt() % 12).toString() else "",
-                        facebook = social("facebook"), instagram = social("instagram"),
-                        tiktok = social("tiktok"), x = social("x"),
-                        profilePicUrl = p.profilePicUrl, coverPicUrl = p.coverPicUrl,
-                    )
-                }
-            }.onFailure { e -> _state.update { it.copy(isLoading = false, error = e.toUiError(context)) } }
+        val uid = uid ?: run {
+            _state.update { it.copy(loading = false, loadError = IllegalStateException("sin sesión").toUiError(context)) }
+            return
         }
-    }
-
-    fun onFullName(v: String) { if (v.length <= maxNameLength) _state.update { it.copy(fullName = v) } }
-    fun onUsername(v: String) { if (v.length <= maxUsernameLength) _state.update { it.copy(username = v) } }
-    fun onDescription(v: String) { if (v.length <= maxDescriptionLength) _state.update { it.copy(description = v) } }
-    fun onFacebook(v: String) { if (v.length <= maxSocialLength) _state.update { it.copy(facebook = v) } }
-    fun onInstagram(v: String) { if (v.length <= maxSocialLength) _state.update { it.copy(instagram = v) } }
-    fun onTiktok(v: String) { if (v.length <= maxSocialLength) _state.update { it.copy(tiktok = v) } }
-    fun onX(v: String) { if (v.length <= maxSocialLength) _state.update { it.copy(x = v) } }
-    fun onGender(g: String) = _state.update { it.copy(gender = g) }
-    fun onBirthDate(millis: Long) = _state.update { it.copy(birthDate = millis) }
-    fun onCountry(code: String) = _state.update { it.copy(countryCode = code) }
-    // Al cambiar de unidad hay que RECONVERTIR los campos: si no, el número viejo (p.ej. 108 kg) se
-    // enviaría con la unidad nueva (108 lbs) y el servidor guardaría un peso corrupto → rompe el Wilks.
-    fun onSystem(s: MeasureSystem) = _state.update { st ->
-        if (s == st.system) return@update st
-        if (s == MeasureSystem.Imperial) {
-            val kg = st.weightText.replace(',', '.').toDoubleOrNull()
-            val totalIn = st.heightCmText.toIntOrNull()?.let { it / 2.54 }
-            st.copy(
-                system = s,
-                weightText = kg?.let { round1(it * 2.20462) } ?: "",
-                heightCmText = "",
-                heightFeetText = totalIn?.let { (it.toInt() / 12).toString() } ?: "",
-                heightInchesText = totalIn?.let { (it.toInt() % 12).toString() } ?: "",
-            )
-        } else {
-            val lbs = st.weightText.replace(',', '.').toDoubleOrNull()
-            val totalIn = (st.heightFeetText.toIntOrNull() ?: 0) * 12 + (st.heightInchesText.toIntOrNull() ?: 0)
-            st.copy(
-                system = s,
-                weightText = lbs?.let { round1(it / 2.20462) } ?: "",
-                heightCmText = totalIn.takeIf { it > 0 }?.let { (it * 2.54).toInt().toString() } ?: "",
-                heightFeetText = "",
-                heightInchesText = "",
-            )
-        }
-    }
-    fun onWeight(v: String) = _state.update { it.copy(weightText = v.filter { c -> c.isDigit() || c == '.' || c == ',' }) }
-    fun onHeightCm(v: String) = _state.update { it.copy(heightCmText = v.filter { c -> c.isDigit() }) }
-    fun onHeightFeet(v: String) = _state.update { it.copy(heightFeetText = v.filter { c -> c.isDigit() }) }
-    fun onHeightInches(v: String) = _state.update { it.copy(heightInchesText = v.filter { c -> c.isDigit() }) }
-    fun onProfilePicked(uri: Uri) = _state.update { it.copy(profilePicUri = uri) }
-    fun onCoverPicked(uri: Uri) = _state.update { it.copy(coverPicUri = uri) }
-    fun clearError() = _state.update { it.copy(error = null) }
-
-    fun save() {
-        val s = _state.value
-        val o = s.original ?: return
-        val uid = getCurrentUser()?.uid ?: return
-        if (!s.canSave) return
+        _state.update { it.copy(loading = true, loadError = null) }
         viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
-
-            val weight = s.weightText.replace(',', '.').toDoubleOrNull() ?: 0.0
-            val height = if (s.system == MeasureSystem.Metric) {
-                (s.heightCmText.toIntOrNull() ?: 0).toDouble()
-            } else {
-                ((s.heightFeetText.toIntOrNull() ?: 0) * 12 + (s.heightInchesText.toIntOrNull() ?: 0)).toDouble()
-            }
-
-            val fields = buildMap {
-                if (s.fullName != o.fullName) put("fullName", s.fullName.trim())
-                if (s.username != o.username) put("username", s.username.trim())
-                if (s.countryCode != o.countryCode) put("countryCode", s.countryCode)
-                if (s.description != o.description) put("description", s.description)
-                if (s.gender != o.gender) put("gender", s.gender)
-                if (weight > 0) put("weight", trimNum(weight))
-                if (height > 0) put("height", height.toInt().toString())
-                put("unit", s.system.apiValue)
-                if (s.system.apiValue != o.measurementSystem) put("measurementSystem", s.system.apiValue)
-                (s.birthDate?.let { it / 1000 } ?: 0L).let { if (it != o.birthDate && it > 0) put("birthDate", it.toString()) }
-                buildSocialsJson(s)?.let { put("socialNetworks", it) }
-            }
-
-            val profileFile = s.profilePicUri?.let { uriToFile(it, "profile") }
-            val coverFile = s.coverPicUri?.let { uriToFile(it, "cover") }
-
-            userRepository.updateProfile(uid, fields, profileFile, coverFile)
-                .onSuccess {
-                    // Inmediatez en TU perfil: si cambiaste foto/portada, invalida su caché (disco + memoria)
-                    // para que se vea la nueva al instante aunque el servidor reutilice la misma URL.
-                    // Las fotos del resto NO se tocan: siguen cacheadas (ahorro de peticiones).
-                    val changedUrls = listOfNotNull(
-                        s.profilePicUrl?.takeIf { s.profilePicUri != null },
-                        s.coverPicUrl?.takeIf { s.coverPicUri != null },
-                    )
-                    if (changedUrls.isNotEmpty()) {
-                        val loader = context.imageLoader
-                        // Solo las fotos cambiadas: disco + memoria. El resto sigue cacheado (no vaciar todo).
-                        changedUrls.forEach { url ->
-                            loader.diskCache?.remove(url)
-                            loader.memoryCache?.let { mc -> mc.keys.filter { it.key == url }.forEach(mc::remove) }
-                        }
+            users.getPersonalInfo(uid)
+                .onSuccess { info ->
+                    val form = info.toForm()
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            original = form,
+                            form = form,
+                            photoUrl = info.profilePicUrl?.takeIf { url -> url.isNotBlank() },
+                            usernameStatus = UsernameStatus.Available,
+                        )
                     }
-                    refreshCoordinator.invalidateProfile()  // refleja los cambios al volver al perfil
-                    _state.update { it.copy(saving = false, saved = true) }
                 }
-                .onFailure { e -> _state.update { it.copy(saving = false, error = e.toUiError(context)) } }
+                .onFailure { error ->
+                    Log.w(TAG, "No se pudo cargar el perfil: ${error.javaClass.simpleName}")
+                    _state.update { it.copy(loading = false, loadError = error.toUiError(context)) }
+                }
         }
     }
 
-    /** JSON de redes sociales (igual que iOS: name/url/username) o null si no cambian. */
-    private fun buildSocialsJson(s: EditProfileUiState): String? {
-        val o = s.original ?: return null
-        fun orig(name: String) = o.socialNetworks.firstOrNull { it.name.equals(name, true) }?.username ?: ""
-        val changed = s.facebook != orig("facebook") || s.instagram != orig("instagram") ||
-            s.tiktok != orig("tiktok") || s.x != orig("x")
-        if (!changed) return null
-        val items = listOf(
-            Triple("instagram", "https://instagram.com/", s.instagram),
-            Triple("x", "https://x.com/", s.x),
-            Triple("tiktok", "https://tiktok.com/@", s.tiktok),
-            Triple("facebook", "https://facebook.com/", s.facebook),
-        ).filter { it.third.isNotBlank() }
-        // JsonPrimitive escapa comillas/backslash/saltos de línea del username tecleado por el usuario
-        // (interpolar el string a mano generaba JSON inválido y el servidor rechazaba el guardado).
-        return JsonArray(
-            items.map { (name, base, user) ->
-                JsonObject(
-                    mapOf(
-                        "name" to JsonPrimitive(name),
-                        "url" to JsonPrimitive("$base$user"),
-                        "username" to JsonPrimitive(user),
-                    ),
-                )
+    private fun loadCountries() {
+        if (_state.value.countries.isNotEmpty() || countriesJob?.isActive == true) return
+        val locale = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
+        countriesJob = viewModelScope.launch {
+            val countries = withContext(defaultDispatcher) { CountryData.countries(locale) }
+            _state.update { it.copy(countries = countries) }
+        }
+    }
+
+    // Formulario
+
+    private fun updateForm(transform: (EditProfileForm) -> EditProfileForm) {
+        if (_state.value.original == null) return
+        _state.update { it.copy(form = transform(it.form)) }
+    }
+
+    private fun openSheet(sheet: EditProfileSheet) {
+        if (_state.value.original == null) return
+        _state.update { it.copy(sheet = sheet, countryQuery = "") }
+    }
+
+    private fun back() {
+        val current = _state.value
+        when {
+            current.sheet != null -> _state.update { it.copy(sheet = null, countryQuery = "") }
+            current.hasChanges -> _state.update { it.copy(leaveDialog = true) }
+            else -> _events.trySend(EditProfileEvent.Leave)
+        }
+    }
+
+    private fun leave() {
+        checkJob?.cancel()
+        _state.update { it.copy(leaveDialog = false) }
+        // La foto preparada sin guardar no se queda en el móvil.
+        if (_state.value.newPhoto != null) viewModelScope.launch { photos.clear() }
+        _events.trySend(EditProfileEvent.Leave)
+    }
+
+    private fun addSocial(platform: SocialPlatform) {
+        val current = _state.value
+        // Tocar una red ya añadida no hace nada (settings.md SET-01.4, propuesta): solo cierra la hoja.
+        if (platform in current.addedPlatforms) {
+            _state.update { it.copy(sheet = null) }
+            return
+        }
+        _state.update { it.copy(sheet = null, focusSocial = platform) }
+        updateForm { it.copy(socials = it.socials + SocialField(platform, "")) }
+    }
+
+    // Nombre de usuario
+
+    private fun onUsernameChanged(raw: String) {
+        val current = _state.value
+        val original = current.original ?: return
+        val name = usernameInput(raw)
+        if (name == current.form.username) return
+        checkJob?.cancel()
+        updateForm { it.copy(username = name) }
+        if (name == original.username) {
+            // El suyo: no se consulta (el servidor lo daría como libre).
+            _state.update { it.copy(usernameStatus = UsernameStatus.Available, usernameFailure = null) }
+            return
+        }
+        _state.update { it.copy(usernameStatus = UsernameStatus.Editing, usernameFailure = null) }
+        checkJob = viewModelScope.launch {
+            delay(DEBOUNCE_MILLIS)
+            checkUsername(name)
+        }
+    }
+
+    /** Formato en local y, si vale, disponibilidad en el API. Devuelve el estado que queda (o `null` si cambió el nombre). */
+    private suspend fun checkUsername(name: String): UsernameStatus? {
+        if (!isValidUsername(name)) {
+            _state.update { it.copy(usernameStatus = UsernameStatus.Invalid, usernameFailure = null) }
+            return UsernameStatus.Invalid
+        }
+        _state.update { it.copy(usernameStatus = UsernameStatus.Checking, usernameFailure = null) }
+        val result = usernames.isAvailable(name)
+        // `runCatching` del repositorio también atrapa la cancelación: una petición cancelada no se pinta.
+        currentCoroutineContext().ensureActive()
+        if (_state.value.form.username != name) return null
+        val (status, failure) = result.fold(
+            onSuccess = { available -> (if (available) UsernameStatus.Available else UsernameStatus.Taken) to null },
+            onFailure = { error ->
+                val apiError = error.toApiError()
+                if (apiError?.errorCode == USERNAME_INVALID) {
+                    UsernameStatus.Invalid to null
+                } else {
+                    UsernameStatus.Failed to error.toUiError(context, apiError, R.string.auth_profile_username_check_failed).message
+                }
             },
-        ).toString()
+        )
+        _state.update { it.copy(usernameStatus = status, usernameFailure = failure) }
+        return status
     }
 
-    private suspend fun uriToFile(uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {
-        runCatching {
-            val file = File(context.cacheDir, "${prefix}_${System.currentTimeMillis()}.jpg")
-            context.contentResolver.openInputStream(uri)!!.use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
+    // Foto
+
+    private fun photoAction(open: () -> Unit) {
+        if (_state.value.preparingPhoto) return
+        _state.update { it.copy(sheet = null) }
+        open()
+    }
+
+    private fun preparePhoto(source: String) {
+        if (_state.value.preparingPhoto || _state.value.original == null) return
+        _state.update { it.copy(preparingPhoto = true) }
+        viewModelScope.launch {
+            photos.prepare(source)
+                .onSuccess { path -> _state.update { it.copy(newPhoto = path, preparingPhoto = false) } }
+                .onFailure {
+                    Log.w(TAG, "No se pudo preparar la foto: ${it.javaClass.simpleName}")
+                    _state.update { s -> s.copy(preparingPhoto = false) }
+                    _events.trySend(EditProfileEvent.PhotoError(R.string.auth_profile_photo_failed))
+                }
+        }
+    }
+
+    // Guardado
+
+    private fun save() {
+        val current = _state.value
+        val original = current.original ?: return
+        val uid = uid ?: return
+        if (current.saving || current.preparingPhoto) return
+        if (!current.hasChanges) {
+            _events.trySend(EditProfileEvent.Leave)
+            return
+        }
+        // El nombre ya se sabe que no vale: el campo lo dice.
+        if (current.usernameStatus == UsernameStatus.Invalid || current.usernameStatus == UsernameStatus.Taken) return
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            val name = current.form.username
+            if (name != original.username && _state.value.usernameStatus != UsernameStatus.Available) {
+                checkJob?.cancel()
+                if (checkUsername(name) != UsernameStatus.Available) {
+                    _state.update { it.copy(saving = false) }
+                    return@launch
+                }
             }
-            file
-        }.getOrNull()
+            val form = _state.value.form
+            val photoPath = _state.value.newPhoto
+            val photo = photoPath?.takeIf { photos.exists(it) }?.let(::File)
+            users.updateProfile(uid, form.changedFields(original), profilePic = photo, coverPic = null)
+                .onSuccess {
+                    if (photo != null) {
+                        forgetCachedPhoto(_state.value.photoUrl)
+                        photos.clear()
+                    }
+                    refresh.invalidateProfile()
+                    refresh.invalidateRanking()
+                    _state.update { it.copy(saving = false, original = form, newPhoto = null) }
+                    _events.trySend(EditProfileEvent.Saved)
+                }
+                .onFailure { error ->
+                    val apiError = error.toApiError()
+                    val taken = apiError?.errorCode == USERNAME_TAKEN ||
+                        apiError?.serverMessage?.contains(USERNAME_TAKEN_MESSAGE, ignoreCase = true) == true
+                    Log.w(TAG, "No se pudo guardar el perfil: ${error.javaClass.simpleName}")
+                    if (taken) {
+                        _state.update { it.copy(saving = false, usernameStatus = UsernameStatus.Taken, usernameFailure = null) }
+                    } else {
+                        _state.update { it.copy(saving = false) }
+                        _events.trySend(EditProfileEvent.SaveFailed)
+                    }
+                }
+        }
     }
 
-    private fun trimNum(v: Double): String = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()
-    private fun round1(v: Double): String = trimNum(kotlin.math.round(v * 10) / 10.0)
+    /**
+     * La foto guardada tiene siempre la misma URL v1 (`users/{uid}/photos/profilePic.jpg`): se quita de la caché de Coil
+     * para que la nueva se vea al volver aquí. Las del resto de usuarios siguen cacheadas.
+     */
+    @OptIn(ExperimentalCoilApi::class)
+    private fun forgetCachedPhoto(url: String?) {
+        if (url.isNullOrBlank()) return
+        runCatching {
+            val loader = context.imageLoader
+            loader.diskCache?.remove(url)
+            loader.memoryCache?.let { cache -> cache.keys.filter { it.key == url }.forEach(cache::remove) }
+        }
+    }
+
+    private companion object {
+        const val TAG = "EditProfile"
+
+        /** Espera desde la última tecla antes de comprobar el nombre (A21). */
+        const val DEBOUNCE_MILLIS = 400L
+
+        const val USERNAME_INVALID = "USERNAME_INVALID"
+        const val USERNAME_TAKEN = "USERNAME_TAKEN"
+
+        /** Mensaje del API anterior a los `errorCode` (como la 3.x). */
+        const val USERNAME_TAKEN_MESSAGE = "Username already exists"
+    }
+}
+
+/** Largo máximo del usuario de una red (el de la 3.x). */
+internal const val SOCIAL_MAX_LENGTH = 30
+
+private const val SECONDS_PER_DAY = 86_400L
+
+/** Lo que admite el campo de una red: sin espacios ni la «@» del principio (la pinta el campo), como mucho 30. */
+internal fun socialInput(raw: String): String =
+    raw.filterNot { it.isWhitespace() }.trimStart('@').take(SOCIAL_MAX_LENGTH)
+
+/**
+ * El formulario desde la ficha guardada. La fecha se lee redondeando al día UTC más cercano: la ficha 4.0 la guarda a
+ * medianoche UTC y la 3.x pudo guardarla a medianoche local (± unas horas).
+ */
+internal fun PersonalInfo.toForm(): EditProfileForm = EditProfileForm(
+    username = username,
+    socials = socialNetworks.mapNotNull { network ->
+        SocialPlatform.fromApi(network.name)?.let { SocialField(it, network.username) }
+    }.distinctBy { it.platform },
+    gender = Gender.fromApi(gender),
+    birthDate = birthDate.takeIf { it > 0 }?.let {
+        Instant.ofEpochSecond(it + SECONDS_PER_DAY / 2).atZone(ZoneOffset.UTC).toLocalDate()
+    },
+    countryCode = countryCode.uppercase(Locale.ROOT),
+)
+
+/**
+ * Las partes de texto del `PATCH personal-info`: solo lo que cambió respecto a [original]. Las redes van completas (JSON
+ * `[{name, url, username}]`, `JsonPrimitive` escapa lo que se escriba) cuando cambian; `[]` las quita todas.
+ */
+internal fun EditProfileForm.changedFields(original: EditProfileForm): Map<String, String> = buildMap {
+    if (username != original.username) put("username", username)
+    if (gender != original.gender) gender?.let { put("gender", it.apiName) }
+    if (birthDate != original.birthDate) birthDate?.let { put("birthDate", (it.toEpochDay() * SECONDS_PER_DAY).toString()) }
+    if (countryCode != original.countryCode && countryCode.isNotBlank()) put("countryCode", countryCode)
+    if (savedSocials != original.savedSocials) {
+        put(
+            "socialNetworks",
+            JsonArray(
+                savedSocials.map { social ->
+                    JsonObject(
+                        mapOf(
+                            "name" to JsonPrimitive(social.platform.apiName),
+                            "url" to JsonPrimitive(social.platform.url(social.username)),
+                            "username" to JsonPrimitive(social.username),
+                        ),
+                    )
+                },
+            ).toString(),
+        )
+    }
 }

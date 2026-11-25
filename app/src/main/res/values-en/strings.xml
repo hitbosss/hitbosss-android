@@ -95,30 +95,12 @@
     <!-- Profile -->
 
     <!-- Set up profile (onboarding) -->
-    <string name="onboarding_search_country">Search country</string>
     <string name="onboarding_username_taken">This username is already taken. Please try another one.</string>
     <string name="sport_powerlifting">Powerlifting</string>
     <string name="sport_crosshit">CrossHIT</string>
 
     <!-- Editar perfil -->
     <string name="common_edit">Edit</string>
-    <string name="edit_cover">Header</string>
-    <string name="edit_main_photo">Main photo</string>
-    <string name="edit_name">Name</string>
-    <string name="edit_username">User</string>
-    <string name="edit_social">Social media</string>
-    <string name="edit_facebook">Facebook user</string>
-    <string name="edit_instagram">Instagram user</string>
-    <string name="edit_tiktok">TikTok user</string>
-    <string name="edit_x">X user</string>
-    <string name="edit_birth">Date of birth</string>
-    <string name="edit_country">Country</string>
-    <string name="edit_select_country">Select country</string>
-    <string name="edit_measurement_system">Measurement system</string>
-    <string name="edit_weight">Weight</string>
-    <string name="edit_height">Height</string>
-    <string name="edit_save">Save changes</string>
-    <string name="edit_gender">Gender</string>
 
     <!-- Subir / grabar HIT -->
     <string name="hit_upload">Upload HIT</string>
@@ -141,6 +123,7 @@
     <string name="err_create_profile">Couldn\'t create the profile</string>
     <string name="err_delete_account">Couldn\'t delete the account. Try again later</string>
     <string name="err_measurement_system">Couldn\'t change the measurement system. Try again later</string>
+    <string name="err_save_profile">Couldn\'t save the changes</string>
     <string name="err_verify_account">Couldn\'t verify your account. Please try again.</string>
 
     <!-- Error de conexión -->

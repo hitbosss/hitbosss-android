@@ -26,10 +26,3 @@ fun levelStyle(level: String?): LevelStyle? = when (level?.lowercase()) {
     "beginner" -> LevelStyle(R.string.level_beginner, Red500, Red100)
     else -> null
 }
-
-/** Código ISO de país -> emoji bandera. */
-fun countryFlag(code: String?): String {
-    if (code == null || code.length != 2) return ""
-    return code.uppercase().map { 0x1F1E6 + (it - 'A') }
-        .joinToString("") { String(Character.toChars(it)) }
-}

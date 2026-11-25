@@ -4,26 +4,19 @@ import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 
-/** Lista de países (código ISO + nombre en español), generada desde Locale. */
+/** Países ISO 3166-1 alfa-2: la lista de la ficha y de Editar perfil, el buscador y la etiqueta del campo. */
 object CountryData {
     data class Country(val code: String, val name: String)
 
-    private val es = Locale("es")
-
-    val all: List<Country> by lazy {
-        Locale.getISOCountries()
-            .map { Country(it.lowercase(), Locale("", it).getDisplayCountry(es)) }
-            .filter { it.name.isNotBlank() && it.name != it.code.uppercase() }
-            .sortedBy { it.name }
-    }
-
-    fun name(code: String): String =
-        all.firstOrNull { it.code.equals(code, true) }?.name ?: code
-
-    /** "Es (España)" */
-    fun label(code: String): String {
+    /**
+     * Etiqueta del campo País de Editar perfil (SET-01.1): «ES (España)», el código en mayúsculas y el nombre en [locale]
+     * (el idioma de la app). Vacía sin país; un código que el sistema no conoce, solo el código.
+     */
+    fun label(code: String, locale: Locale): String {
         if (code.isBlank()) return ""
-        return "${code.lowercase().replaceFirstChar { it.uppercase() }} (${name(code)})"
+        val upper = code.uppercase(Locale.ROOT)
+        val name = runCatching { Locale.Builder().setRegion(upper).build().getDisplayCountry(locale) }.getOrDefault("")
+        return if (name.isBlank() || name.equals(upper, ignoreCase = true)) upper else "$upper ($name)"
     }
 
     /**

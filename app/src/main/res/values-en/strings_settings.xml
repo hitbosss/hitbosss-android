@@ -53,4 +53,39 @@
     <string name="settings_delete_title">Do you really want to delete your account?</string>
     <string name="settings_delete_message">Once deleted, you won\'t be able to recover it. Maybe you\'d rather take a break and sign out.</string>
     <string name="settings_delete_confirm">Delete</string>
+
+    <!-- SET-01.1 Edit profile -->
+    <string name="settings_edit_photo_section">Profile photo</string>
+    <string name="settings_edit_photo_title">Your photo</string>
+    <string name="settings_edit_photo_note">Shown on your profile and in the ranking</string>
+    <string name="settings_edit_photo_add">Add photo</string>
+    <string name="settings_edit_photo_change">Change photo</string>
+    <string name="settings_edit_profile_section">Profile</string>
+    <string name="settings_edit_username">Username</string>
+    <string name="settings_edit_username_help">It\'s what others will see on your profile and in the ranking</string>
+    <string name="settings_edit_social_section">Social networks</string>
+    <string name="settings_edit_social_placeholder">Your %1$s username</string>
+    <string name="settings_edit_social_remove">Remove %1$s</string>
+    <string name="settings_edit_social_add">Add social network</string>
+    <string name="settings_edit_social_help">Instagram, TikTok, Facebook or X. Add only the ones you want to show.</string>
+    <string name="settings_edit_personal_section">Personal details</string>
+    <string name="settings_edit_gender">Gender</string>
+    <string name="settings_edit_birth">Date of birth</string>
+    <string name="settings_edit_birth_pattern">MM/dd/yyyy</string>
+    <string name="settings_edit_country">Country</string>
+    <string name="settings_edit_info_title">Looking for your weight or height?</string>
+    <string name="settings_edit_info_message">They\'re updated from Progress › Physical, along with the rest of your measurements.</string>
+    <string name="settings_edit_save">Save changes</string>
+
+    <!-- SET-01.2 -->
+    <string name="settings_edit_photo_sheet">Main photo</string>
+
+    <!-- SET-01.4 -->
+    <string name="settings_edit_social_added">Already added</string>
+    <string name="settings_edit_social_add_account">Add your account</string>
+
+    <!-- SET-01.5 -->
+    <string name="settings_edit_leave_title">Leave without saving?</string>
+    <string name="settings_edit_leave_message">You have unsaved changes. If you leave now, you\'ll lose them.</string>
+    <string name="settings_edit_leave_confirm">Don\'t save</string>
 </resources>

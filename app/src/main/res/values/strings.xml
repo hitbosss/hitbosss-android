@@ -97,30 +97,12 @@
     <!-- Perfil -->
 
     <!-- Configurar perfil (onboarding) -->
-    <string name="onboarding_search_country">Buscar país</string>
     <string name="onboarding_username_taken">Este nombre de usuario ya está en uso. Por favor, elige otro.</string>
     <string name="sport_powerlifting">Powerlifting</string>
     <string name="sport_crosshit">CrossHIT</string>
 
     <!-- Editar perfil -->
     <string name="common_edit">Editar</string>
-    <string name="edit_cover">Cabecera</string>
-    <string name="edit_main_photo">Foto principal</string>
-    <string name="edit_name">Nombre</string>
-    <string name="edit_username">Usuario</string>
-    <string name="edit_social">Redes sociales</string>
-    <string name="edit_facebook">Usuario de Facebook</string>
-    <string name="edit_instagram">Usuario de Instagram</string>
-    <string name="edit_tiktok">Usuario de TikTok</string>
-    <string name="edit_x">Usuario de X</string>
-    <string name="edit_birth">Fecha de nacimiento</string>
-    <string name="edit_country">País</string>
-    <string name="edit_select_country">Selecciona país</string>
-    <string name="edit_measurement_system">Sistema de medidas</string>
-    <string name="edit_weight">Peso</string>
-    <string name="edit_height">Altura</string>
-    <string name="edit_save">Guardar cambios</string>
-    <string name="edit_gender">Género</string>
 
     <!-- Subir / grabar HIT -->
     <string name="hit_upload">Subir HIT</string>
@@ -143,6 +125,7 @@
     <string name="err_create_profile">No se pudo crear el perfil</string>
     <string name="err_delete_account">No se ha podido eliminar la cuenta. Inténtalo más tarde</string>
     <string name="err_measurement_system">No se ha podido cambiar el sistema de medida. Inténtalo más tarde</string>
+    <string name="err_save_profile">No se han podido guardar los cambios</string>
     <string name="err_verify_account">No se pudo verificar tu cuenta. Inténtalo de nuevo.</string>
 
     <!-- Error de conexión -->
