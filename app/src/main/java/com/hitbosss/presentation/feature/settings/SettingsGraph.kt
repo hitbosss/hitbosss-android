@@ -15,9 +15,9 @@ import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
- * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3)
- * y lo que cuelga de Ajustes aún de la 3.x (calculadora, normas, Hits ocultos, tutoriales). Hits pendientes es del grafo
- * de la subida ([Routes.PendingHits]).
+ * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3),
+ * Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0, SET-07.1–07.2) y lo que cuelga de Ajustes aún de la 3.x
+ * (calculadora, Hits ocultos). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
@@ -27,8 +27,8 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onPrivacy = { navController.navigate(Routes.Privacy) },
             onPendingHits = { navController.navigate(Routes.PendingHits) },
             onHiddenHits = { navController.navigate(Routes.HiddenHits) },
-            onRules = { navController.navigate(Routes.CommunityRules) },
-            onRecordGuide = { navController.navigate(Routes.Tutorials) },
+            onRules = { navController.navigate(Routes.Rules) },
+            onRecordGuide = { navController.navigate(Routes.RecordGuide) },
             onCalculator = { navController.navigate(Routes.Calculator) },
             onLeaveToAccess = { navController.leaveMainTo(Routes.Access()) },
         )
@@ -44,8 +44,16 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
         )
     }
 
-    composable<Routes.CommunityRules> {
-        LegacyScreen { CommunityRulesScreen(onBack = { navController.popBackStack() }) }
+    composable<Routes.Rules> {
+        RulesScreen(
+            onBack = { navController.popBackStack() },
+            onOpenBlock = { block -> navController.navigate(Routes.RulesBlock(block.name)) },
+        )
+    }
+
+    composable<Routes.RulesBlock> { entry ->
+        val block = RulesBlock.fromRoute(entry.toRoute<Routes.RulesBlock>().block)
+        RulesBlockScreen(block, onBack = { navController.popBackStack() })
     }
 
     composable<Routes.HiddenHits> {
@@ -57,22 +65,20 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
         }
     }
 
-    composable<Routes.Tutorials> {
-        LegacyScreen {
-            TutorialScreen(
-                onBack = { navController.popBackStack() },
-                onOpenExercise = { apiKey -> navController.navigate(Routes.ExerciseTutorial(apiKey)) },
-            )
-        }
+    composable<Routes.RecordGuide> {
+        RecordGuideScreen(
+            onBack = { navController.popBackStack() },
+            onOpenExercise = { exercise -> navController.navigate(Routes.ExerciseTutorial(exercise.apiName)) },
+        )
     }
 
-    // Tutorial "Cómo grabar tu HIT" enfocado a un ejercicio (desde el modal de subir).
+    // Guía de un ejercicio: desde la Guía para grabar un Hit y desde «Cómo grabar tu Hit» de Subir Hit.
     composable<Routes.ExerciseTutorial> { entry ->
         val apiKey = entry.toRoute<Routes.ExerciseTutorial>().apiKey
         val context = LocalContext.current
-        // Al abrirlo se marca visto (igual que iOS markTutorialSeen onAppear).
+        // Al abrirla se marca vista (igual que iOS markTutorialSeen onAppear).
         LaunchedEffect(apiKey) { TutorialTracker.markExerciseTutorialSeen(context, apiKey) }
-        LegacyScreen { ExerciseTutorialScreen(apiKey = apiKey, onBack = { navController.popBackStack() }) }
+        ExerciseGuideRoute(onBack = { navController.popBackStack() })
     }
 
     composable<Routes.Privacy> {

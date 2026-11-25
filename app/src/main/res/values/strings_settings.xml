@@ -32,9 +32,6 @@
     <string name="settings_privacy_intro">Consulta cómo tratamos tus datos y las condiciones de uso de HitBosss.</string>
     <string name="settings_terms_of_use">Términos y condiciones de uso</string>
 
-    <!-- Normas de la comunidad (3.x, hasta F8.3b) -->
-    <string name="settings_community_rules">Normas de la comunidad</string>
-
     <!-- SET-03.1 -->
     <string name="settings_language_title">Cambia el idioma</string>
     <string name="settings_language_message">Elige el idioma de HitBosss en la siguiente pantalla y vuelve a competir.</string>
@@ -95,4 +92,201 @@
     <string name="settings_edit_leave_title">¿Salir sin guardar?</string>
     <string name="settings_edit_leave_message">Tienes cambios sin guardar. Si sales ahora, los perderás.</string>
     <string name="settings_edit_leave_confirm">No guardar</string>
+
+    <!-- SET-06.1 Reglas de HitBosss (título: settings_rules) -->
+    <string name="settings_rules_intro">Compite con honestidad, respeta a la comunidad y alcanza tu mejor versión.</string>
+    <string name="settings_rules_norms_note">Cómo competir de forma justa</string>
+    <string name="settings_rules_errors_note">Lo que tiene consecuencias</string>
+    <string name="settings_rules_tips_note">Mejorar no es solo levantar más peso</string>
+
+    <!-- SET-06.2 -->
+    <string name="settings_rules_norms_title">Las 7 normas de la comunidad</string>
+    <string name="settings_rules_norms_subtitle">Compite con honestidad, respeta a la comunidad y alcanza tu mejor versión.</string>
+    <string-array name="settings_rules_norms_items">
+        <item>No mientas con los pesos</item>
+        <item>Técnica correcta siempre</item>
+        <item>Sube los Hits en el ejercicio correspondiente</item>
+        <item>No edites ni manipules los vídeos</item>
+        <item>No hagas trampas</item>
+        <item>Evita contenido inapropiado o engañoso</item>
+        <item>Participa con responsabilidad</item>
+    </string-array>
+    <string-array name="settings_rules_norms_texts">
+        <item>La transparencia es clave. Sé honesto con los kilos que levantas.</item>
+        <item>Sigue los estándares de los tutoriales para validar tu levantamiento.</item>
+        <item>Registra cada levantamiento en su categoría correcta.</item>
+        <item>Los vídeos deben grabarse y subirse desde la app, sin modificaciones.</item>
+        <item>Si intentas engañar, te penalizamos.</item>
+        <item>Nada ofensivo, manipulado o ajeno a la app. Usa el sistema de reportes con responsabilidad.</item>
+        <item>Asegúrate de estar en condiciones óptimas para levantar.</item>
+    </string-array>
+
+    <!-- SET-06.3 -->
+    <string name="settings_rules_errors_title">Los 7 errores que no debes cometer</string>
+    <string name="settings_rules_errors_subtitle">Queremos una comunidad que sea justa y respetuosa.</string>
+    <string-array name="settings_rules_errors_items">
+        <item>No reportes sin motivo</item>
+        <item>Si mientes con los pesos o la técnica, hay consecuencias</item>
+        <item>Si manipulas vídeos o datos, te expulsamos</item>
+        <item>Nada de burlas ni faltas de respeto</item>
+        <item>No subas contenido ajeno o robado</item>
+        <item>No manipules el sistema de clasificación</item>
+        <item>Si abusas, te vetamos para siempre</item>
+    </string-array>
+    <string-array name="settings_rules_errors_texts">
+        <item>Un reporte falso puede traerte sanciones o restricciones.</item>
+        <item>Puedes salir del ranking o quedar vetado.</item>
+        <item>Tolerancia cero con las alteraciones.</item>
+        <item>Esto es una comunidad de apoyo, no de juicio.</item>
+        <item>Cada Hit tiene que ser tuyo. Si no lo es, te sancionamos.</item>
+        <item>Si registras Hits en categorías erróneas, perderás tu puesto.</item>
+        <item>Respetar las normas es lo que te mantiene compitiendo.</item>
+    </string-array>
+
+    <!-- SET-06.4 -->
+    <string name="settings_rules_tips_title">Los 7 consejos para crecer</string>
+    <string name="settings_rules_tips_subtitle">Mejorar no es solo levantar más peso.</string>
+    <string-array name="settings_rules_tips_items">
+        <item>Acude a un entrenador profesional</item>
+        <item>Domina la técnica antes de subir peso</item>
+        <item>Calienta antes de tu intento máximo</item>
+        <item>Escucha a tu cuerpo</item>
+        <item>La constancia es clave</item>
+        <item>Usa equipamiento adecuado</item>
+        <item>Disfruta el proceso y la comunidad</item>
+    </string-array>
+    <string-array name="settings_rules_tips_texts">
+        <item>Te ayudará a evitar lesiones y mejorar tu progreso.</item>
+        <item>Un levantamiento limpio vale más que uno mal hecho.</item>
+        <item>Haz series progresivas para preparar cuerpo y mente.</item>
+        <item>Si hay dolor o molestias, descansa.</item>
+        <item>Sé paciente, sigue un plan y descansa bien.</item>
+        <item>Rodilleras, cinturón, muñequeras… Seguridad ante todo.</item>
+        <item>Aprende, comparte y crece con otros atletas.</item>
+    </string-array>
+
+    <!-- SET-07.1 Guía para grabar un Hit (título: settings_record_guide) -->
+    <string name="settings_guide_intro">Elige un ejercicio para ver la técnica válida, cómo grabarlo y los umbrales de cada nivel.</string>
+
+    <!-- SET-07.2 -->
+    <string name="settings_guide_video">Vídeo tutorial</string>
+    <string name="settings_guide_criteria_title">Criterios obligatorios</string>
+    <string name="settings_guide_criteria_message">Son necesarios para validar tu repetición como 1RM oficial en HitBosss.</string>
+    <string name="settings_guide_technique">Técnica del ejercicio (1RM)</string>
+    <string name="settings_guide_recording">Cómo grabar el ejercicio</string>
+    <string name="settings_guide_thresholds">Umbrales</string>
+    <string name="settings_guide_male">Masculino</string>
+    <string name="settings_guide_female">Femenino</string>
+    <!-- %1$s = «80 KG» o «176 LB». -->
+    <string name="settings_guide_reference">Peso corporal de referencia: %1$s · Actualizado el 03/12/25</string>
+    <string name="settings_guide_level">Nivel</string>
+    <string name="settings_guide_unit_kg" translatable="false">KG</string>
+    <string name="settings_guide_unit_lb" translatable="false">LB</string>
+    <string name="settings_guide_hitpoints" translatable="false">HitPoints</string>
+
+    <!-- Contenido por ejercicio: Sentadilla y Snatch, literales del Figma; el resto, el de la 3.x en viñetas. -->
+    <string name="settings_guide_squat_description">La base de la fuerza del tren inferior. Trabaja sobre todo cuádriceps y glúteos, y también activa isquios y core. Mide tu potencia, tu movilidad y tu control.</string>
+    <string-array name="settings_guide_squat_technique">
+        <item>Profundidad obligatoria: la cadera debe romper el paralelo.</item>
+        <item>Extensión completa al subir: rodillas y caderas bloqueadas en la posición final.</item>
+        <item>Pies totalmente apoyados durante todo el movimiento.</item>
+        <item>Barra sobre los trapecios o deltoides posteriores. Nunca en el cuello.</item>
+        <item>Rodillas ligeramente abiertas, siguiendo la línea de los pies.</item>
+        <item>Agarre firme y cerrado. Sin ayuda externa: una única repetición máxima (1RM).</item>
+    </string-array>
+    <!-- «Cómo grabar» de Sentadilla y Snatch (el Figma pone el mismo en los dos). -->
+    <string-array name="settings_guide_squat_recording">
+        <item>Muestra los discos uno a uno (mismo lado, separados y con sonido).</item>
+        <item>Enseña el peso grabado en el extremo de la barra.</item>
+        <item>Graba desde un ángulo diagonal donde se vea la profundidad, la colocación de la barra y el rango completo.</item>
+    </string-array>
+
+    <string name="settings_guide_bench_description">Ejercicio base de fuerza horizontal. Trabaja pecho, tríceps y deltoides anteriores. Perfecto para medir potencia y progresión.</string>
+    <string-array name="settings_guide_bench_technique">
+        <item>Pies totalmente apoyados en el suelo.</item>
+        <item>Glúteos siempre en contacto con el banco.</item>
+        <item>La barra debe bajar hasta tocar el pecho.</item>
+        <item>Pausa de al menos 1 segundo en el pecho.</item>
+        <item>Subida con extensión completa de brazos.</item>
+        <item>Agarre con índices a máximo 81 cm de distancia.</item>
+        <item>Debe ser una sola repetición máxima (1RM), sin ayuda.</item>
+    </string-array>
+    <string-array name="settings_guide_bench_recording">
+        <item>Muestra los discos uno a uno (mismo extremo, separados y con sonido).</item>
+        <item>Enseña el peso grabado en el extremo de la barra.</item>
+        <item>Graba el levantamiento completo desde un ángulo de perfil o diagonal.</item>
+    </string-array>
+
+    <string name="settings_guide_deadlift_description">Ejercicio esencial para el desarrollo de fuerza total. Activa principalmente glúteos, isquios y zona lumbar, además de implicar core, dorsales y antebrazos. Es uno de los mejores indicadores de fuerza funcional y potencia general.</string>
+    <string-array name="settings_guide_deadlift_technique">
+        <item>Pies completamente apoyados en el suelo.</item>
+        <item>Espalda recta durante todo el movimiento.</item>
+        <item>La barra debe partir desde el suelo.</item>
+        <item>Extensión completa de caderas y rodillas al finalizar.</item>
+        <item>Permitido soltar la barra al terminar.</item>
+        <item>Sin asistencia externa.</item>
+        <item>Solo una repetición válida (1RM).</item>
+    </string-array>
+    <string-array name="settings_guide_deadlift_recording">
+        <item>Muestra los discos uno a uno desde el mismo extremo, ligeramente separados y con sonido.</item>
+        <item>Enseña el peso grabado en el extremo de la barra.</item>
+        <item>Graba desde perfil o diagonal, donde se vea la posición de los pies, la postura de la espalda y el rango completo de movimiento.</item>
+    </string-array>
+
+    <string name="settings_guide_sumo_description">Variante del peso muerto con posición amplia de pies. Ideal para personas altas o con limitaciones de movilidad. Activa glúteos, cuádriceps, aductores, isquios, trapecios y zona lumbar, con un patrón más vertical y menor estrés lumbar.</string>
+    <string-array name="settings_guide_sumo_technique">
+        <item>Pies abiertos (posición sumo), bien apoyados.</item>
+        <item>Rodillas apuntando hacia fuera.</item>
+        <item>Espalda recta en todo momento.</item>
+        <item>La barra debe partir desde el suelo.</item>
+        <item>Extensión completa de caderas y rodillas al finalizar.</item>
+        <item>Permitido soltar la barra al finalizar.</item>
+        <item>Una única repetición máxima (1RM), sin ayuda.</item>
+    </string-array>
+    <string-array name="settings_guide_sumo_recording">
+        <item>Muestra los discos uno a uno desde el mismo lado, separados y con sonido.</item>
+        <item>Enseña el peso grabado en el extremo de la barra.</item>
+        <item>Graba desde un ángulo lateral o diagonal, donde se vea la apertura de piernas, la alineación de rodillas y espalda y el final del levantamiento.</item>
+    </string-array>
+
+    <string name="settings_guide_snatch_description">Levantamiento olímpico en el que la barra se eleva del suelo hasta el bloqueo de brazos por encima de la cabeza en un solo movimiento. Evalúa potencia explosiva, movilidad y coordinación.</string>
+    <string-array name="settings_guide_snatch_technique">
+        <item>Posición inicial: la barra parte del suelo, pies a la anchura de las caderas y agarre amplio.</item>
+        <item>Levantamiento continuo, con la barra siempre cerca del cuerpo.</item>
+        <item>Triple extensión de caderas, rodillas y tobillos para impulsar la barra.</item>
+        <item>Recepción por encima de la cabeza con los brazos completamente extendidos.</item>
+        <item>Controla la barra y mantén el equilibrio en posición overhead.</item>
+        <item>Finaliza de pie con caderas y rodillas bloqueadas.</item>
+    </string-array>
+
+    <string name="settings_guide_clean_description">El Clean es el levantamiento en el que la barra se eleva del suelo hasta los hombros en un solo movimiento continuo, recibiéndola generalmente en sentadilla frontal profunda. Evalúa potencia explosiva, coordinación, movilidad de caderas y tobillos, y la capacidad de transferir fuerza desde el tren inferior al superior. Se diferencia del Clean &amp; Jerk en que solo se realiza la primera fase, del suelo hasta los hombros.</string>
+    <string-array name="settings_guide_clean_technique">
+        <item>La barra parte desde el suelo, pies a la anchura de las caderas, agarre medio.</item>
+        <item>Levantamiento fluido y continuo hasta los hombros.</item>
+        <item>Extensión completa de cadera, rodillas y tobillos para generar impulso.</item>
+        <item>Recepción en sentadilla frontal profunda, codos altos y torso erguido.</item>
+        <item>Control total de la barra antes de completar la repetición.</item>
+        <item>Ponte de pie completamente, con caderas y rodillas bloqueadas.</item>
+    </string-array>
+    <string-array name="settings_guide_clean_recording">
+        <item>Muestra los discos uno a uno, separados y con sonido.</item>
+        <item>Enseña claramente el peso de la barra.</item>
+        <item>Graba desde un ángulo diagonal donde se vea la barra del suelo a los hombros, la recepción estable en sentadilla frontal y la posición final erguida, con caderas y rodillas bloqueadas.</item>
+    </string-array>
+
+    <string name="settings_guide_clean_jerk_description">Levantamiento olímpico en el que la barra se eleva del suelo hasta los hombros (Clean) y después desde los hombros hasta el bloqueo de brazos por encima de la cabeza (Jerk), en dos fases consecutivas y controladas. Evalúa fuerza total, potencia explosiva, coordinación y estabilidad overhead. Es el levantamiento que permite mover más carga absoluta dentro de CrossHIT.</string>
+    <string-array name="settings_guide_clean_jerk_technique">
+        <item>Posición inicial: la barra parte desde el suelo, con los pies a la anchura de las caderas, agarre medio, espalda neutra y hombros ligeramente por delante de la barra.</item>
+        <item>Clean: eleva la barra en un movimiento continuo, cerca del cuerpo, y recíbela sobre los hombros en front rack estable, con los codos altos y el pecho erguido (power clean o sentadilla frontal).</item>
+        <item>Control obligatorio: antes del jerk, ponte completamente de pie y estabiliza la barra sobre los hombros. No se permite empezarlo desde una posición inestable o en movimiento.</item>
+        <item>Jerk: desde la posición de pie, flexión corta y vertical de rodillas y empuje explosivo con las piernas hasta llevar la barra por encima de la cabeza. El impulso viene del tren inferior, no de los brazos.</item>
+        <item>Bloqueo overhead: brazos completamente extendidos, muñecas estables y la barra alineada sobre el centro del cuerpo.</item>
+        <item>Estabilidad final: control claro de la barra overhead, sin pasos excesivos, desequilibrios ni movimientos continuos.</item>
+        <item>Finaliza erguido, con caderas y rodillas bloqueadas y la barra firme por encima de la cabeza.</item>
+    </string-array>
+    <string-array name="settings_guide_clean_jerk_recording">
+        <item>Muestra los discos uno a uno, en el mismo lado, separados y con sonido.</item>
+        <item>Enseña claramente el peso grabado en el extremo de la barra.</item>
+        <item>Graba desde un ángulo diagonal donde se vea el Clean del suelo a los hombros, la posición frontal estable antes del Jerk, el bloqueo overhead y la posición final erguida.</item>
+    </string-array>
 </resources>

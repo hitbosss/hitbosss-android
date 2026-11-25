@@ -1,28 +1,29 @@
 package com.hitbosss.presentation.feature.settings
 
-/** Tablas de umbrales por ejercicio (extraídas del iOS ExerciseType+UI.swift; números, comunes es/en). */
-enum class ThresholdLevel { Beginner, Noob, Intermediate, Advanced, Elite }
-data class ThresholdRow(val level: ThresholdLevel, val weightKg: String, val weightLbs: String, val points: String)
-data class ThresholdTable(val maleRows: List<ThresholdRow>, val femaleRows: List<ThresholdRow>)
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.MeasureSystem
 
-val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
-    "officialPowerlifting" to ThresholdTable(
-        maleRows = listOf(
-            ThresholdRow(ThresholdLevel.Beginner, "0-229", "0-504", "0-139"),
-            ThresholdRow(ThresholdLevel.Noob, "230-339", "507-747", "140-209"),
-            ThresholdRow(ThresholdLevel.Intermediate, "340-409", "749-901", "210-269"),
-            ThresholdRow(ThresholdLevel.Advanced, "410-489", "903-1078", "270-319"),
-            ThresholdRow(ThresholdLevel.Elite, "490+", "1080+", "320+")
-        ),
-        femaleRows = listOf(
-            ThresholdRow(ThresholdLevel.Beginner, "0-99", "0-218", "0-119"),
-            ThresholdRow(ThresholdLevel.Noob, "100-169", "220-372", "120-189"),
-            ThresholdRow(ThresholdLevel.Intermediate, "170-249", "374-548", "190-259"),
-            ThresholdRow(ThresholdLevel.Advanced, "250-329", "551-725", "260-319"),
-            ThresholdRow(ThresholdLevel.Elite, "330+", "727+", "320+")
-        ),
-    ),
-    "squat" to ThresholdTable(
+/**
+ * Umbrales de nivel de cada ejercicio para la Guía para grabar un Hit (SET-07.2), copiados de iOS
+ * (`ExerciseType+UI.swift`): rangos en kg, en lbs y en HitPoints, iguales en es/en. Mandan sobre los del Figma (los
+ * HitPoints masculinos de Sentadilla del Figma son la columna KG femenina, settings.md Pregunta 14).
+ */
+enum class ThresholdLevel { Beginner, Noob, Intermediate, Advanced, Elite }
+data class ThresholdRow(val level: ThresholdLevel, val weightKg: String, val weightLbs: String, val points: String) {
+    /** El rango de peso en el sistema de medida del usuario. */
+    fun weight(system: MeasureSystem): String = if (system == MeasureSystem.Imperial) weightLbs else weightKg
+}
+
+data class ThresholdTable(val maleRows: List<ThresholdRow>, val femaleRows: List<ThresholdRow>) {
+    fun rows(gender: Gender): List<ThresholdRow> = if (gender == Gender.Female) femaleRows else maleRows
+}
+
+/** Un rango tal como lo pinta el Figma: «0 – 59» (raya con espacios); «170+» no cambia. */
+fun thresholdRange(raw: String): String = raw.replace("-", " – ")
+
+val tutorialThresholds: Map<ExerciseId, ThresholdTable> = mapOf(
+    ExerciseId.Squat to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-59", "0-130", "0-55"),
             ThresholdRow(ThresholdLevel.Noob, "60-99", "132-218", "56-75"),
@@ -38,7 +39,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "120+", "265+", "111+")
         ),
     ),
-    "benchpress" to ThresholdTable(
+    ExerciseId.BenchPress to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-49", "0-108", "0-45"),
             ThresholdRow(ThresholdLevel.Noob, "50-79", "110-174", "46-65"),
@@ -54,7 +55,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "80+", "176+", "96+")
         ),
     ),
-    "deadlift" to ThresholdTable(
+    ExerciseId.Deadlift to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-69", "0-152", "0-60"),
             ThresholdRow(ThresholdLevel.Noob, "70-119", "154-262", "61-85"),
@@ -70,7 +71,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "130+", "287+", "116+")
         ),
     ),
-    "sumoDeadlift" to ThresholdTable(
+    ExerciseId.SumoDeadlift to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-79", "0-174", "0-65"),
             ThresholdRow(ThresholdLevel.Noob, "80-129", "176-284", "66-90"),
@@ -86,23 +87,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "135+", "298+", "119+")
         ),
     ),
-    "officialCrossfit" to ThresholdTable(
-        maleRows = listOf(
-            ThresholdRow(ThresholdLevel.Beginner, "0-129", "0-284", "0-109"),
-            ThresholdRow(ThresholdLevel.Noob, "130-209", "287-461", "110-159"),
-            ThresholdRow(ThresholdLevel.Intermediate, "210-289", "463-637", "160-209"),
-            ThresholdRow(ThresholdLevel.Advanced, "290-359", "639-791", "210-259"),
-            ThresholdRow(ThresholdLevel.Elite, "360+", "794+", "260+")
-        ),
-        femaleRows = listOf(
-            ThresholdRow(ThresholdLevel.Beginner, "0-79", "0-174", "0-99"),
-            ThresholdRow(ThresholdLevel.Noob, "80-139", "176-306", "100-149"),
-            ThresholdRow(ThresholdLevel.Intermediate, "140-199", "309-439", "150-199"),
-            ThresholdRow(ThresholdLevel.Advanced, "200-249", "441-549", "200-239"),
-            ThresholdRow(ThresholdLevel.Elite, "250+", "551+", "240+")
-        ),
-    ),
-    "snatch" to ThresholdTable(
+    ExerciseId.Snatch to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-39", "0-86", "0-30"),
             ThresholdRow(ThresholdLevel.Noob, "40-59", "88-130", "31-45"),
@@ -118,7 +103,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "70+", "154+", "71+")
         ),
     ),
-    "clean" to ThresholdTable(
+    ExerciseId.Clean to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-44", "0-97", "0-35"),
             ThresholdRow(ThresholdLevel.Noob, "45-74", "99-163", "36-50"),
@@ -134,7 +119,7 @@ val tutorialThresholds: Map<String, ThresholdTable> = mapOf(
             ThresholdRow(ThresholdLevel.Elite, "80+", "176+", "86+")
         ),
     ),
-    "cleanAndJerk" to ThresholdTable(
+    ExerciseId.CleanAndJerk to ThresholdTable(
         maleRows = listOf(
             ThresholdRow(ThresholdLevel.Beginner, "0-49", "0-108", "0-40"),
             ThresholdRow(ThresholdLevel.Noob, "50-79", "110-174", "41-56"),

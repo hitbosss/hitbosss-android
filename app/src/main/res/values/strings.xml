@@ -67,20 +67,6 @@
     <string name="exercise_clean">Clean</string>
     <string name="exercise_clean_jerk">Clean &amp; Jerk</string>
 
-    <!-- Rediseño tutoriales (#630) -->
-    <string name="tutorials_title">Tutoriales</string>
-    <string name="tutorial_section_info">Información del ejercicio</string>
-    <string name="tutorial_section_technique">Técnica del ejercicio (1RM)</string>
-    <string name="tutorial_section_recording">Cómo grabar el ejercicio</string>
-    <string name="tutorial_section_thresholds">Umbrales</string>
-    <string name="tutorial_video_label">VÍDEO TUTORIAL</string>
-    <string name="tutorial_thresholds_power">Umbrales de Powerlifting</string>
-    <string name="tutorial_thresholds_cross">Umbrales de CrossHIT</string>
-    <string name="threshold_male">MASCULINO</string>
-    <string name="threshold_female">FEMENINO</string>
-    <string name="threshold_col_levels">Niveles</string>
-    <string name="threshold_col_points">POINTS</string>
-
     <string name="common_save_changes">Guardar cambios</string>
 
     <string name="exercise_deadlift">Peso muerto</string>
@@ -175,11 +161,6 @@
     <string name="err_bodyweight_required">Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.</string>
     <string name="err_title_username_invalid">Nombre no válido</string>
     <string name="err_username_invalid">Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.</string>
-    <string name="level_badge_beginner">PRN</string>
-    <string name="level_badge_noob">NOV</string>
-    <string name="level_badge_intermediate">INT</string>
-    <string name="level_badge_advanced">AVZ</string>
-    <string name="level_badge_elite">ÉLT</string>
     <!-- Métricas -->
     <!-- Fotos de progreso: opción 1 (actualizar antes de subir) + límite diario. Copy provisional (pendiente de Samuel). -->
     <string name="metrics_photo_needs_update_title">Actualiza tus métricas</string>

@@ -276,8 +276,10 @@ class AppNavGraphTest {
             assertEquals("20.0", args.getString(Routes.UploadHit.BAR))
             assertEquals("160.0", args.getString(Routes.UploadHit.PLATES))
         }
-        nav.navigate(Routes.ExerciseTutorial("officialPowerlifting"))
-        assertEquals("officialPowerlifting", nav.currentBackStackEntry!!.toRoute<Routes.ExerciseTutorial>().apiKey)
+        nav.navigate(Routes.ExerciseTutorial("snatch"))
+        assertEquals("snatch", nav.currentBackStackEntry!!.arguments!!.getString("apiKey"))
+        nav.navigate(Routes.RulesBlock("Errors"))
+        assertEquals("Errors", nav.currentBackStackEntry!!.toRoute<Routes.RulesBlock>().block)
     }
 
     @Test

@@ -32,9 +32,6 @@
     <string name="settings_privacy_intro">See how we handle your data and the HitBosss terms of use.</string>
     <string name="settings_terms_of_use">Terms and conditions of use</string>
 
-    <!-- Community rules (3.x, until F8.3b) -->
-    <string name="settings_community_rules">HitBosss rules</string>
-
     <!-- SET-03.1 -->
     <string name="settings_language_title">Change the language</string>
     <string name="settings_language_message">Choose the HitBosss language on the next screen and get back to competing.</string>
@@ -92,4 +89,197 @@
     <string name="settings_edit_leave_title">Leave without saving?</string>
     <string name="settings_edit_leave_message">You have unsaved changes. If you leave now, you\'ll lose them.</string>
     <string name="settings_edit_leave_confirm">Don\'t save</string>
+
+    <!-- SET-06.1 HitBosss rules (title: settings_rules) -->
+    <string name="settings_rules_intro">Compete honestly, respect the community and become your best self.</string>
+    <string name="settings_rules_norms_note">How to compete fairly</string>
+    <string name="settings_rules_errors_note">What has consequences</string>
+    <string name="settings_rules_tips_note">Improving is not just lifting more weight</string>
+
+    <!-- SET-06.2 -->
+    <string name="settings_rules_norms_title">The 7 community rules</string>
+    <string name="settings_rules_norms_subtitle">Compete honestly, respect the community and become your best self.</string>
+    <string-array name="settings_rules_norms_items">
+        <item>Don\'t lie about the weights</item>
+        <item>Correct technique, always</item>
+        <item>Upload Hits to the right exercise</item>
+        <item>Don\'t edit or tamper with videos</item>
+        <item>Don\'t cheat</item>
+        <item>Avoid inappropriate or misleading content</item>
+        <item>Take part responsibly</item>
+    </string-array>
+    <string-array name="settings_rules_norms_texts">
+        <item>Transparency is key. Be honest about the kilos you lift.</item>
+        <item>Follow the tutorial standards to validate your lift.</item>
+        <item>Log each lift in its correct category.</item>
+        <item>Videos must be recorded and uploaded from the app, unmodified.</item>
+        <item>If you try to cheat, we\'ll penalize you.</item>
+        <item>Nothing offensive, manipulated or unrelated to the app. Use the reporting system responsibly.</item>
+        <item>Make sure you\'re in top condition to lift.</item>
+    </string-array>
+
+    <!-- SET-06.3 -->
+    <string name="settings_rules_errors_title">The 7 mistakes you must not make</string>
+    <string name="settings_rules_errors_subtitle">We want a community that is fair and respectful.</string>
+    <string-array name="settings_rules_errors_items">
+        <item>Don\'t report without a reason</item>
+        <item>If you lie about weights or technique, there are consequences</item>
+        <item>If you tamper with videos or data, you\'re out</item>
+        <item>No mocking or disrespect</item>
+        <item>Don\'t upload someone else\'s or stolen content</item>
+        <item>Don\'t game the ranking system</item>
+        <item>If you abuse it, you\'re banned for good</item>
+    </string-array>
+    <string-array name="settings_rules_errors_texts">
+        <item>A false report can lead to penalties or restrictions.</item>
+        <item>You can be removed from the ranking or banned.</item>
+        <item>Zero tolerance for alterations.</item>
+        <item>This is a supportive community, not a judgmental one.</item>
+        <item>Every Hit has to be yours. If it isn\'t, we\'ll penalize you.</item>
+        <item>If you log Hits in the wrong categories, you\'ll lose your position.</item>
+        <item>Respecting the rules is what keeps you competing.</item>
+    </string-array>
+
+    <!-- SET-06.4 -->
+    <string name="settings_rules_tips_title">The 7 tips to grow</string>
+    <string name="settings_rules_tips_subtitle">Improving is not just lifting more weight.</string>
+    <string-array name="settings_rules_tips_items">
+        <item>Work with a professional coach</item>
+        <item>Master technique before adding weight</item>
+        <item>Warm up before your max attempt</item>
+        <item>Listen to your body</item>
+        <item>Consistency is key</item>
+        <item>Use the right gear</item>
+        <item>Enjoy the process and the community</item>
+    </string-array>
+    <string-array name="settings_rules_tips_texts">
+        <item>They\'ll help you avoid injuries and improve your progress.</item>
+        <item>A clean lift is worth more than a sloppy one.</item>
+        <item>Do progressive sets to prepare body and mind.</item>
+        <item>If there\'s pain or discomfort, rest.</item>
+        <item>Be patient, follow a plan and rest well.</item>
+        <item>Knee sleeves, belt, wrist wraps… Safety first.</item>
+        <item>Learn, share and grow with other athletes.</item>
+    </string-array>
+
+    <!-- SET-07.1 Guide to recording a Hit (title: settings_record_guide) -->
+    <string name="settings_guide_intro">Choose an exercise to see the valid technique, how to record it and the thresholds for each level.</string>
+
+    <!-- SET-07.2 -->
+    <string name="settings_guide_video">Tutorial video</string>
+    <string name="settings_guide_criteria_title">Mandatory criteria</string>
+    <string name="settings_guide_criteria_message">They\'re required to validate your rep as an official 1RM on HitBosss.</string>
+    <string name="settings_guide_technique">Exercise technique (1RM)</string>
+    <string name="settings_guide_recording">How to record the exercise</string>
+    <string name="settings_guide_thresholds">Thresholds</string>
+    <string name="settings_guide_male">Male</string>
+    <string name="settings_guide_female">Female</string>
+    <!-- %1$s = «80 KG» or «176 LB». -->
+    <string name="settings_guide_reference">Reference body weight: %1$s · Updated 12/03/25</string>
+    <string name="settings_guide_level">Level</string>
+
+    <!-- Content per exercise: Squat and Snatch, from the Figma; the rest, the 3.x content as bullets. -->
+    <string name="settings_guide_squat_description">The foundation of lower-body strength. It mainly works the quads and glutes, and also activates the hamstrings and core. It measures your power, mobility and control.</string>
+    <string-array name="settings_guide_squat_technique">
+        <item>Mandatory depth: the hips must break parallel.</item>
+        <item>Full extension on the way up: knees and hips locked in the final position.</item>
+        <item>Feet fully planted throughout the movement.</item>
+        <item>Bar on the traps or rear delts. Never on the neck.</item>
+        <item>Knees slightly open, following the line of the feet.</item>
+        <item>Firm, closed grip. No external help: a single maximum repetition (1RM).</item>
+    </string-array>
+    <string-array name="settings_guide_squat_recording">
+        <item>Show the plates one by one (same side, separated and with sound).</item>
+        <item>Show the weight engraved on the end of the bar.</item>
+        <item>Record from a diagonal angle that shows the depth, the bar placement and the full range.</item>
+    </string-array>
+
+    <string name="settings_guide_bench_description">A core horizontal strength exercise. It works the chest, triceps and front delts. Perfect for measuring power and progression.</string>
+    <string-array name="settings_guide_bench_technique">
+        <item>Feet fully planted on the floor.</item>
+        <item>Glutes always in contact with the bench.</item>
+        <item>The bar must come down until it touches the chest.</item>
+        <item>Pause of at least 1 second on the chest.</item>
+        <item>Press up with full arm extension.</item>
+        <item>Grip with index fingers no more than 81 cm apart.</item>
+        <item>It must be a single maximum repetition (1RM), without assistance.</item>
+    </string-array>
+    <string-array name="settings_guide_bench_recording">
+        <item>Show the plates one by one (same end, separated and with sound).</item>
+        <item>Show the weight engraved on the end of the bar.</item>
+        <item>Record the full lift from a side or diagonal angle.</item>
+    </string-array>
+
+    <string name="settings_guide_deadlift_description">An essential exercise for developing total strength. It mainly activates the glutes, hamstrings and lower back, and also involves the core, lats and forearms. It is one of the best indicators of functional strength and overall power.</string>
+    <string-array name="settings_guide_deadlift_technique">
+        <item>Feet fully planted on the floor.</item>
+        <item>Back straight throughout the movement.</item>
+        <item>The bar must start from the floor.</item>
+        <item>Full extension of hips and knees at the end.</item>
+        <item>You may drop the bar when you finish.</item>
+        <item>No external assistance.</item>
+        <item>Only one valid repetition (1RM).</item>
+    </string-array>
+    <string-array name="settings_guide_deadlift_recording">
+        <item>Show the plates one by one from the same end, slightly separated and with sound.</item>
+        <item>Show the weight engraved on the end of the bar.</item>
+        <item>Record from the side or diagonal, showing the position of the feet, the posture of the back and the full range of motion.</item>
+    </string-array>
+
+    <string name="settings_guide_sumo_description">A deadlift variation with a wide foot stance. Ideal for tall people or those with mobility limitations. It activates the glutes, quads, adductors, hamstrings, traps and lower back, with a more vertical pattern and less lumbar stress.</string>
+    <string-array name="settings_guide_sumo_technique">
+        <item>Wide feet (sumo stance), well planted.</item>
+        <item>Knees pointing outward.</item>
+        <item>Back straight at all times.</item>
+        <item>The bar must start from the floor.</item>
+        <item>Full extension of hips and knees at the end.</item>
+        <item>You may drop the bar when you finish.</item>
+        <item>A single maximum repetition (1RM), without assistance.</item>
+    </string-array>
+    <string-array name="settings_guide_sumo_recording">
+        <item>Show the plates one by one from the same side, separated and with sound.</item>
+        <item>Show the weight engraved on the end of the bar.</item>
+        <item>Record from a side or diagonal angle, showing the width of the stance, the alignment of the knees and back and the completion of the lift.</item>
+    </string-array>
+
+    <string name="settings_guide_snatch_description">Olympic lift in which the bar is raised from the floor to a locked-out overhead position in a single movement. It assesses explosive power, mobility and coordination.</string>
+    <string-array name="settings_guide_snatch_technique">
+        <item>Starting position: the bar starts on the floor, feet at hip width and a wide grip.</item>
+        <item>Continuous lift, with the bar always close to the body.</item>
+        <item>Triple extension of hips, knees and ankles to drive the bar.</item>
+        <item>Overhead reception with the arms fully extended.</item>
+        <item>Control the bar and keep your balance in the overhead position.</item>
+        <item>Finish standing with hips and knees locked.</item>
+    </string-array>
+
+    <string name="settings_guide_clean_description">The Clean is the lift in which the bar is raised from the floor to the shoulders in a single continuous movement, usually received in a deep front squat. It assesses explosive power, coordination, hip and ankle mobility, and the ability to transfer force from the lower body to the upper body. It differs from the Clean &amp; Jerk in that only the first phase is performed, from the floor to the shoulders.</string>
+    <string-array name="settings_guide_clean_technique">
+        <item>The bar starts from the floor, feet at hip width, medium grip.</item>
+        <item>Fluid, continuous lift up to the shoulders.</item>
+        <item>Full extension of hips, knees and ankles to generate drive.</item>
+        <item>Reception in a deep front squat, high elbows and upright torso.</item>
+        <item>Full control of the bar before completing the rep.</item>
+        <item>Stand up fully, with hips and knees locked.</item>
+    </string-array>
+    <string-array name="settings_guide_clean_recording">
+        <item>Show the plates one by one, separated and with sound.</item>
+        <item>Clearly show the weight on the bar.</item>
+        <item>Record from a diagonal angle that shows the bar from the floor to the shoulders, a stable reception in the front squat and the final upright position, with hips and knees locked.</item>
+    </string-array>
+
+    <string name="settings_guide_clean_jerk_description">Olympic lift in which the bar is raised from the floor to the shoulders (Clean) and then from the shoulders to a locked-out overhead position (Jerk), in two consecutive, controlled phases. It assesses total strength, explosive power, coordination and overhead stability. It is the lift that moves the most absolute load in CrossHIT.</string>
+    <string-array name="settings_guide_clean_jerk_technique">
+        <item>Starting position: the bar starts from the floor, with feet at hip width, a medium grip, a neutral back and the shoulders slightly in front of the bar.</item>
+        <item>Clean: raise the bar in a continuous movement, close to the body, and receive it on the shoulders in a stable front rack, with high elbows and an upright chest (power clean or front squat).</item>
+        <item>Mandatory control: before the jerk, stand up fully and stabilize the bar on the shoulders. Starting it from an unstable or moving position is not allowed.</item>
+        <item>Jerk: from standing, a short, vertical knee bend and an explosive leg drive to take the bar overhead. The drive comes from the lower body, not the arms.</item>
+        <item>Overhead lockout: arms fully extended, stable wrists and the bar aligned over the center of the body.</item>
+        <item>Final stability: clear control of the bar overhead, without excessive steps, imbalances or continuous movements.</item>
+        <item>Finish upright, with hips and knees locked and the bar firm overhead.</item>
+    </string-array>
+    <string-array name="settings_guide_clean_jerk_recording">
+        <item>Show the plates one by one, on the same side, separated and with sound.</item>
+        <item>Clearly show the weight engraved on the end of the bar.</item>
+        <item>Record from a diagonal angle that shows the Clean from the floor to the shoulders, the stable front position before the Jerk, the overhead lockout and the final upright position.</item>
+    </string-array>
 </resources>

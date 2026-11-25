@@ -2,19 +2,26 @@ package com.hitbosss.presentation.feature.settings
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.hitbosss.presentation.designsystem.components.HbListItem
 import com.hitbosss.presentation.designsystem.components.HbListItemType
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
 import com.hitbosss.presentation.designsystem.theme.HbRadius
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 
@@ -50,14 +57,9 @@ internal fun settingsRow(
  */
 @Composable
 internal fun SettingsCard(rows: List<SettingsRow>, modifier: Modifier = Modifier) {
-    val radius = HbRadius.sm
+    val radius = SETTINGS_CARD_RADIUS
     val shape = RoundedCornerShape(radius)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .hbElevation(HbElevation.Raised, shape)
-            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape),
-    ) {
+    SettingsCardSurface(modifier) {
         val last = rows.lastIndex
         rows.forEachIndexed { index, row ->
             val rowShape: Shape = when {
@@ -84,3 +86,44 @@ internal fun SettingsCard(rows: List<SettingsRow>, modifier: Modifier = Modifier
         }
     }
 }
+
+/**
+ * La caja de [SettingsCard] (radio 12, borde `border/default` y sombra suave) para tarjetas de Ajustes con filas
+ * propias: los bloques de Reglas (SET-06.2–06.4) y la tabla de umbrales de la guía (SET-07.2). [clip] recorta el
+ * contenido a la forma (solo sin filas tocables: recortaría su anillo de foco).
+ */
+@Composable
+internal fun SettingsCardSurface(
+    modifier: Modifier = Modifier,
+    clip: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(SETTINGS_CARD_RADIUS)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .hbElevation(HbElevation.Raised, shape)
+            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
+            .then(if (clip) Modifier.clip(shape) else Modifier),
+        content = content,
+    )
+}
+
+/**
+ * Título de un grupo de Ajustes («Cuenta», «PowerHit»…: Label/S `content/tertiary`, sin caja: no es un Section Header,
+ * ds-content P10d) y su tarjeta ([SettingsCard]).
+ */
+@Composable
+internal fun ColumnScope.SettingsGroup(title: String, rows: List<SettingsRow>, first: Boolean = false) {
+    HbText(
+        text = title,
+        style = HbTheme.type.labelS,
+        color = HbTheme.colors.contentTertiary,
+        modifier = Modifier
+            .padding(top = if (first) HbSpacing.md else HbSpacing.xl, bottom = HbSpacing.xs)
+            .semantics { heading() },
+    )
+    SettingsCard(rows)
+}
+
+private val SETTINGS_CARD_RADIUS = HbRadius.sm

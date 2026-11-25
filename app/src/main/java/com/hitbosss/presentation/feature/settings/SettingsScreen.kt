@@ -312,23 +312,6 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
     }
 }
 
-/**
- * Título del grupo (Label/S `content/tertiary`, sin caja: no es un Section Header, ds-content P10d) y su tarjeta
- * ([SettingsCard]).
- */
-@Composable
-private fun ColumnScope.SettingsGroup(title: String, rows: List<SettingsRow>, first: Boolean = false) {
-    HbText(
-        text = title,
-        style = HbTheme.type.labelS,
-        color = HbTheme.colors.contentTertiary,
-        modifier = Modifier
-            .padding(top = if (first) HbSpacing.md else HbSpacing.xl, bottom = HbSpacing.xs)
-            .semantics { heading() },
-    )
-    SettingsCard(rows)
-}
-
 /** SET-04.1: «Sistema métrico» / «Sistema imperial», el actual (o el recién elegido) marcado. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

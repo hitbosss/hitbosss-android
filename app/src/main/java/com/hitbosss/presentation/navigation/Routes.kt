@@ -160,11 +160,19 @@ object Routes {
     @Serializable data object Settings
     @Serializable data object EditProfile
     @Serializable data object Calculator
-    @Serializable data object CommunityRules
     @Serializable data object HiddenHits
-    @Serializable data object Tutorials
 
-    /** «Cómo grabar tu Hit» de un ejercicio (desde la hoja de subir). */
+    /** Reglas de HitBosss (settings.md SET-06.1) y uno de sus bloques (SET-06.2–06.4; `block` = nombre de `RulesBlock`). */
+    @Serializable data object Rules
+    @Serializable data class RulesBlock(val block: String)
+
+    /** Guía para grabar un Hit (settings.md SET-07.1). */
+    @Serializable data object RecordGuide
+
+    /**
+     * Guía de un ejercicio (settings.md SET-07.2; `apiKey` = `ExerciseId.apiName`): desde la Guía para grabar un Hit y
+     * desde «Cómo grabar tu Hit» de Subir Hit.
+     */
     @Serializable data class ExerciseTutorial(val apiKey: String)
 
     /** Privacidad y seguridad (settings.md SET-02.1) y sus documentos: política (SET-02.2) y términos (SET-02.3). */
