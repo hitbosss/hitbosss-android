@@ -58,8 +58,15 @@ object Routes {
         }
     }
 
-    /** Detalle de Fuerza (3.x): la clave del ejercicio en `type` (la lee su ViewModel). */
-    @Serializable data class MetricDetail(val type: String)
+    /**
+     * «Evolución · {ejercicio}» de Fuerza (metrics-strength.md MTS-17.1), apilada en Progreso: [exercise] = `apiName` del
+     * ejercicio (lo lee su ViewModel por su nombre).
+     */
+    @Serializable data class StrengthEvolution(val exercise: String) {
+        companion object {
+            const val EXERCISE = "exercise"
+        }
+    }
 
     /**
      * Perfil de otro competidor (profile.md PRF-06), apilado en la pestaña de origen. Se abre por [userId] (ranking, Ver
@@ -86,9 +93,22 @@ object Routes {
 
     /**
      * Subir Hit (upload.md UPL-09.1), a pantalla completa desde el FAB de Ranking. [exercise]: `apiName` del ejercicio
-     * con el que se abre (el del Ranking).
+     * con el que se abre (el del Ranking). Desde «Convertir en Hit» de un registro de Progreso › Fuerza (MTS-20.2,
+     * Ranking F13) llega además su desglose: [unit] (`WeightUnit.apiName`), [bar] y [plates] como texto
+     * (`Double.toString`); sin ellos, Subir Hit pide el del último Hit.
      */
-    @Serializable data class UploadHit(val exercise: String)
+    @Serializable data class UploadHit(
+        val exercise: String,
+        val unit: String? = null,
+        val bar: String? = null,
+        val plates: String? = null,
+    ) {
+        companion object {
+            const val UNIT = "unit"
+            const val BAR = "bar"
+            const val PLATES = "plates"
+        }
+    }
 
     /**
      * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5) con lo elegido en Subir Hit: [exercise] (`apiName`), [unit]

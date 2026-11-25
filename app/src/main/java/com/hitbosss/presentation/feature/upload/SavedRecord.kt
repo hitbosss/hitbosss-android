@@ -3,9 +3,14 @@ package com.hitbosss.presentation.feature.upload
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.domain.repository.MetricsRepository
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.abs
 
 /**
@@ -114,3 +119,84 @@ internal object SavedRecords {
         return fresh.sameTotal().maxOfOrNull { it.trainingId!! } ?: fresh.singleOrNull()?.trainingId
     }
 }
+
+/** Toda la evolución del ejercicio (para la mejor marca previa y localizar el registro, B19). */
+private const val EVOLUTION_ALL = "all"
+
+/**
+ * «Guardar registro» (Subir Hit UPL-11.1 y Progreso › Fuerza MTS-20.1, API·P14): `POST` del registro con su desglose
+ * [load] (en la unidad de [total]) y la fecha [performedAt] (segundos Unix). Mientras el API no devuelva el id ni la
+ * marca previa (G4), B19: lee la evolución del ejercicio antes (mejor marca previa, para la etiqueta) y, si hace falta,
+ * después (localiza el registro nuevo, para «Editar»). Quien llama invalida las métricas si sale bien.
+ */
+internal suspend fun MetricsRepository.saveRecord(
+    exercise: ExerciseId,
+    load: List<LoadPart>,
+    total: Weight,
+    performedAt: Long,
+): Result<SavedRecord> {
+    val unit = total.unit.systemApiName
+    val before = getStrengthEvolution(exercise.apiName, EVOLUTION_ALL, unit).getOrNull()
+    return createTraining(exercise, load, performedAt).map { id ->
+        val trainingId = id ?: getStrengthEvolution(exercise.apiName, EVOLUTION_ALL, unit)
+            .getOrNull()?.let { SavedRecords.locateNew(before, it, total.value, performedAt) }
+        SavedRecord(
+            exercise = exercise,
+            plates = Weight(load.sumOf(LoadType.Plates), total.unit),
+            bar = Weight(load.sumOf(LoadType.Bar), total.unit),
+            total = total,
+            performedAt = performedAt,
+            trainingId = trainingId,
+            mark = SavedRecords.mark(total, before),
+        )
+    }
+}
+
+/**
+ * «Guardar cambios» de «Editar registro» sobre el registro recién guardado (UPL-12.2, MTS-20.2 → 22.1): PATCH con el
+ * total redondeado y, si cambió el día, la fecha nueva (a la misma hora del registro), más el desglose que conoce la app
+ * ([SavedRecords.editLoad]) para que un API que lo guarda no lo cambie por el de por defecto. `null` si no se puede
+ * (sin id, total no válido o ya guardando).
+ */
+internal suspend fun MetricsRepository.updateSavedRecord(
+    record: SavedRecord,
+    edit: RecordEdit,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Result<Unit>? {
+    val trainingId = record.trainingId ?: return null
+    val value = edit.totalValue?.takeIf { !edit.saving } ?: return null
+    val rounded = UploadWeights.round(value, record.total.unit).takeIf { it > 0.0 } ?: value
+    return updateTraining(
+        trainingId,
+        rounded,
+        record.total.unit.systemApiName,
+        edit.performedAt(record.performedAt, zone),
+        SavedRecords.editLoad(record, rounded),
+    )
+}
+
+/**
+ * La fecha que manda «Guardar cambios»: si el día de [RecordEdit.date] no es el del registro ([original], segundos
+ * Unix), ese día a la misma hora; si es el mismo, `null` (no se cambia).
+ */
+internal fun RecordEdit.performedAt(original: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    val at = Instant.ofEpochSecond(original).atZone(zone)
+    return date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
+}
+
+private fun List<LoadPart>.sumOf(type: LoadType): Double =
+    UploadWeights.sum(*filter { it.type == type }.map { it.weight.value }.toDoubleArray())
+
+/** Unidad de peso de un sistema de medida. */
+internal val MeasureSystem.weightUnit: WeightUnit
+    get() = when (this) {
+        MeasureSystem.Metric -> WeightUnit.Kg
+        MeasureSystem.Imperial -> WeightUnit.Lbs
+    }
+
+/** `unit` de las peticiones v1 (`metric`/`imperial`) para una unidad de peso. */
+internal val WeightUnit.systemApiName: String
+    get() = when (this) {
+        WeightUnit.Kg -> MeasureSystem.Metric.apiName
+        WeightUnit.Lbs -> MeasureSystem.Imperial.apiName
+    }

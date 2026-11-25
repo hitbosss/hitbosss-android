@@ -63,6 +63,13 @@ class StrengthDataTest {
     }
 
     @Test
+    fun `con los mismos kilos el rival va delante sin ventaja y la frase no sale`() {
+        val ranking = StrengthRanking(StrengthFixtures.row(23, "yo", 125.0), 300, StrengthFixtures.row(22, "rival", 125.0))
+        assertNull(ranking.gap)
+        assertEquals(22, ranking.rival?.position)
+    }
+
+    @Test
     fun `ventaja del rival`() {
         val ranking = StrengthRanking(StrengthFixtures.row(23, "yo", 125.0), 300, StrengthFixtures.row(22, "rival", 127.0))
         assertEquals(2.0, ranking.gap!!, 1e-9)

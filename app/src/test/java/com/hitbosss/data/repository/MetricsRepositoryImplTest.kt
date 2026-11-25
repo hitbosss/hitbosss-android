@@ -172,6 +172,61 @@ class MetricsRepositoryImplTest {
         assertEquals("/api/metrics/strength/squat/goal?unit=metric", server.takeRequest().path)
     }
 
+    // Objetivos y registros de fuerza (F7.7)
+
+    @Test
+    fun `createStrengthGoal manda el objetivo con su unidad y la zona y lee el objetivo`() = runBlocking {
+        enqueue("""{"target":{"value":140,"unit":"kg"},"createdAt":1782000000}""")
+
+        val goal = repository().createStrengthGoal("benchPress", 140.0, "metric").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/metrics/strength/benchPress/goal", request.path?.substringBefore('?'))
+        assertEquals(true, request.path?.contains("tzOffset="))
+        assertEquals("""{"target":140.0,"unit":"metric"}""", request.body.readUtf8())
+        assertEquals(140.0, goal.targetValue, 0.0)
+    }
+
+    @Test
+    fun `historial y borrado de objetivos de fuerza`() = runBlocking {
+        enqueue(
+            """[{"id":2,"target":{"value":135,"unit":"kg"},"createdAt":1777593600,"archivedAt":null,"reached":null},
+               {"id":1,"target":{"value":125,"unit":"kg"},"createdAt":1767225600,"archivedAt":1776643200,"reached":true}]""",
+            code = 200,
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        enqueue("""{"error":"Goal not found","code":6011,"errorCode":"MET_GOAL_NOT_FOUND"}""", code = 404)
+
+        val history = repository().getStrengthGoalHistory("benchPress", "metric").getOrThrow()
+        repository().deleteStrengthGoal(2).getOrThrow()
+        val gone = repository().deleteStrengthGoal(2).exceptionOrNull()
+
+        assertEquals(listOf(2L, 1L), history.map { it.id })
+        assertNull(history[0].archivedAt)
+        assertEquals(true, history[1].reached)
+        assertEquals("/api/metrics/strength/benchPress/goal/history?unit=metric", server.takeRequest().path)
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/metrics/strength/goals/2", delete.path)
+        server.takeRequest()
+        assertEquals("MET_GOAL_NOT_FOUND", gone?.toApiError()?.errorCode)
+    }
+
+    @Test
+    fun `deleteTraining borra por id y un registro que no existe llega con MET_TRAINING_NOT_FOUND`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        enqueue("""{"error":"Training not found","code":6018,"errorCode":"MET_TRAINING_NOT_FOUND"}""", code = 404)
+
+        repository().deleteTraining(42).getOrThrow()
+        val gone = repository().deleteTraining(42).exceptionOrNull()
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/metrics/strength/trainings/42", request.path)
+        assertEquals("MET_TRAINING_NOT_FOUND", gone?.toApiError()?.errorCode)
+    }
+
     // Fotos de progreso (F7.5)
 
     @Test

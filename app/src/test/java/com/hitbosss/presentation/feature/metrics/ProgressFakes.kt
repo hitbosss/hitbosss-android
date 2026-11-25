@@ -212,8 +212,6 @@ internal class FakeBodyMetrics(
     }
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> = error("no usado")
-    override suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit> =
-        error("no usado")
     override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =
         error("no usado")
     override suspend fun updateTraining(
@@ -226,7 +224,6 @@ internal class FakeBodyMetrics(
     override suspend fun deleteTraining(trainingId: Long): Result<Unit> = error("no usado")
     override suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
         error("no usado")
-    override suspend fun getStrengthBests(unit: String): Result<Map<String, Double>> = error("no usado")
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> = error("no usado")
     override suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal> = error("no usado")
     override suspend fun getStrengthGoalHistory(exercise: String, unit: String): Result<List<GoalHistoryEntry>> = error("no usado")

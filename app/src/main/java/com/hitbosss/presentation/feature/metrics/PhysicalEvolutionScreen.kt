@@ -210,7 +210,8 @@ private fun EvolutionDetail(
             label = periodLabel(state.period),
             canGoBack = content.canGoBack,
             canGoForward = content.canGoForward,
-            onAction = onAction,
+            onPrevious = { onAction(PhysicalEvolutionAction.PreviousPeriod) },
+            onNext = { onAction(PhysicalEvolutionAction.NextPeriod) },
             modifier = Modifier.padding(horizontal = HbSpacing.xs),
         )
         Spacer(Modifier.height(HbSpacing.xs))
@@ -263,35 +264,36 @@ private fun EvolutionDetail(
     }
 }
 
-/** «←  JUNIO 2026  →»: flechas (Icon Button Ghost) a los lados y el período en Title/S centrado. */
+/** «←  JUNIO 2026  →»: flechas (Icon Button Ghost) a los lados y el período en Title/S centrado (Físico y Fuerza). */
 @Composable
-private fun PeriodNavigator(
+internal fun PeriodNavigator(
     label: String,
     canGoBack: Boolean,
     canGoForward: Boolean,
-    onAction: (PhysicalEvolutionAction) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         HbIconButton(
             icon = painterResource(HbIcons.ArrowBack),
             contentDescription = stringResource(R.string.metrics_evolution_previous_period),
-            onClick = { onAction(PhysicalEvolutionAction.PreviousPeriod) },
+            onClick = onPrevious,
             enabled = canGoBack,
         )
         HbText(label, HbTheme.type.titleS, Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
         HbIconButton(
             icon = painterResource(HbIcons.ArrowForward),
             contentDescription = stringResource(R.string.metrics_evolution_next_period),
-            onClick = { onAction(PhysicalEvolutionAction.NextPeriod) },
+            onClick = onNext,
             enabled = canGoForward,
         )
     }
 }
 
-/** «Media» / «Registros»: Stat M en una caja de superficie con borde (radio 12), sobre el fondo gris. */
+/** «Media» (o «Mejor marca») / «Registros»: Stat M en una caja de superficie con borde (radio 12), sobre el fondo gris. */
 @Composable
-private fun EvolutionStat(label: String, value: String, unit: String?, modifier: Modifier = Modifier) {
+internal fun EvolutionStat(label: String, value: String, unit: String?, modifier: Modifier = Modifier) {
     HbStat(
         value = value,
         size = HbStatSize.M,
@@ -343,27 +345,50 @@ private fun RecordRow(record: EvolutionRecord, unit: String, menuOpen: Boolean, 
             }
             HbText(value, HbTheme.type.figureS, maxLines = 1)
         }
-        RecordMenu(record.reading, dateText, menuOpen, onAction)
+        RecordMenu(
+            dateText = dateText,
+            open = menuOpen,
+            onOpen = { onAction(PhysicalEvolutionAction.OpenMenu(record.reading.id)) },
+            onDismiss = { onAction(PhysicalEvolutionAction.CloseMenu) },
+            entries = listOf(
+                RecordMenuEntry.Edit { onAction(PhysicalEvolutionAction.EditRecord(record.reading.id)) },
+                RecordMenuEntry.Delete { onAction(PhysicalEvolutionAction.AskDelete(record.reading.id)) },
+            ),
+        )
     }
 }
 
+/** Una opción del menú ⋮ de un registro: icono, texto y si va en rojo (`content/error`). */
+internal sealed class RecordMenuEntry(val icon: Int, val text: Int, val destructive: Boolean, val onClick: () -> Unit) {
+    /** Ojo + «Ver registro» (Fuerza, MTS-21.1). */
+    class View(onClick: () -> Unit) : RecordMenuEntry(HbIcons.VisibilityFill, R.string.metrics_record_view, false, onClick)
+    class Edit(onClick: () -> Unit) : RecordMenuEntry(HbIcons.EditFill, R.string.common_edit, false, onClick)
+    class Delete(onClick: () -> Unit) : RecordMenuEntry(HbIcons.DeleteFill, R.string.common_delete, true, onClick)
+}
+
 /**
- * ⋮ de un registro (Icon Button Ghost M) y su menú (MTF-11.2): `DropdownMenu` de Material con la superficie del DS
- * (`bg/surface` con borde `border/default`, radio 12, sombra), anclado bajo el ⋮ y pegado a la derecha: lápiz + «Editar» y, en
- * `content/error`, papelera + «Eliminar». Tocar fuera lo cierra.
+ * ⋮ de un registro (Icon Button Ghost M) y su menú (MTF-11.2, MTS-21.1): `DropdownMenu` de Material con la superficie
+ * del DS (`bg/surface` con borde `border/default`, radio 12, sombra), anclado bajo el ⋮ y pegado a la derecha, con
+ * [entries] (la papelera y «Eliminar» en `content/error`). Tocar fuera lo cierra.
  */
 @Composable
-private fun RecordMenu(reading: EvolutionReading, dateText: String, open: Boolean, onAction: (PhysicalEvolutionAction) -> Unit) {
+internal fun RecordMenu(
+    dateText: String,
+    open: Boolean,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    entries: List<RecordMenuEntry>,
+) {
     val colors = HbTheme.colors
     Box {
         HbIconButton(
             icon = painterResource(HbIcons.MoreVert),
             contentDescription = stringResource(R.string.metrics_record_options, dateText),
-            onClick = { onAction(PhysicalEvolutionAction.OpenMenu(reading.id)) },
+            onClick = onOpen,
         )
         DropdownMenu(
             expanded = open,
-            onDismissRequest = { onAction(PhysicalEvolutionAction.CloseMenu) },
+            onDismissRequest = onDismiss,
             modifier = Modifier.widthIn(min = MENU_MIN_WIDTH),
             // MTF-11.2: el borde derecho del menú queda 8 dentro del de la lista.
             offset = DpOffset(-HbSpacing.xs, HbSpacing.none),
@@ -373,18 +398,14 @@ private fun RecordMenu(reading: EvolutionReading, dateText: String, open: Boolea
             shadowElevation = HbSpacing.xs,
             border = BorderStroke(HbBorder.thin, colors.borderDefault),
         ) {
-            RecordMenuItem(
-                icon = HbIcons.EditFill,
-                text = stringResource(R.string.common_edit),
-                color = colors.contentPrimary,
-                onClick = { onAction(PhysicalEvolutionAction.EditRecord(reading.id)) },
-            )
-            RecordMenuItem(
-                icon = HbIcons.DeleteFill,
-                text = stringResource(R.string.common_delete),
-                color = colors.contentError,
-                onClick = { onAction(PhysicalEvolutionAction.AskDelete(reading.id)) },
-            )
+            entries.forEach { entry ->
+                RecordMenuItem(
+                    icon = entry.icon,
+                    text = stringResource(entry.text),
+                    color = if (entry.destructive) colors.contentError else colors.contentPrimary,
+                    onClick = entry.onClick,
+                )
+            }
         }
     }
 }
@@ -402,7 +423,7 @@ private fun RecordMenuItem(icon: Int, text: String, color: Color, onClick: () ->
 
 /** «30 jun 2026». */
 @Composable
-private fun recordDate(date: LocalDate): String {
+internal fun recordDate(date: LocalDate): String {
     val months = stringArrayResource(R.array.metrics_month_short)
     return stringResource(R.string.metrics_evolution_record_date, date.dayOfMonth, months[date.monthValue - 1], date.year)
 }

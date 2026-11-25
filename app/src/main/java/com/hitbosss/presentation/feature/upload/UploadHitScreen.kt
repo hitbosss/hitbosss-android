@@ -219,12 +219,32 @@ fun UploadHitScreen(
             onDismissRequest = { onAction(UploadHitAction.CloseSheet) },
         )
         UploadHitSheet.RecordSaved -> state.savedRecord?.let { record ->
-            RecordSavedSheet(record = record, onAction = onAction)
+            RecordSavedSheet(
+                record = record,
+                onEdit = { onAction(UploadHitAction.EditRecord) },
+                onViewProgress = { onAction(UploadHitAction.ViewRecordProgress) },
+                onConvert = { onAction(UploadHitAction.ConvertRecordToHit) },
+                onDismiss = { onAction(UploadHitAction.CloseSheet) },
+            )
         }
         UploadHitSheet.EditRecord -> {
             val record = state.savedRecord
             val edit = state.recordEdit
-            if (record != null && edit != null) EditRecordSheet(record = record, edit = edit, onAction = onAction)
+            if (record != null && edit != null) {
+                EditRecordSheet(
+                    exercise = record.exercise,
+                    unit = record.total.unit,
+                    edit = edit,
+                    actions = RecordEditActions(
+                        onTotalChange = { onAction(UploadHitAction.ChangeRecordTotal(it)) },
+                        onOpenDate = { onAction(UploadHitAction.OpenRecordDate) },
+                        onCloseDate = { onAction(UploadHitAction.CloseRecordDate) },
+                        onSelectDate = { onAction(UploadHitAction.SelectRecordDate(it)) },
+                        onSave = { onAction(UploadHitAction.SaveRecordEdit) },
+                        onDismiss = { onAction(UploadHitAction.CloseSheet) },
+                    ),
+                )
+            }
         }
         null -> Unit
     }

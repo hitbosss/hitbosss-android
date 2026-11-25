@@ -220,19 +220,8 @@
     <string name="level_badge_advanced">AVZ</string>
     <string name="level_badge_elite">ÉLT</string>
     <!-- Métricas -->
-    <string name="metrics_evolution">Evolución</string>
-    <string name="metrics_empty_logs">Aún no hay registros</string>
-    <string name="metrics_range_1m">1M</string>
-    <string name="metrics_range_3m">3M</string>
-    <string name="metrics_range_6m">6M</string>
-    <string name="metrics_range_1y">1A</string>
-    <string name="metrics_range_total">Todo</string>
-    <string name="metrics_axis_weight">Kilogramos (%1$s)</string>
-    <string name="metrics_detail_info">Muestra la evolución de tus registros a lo largo del tiempo. La línea verde discontinua marca tu objetivo. Toca un punto para ver su fecha y valor.</string>
     <!-- Fotos de progreso: opción 1 (actualizar antes de subir) + límite diario. Copy provisional (pendiente de Samuel). -->
     <string name="metrics_photo_needs_update_title">Actualiza tus métricas</string>
     <string name="metrics_photo_needs_update">Actualiza tu peso o composición corporal antes de subir fotos, así podrás compararlas con coherencia.</string>
     <string name="metrics_photo_limit">Solo puedes subir 10 fotos al día.</string>
-    <string name="metrics_legend_training">Entrenamiento</string>
-    <string name="metrics_legend_hit">HIT oficial</string>
 </resources>

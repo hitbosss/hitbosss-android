@@ -1,13 +1,11 @@
 package com.hitbosss.data.repository
 
-import com.hitbosss.data.mapper.toBestsMap
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.mapper.toStrengthDomain
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.dto.CreateGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateStrengthGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateTrainingLoadRequestDto
-import com.hitbosss.data.remote.dto.CreateTrainingRequestDto
 import com.hitbosss.data.remote.dto.UpdateBodyCompositionDto
 import com.hitbosss.data.remote.dto.UpdateBodyPointDto
 import com.hitbosss.data.remote.dto.UpdateTrainingRequestDto
@@ -93,9 +91,6 @@ class MetricsRepositoryImpl @Inject constructor(
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> =
         runCatching { api.getStrengthStats(exercise, unit).toDomain() }
 
-    override suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit> =
-        runCatching { api.createTraining(exercise, CreateTrainingRequestDto(weight, unit, performedAt)); Unit }
-
     override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =
         runCatching {
             val unit = load.firstOrNull()?.weight?.unit ?: error("Registro sin desglose")
@@ -129,9 +124,6 @@ class MetricsRepositoryImpl @Inject constructor(
 
     override suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
         runCatching { api.getStrengthEvolution(exercise, range, unit).mapNotNull { it.toDomain() } }
-
-    override suspend fun getStrengthBests(unit: String): Result<Map<String, Double>> =
-        runCatching { api.getStrengthBests(unit).toBestsMap() }
 
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> =
         runCatching { api.getStrengthGoal(exercise, unit).bodyOrNull()?.toStrengthDomain() }

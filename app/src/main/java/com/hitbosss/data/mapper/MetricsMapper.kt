@@ -10,7 +10,6 @@ import com.hitbosss.data.remote.dto.ProgressPhotoDto
 import com.hitbosss.data.remote.dto.SeriesPointDto
 import com.hitbosss.data.remote.dto.StrengthStatsDto
 import com.hitbosss.data.remote.dto.EvolutionPointDto
-import com.hitbosss.data.remote.dto.StrengthBestDto
 import com.hitbosss.data.remote.dto.TrainingEntryDto
 import com.hitbosss.data.remote.dto.TrendDto
 import com.hitbosss.domain.model.BodyComposition
@@ -99,10 +98,6 @@ fun EvolutionPointDto.toDomain(): StrengthMark? {
         wilksScore = wilksScore, levelWeight = levelWeight, levelWilks = levelWilks,
     )
 }
-
-/** [{exercise, best}] → mapa exercise(apiKey) → mejor marca (en la unidad pedida). */
-fun List<StrengthBestDto>.toBestsMap(): Map<String, Double> =
-    mapNotNull { dto -> val e = dto.exercise; val v = dto.best.value(); if (e != null && v != null) e to v else null }.toMap()
 
 fun ProgressPhotoDto.toDomain(): ProgressPhoto? {
     val url = photoUrl ?: return null

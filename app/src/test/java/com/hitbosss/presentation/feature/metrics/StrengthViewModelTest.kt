@@ -28,7 +28,20 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.MetricGoal
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.feature.upload.RecordMark
+import com.hitbosss.presentation.feature.upload.SavedRecord
+import com.hitbosss.presentation.feature.upload.WeightField
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
+import java.time.LocalDate
 
 /**
  * Progreso › Fuerza (MTS-15.1–15.4, 16.1): carga del ejercicio con la unidad del usuario, ranking v2 sin filtros (top % y
@@ -313,5 +326,327 @@ class StrengthViewModelTest {
         advanceUntilIdle()
         assertEquals(2, metrics.statsCalls.size)
         assertEquals(StrengthFixtures.stats, vm.loaded.stats.ready())
+    }
+
+    // Objetivos (MTS-18.x, 19.x)
+
+    private fun goalNotFound() = HttpException(
+        Response.error<Unit>(
+            404,
+            """{"error":"Goal not found","code":6011,"errorCode":"MET_GOAL_NOT_FOUND"}""".toResponseBody("application/json".toMediaType()),
+        ),
+    )
+
+    @Test
+    fun `guardar un objetivo lo manda en la unidad del usuario y vuelve a pedir el objetivo`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AddGoal)
+        val empty = vm.state.value.sheet as StrengthSheet.Goal
+        assertEquals("", empty.target)
+        assertEquals(false, empty.canSave)
+        vm.onAction(StrengthAction.ChangeGoalTarget("0"))
+        assertEquals(false, (vm.state.value.sheet as StrengthSheet.Goal).canSave)
+        vm.onAction(StrengthAction.ChangeGoalTarget("140"))
+        assertTrue((vm.state.value.sheet as StrengthSheet.Goal).canSave)
+        metrics.goal = { Result.success(StrengthFixtures.goal.copy(targetValue = 140.0)) }
+        vm.onAction(StrengthAction.SaveGoal)
+        assertEquals(true, (vm.state.value.sheet as StrengthSheet.Goal).saving)
+        advanceUntilIdle()
+
+        assertEquals(listOf(Triple("squat", 140.0, "metric")), metrics.goalCreates)
+        assertNull(vm.state.value.sheet)
+        assertEquals(140.0, vm.loaded.goal.ready()?.targetValue)
+        assertEquals(2, metrics.goalCalls.size)
+        assertEquals(1, metrics.evolutionCalls.size)
+    }
+
+    @Test
+    fun `si falla guardar el objetivo se cierra la hoja y avisa con reintentar`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createGoalResult = { Result.failure(IOException()) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(StrengthAction.AddGoal)
+            vm.onAction(StrengthAction.ChangeGoalTarget("140"))
+            vm.onAction(StrengthAction.SaveGoal)
+            advanceUntilIdle()
+            assertEquals(140.0, (awaitItem() as StrengthEvent.GoalSaveFailed).target, 0.0)
+            assertNull(vm.state.value.sheet)
+
+            metrics.createGoalResult = { Result.success(MetricGoal("strength", it)) }
+            vm.onAction(StrengthAction.RetryGoalSave(140.0))
+            advanceUntilIdle()
+        }
+        assertEquals(2, metrics.goalCreates.size)
+    }
+
+    @Test
+    fun `el historial se pide al desplegarlo y se pliega`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.ToggleGoalHistory)
+        assertEquals(GoalHistoryState.Loading, vm.state.value.goalHistory)
+        advanceUntilIdle()
+        assertEquals(GoalHistoryState.Loaded(StrengthFixtures.history), vm.state.value.goalHistory)
+        assertEquals(listOf("squat" to "metric"), metrics.historyCalls)
+        vm.onAction(StrengthAction.ToggleGoalHistory)
+        assertNull(vm.state.value.goalHistory)
+    }
+
+    @Test
+    fun `si falla el historial se pliega y avisa`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { history = { Result.failure(IOException()) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(StrengthAction.ToggleGoalHistory)
+            advanceUntilIdle()
+            assertTrue(awaitItem() is StrengthEvent.RefreshFailed)
+        }
+        assertNull(vm.state.value.goalHistory)
+    }
+
+    @Test
+    fun `borrar el objetivo activo lo quita del historial y deja la tarjeta sin objetivo`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(StrengthAction.ToggleGoalHistory)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AskDeleteGoal(StrengthFixtures.history.first()))
+        assertEquals(StrengthGoalDeletion(2, active = true), vm.state.value.goalDeletion)
+        metrics.goal = { Result.success(null) }
+        metrics.history = { Result.success(StrengthFixtures.history.drop(1)) }
+        vm.onAction(StrengthAction.ConfirmDeleteGoal)
+        assertNull(vm.state.value.goalDeletion)
+        advanceUntilIdle()
+
+        assertEquals(listOf(2L), metrics.goalDeletes)
+        assertNull(vm.loaded.goal.ready())
+        assertEquals(GoalHistoryState.Loaded(StrengthFixtures.history.drop(1)), vm.state.value.goalHistory)
+    }
+
+    @Test
+    fun `borrar un objetivo que ya no existe cuenta como borrado y un fallo avisa con reintentar`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { deleteGoalResult = { Result.failure(IOException()) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        vm.onAction(StrengthAction.ToggleGoalHistory)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(StrengthAction.AskDeleteGoal(StrengthFixtures.history[1]))
+            vm.onAction(StrengthAction.ConfirmDeleteGoal)
+            advanceUntilIdle()
+            val failed = awaitItem() as StrengthEvent.GoalDeleteFailed
+            assertEquals(StrengthGoalDeletion(1, active = false), failed.deletion)
+            assertEquals(GoalHistoryState.Loaded(StrengthFixtures.history), vm.state.value.goalHistory)
+
+            metrics.deleteGoalResult = { Result.failure(goalNotFound()) }
+            metrics.history = { Result.success(StrengthFixtures.history.take(1)) }
+            vm.onAction(StrengthAction.RetryDeleteGoal(failed.deletion))
+            advanceUntilIdle()
+        }
+        assertEquals(GoalHistoryState.Loaded(StrengthFixtures.history.take(1)), vm.state.value.goalHistory)
+        assertEquals(StrengthFixtures.goal, vm.loaded.goal.ready())
+    }
+
+    // Registros (MTS-20.x)
+
+    @Test
+    fun `nuevo registro con el ejercicio de la pantalla, barra por defecto y hoy`() = runTest(dispatcher) {
+        val users = FakePersonalInfo(Result.success(ProgressFixtures.info(system = "imperial")))
+        val vm = viewModel(users = users)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AddRecord)
+        val form = (vm.state.value.sheet as StrengthSheet.NewRecord).form
+        assertEquals(ExerciseId.Squat, form.exercise)
+        assertEquals(WeightUnit.Lbs, form.unit)
+        assertEquals("45", form.bar)
+        assertEquals("", form.plates)
+        assertEquals(LocalDate.now(), form.date)
+        assertNull(form.total)
+        assertEquals(false, form.canSave)
+
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "160"))
+        // Una tecla que no vale (segundo separador) no cambia el campo.
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Bar, "45,5,"))
+        val written = (vm.state.value.sheet as StrengthSheet.NewRecord).form
+        assertEquals(205.0, written.total)
+        assertTrue(written.canSave)
+        vm.onAction(StrengthAction.OpenRecordExercises)
+        vm.onAction(StrengthAction.SelectRecordExercise(ExerciseId.Deadlift))
+        assertEquals(ExerciseId.Deadlift, (vm.state.value.sheet as StrengthSheet.NewRecord).form.exercise)
+        vm.onAction(StrengthAction.SelectRecordDate(LocalDate.now().minusDays(3)))
+        assertEquals(LocalDate.now().minusDays(3), (vm.state.value.sheet as StrengthSheet.NewRecord).form.date)
+    }
+
+    @Test
+    fun `guardar el registro manda el desglose redondeado en la unidad del usuario y abre registro guardado`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AddRecord)
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "161"))
+        vm.onAction(StrengthAction.SaveRecord)
+        assertEquals(true, (vm.state.value.sheet as StrengthSheet.NewRecord).form.saving)
+        advanceUntilIdle()
+
+        val create = metrics.trainingCreates.single()
+        assertEquals(ExerciseId.Squat, create.exercise)
+        assertEquals(
+            listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(160.0, WeightUnit.Kg))),
+            create.load,
+        )
+        val saved = (vm.state.value.sheet as StrengthSheet.Saved).record
+        assertEquals(Weight(180.0, WeightUnit.Kg), saved.total)
+        assertEquals(77L, saved.trainingId)
+        // Antes la mejor marca era 125: nueva marca personal de 55.
+        assertEquals(RecordMark.NewBest(Weight(55.0, WeightUnit.Kg)), saved.mark)
+        // Lectura previa (B19) e invalidación: recarga de Fuerza.
+        assertEquals(3, metrics.evolutionCalls.size)
+    }
+
+    @Test
+    fun `si falla guardar el registro la hoja sigue con lo escrito y avisa`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.failure(IOException()) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AddRecord)
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "160"))
+        vm.events.test {
+            vm.onAction(StrengthAction.SaveRecord)
+            advanceUntilIdle()
+            assertTrue(awaitItem() is StrengthEvent.RecordSaveFailed)
+        }
+        val form = (vm.state.value.sheet as StrengthSheet.NewRecord).form
+        assertEquals(false, form.saving)
+        assertEquals("160", form.plates)
+    }
+
+    private fun savedRecord(exercise: ExerciseId = ExerciseId.Deadlift) = SavedRecord(
+        exercise = exercise,
+        plates = Weight(160.0, WeightUnit.Kg),
+        bar = Weight(20.0, WeightUnit.Kg),
+        total = Weight(180.0, WeightUnit.Kg),
+        performedAt = LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toEpochSecond(),
+        trainingId = 77,
+        mark = null,
+    )
+
+    /** Guarda un registro de Peso muerto (160 + 20) y deja abierta «Registro guardado». */
+    private fun kotlinx.coroutines.test.TestScope.saveDeadlift(vm: StrengthViewModel) {
+        vm.onAction(StrengthAction.AddRecord)
+        vm.onAction(StrengthAction.SelectRecordExercise(ExerciseId.Deadlift))
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "160"))
+        vm.onAction(StrengthAction.SaveRecord)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `ver en mi progreso cierra y deja fuerza en el ejercicio del registro`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.onAction(StrengthAction.ViewSavedRecordProgress)
+        assertNull(vm.state.value.sheet)
+        assertEquals(ExerciseId.Deadlift, vm.state.value.exercise)
+        advanceUntilIdle()
+        assertEquals("deadlift", metrics.evolutionCalls.last().first)
+    }
+
+    @Test
+    fun `convertir en hit cierra y pide subir hit con el desglose`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.events.test {
+            vm.onAction(StrengthAction.ConvertSavedRecord)
+            val record = (awaitItem() as StrengthEvent.ConvertToHit).record
+            assertEquals(ExerciseId.Deadlift, record.exercise)
+            assertEquals(Weight(160.0, WeightUnit.Kg), record.plates)
+            assertEquals(Weight(20.0, WeightUnit.Kg), record.bar)
+        }
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `editar el registro guardado manda el total con su desglose y avisa`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.onAction(StrengthAction.EditSavedRecord)
+        val edit = vm.state.value.sheet as StrengthSheet.Edit
+        assertEquals("180", edit.edit.total)
+        vm.onAction(StrengthAction.ChangeEditTotal("182,5"))
+        vm.events.test {
+            vm.onAction(StrengthAction.SaveEdit)
+            advanceUntilIdle()
+            assertEquals(StrengthEvent.RecordUpdated, awaitItem())
+        }
+        val update = metrics.trainingUpdates.single()
+        assertEquals(77L, update.id)
+        assertEquals(182.5, update.weight, 0.0)
+        assertEquals(
+            listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(162.5, WeightUnit.Kg))),
+            update.load,
+        )
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `si falla editar el registro guardado el error va en la hoja`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply {
+            createTrainingResult = { Result.success(77) }
+            updateTrainingResult = { Result.failure(IOException()) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.onAction(StrengthAction.EditSavedRecord)
+        vm.onAction(StrengthAction.ChangeEditTotal("185"))
+        vm.onAction(StrengthAction.SaveEdit)
+        advanceUntilIdle()
+        val edit = (vm.state.value.sheet as StrengthSheet.Edit).edit
+        assertEquals(false, edit.saving)
+        assertTrue(edit.error != null)
+        assertEquals(savedRecord().total, (vm.state.value.sheet as StrengthSheet.Edit).record.total)
+    }
+
+    @Test
+    fun `una invalidacion con una carga en vuelo vuelve a cargar al acabar`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics()
+        val gate = CompletableDeferred<Unit>()
+        metrics.evolutionGate = gate
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        assertEquals(1, metrics.evolutionCalls.size)
+
+        refresh.invalidateMetrics()
+        advanceUntilIdle()
+        metrics.evolutionGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(2, metrics.evolutionCalls.size)
+        assertTrue(vm.state.value.content is StrengthContent.Loaded)
     }
 }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.hitbosss.presentation.navigation.Routes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,8 +139,9 @@ class UploadHitViewModelTest {
         exercise: String? = "squat",
         metrics: FakeMetricsRepository = FakeMetricsRepository(),
         refresh: RefreshCoordinator = RefreshCoordinator(),
+        args: Map<String, String> = emptyMap(),
     ) = UploadHitViewModel(
-        SavedStateHandle(mapOf(UploadHitViewModel.EXERCISE to exercise)),
+        SavedStateHandle(mapOf(UploadHitViewModel.EXERCISE to exercise) + args),
         users,
         hits,
         metrics,
@@ -174,6 +176,21 @@ class UploadHitViewModelTest {
         assertEquals(WeightComparison.Beats(Weight(7.5, kg)), s.comparison)
         assertFalse(s.platesError)
         assertTrue(s.canRecord)
+    }
+
+    @Test
+    fun `desde convertir en Hit de un registro abre con su desglose y no pide el del ultimo Hit`() = runTest(dispatcher) {
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Deadlift] = load(20.0, 100.0) }
+        val args = mapOf(Routes.UploadHit.UNIT to "kg", Routes.UploadHit.BAR to "20.0", Routes.UploadHit.PLATES to "162.5")
+        val vm = viewModel(hits, exercise = "deadlift", args = args)
+        advanceUntilIdle()
+
+        val s = vm.state.value
+        assertEquals(ExerciseId.Deadlift, s.exercise)
+        assertEquals("162,5", s.plates)
+        assertEquals("20", s.bar)
+        assertEquals(Weight(182.5, kg), s.total)
+        assertTrue(hits.requested.isEmpty())
     }
 
     @Test

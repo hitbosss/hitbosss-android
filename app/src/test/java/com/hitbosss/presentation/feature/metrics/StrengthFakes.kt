@@ -47,6 +47,17 @@ internal object StrengthFixtures {
     )
 
     val stats = StrengthStats(30.0, 0.25, 23.0, 92.0)
+
+    /** El historial del Figma (MTS-19.1): 135 en curso desde el 01/05/26 y 125 conseguido (01/01/26 – 20/04/26). */
+    val history = listOf(
+        GoalHistoryEntry(2, 135.0, LocalDate.of(2026, 5, 1).atStartOfDay(ZoneOffset.UTC).toEpochSecond(), null, null),
+        GoalHistoryEntry(
+            1, 125.0,
+            LocalDate.of(2026, 1, 1).atStartOfDay(ZoneOffset.UTC).toEpochSecond(),
+            LocalDate.of(2026, 4, 20).atStartOfDay(ZoneOffset.UTC).toEpochSecond(),
+            true,
+        ),
+    )
     val goal = MetricGoal("strength", targetValue = 135.0, currentValue = 125.0, reached = false)
 
     /** Tú, #23 de 300 con 125 kg; encima, un rival inventado con 127 kg (no el alias del Figma). */
@@ -94,6 +105,22 @@ internal class FakeStrengthMetrics : MetricsRepository {
     /** Si está, la evolución espera a que se abra (la respuesta es la de cuando se pidió). */
     var evolutionGate: CompletableDeferred<Unit>? = null
 
+    data class TrainingCreate(val exercise: ExerciseId, val load: List<LoadPart>, val performedAt: Long)
+    data class TrainingUpdate(val id: Long, val weight: Double, val unit: String, val performedAt: Long?, val load: List<LoadPart>?)
+
+    var history: (String) -> Result<List<GoalHistoryEntry>> = { Result.success(StrengthFixtures.history) }
+    var createGoalResult: (Double) -> Result<MetricGoal> = { Result.success(MetricGoal("strength", it)) }
+    var deleteGoalResult: () -> Result<Unit> = { Result.success(Unit) }
+    var createTrainingResult: () -> Result<Long?> = { Result.success(null) }
+    var updateTrainingResult: () -> Result<Unit> = { Result.success(Unit) }
+    var deleteTrainingResult: () -> Result<Unit> = { Result.success(Unit) }
+    val historyCalls = mutableListOf<Pair<String, String>>()
+    val goalCreates = mutableListOf<Triple<String, Double, String>>()
+    val goalDeletes = mutableListOf<Long>()
+    val trainingCreates = mutableListOf<TrainingCreate>()
+    val trainingUpdates = mutableListOf<TrainingUpdate>()
+    val trainingDeletes = mutableListOf<Long>()
+
     override suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>> {
         evolutionCalls += Triple(exercise, range, unit)
         val result = evolution(exercise)
@@ -126,17 +153,35 @@ internal class FakeStrengthMetrics : MetricsRepository {
     override suspend fun getProgressPhotos(unit: String): Result<List<ProgressPhoto>> = error("no usado")
     override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?> = error("no usado")
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
-    override suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit> =
-        error("no usado")
-    override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =
-        error("no usado")
+    override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> {
+        trainingCreates += TrainingCreate(exercise, load, performedAt)
+        return createTrainingResult()
+    }
+
     override suspend fun updateTraining(trainingId: Long, weight: Double, unit: String, performedAt: Long?, load: List<LoadPart>?):
-        Result<Unit> = error("no usado")
-    override suspend fun deleteTraining(trainingId: Long): Result<Unit> = error("no usado")
-    override suspend fun getStrengthBests(unit: String): Result<Map<String, Double>> = error("no usado")
-    override suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal> = error("no usado")
-    override suspend fun getStrengthGoalHistory(exercise: String, unit: String): Result<List<GoalHistoryEntry>> = error("no usado")
-    override suspend fun deleteStrengthGoal(goalId: Long): Result<Unit> = error("no usado")
+        Result<Unit> {
+        trainingUpdates += TrainingUpdate(trainingId, weight, unit, performedAt, load)
+        return updateTrainingResult()
+    }
+
+    override suspend fun deleteTraining(trainingId: Long): Result<Unit> {
+        trainingDeletes += trainingId
+        return deleteTrainingResult()
+    }
+    override suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal> {
+        goalCreates += Triple(exercise, target, unit)
+        return createGoalResult(target)
+    }
+
+    override suspend fun getStrengthGoalHistory(exercise: String, unit: String): Result<List<GoalHistoryEntry>> {
+        historyCalls += exercise to unit
+        return history(exercise)
+    }
+
+    override suspend fun deleteStrengthGoal(goalId: Long): Result<Unit> {
+        goalDeletes += goalId
+        return deleteGoalResult()
+    }
 }
 
 /**

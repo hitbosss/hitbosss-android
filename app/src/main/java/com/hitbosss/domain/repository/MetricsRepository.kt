@@ -38,8 +38,6 @@ interface MetricsRepository {
     suspend fun deleteProgressPhoto(photoId: Long): Result<Unit>
 
     suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats>
-    suspend fun createTraining(exercise: String, weight: Double, performedAt: Long, unit: String): Result<Unit>
-
     /**
      * «Guardar como registro» (API·P14): `POST /metrics/strength/{exercise}/trainings` con el desglose [load] en su
      * unidad (la del usuario: `unit` = `metric`/`imperial`) y [performedAt] en segundos Unix. Devuelve el id del registro
@@ -60,7 +58,6 @@ interface MetricsRepository {
     ): Result<Unit>
     suspend fun deleteTraining(trainingId: Long): Result<Unit>
     suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>>
-    suspend fun getStrengthBests(unit: String): Result<Map<String, Double>>
 
     suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?>
     suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal>

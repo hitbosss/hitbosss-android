@@ -7,9 +7,15 @@ import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
+import com.hitbosss.core.network.toApiError
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.GoalHistoryEntry
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.StrengthStats
@@ -17,6 +23,12 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.feature.upload.SavedRecord
+import com.hitbosss.presentation.feature.upload.UploadWeights
+import com.hitbosss.presentation.feature.upload.WeightField
+import com.hitbosss.presentation.feature.upload.saveRecord
+import com.hitbosss.presentation.feature.upload.updateSavedRecord
+import com.hitbosss.presentation.feature.upload.weightUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -31,9 +43,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Inject
+import com.hitbosss.presentation.feature.upload.RecordEdit as TotalEdit
 
 /** Fuerza: cargando (Skeleton, MTS-15.4), error de la carga (Empty State, B6) o cargado. */
 sealed interface StrengthContent {
@@ -61,6 +77,53 @@ sealed interface StrengthContent {
 /** Hoja «i» de cada módulo (MTS-16.1): las cinco explicaciones usan la misma hoja. */
 enum class StrengthInfo { Improvement, Rate, Advantage, Ranking, Rival }
 
+/**
+ * «Nuevo registro» (MTS-20.1): el ejercicio (el de la pantalla al abrir; se puede cambiar), Discos y Barra como se
+ * escriben (barra por defecto 20 kg / 45 lb, B39), la fecha (hoy al abrir; el selector, hasta hoy) y si se está
+ * guardando. El total se recalcula con cada tecla.
+ */
+data class NewRecordForm(
+    val exercise: ExerciseId,
+    val unit: WeightUnit,
+    val plates: String = "",
+    val bar: String,
+    val date: LocalDate,
+    val datePicker: Boolean = false,
+    val exercisePicker: Boolean = false,
+    val saving: Boolean = false,
+) {
+    val platesValue: Double get() = UploadWeights.parse(plates) ?: 0.0
+    val barValue: Double get() = UploadWeights.parse(bar) ?: 0.0
+
+    /** Discos + barra; sin discos, `null` (la caja pinta «—»). */
+    val total: Double? get() = UploadWeights.sum(platesValue, barValue).takeIf { platesValue > 0.0 }
+
+    /** «Guardar registro» activo (B45): discos > 0 (como «Guardar como registro», P15) y sin otro guardado en curso. */
+    val canSave: Boolean get() = platesValue > 0.0 && !saving
+}
+
+/** Hojas de Fuerza además de «Elige el ejercicio» y las «i». */
+sealed interface StrengthSheet {
+    /** «Objetivo · {ejercicio}» (MTS-18.1, sin fecha límite: B22, H5): el objetivo como se escribe. */
+    data class Goal(val target: String = "", val saving: Boolean = false) : StrengthSheet {
+        val targetValue: Double? get() = MetricInput.parse(target)?.takeIf { it > 0.0 }
+
+        /** «Guardar objetivo» activo (B45): un objetivo > 0 (`MET_TARGET_INVALID`). */
+        val canSave: Boolean get() = targetValue != null && !saving
+    }
+
+    data class NewRecord(val form: NewRecordForm) : StrengthSheet
+
+    /** «Registro guardado» (MTS-20.2, la de Subir Hit). */
+    data class Saved(val record: SavedRecord) : StrengthSheet
+
+    /** «Editar registro» del recién guardado (MTS-22.1 desde 20.2; B20: total y fecha). */
+    data class Edit(val record: SavedRecord, val edit: TotalEdit) : StrengthSheet
+}
+
+/** Diálogo «¿Eliminar este objetivo?» (MTS-19.2) abierto para la fila [goalId]; [active] = es el objetivo en curso. */
+data class StrengthGoalDeletion(val goalId: Long, val active: Boolean)
+
 data class StrengthUiState(
     val exercise: ExerciseId = DEFAULT_EXERCISE,
     val content: StrengthContent = StrengthContent.Loading,
@@ -69,6 +132,10 @@ data class StrengthUiState(
     /** Hoja «Elige el ejercicio» (MTS-15.2) abierta. */
     val exerciseSheet: Boolean = false,
     val info: StrengthInfo? = null,
+    /** Historial de objetivos desplegado (MTS-19.1); `null` = plegado. */
+    val goalHistory: GoalHistoryState? = null,
+    val sheet: StrengthSheet? = null,
+    val goalDeletion: StrengthGoalDeletion? = null,
 ) {
     companion object {
         /** Ejercicio al entrar (P24 sin decidir): el primero de la lista, como la 3.x. */
@@ -97,15 +164,66 @@ sealed interface StrengthAction {
     /** Fila del rival: abre su perfil (no dibujado; la 3.x lo hacía; lo navega la Route). */
     data class OpenProfile(val userId: String) : StrengthAction
 
-    /** «+» de «Tu objetivo» (MTS-18.1), «Historial de objetivos» (MTS-19.1) y «Añadir registro» (MTS-20.1): F7.7. */
+    /** Cierra la hoja abierta ([StrengthSheet]); mientras guarda, no. */
+    data object CloseSheet : StrengthAction
+
+    /** «+» de «Tu objetivo» (MTS-18.1) y su hoja. */
     data object AddGoal : StrengthAction
+    data class ChangeGoalTarget(val text: String) : StrengthAction
+    data object SaveGoal : StrengthAction
+
+    /** «Reintentar» del aviso de error al guardar un objetivo. */
+    data class RetryGoalSave(val target: Double) : StrengthAction
+
+    /** «Historial de objetivos» (MTS-19.1) y su papelera (MTS-19.2). */
     data object ToggleGoalHistory : StrengthAction
+    data class AskDeleteGoal(val entry: GoalHistoryEntry) : StrengthAction
+    data object DismissDeleteGoal : StrengthAction
+    data object ConfirmDeleteGoal : StrengthAction
+    data class RetryDeleteGoal(val deletion: StrengthGoalDeletion) : StrengthAction
+
+    /** «Añadir registro» (MTS-20.1) y su hoja. */
     data object AddRecord : StrengthAction
+    data class ChangeRecordWeight(val field: WeightField, val text: String) : StrengthAction
+    data object OpenRecordExercises : StrengthAction
+    data object CloseRecordExercises : StrengthAction
+    data class SelectRecordExercise(val exercise: ExerciseId) : StrengthAction
+    data object OpenRecordDate : StrengthAction
+    data object CloseRecordDate : StrengthAction
+    data class SelectRecordDate(val date: LocalDate) : StrengthAction
+    data object SaveRecord : StrengthAction
+
+    /** «Registro guardado» (MTS-20.2): «Editar», «Ver en mi progreso» y «Convertir en Hit». */
+    data object EditSavedRecord : StrengthAction
+    data object ViewSavedRecordProgress : StrengthAction
+    data object ConvertSavedRecord : StrengthAction
+
+    /** «Editar registro» del recién guardado: total, fecha y «Guardar cambios». */
+    data class ChangeEditTotal(val text: String) : StrengthAction
+    data object OpenEditDate : StrengthAction
+    data object CloseEditDate : StrengthAction
+    data class SelectEditDate(val date: LocalDate) : StrengthAction
+    data object SaveEdit : StrengthAction
 }
 
 sealed interface StrengthEvent {
-    /** Toast de error al tirar para recargar con los datos ya a la vista (A22). */
+    /** Toast de error al tirar para recargar con los datos ya a la vista (A22) o al pedir el historial. */
     data class RefreshFailed(val error: UiError) : StrengthEvent
+
+    /** Toast de error con «Reintentar» al guardar un objetivo (no dibujado: B6). */
+    data class GoalSaveFailed(val error: UiError, val target: Double) : StrengthEvent
+
+    /** Toast de error con «Reintentar» al borrar un objetivo (no dibujado: B6). */
+    data class GoalDeleteFailed(val error: UiError, val deletion: StrengthGoalDeletion) : StrengthEvent
+
+    /** Toast de error al guardar un registro (no dibujado: B6); la hoja sigue abierta con lo escrito. */
+    data class RecordSaveFailed(val error: UiError) : StrengthEvent
+
+    /** Toast de éxito «Registro actualizado» (MTS-22.1). */
+    data object RecordUpdated : StrengthEvent
+
+    /** «Convertir en Hit» (MTS-20.2, Ranking F13): Subir Hit con el ejercicio y el desglose del registro. */
+    data class ConvertToHit(val record: SavedRecord) : StrengthEvent
 }
 
 /**
@@ -119,8 +237,20 @@ sealed interface StrengthEvent {
  * sistema de medida, falla la pantalla; si falla una sección, solo ella queda en error con su «Reintentar».
  *
  * Cambiar de ejercicio corta la carga en curso y vuelve al Skeleton (MTS-15.4). Recarga al tirar, al reintentar, al
- * volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas, ranking o perfil.
- * Peticiones por carga: 5 o 6 (4 o 5 al cambiar de ejercicio), dentro del límite de A21.
+ * volver a la pestaña con datos de más de [STALE_MS] y cuando otra pantalla invalida métricas, ranking o perfil (si
+ * llega con una carga en vuelo, se repite al acabar: la que va puede traer datos de antes del cambio). Peticiones por
+ * carga: 5 o 6 (4 o 5 al cambiar de ejercicio), dentro del límite de A21.
+ *
+ * Objetivo (MTS-18.x, 19.x): la hoja pide solo el objetivo (B22) y `POST …/goal` lo activa (el servidor archiva el
+ * anterior); después se vuelven a pedir el objetivo (el POST no trae lo actual) y, si está desplegado, el historial. El
+ * historial (`…/goal/history`) se pide al desplegarlo; su papelera, tras el diálogo, `DELETE metrics/strength/goals/{id}`
+ * (`MET_GOAL_NOT_FOUND` = ya no estaba): la fila sale y, si era el activo, la tarjeta se queda sin objetivo. Fallos:
+ * Toast con «Reintentar».
+ *
+ * Registros (MTS-20.x): «Nuevo registro» guarda con el desglose (`POST …/trainings` con `load` en la unidad del usuario,
+ * API·P14; B19 para la etiqueta y el id, [saveRecord]) y abre «Registro guardado»: «Editar» (total y fecha, B20),
+ * «Ver en mi progreso» (cierra y deja Fuerza en el ejercicio del registro, P20) y «Convertir en Hit» (Subir Hit con el
+ * ejercicio y el desglose). Tras guardar o editar se invalidan las métricas.
  */
 @HiltViewModel
 class StrengthViewModel @Inject constructor(
@@ -140,6 +270,15 @@ class StrengthViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var lastLoadedAt = 0L
+
+    /** Llegó una invalidación con una carga en vuelo: al acabar, se recarga otra vez en silencio. */
+    private var reloadPending = false
+
+    /** Borrados de objetivos en vuelo: un «Reintentar» del mismo no manda otro. */
+    private val goalDeletesInFlight = mutableSetOf<Long>()
+
+    /** Idioma de los textos (separador decimal de los campos). */
+    private val locale: Locale get() = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
 
     /** Sistema de medida de la última carga: al cambiar de ejercicio no se vuelve a pedir. */
     private var system: MeasureSystem? = null
@@ -175,16 +314,78 @@ class StrengthViewModel @Inject constructor(
             is StrengthAction.OpenInfo -> _state.update { it.copy(info = action.info) }
             StrengthAction.CloseInfo -> _state.update { it.copy(info = null) }
             is StrengthAction.SelectRange -> _state.update { it.copy(range = action.range) }
-            // Navegación (la hace la Route) y hojas de F7.7.
-            StrengthAction.OpenDetail, is StrengthAction.OpenProfile,
-            StrengthAction.AddGoal, StrengthAction.ToggleGoalHistory, StrengthAction.AddRecord -> Unit
+            // Navegación: la hace la Route.
+            StrengthAction.OpenDetail, is StrengthAction.OpenProfile -> Unit
+            StrengthAction.CloseSheet -> _state.update { if (it.sheet.isSaving) it else it.copy(sheet = null) }
+            StrengthAction.AddGoal -> if (loadedContent != null) _state.update { it.copy(sheet = StrengthSheet.Goal()) }
+            is StrengthAction.ChangeGoalTarget -> updateSheet<StrengthSheet.Goal> { sheet ->
+                if (sheet.saving) sheet else sheet.copy(target = MetricInput.sanitize(action.text) ?: sheet.target)
+            }
+            StrengthAction.SaveGoal -> (_state.value.sheet as? StrengthSheet.Goal)?.takeIf { it.canSave }?.targetValue?.let {
+                sendGoal(it, fromSheet = true)
+            }
+            is StrengthAction.RetryGoalSave -> sendGoal(action.target, fromSheet = false)
+            StrengthAction.ToggleGoalHistory -> toggleGoalHistory()
+            is StrengthAction.AskDeleteGoal -> action.entry.id?.let { id ->
+                _state.update { it.copy(goalDeletion = StrengthGoalDeletion(id, active = action.entry.archivedAt == null)) }
+            }
+            StrengthAction.DismissDeleteGoal -> _state.update { it.copy(goalDeletion = null) }
+            StrengthAction.ConfirmDeleteGoal -> _state.value.goalDeletion?.let { deletion ->
+                _state.update { it.copy(goalDeletion = null) }
+                deleteGoal(deletion)
+            }
+            is StrengthAction.RetryDeleteGoal -> deleteGoal(action.deletion)
+            StrengthAction.AddRecord -> openRecord()
+            is StrengthAction.ChangeRecordWeight -> UploadWeights.sanitize(action.text)?.let { clean ->
+                updateForm { if (action.field == WeightField.Plates) it.copy(plates = clean) else it.copy(bar = clean) }
+            }
+            StrengthAction.OpenRecordExercises -> updateForm { it.copy(exercisePicker = true) }
+            StrengthAction.CloseRecordExercises -> updateForm { it.copy(exercisePicker = false) }
+            is StrengthAction.SelectRecordExercise -> updateForm {
+                it.copy(exercise = action.exercise.takeIf { e -> e.sport != null } ?: it.exercise, exercisePicker = false)
+            }
+            StrengthAction.OpenRecordDate -> updateForm { it.copy(datePicker = true) }
+            StrengthAction.CloseRecordDate -> updateForm { it.copy(datePicker = false) }
+            is StrengthAction.SelectRecordDate -> updateForm { it.copy(date = action.date, datePicker = false) }
+            StrengthAction.SaveRecord -> saveRecord()
+            StrengthAction.EditSavedRecord -> openSavedEdit()
+            StrengthAction.ViewSavedRecordProgress -> (_state.value.sheet as? StrengthSheet.Saved)?.let { saved ->
+                _state.update { it.copy(sheet = null) }
+                selectExercise(saved.record.exercise)
+            }
+            StrengthAction.ConvertSavedRecord -> (_state.value.sheet as? StrengthSheet.Saved)?.let { saved ->
+                _state.update { it.copy(sheet = null) }
+                _events.trySend(StrengthEvent.ConvertToHit(saved.record))
+            }
+            is StrengthAction.ChangeEditTotal -> UploadWeights.sanitize(action.text)?.let { clean ->
+                updateEdit { it.copy(total = clean, error = null) }
+            }
+            StrengthAction.OpenEditDate -> updateEdit { it.copy(datePicker = true) }
+            StrengthAction.CloseEditDate -> updateEdit { it.copy(datePicker = false) }
+            is StrengthAction.SelectEditDate -> updateEdit { it.copy(date = action.date, datePicker = false, error = null) }
+            StrengthAction.SaveEdit -> saveSavedEdit()
         }
+    }
+
+    private val loadedContent: StrengthContent.Loaded? get() = _state.value.content as? StrengthContent.Loaded
+
+    private val StrengthSheet?.isSaving: Boolean
+        get() = when (this) {
+            is StrengthSheet.Goal -> saving
+            is StrengthSheet.NewRecord -> form.saving
+            is StrengthSheet.Edit -> edit.saving
+            is StrengthSheet.Saved, null -> false
+        }
+
+    private inline fun <reified T : StrengthSheet> updateSheet(crossinline change: (T) -> StrengthSheet) = _state.update { state ->
+        val sheet = state.sheet as? T ?: return@update state
+        state.copy(sheet = change(sheet))
     }
 
     private fun selectExercise(exercise: ExerciseId) {
         _state.update { it.copy(exerciseSheet = false) }
         if (exercise == _state.value.exercise || exercise.sport == null) return
-        _state.update { it.copy(exercise = exercise) }
+        _state.update { it.copy(exercise = exercise, goalHistory = null, goalDeletion = null) }
         load(Reload.Exercise)
     }
 
@@ -192,9 +393,11 @@ class StrengthViewModel @Inject constructor(
 
     private fun load(reload: Reload) {
         if (loadJob?.isActive == true) {
+            if (reload == Reload.Silent) reloadPending = true
             if (reload == Reload.Pull || reload == Reload.Silent) return
             loadJob?.cancel()
         }
+        reloadPending = false
         goalRetry.cancel()
         statsRetry.cancel()
         rankingRetry.cancel()
@@ -242,6 +445,11 @@ class StrengthViewModel @Inject constructor(
                 }
                 // Con datos a la vista solo se avisa si lo pidió el usuario (tirar); el refresco silencioso calla.
                 if (keep && reload == Reload.Pull) _events.trySend(StrengthEvent.RefreshFailed(error))
+            }
+            if (reloadPending) {
+                reloadPending = false
+                loadJob = null
+                load(Reload.Silent)
             }
         }
     }
@@ -294,6 +502,177 @@ class StrengthViewModel @Inject constructor(
     private fun <T> Result<T>.toSection(): PhysicalSection<T> =
         fold(onSuccess = { PhysicalSection.Ready(it) }, onFailure = { PhysicalSection.Error(it.toUiError(context)) })
 
+    // Objetivo
+
+    /**
+     * Manda el objetivo [target] (unidad del usuario). Bien: se cierra la hoja y se vuelven a pedir el objetivo y, si
+     * está desplegado, el historial (MTS-18.2). Mal: se cierra la hoja y sale el aviso con «Reintentar».
+     */
+    private fun sendGoal(target: Double, fromSheet: Boolean) {
+        val loaded = loadedContent ?: return
+        val exercise = _state.value.exercise
+        if (fromSheet) updateSheet<StrengthSheet.Goal> { it.copy(saving = true) }
+        viewModelScope.launch {
+            val result = metricsRepository.createStrengthGoal(exercise.apiName, target, loaded.system.apiName)
+            if (fromSheet) _state.update { if (it.sheet is StrengthSheet.Goal) it.copy(sheet = null) else it }
+            if (_state.value.exercise != exercise) return@launch
+            result.onSuccess { refreshGoal() }
+                .onFailure { _events.trySend(StrengthEvent.GoalSaveFailed(it.toUiError(context), target)) }
+        }
+    }
+
+    /** Vuelve a pedir el objetivo (si falla, se queda el que se ve) y, si está desplegado, el historial. */
+    private fun refreshGoal() {
+        val loaded = loadedContent ?: return
+        val exercise = _state.value.exercise
+        goalRetry.cancel()
+        viewModelScope.launch {
+            val section = goalSection(exercise, loaded.system)
+            if (section !is PhysicalSection.Ready || _state.value.exercise != exercise) return@launch
+            _state.update { state ->
+                val content = state.content as? StrengthContent.Loaded ?: return@update state
+                state.copy(content = content.copy(goal = section))
+            }
+        }
+        if (_state.value.goalHistory != null) fetchGoalHistory()
+    }
+
+    private fun toggleGoalHistory() {
+        if (loadedContent == null) return
+        if (_state.value.goalHistory != null) {
+            _state.update { it.copy(goalHistory = null) }
+        } else {
+            _state.update { it.copy(goalHistory = GoalHistoryState.Loading) }
+            fetchGoalHistory()
+        }
+    }
+
+    /** Pide el historial si sigue desplegado; si falla estando cargando, se pliega y sale el aviso. */
+    private fun fetchGoalHistory() {
+        val system = loadedContent?.system ?: return
+        val exercise = _state.value.exercise
+        viewModelScope.launch {
+            val result = metricsRepository.getStrengthGoalHistory(exercise.apiName, system.apiName)
+            if (_state.value.exercise != exercise) return@launch
+            result.onSuccess { entries ->
+                _state.update { if (it.goalHistory != null) it.copy(goalHistory = GoalHistoryState.Loaded(entries)) else it }
+            }.onFailure { failure ->
+                _state.update { if (it.goalHistory == GoalHistoryState.Loading) it.copy(goalHistory = null) else it }
+                _events.trySend(StrengthEvent.RefreshFailed(failure.toUiError(context)))
+            }
+        }
+    }
+
+    /**
+     * `DELETE metrics/strength/goals/{id}`. Bien (o `MET_GOAL_NOT_FOUND`: ya no estaba): la fila sale del historial
+     * (MTS-19.2) y, si era el activo, la tarjeta se queda sin objetivo; después se vuelven a pedir objetivo e historial.
+     * Mal: todo sigue igual y sale el aviso con «Reintentar».
+     */
+    private fun deleteGoal(deletion: StrengthGoalDeletion) {
+        if (deletion.goalId in goalDeletesInFlight) return
+        goalDeletesInFlight += deletion.goalId
+        viewModelScope.launch {
+            val result = metricsRepository.deleteStrengthGoal(deletion.goalId)
+            val apiError = result.exceptionOrNull()?.toApiError()
+            val gone = apiError?.errorCode == GOAL_NOT_FOUND || apiError?.code == GOAL_NOT_FOUND_CODE
+            if (result.isSuccess || gone) {
+                _state.update { state ->
+                    val history = (state.goalHistory as? GoalHistoryState.Loaded)
+                        ?.let { h -> h.copy(entries = h.entries.filterNot { it.id == deletion.goalId }) } ?: state.goalHistory
+                    val content = (state.content as? StrengthContent.Loaded)
+                        ?.let { if (deletion.active) it.copy(goal = PhysicalSection.Ready(null)) else it } ?: state.content
+                    state.copy(goalHistory = history, content = content)
+                }
+                refreshGoal()
+            } else {
+                _events.trySend(StrengthEvent.GoalDeleteFailed(result.exceptionOrNull()!!.toUiError(context, apiError), deletion))
+            }
+        }.invokeOnCompletion { goalDeletesInFlight -= deletion.goalId }
+    }
+
+    // Registros
+
+    /** La hoja se abre con el ejercicio de la pantalla, la barra por defecto de la unidad del usuario y la fecha de hoy. */
+    private fun openRecord() {
+        val loaded = loadedContent ?: return
+        val unit = loaded.system.weightUnit
+        val form = NewRecordForm(
+            exercise = _state.value.exercise,
+            unit = unit,
+            bar = UploadWeights.format(UploadWeights.defaultBar(unit), locale),
+            date = LocalDate.now(),
+        )
+        _state.update { it.copy(sheet = StrengthSheet.NewRecord(form)) }
+    }
+
+    private fun updateForm(change: (NewRecordForm) -> NewRecordForm) = updateSheet<StrengthSheet.NewRecord> { sheet ->
+        if (sheet.form.saving) sheet else sheet.copy(form = change(sheet.form))
+    }
+
+    /**
+     * «Guardar registro» (MTS-20.1): redondea discos y barra como Subir Hit, guarda con el desglose en la fecha elegida
+     * (a la hora de ahora) y abre «Registro guardado»; se invalidan las métricas. Mal: la hoja sigue y sale el aviso.
+     */
+    private fun saveRecord() {
+        val sheet = _state.value.sheet as? StrengthSheet.NewRecord ?: return
+        val raw = sheet.form
+        if (!raw.canSave) return
+        val form = raw.copy(
+            plates = UploadWeights.format(UploadWeights.round(raw.platesValue, raw.unit), locale),
+            bar = UploadWeights.format(UploadWeights.round(raw.barValue, raw.unit), locale),
+            saving = true,
+        )
+        if (form.platesValue <= 0.0) return
+        _state.update { it.copy(sheet = StrengthSheet.NewRecord(form)) }
+        val load = listOf(
+            LoadPart(LoadType.Bar, Weight(form.barValue, form.unit)),
+            LoadPart(LoadType.Plates, Weight(form.platesValue, form.unit)),
+        )
+        val total = Weight(UploadWeights.sum(form.platesValue, form.barValue), form.unit)
+        val zone = ZoneId.systemDefault()
+        val performedAt = form.date.atTime(LocalTime.now(zone)).atZone(zone).toEpochSecond()
+        viewModelScope.launch {
+            metricsRepository.saveRecord(form.exercise, load, total, performedAt)
+                .onSuccess { record ->
+                    _state.update { it.copy(sheet = StrengthSheet.Saved(record)) }
+                    refreshCoordinator.invalidateMetrics()
+                }
+                .onFailure { failure ->
+                    updateSheet<StrengthSheet.NewRecord> { it.copy(form = it.form.copy(saving = false)) }
+                    _events.trySend(StrengthEvent.RecordSaveFailed(failure.toUiError(context)))
+                }
+        }
+    }
+
+    /** «Editar» de «Registro guardado»: el total y la fecha del registro (sin id localizado no hay «Editar», B19). */
+    private fun openSavedEdit() {
+        val record = (_state.value.sheet as? StrengthSheet.Saved)?.record ?: return
+        if (record.trainingId == null) return
+        val date = Instant.ofEpochSecond(record.performedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        _state.update { it.copy(sheet = StrengthSheet.Edit(record, TotalEdit(UploadWeights.format(record.total.value, locale), date))) }
+    }
+
+    private fun updateEdit(change: (TotalEdit) -> TotalEdit) = updateSheet<StrengthSheet.Edit> { sheet ->
+        if (sheet.edit.saving) sheet else sheet.copy(edit = change(sheet.edit))
+    }
+
+    /** «Guardar cambios» (como en Subir Hit, [updateSavedRecord]): bien → cierra y Toast; mal → el error en la hoja. */
+    private fun saveSavedEdit() {
+        val sheet = _state.value.sheet as? StrengthSheet.Edit ?: return
+        if (!sheet.edit.canSave || sheet.record.trainingId == null) return
+        updateEdit { it.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            val result = metricsRepository.updateSavedRecord(sheet.record, sheet.edit) ?: return@launch
+            result.onSuccess {
+                _state.update { if (it.sheet is StrengthSheet.Edit) it.copy(sheet = null) else it }
+                _events.trySend(StrengthEvent.RecordUpdated)
+                refreshCoordinator.invalidateMetrics()
+            }.onFailure { failure ->
+                updateSheet<StrengthSheet.Edit> { it.copy(edit = it.edit.copy(saving = false, error = failure.toUiError(context).message)) }
+            }
+        }
+    }
+
     /** «Reintentar» de una sección: la vuelve a pedir sola (una a la vez); la carga siguiente la cancela. */
     private inner class Retry<T>(
         private val read: (StrengthContent.Loaded) -> PhysicalSection<T>,
@@ -330,5 +709,9 @@ class StrengthViewModel @Inject constructor(
 
         /** La evolución entera: la tarjeta agrupa por semana y mes de calendario en la app (H10). */
         const val EVOLUTION_RANGE = "all"
+
+        /** El objetivo que se borra ya no existe (404). */
+        private const val GOAL_NOT_FOUND = "MET_GOAL_NOT_FOUND"
+        private const val GOAL_NOT_FOUND_CODE = 6011
     }
 }

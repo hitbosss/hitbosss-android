@@ -243,16 +243,40 @@ private fun GoalHistoryCard(
     history: GoalHistoryState,
     onAction: (ProgressAction) -> Unit,
 ) {
+    val locale = hbResourceLocale()
+    val noValue = stringResource(R.string.metrics_no_value)
+    val unit = goalUnit(metric, data.system, locale)
+    GoalHistoryList(
+        history = history,
+        valueText = { entry -> data.shownValue(metric, entry.targetValue)?.let { formatMetricValue(it, locale) } ?: noValue },
+        unit = unit,
+        onDelete = { entry -> onAction(ProgressAction.AskDeleteGoal(metric, entry)) },
+    )
+}
+
+/**
+ * Historial de objetivos desplegado (MTF-06.2 en Físico, MTS-19.1 en Fuerza): tarjeta con una fila por objetivo (más
+ * reciente arriba, como llega) separadas por divisor. Cargando: spinner. Sin objetivos en el historial: no se pinta (no
+ * dibujado). [valueText] da la cifra de cada objetivo ya formateada; [unit], lo que va detrás («KG», «%»).
+ */
+@Composable
+internal fun GoalHistoryList(
+    history: GoalHistoryState,
+    valueText: (GoalHistoryEntry) -> String,
+    unit: String,
+    onDelete: (GoalHistoryEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val entries = (history as? GoalHistoryState.Loaded)?.entries
     if (entries?.isEmpty() == true) return
     val shape = RoundedCornerShape(HbRadius.sm)
-    Column(Modifier.fillMaxWidth().hbElevation(HbElevation.Flat, shape)) {
+    Column(modifier.fillMaxWidth().hbElevation(HbElevation.Flat, shape)) {
         if (entries == null) {
             Box(Modifier.fillMaxWidth().height(HISTORY_ROW_HEIGHT), contentAlignment = Alignment.Center) { HbSpinner() }
         } else {
             entries.forEachIndexed { index, entry ->
                 if (index > 0) HbDivider()
-                GoalHistoryRow(metric, data, entry, onDelete = { onAction(ProgressAction.AskDeleteGoal(metric, entry)) })
+                GoalHistoryRow(stringResource(R.string.metrics_goal_value, valueText(entry), unit), entry, onDelete = { onDelete(entry) })
             }
         }
     }
@@ -263,10 +287,7 @@ private fun GoalHistoryCard(
  * el Tag «En curso» (Info) o «Conseguido» (Success; un archivado no conseguido va sin tag: no dibujado) y la papelera.
  */
 @Composable
-private fun GoalHistoryRow(metric: GoalMetric, data: PhysicalData, entry: GoalHistoryEntry, onDelete: () -> Unit) {
-    val locale = hbResourceLocale()
-    val noValue = stringResource(R.string.metrics_no_value)
-    val value = data.shownValue(metric, entry.targetValue)?.let { formatMetricValue(it, locale) } ?: noValue
+private fun GoalHistoryRow(value: String, entry: GoalHistoryEntry, onDelete: () -> Unit) {
     val (start, end) = GoalDates.of(entry)
     val dates = end?.let { stringResource(R.string.metrics_goal_dates, start, it) } ?: start
     Row(
@@ -277,11 +298,7 @@ private fun GoalHistoryRow(metric: GoalMetric, data: PhysicalData, entry: GoalHi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = HbSpacing.sm)) {
-            HbText(
-                stringResource(R.string.metrics_goal_value, value, goalUnit(metric, data.system, locale)),
-                HbTheme.type.figureS,
-                maxLines = 1,
-            )
+            HbText(value, HbTheme.type.figureS, maxLines = 1)
             Spacer(Modifier.height(HbSpacing.xs2))
             HbText(dates, HbTheme.type.bodyS, color = HbTheme.colors.contentTertiary, maxLines = 1)
         }

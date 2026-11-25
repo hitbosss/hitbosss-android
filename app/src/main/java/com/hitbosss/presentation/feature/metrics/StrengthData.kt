@@ -29,8 +29,12 @@ data class StrengthRanking(val me: RankingRow?, val total: Int, val rival: Ranki
     /** «Porcentaje de ranking» (B33): el top % = `ceil(posición / total × 100)`; sin fila propia, `null`. */
     val topPercent: Int? get() = me?.let { topPercent(it.position, total) }
 
-    /** «Te saca una ventaja de {n}»: lo que el rival levanta de más (en la unidad pedida al ranking). */
-    val gap: Double? get() = if (me != null && rival != null) rival.total.value - me.total.value else null
+    /**
+     * «Te saca una ventaja de {n}»: lo que el rival levanta de más (en la unidad pedida al ranking). Con los mismos kilos
+     * (va delante por HitPoints o por fecha), `null`: «Te saca una ventaja de 0 KG» no tiene sentido y la frase no sale.
+     */
+    val gap: Double?
+        get() = if (me != null && rival != null) (rival.total.value - me.total.value).takeIf { it > 0.0 } else null
 
     companion object {
         /** `ceil(position / total × 100)` entre 1 y 100 (#1 de 50 → 2 %; único competidor → 100 %); sin total, `null`. */

@@ -41,7 +41,9 @@ import com.hitbosss.R
 import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbAlert
 import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -71,25 +73,29 @@ import java.util.Locale
  * del registro, B19), el check de éxito sobre su círculo, «Registro guardado», `{ejercicio} · {d MMM yyyy}`, la etiqueta
  * de marca ([RecordMark]; inferior o sin saberla, sin etiqueta), el desglose (discos, barra y el total en rojo de
  * marca), el recuadro «Es un registro, no un Hit», «Ver en mi progreso» (Secondary: el primario negro del Figma) y
- * «Convertir en Hit» (Tertiary, con borde). Arrastrar, el velo y atrás la cierran y queda Subir Hit.
+ * «Convertir en Hit» (Tertiary, con borde). Arrastrar, el velo y atrás la cierran ([onDismiss]) y queda la pantalla de
+ * debajo (Subir Hit o Progreso › Fuerza).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecordSavedSheet(
     record: SavedRecord,
-    onAction: (UploadHitAction) -> Unit,
+    onEdit: () -> Unit,
+    onViewProgress: () -> Unit,
+    onConvert: () -> Unit,
+    onDismiss: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     val scope = rememberCoroutineScope()
     val locale = hbResourceLocale()
     val colors = HbTheme.colors
     val unit = record.total.unit.symbol
-    // Cierra animando y después actúa (como las demás hojas de Subir Hit).
-    fun closeThen(action: UploadHitAction) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(action) }
+    // Cierra animando y después actúa.
+    fun closeThen(action: () -> Unit) {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
     }
     HbModalSheet(
-        onDismissRequest = { onAction(UploadHitAction.CloseSheet) },
+        onDismissRequest = onDismiss,
         title = null,
         sheetState = sheetState,
         showClose = false,
@@ -107,7 +113,7 @@ internal fun RecordSavedSheet(
                 if (record.trainingId != null) {
                     HbButton(
                         text = stringResource(R.string.common_edit),
-                        onClick = { onAction(UploadHitAction.EditRecord) },
+                        onClick = onEdit,
                         type = HbButtonType.Link,
                         size = HbButtonSize.M,
                         modifier = Modifier.testTag(UPLOAD_RECORD_EDIT_TAG),
@@ -186,13 +192,13 @@ internal fun RecordSavedSheet(
             }
             HbButton(
                 text = stringResource(R.string.upload_record_view_progress),
-                onClick = { closeThen(UploadHitAction.ViewRecordProgress) },
+                onClick = { closeThen(onViewProgress) },
                 type = HbButtonType.Secondary,
                 modifier = Modifier.fillMaxWidth().padding(top = HbSpacing.sm).testTag(UPLOAD_RECORD_PROGRESS_TAG),
             )
             HbButton(
                 text = stringResource(R.string.upload_record_convert),
-                onClick = { closeThen(UploadHitAction.ConvertRecordToHit) },
+                onClick = { closeThen(onConvert) },
                 type = HbButtonType.Tertiary,
                 modifier = Modifier.fillMaxWidth().padding(top = HbSpacing.xs).testTag(UPLOAD_RECORD_CONVERT_TAG),
             )
@@ -205,20 +211,22 @@ internal fun RecordSavedSheet(
  * «Ejercicio» se ve desactivado (sin desplegable) y en lugar de Discos y Barra hay un único campo «Peso total (KG)».
  * «Fecha» abre el selector de fecha del sistema (hasta hoy). Recuadro Info «Sigue siendo un registro» y «Guardar
  * cambios» (desactivado sin un total > 0, B45; con spinner mientras guarda). Si falla, el error va en un Alert de la
- * hoja (un Toast quedaría debajo de ella). «Cerrar», el velo y atrás vuelven a Subir Hit sin cambios.
+ * hoja (un Toast quedaría debajo de ella). «Cerrar», el velo y atrás vuelven a la pantalla de debajo sin cambios. La usan
+ * Subir Hit (el registro recién guardado) y Progreso › Fuerza (el recién guardado y los de la lista, MTS-22.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditRecordSheet(
-    record: SavedRecord,
+    exercise: ExerciseId,
+    unit: WeightUnit,
     edit: RecordEdit,
-    onAction: (UploadHitAction) -> Unit,
+    actions: RecordEditActions,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     val dateText = edit.date.format(FIELD_DATE)
     val dateLabel = stringResource(R.string.upload_record_edit_date)
     HbModalSheet(
-        onDismissRequest = { onAction(UploadHitAction.CloseSheet) },
+        onDismissRequest = actions.onDismiss,
         title = stringResource(R.string.upload_record_edit_title),
         sheetState = sheetState,
     ) {
@@ -232,15 +240,15 @@ internal fun EditRecordSheet(
             verticalArrangement = Arrangement.spacedBy(HbSpacing.lg),
         ) {
             HbTextField(
-                value = stringResource(heroTitleRes(record.exercise.sport ?: Sport.Powerlifting, record.exercise)),
+                value = stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),
                 onValueChange = {},
                 label = stringResource(R.string.upload_record_edit_exercise),
                 enabled = false,
             )
             HbTextField(
                 value = edit.total,
-                onValueChange = { onAction(UploadHitAction.ChangeRecordTotal(it)) },
-                label = stringResource(R.string.upload_record_edit_total, record.total.unit.symbol.uppercase(hbResourceLocale())),
+                onValueChange = actions.onTotalChange,
+                label = stringResource(R.string.upload_record_edit_total, unit.symbol.uppercase(hbResourceLocale())),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.testTag(UPLOAD_RECORD_TOTAL_TAG),
             )
@@ -250,7 +258,7 @@ internal fun EditRecordSheet(
                 Box(
                     Modifier
                         .matchParentSize()
-                        .clickable(role = Role.Button, onClickLabel = dateLabel) { onAction(UploadHitAction.OpenRecordDate) }
+                        .clickable(role = Role.Button, onClickLabel = dateLabel, onClick = actions.onOpenDate)
                         .testTag(UPLOAD_RECORD_DATE_TAG),
                 )
             }
@@ -262,16 +270,26 @@ internal fun EditRecordSheet(
             edit.error?.let { HbAlert(type = HbAlertType.Error, title = it) }
             HbButton(
                 text = stringResource(R.string.common_save_changes),
-                onClick = { onAction(UploadHitAction.SaveRecordEdit) },
+                onClick = actions.onSave,
                 enabled = edit.totalValue != null,
                 loading = edit.saving,
                 modifier = Modifier.fillMaxWidth().testTag(UPLOAD_RECORD_SAVE_EDIT_TAG),
             )
         }
         // Dentro de la hoja: su ventana cuelga de la de la hoja y queda encima.
-        if (edit.datePicker) RecordDatePickerDialog(edit.date, onAction)
+        if (edit.datePicker) RecordDatePickerDialog(edit.date, onSelect = actions.onSelectDate, onDismiss = actions.onCloseDate)
     }
 }
+
+/** Lo que hace cada control de [EditRecordSheet]. */
+internal class RecordEditActions(
+    val onTotalChange: (String) -> Unit,
+    val onOpenDate: () -> Unit,
+    val onCloseDate: () -> Unit,
+    val onSelectDate: (LocalDate) -> Unit,
+    val onSave: () -> Unit,
+    val onDismiss: () -> Unit,
+)
 
 /**
  * Selector de fecha del sistema (Material 3) con los colores del tema: días hasta hoy. Las fechas del selector son
@@ -279,7 +297,7 @@ internal fun EditRecordSheet(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecordDatePickerDialog(date: LocalDate, onAction: (UploadHitAction) -> Unit) {
+internal fun RecordDatePickerDialog(date: LocalDate, onSelect: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val today = remember { LocalDate.now() }
     val todayMillis = today.toUtcMillis()
     val pickerState = rememberDatePickerState(
@@ -293,13 +311,13 @@ private fun RecordDatePickerDialog(date: LocalDate, onAction: (UploadHitAction) 
         },
     )
     DatePickerDialog(
-        onDismissRequest = { onAction(UploadHitAction.CloseRecordDate) },
+        onDismissRequest = onDismiss,
         confirmButton = {
             HbButton(
                 text = stringResource(R.string.common_accept),
                 onClick = {
                     pickerState.selectedDateMillis?.let { millis ->
-                        onAction(UploadHitAction.SelectRecordDate(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()))
+                        onSelect(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                 },
                 type = HbButtonType.Ghost,
@@ -310,7 +328,7 @@ private fun RecordDatePickerDialog(date: LocalDate, onAction: (UploadHitAction) 
         dismissButton = {
             HbButton(
                 text = stringResource(R.string.common_cancel),
-                onClick = { onAction(UploadHitAction.CloseRecordDate) },
+                onClick = onDismiss,
                 type = HbButtonType.Ghost,
                 size = HbButtonSize.M,
             )
@@ -329,7 +347,7 @@ private fun RecordMark.text(locale: Locale): String = when (this) {
 }
 
 /** Fecha corta del registro en el idioma de la app («30 jun 2026»), sin el punto que pone CLDR en algunas abreviaturas. */
-private fun recordDate(epochSeconds: Long, locale: Locale): String =
+internal fun recordDate(epochSeconds: Long, locale: Locale): String =
     Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()).toLocalDate()
         .format(DateTimeFormatter.ofPattern(RECORD_DATE_PATTERN, locale))
         .replace(".", "")
@@ -347,7 +365,7 @@ internal const val UPLOAD_RECORD_DATE_TAG = "upload_record_date"
 internal const val UPLOAD_RECORD_SAVE_EDIT_TAG = "upload_record_save_edit"
 
 private const val RECORD_DATE_PATTERN = "d MMM yyyy"
-private val FIELD_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+internal val FIELD_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private const val PICKER_YEARS = 10
 
 /** Medidas del marco UPL-11.1 (a escala): fila de «Editar», círculo de éxito y su check. */

@@ -6,7 +6,6 @@ import com.hitbosss.data.remote.dto.BodyHistoryPointDto
 import com.hitbosss.data.remote.dto.CreateGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateStrengthGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateTrainingLoadRequestDto
-import com.hitbosss.data.remote.dto.CreateTrainingRequestDto
 import com.hitbosss.data.remote.dto.CreatedTrainingDto
 import com.hitbosss.data.remote.dto.UpdateTrainingRequestDto
 import com.hitbosss.data.remote.dto.GoalDto
@@ -14,7 +13,6 @@ import com.hitbosss.data.remote.dto.GoalHistoryEntryDto
 import com.hitbosss.data.remote.dto.ProgressPhotoDto
 import com.hitbosss.data.remote.dto.StrengthStatsDto
 import com.hitbosss.data.remote.dto.EvolutionPointDto
-import com.hitbosss.data.remote.dto.StrengthBestDto
 import com.hitbosss.data.remote.dto.TrainingEntryDto
 import com.hitbosss.data.remote.dto.TrendDto
 import com.hitbosss.data.remote.dto.UpdateBodyCompositionDto
@@ -193,10 +191,6 @@ interface HitbosssApi {
     @GET("metrics/strength/{exercise}/stats")
     suspend fun getStrengthStats(@Path("exercise") exercise: String, @Query("unit") unit: String? = null): StrengthStatsDto
 
-    /** POST /metrics/strength/{exercise}/trainings — marca manual del ejercicio. */
-    @POST("metrics/strength/{exercise}/trainings")
-    suspend fun createTraining(@Path("exercise") exercise: String, @Body body: CreateTrainingRequestDto): MessageResponseDto
-
     /** POST /metrics/strength/{exercise}/trainings con el desglose (`load`, 4.0): «Guardar como registro». */
     @POST("metrics/strength/{exercise}/trainings")
     suspend fun createTrainingWithLoad(
@@ -219,10 +213,6 @@ interface HitbosssApi {
         @Query("range") range: String,
         @Query("unit") unit: String? = null,
     ): List<EvolutionPointDto>
-
-    /** GET /metrics/strength/bests — mejor marca por ejercicio (comparativa/ownBest). */
-    @GET("metrics/strength/bests")
-    suspend fun getStrengthBests(@Query("unit") unit: String? = null): List<StrengthBestDto>
 
     // --- Objetivo de fuerza por ejercicio ---
     /** Sin objetivo responde `200 null`, como [getGoal]. */

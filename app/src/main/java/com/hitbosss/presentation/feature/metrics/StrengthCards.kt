@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.core.format.formatWeightValue
@@ -79,24 +80,47 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * «Tu objetivo» (`HbStrengthGoalCard`, MTS-15.1): cabecera con «+» (la hoja de MTS-18.1, F7.7), la caja del progreso
- * (actual = mejor marca, barra rojo de marca) y la fila «Historial de objetivos» (MTS-19.1, F7.7). Sin objetivo (no
- * dibujado): el Empty State «Sin objetivos» de Físico (MTF-03.5) dentro de la tarjeta. A todo el ancho: la segunda tarjeta
- * que asoma en el Figma no tiene contenido (P3).
+ * «Tu objetivo» (`HbStrengthGoalCard`, MTS-15.1): cabecera con «+» (la hoja de MTS-18.1), la caja del progreso (actual =
+ * mejor marca, barra rojo de marca) y la fila «Historial de objetivos»; desplegado ([history]), el historial va en una
+ * segunda tarjeta debajo (12 entre las dos, MTS-19.1), con su papelera (MTS-19.2). Sin objetivo (no dibujado): el Empty
+ * State «Sin objetivos» de Físico (MTF-03.5) dentro de la tarjeta. A todo el ancho: la segunda tarjeta que asoma en el
+ * Figma no tiene contenido (P3).
  */
 @Composable
 internal fun StrengthGoalCard(
     goal: MetricGoal?,
+    history: GoalHistoryState?,
     exerciseName: String,
     system: MeasureSystem,
     onAction: (StrengthAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = hbResourceLocale()
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
+        StrengthGoalBox(goal, history != null, exerciseName, system, onAction)
+        history?.let {
+            GoalHistoryList(
+                history = it,
+                valueText = { entry -> formatWeightValue(entry.targetValue, locale) },
+                unit = weightSymbol(system).uppercase(locale),
+                onDelete = { entry -> onAction(StrengthAction.AskDeleteGoal(entry)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun StrengthGoalBox(
+    goal: MetricGoal?,
+    expanded: Boolean,
+    exerciseName: String,
+    system: MeasureSystem,
+    onAction: (StrengthAction) -> Unit,
+) {
+    val locale = hbResourceLocale()
     PhysicalCard(
         title = stringResource(R.string.metrics_strength_goal_title),
         onEdit = { onAction(StrengthAction.AddGoal) },
-        modifier = modifier,
         actionIcon = HbIcons.Add,
         actionDescription = stringResource(R.string.metrics_strength_goal_sheet_title, exerciseName),
     ) {
@@ -120,7 +144,7 @@ internal fun StrengthGoalCard(
                 barColor = HbTheme.colors.contentBrand,
             )
         }
-        GoalHistoryToggle(expanded = false, onClick = { onAction(StrengthAction.ToggleGoalHistory) })
+        GoalHistoryToggle(expanded = expanded, onClick = { onAction(StrengthAction.ToggleGoalHistory) })
     }
 }
 
@@ -244,7 +268,7 @@ internal fun StrengthInfoButton(label: String, onClick: () -> Unit, modifier: Mo
 /**
  * «Próximo rival a superar» (`HbNextRivalCard`, MTS-15.1, B33): la fila gris con el avatar (iniciales sin foto, B8), el
  * nombre, el país, sus kilos y su puesto (toca → su perfil, no dibujado, como la 3.x), y «Te saca una ventaja de {n}» en
- * azul. Siendo el #1 (no dibujado): el texto de la 3.x en lugar de la fila.
+ * azul (sin ventaja en kilos, no sale). Siendo el #1 (no dibujado): el texto de la 3.x en lugar de la fila.
  */
 @Composable
 internal fun StrengthRivalCard(
@@ -321,7 +345,7 @@ internal fun StrengthRivalCard(
 /**
  * «Evolución» (`HbStrengthEvolutionCard`, MTS-15.1): «Más detalles» (la evolución del ejercicio), «Semana | Mes», el
  * período, la gráfica (4 marcas, Registro = anillo, Hit = rombo, objetivo discontinuo) con su leyenda, la mejor marca del
- * período y la del anterior, la variación y «Añadir registro» (Button Secondary L, MTS-20.1, F7.7). Los «i» de «Semana
+ * período y la del anterior, la variación y «Añadir registro» (Button Secondary L, MTS-20.1). Los «i» de «Semana
  * actual / pasada» no se pintan: no tienen texto en el Figma (P9).
  */
 @Composable
@@ -356,7 +380,7 @@ internal fun StrengthEvolutionCard(
         )
         HbText(periodLabel(model.current.period), HbTheme.type.labelS, color = HbTheme.colors.contentTertiary)
         Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
-            StrengthChart(model.current, goal, unit, exerciseName)
+            StrengthChart(model.current.period, model.current.points, goal, unit, exerciseName, CHART_GRID)
             HbChartLegend(
                 buildList {
                     add(HbChartLegendEntry(HbChartGlyph.Record, stringResource(R.string.metrics_strength_legend_record)))
@@ -414,24 +438,38 @@ private fun StrengthTrend(change: Double, range: StrengthRange, unit: String) {
 }
 
 /**
- * Gráfica de fuerza ([HbLineChart]) del período: 4 marcas en el eje Y (lo que dibuja Fuerza), «L»…«D» en Semana y los
- * días «1 5 10 15 20 25 {último}» en Mes. Para TalkBack, el resumen del ejercicio (primera y última cifra y objetivo).
+ * Gráfica de fuerza ([HbLineChart]) de un período: 4 marcas en el eje Y (lo que dibuja Fuerza), Registro = anillo y Hit =
+ * rombo, «L»…«D» en Semana, los días «1 5 10 15 20 25 {último}» en Mes, los meses abreviados en 6 meses y sus iniciales
+ * en Año (como Físico). [grid] = alto de la rejilla. Para TalkBack, el resumen del ejercicio (primera y última cifra y
+ * objetivo).
  */
 @Composable
-private fun StrengthChart(summary: StrengthPeriodSummary, goal: Double?, unit: String, exerciseName: String) {
+internal fun StrengthChart(
+    period: EvolutionPeriod,
+    points: List<StrengthChartPoint>,
+    goal: Double?,
+    unit: String,
+    exerciseName: String,
+    grid: Dp,
+    modifier: Modifier = Modifier,
+) {
     val locale = hbResourceLocale()
-    val period = summary.period
     val weekdays = stringArrayResource(R.array.metrics_weekday_initials).toList()
+    val monthShort = stringArrayResource(R.array.metrics_month_short).toList()
+    val monthInitials = stringArrayResource(R.array.metrics_month_initials).toList()
     val axis: Pair<List<String>, List<Float>?> = when (period.range) {
+        EvolutionRange.Week -> weekdays to null
         EvolutionRange.Month -> {
             val last = period.end.dayOfMonth
             val days = MONTH_AXIS_DAYS + last
             days.map { it.toString() } to days.map { (it - 1) / (last - 1f) }
         }
-        else -> weekdays to null
+        EvolutionRange.HalfYear ->
+            List(HALF_YEAR_MONTHS) { monthShort[(period.start.monthValue - 1 + it) % MONTHS_IN_YEAR] } to null
+        EvolutionRange.Year -> monthInitials to null
     }
-    val first = summary.points.firstOrNull()?.value?.let { formatWeightValue(it, locale) }
-    val last = summary.points.lastOrNull()?.value?.let { formatWeightValue(it, locale) }
+    val first = points.firstOrNull()?.value?.let { formatWeightValue(it, locale) }
+    val last = points.lastOrNull()?.value?.let { formatWeightValue(it, locale) }
     val description = when {
         first == null || last == null -> stringResource(R.string.metrics_evolution_chart_description_empty, exerciseName)
         goal != null -> stringResource(
@@ -440,14 +478,14 @@ private fun StrengthChart(summary: StrengthPeriodSummary, goal: Double?, unit: S
         else -> stringResource(R.string.metrics_evolution_chart_description, exerciseName, first, last, unit)
     }
     HbLineChart(
-        points = summary.points.map { HbChartPoint(it.x, it.value, if (it.isHit) HbChartMarker.Hit else HbChartMarker.Record) },
+        points = points.map { HbChartPoint(it.x, it.value, if (it.isHit) HbChartMarker.Hit else HbChartMarker.Record) },
         xLabels = axis.first,
         xLabelPositions = axis.second,
         color = HbChartColor.Strength,
         goal = goal,
         tickCount = STRENGTH_TICKS,
         contentDescription = description,
-        modifier = Modifier.fillMaxWidth().height(hbLineChartHeight(CHART_GRID)),
+        modifier = modifier.fillMaxWidth().height(hbLineChartHeight(grid)),
     )
 }
 
@@ -504,3 +542,5 @@ private const val STRENGTH_TICKS = 4
 
 /** Días con etiqueta en el eje del mes (el último día del mes se añade al final). */
 private val MONTH_AXIS_DAYS = listOf(1, 5, 10, 15, 20, 25)
+private const val HALF_YEAR_MONTHS = 6
+private const val MONTHS_IN_YEAR = 12

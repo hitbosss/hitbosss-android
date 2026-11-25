@@ -24,6 +24,7 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -197,19 +198,29 @@ class UploadHitViewModel @Inject constructor(
     private val locale: Locale = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
     private val uid: String? = authRepository.currentUser()?.uid
 
+    /** Desglose de un registro que se convierte en Hit (MTS-20.2, Ranking F13): sustituye al del último Hit. */
+    private val givenLoad: UploadHitUiState? = run {
+        val unit = WeightUnit.fromApi(savedStateHandle.get<String>(Routes.UploadHit.UNIT)) ?: return@run null
+        val bar = savedStateHandle.get<String>(Routes.UploadHit.BAR)?.toDoubleOrNull() ?: return@run null
+        val plates = savedStateHandle.get<String>(Routes.UploadHit.PLATES)?.toDoubleOrNull() ?: return@run null
+        UploadHitUiState(exercise = ExerciseId.Squat, unit = unit, bar = format(bar), plates = format(plates).takeIf { plates > 0.0 }.orEmpty())
+    }
+
     private val _state = MutableStateFlow(
         UploadHitUiState(
             exercise = ExerciseId.fromApi(savedStateHandle.get<String>(EXERCISE))
                 ?.takeIf { it != ExerciseId.Official } ?: ExerciseId.Squat,
-        ).withDefaults(),
+        ).let { initial ->
+            givenLoad?.let { initial.copy(unit = it.unit, bar = it.bar, plates = it.plates) } ?: initial.withDefaults()
+        },
     )
     val state: StateFlow<UploadHitUiState> = _state.asStateFlow()
 
     private val _events = Channel<UploadHitEvent>(Channel.BUFFERED)
     val events: Flow<UploadHitEvent> = _events.receiveAsFlow()
 
-    /** Unidad del usuario ya conocida (hasta entonces, kg). */
-    private var unitKnown = false
+    /** Unidad del usuario ya conocida (hasta entonces, kg; con un desglose dado, la suya). */
+    private var unitKnown = givenLoad != null
 
     /** El usuario cambió un campo desde que se pidió el último `last-load`: lo que llegue no lo pisa. */
     private var editedSinceLoad = false
@@ -268,7 +279,8 @@ class UploadHitViewModel @Inject constructor(
     private suspend fun loadProfile(uid: String) {
         val system = viewModelScope.async { userRepository.getPersonalInfo(uid).getOrNull()?.measurementSystem }
         val user = viewModelScope.async { userRepository.getUser(uid).getOrNull() }
-        requestLastLoad(_state.value.exercise)
+        // Con el desglose de un registro no se pide el del último Hit (al cambiar de ejercicio, sí).
+        if (givenLoad == null) requestLastLoad(_state.value.exercise)
         applyUnit(MeasureSystem.fromApi(system.await())?.weightUnit)
         user.await()?.let { profile ->
             // Sin `personalInformation`, la unidad del perfil (si trae algún peso) es la del usuario.
@@ -352,26 +364,10 @@ class UploadHitViewModel @Inject constructor(
         if (!s.canSaveRecord) return
         _state.update { it.copy(savingRecord = true) }
         viewModelScope.launch {
-            val exercise = s.exercise
-            val total = s.total
-            val unit = total.unit.systemApiName
-            val load = s.load()
-            val before = metricsRepository.getStrengthEvolution(exercise.apiName, EVOLUTION_ALL, unit).getOrNull()
             val performedAt = System.currentTimeMillis() / MILLIS_PER_SECOND
-            metricsRepository.createTraining(exercise, load, performedAt)
-                .onSuccess { id ->
+            metricsRepository.saveRecord(s.exercise, s.load(), s.total, performedAt)
+                .onSuccess { record ->
                     refreshCoordinator.invalidateMetrics()
-                    val trainingId = id ?: metricsRepository.getStrengthEvolution(exercise.apiName, EVOLUTION_ALL, unit)
-                        .getOrNull()?.let { SavedRecords.locateNew(before, it, total.value, performedAt) }
-                    val record = SavedRecord(
-                        exercise = exercise,
-                        plates = Weight(load.sumOf(LoadType.Plates), total.unit),
-                        bar = Weight(load.sumOf(LoadType.Bar), total.unit),
-                        total = total,
-                        performedAt = performedAt,
-                        trainingId = trainingId,
-                        mark = SavedRecords.mark(total, before),
-                    )
                     _state.update { it.copy(savingRecord = false, savedRecord = record, sheet = UploadHitSheet.RecordSaved) }
                 }
                 .onFailure { error ->
@@ -404,22 +400,11 @@ class UploadHitViewModel @Inject constructor(
         val s = _state.value
         val record = s.savedRecord ?: return
         val edit = s.recordEdit ?: return
-        val trainingId = record.trainingId ?: return
-        val value = edit.totalValue?.takeIf { !edit.saving } ?: return
-        val rounded = UploadWeights.round(value, record.total.unit).takeIf { it > 0.0 } ?: value
-        val zone = ZoneId.systemDefault()
-        val original = Instant.ofEpochSecond(record.performedAt).atZone(zone)
-        val performedAt = edit.date.takeIf { it != original.toLocalDate() }
-            ?.atTime(original.toLocalTime())?.atZone(zone)?.toEpochSecond()
+        if (edit.saving || edit.totalValue == null || record.trainingId == null) return
         updateEdit { it.copy(saving = true, error = null) }
         viewModelScope.launch {
-            metricsRepository.updateTraining(
-                trainingId,
-                rounded,
-                record.total.unit.systemApiName,
-                performedAt,
-                SavedRecords.editLoad(record, rounded),
-            )
+            val result = metricsRepository.updateSavedRecord(record, edit) ?: return@launch
+            result
                 .onSuccess {
                     refreshCoordinator.invalidateMetrics()
                     _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
@@ -463,21 +448,6 @@ class UploadHitViewModel @Inject constructor(
         /** Argumento de `Routes.UploadHit`: el ejercicio (`apiName`) del Ranking al abrir. */
         const val EXERCISE = "exercise"
 
-        /** Toda la evolución del ejercicio (para la mejor marca previa y localizar el registro, B19). */
-        private const val EVOLUTION_ALL = "all"
         private const val MILLIS_PER_SECOND = 1000L
     }
 }
-
-private val MeasureSystem.weightUnit: WeightUnit
-    get() = when (this) {
-        MeasureSystem.Metric -> WeightUnit.Kg
-        MeasureSystem.Imperial -> WeightUnit.Lbs
-    }
-
-/** `unit` de las peticiones v1 (`metric`/`imperial`) para una unidad de peso. */
-private val WeightUnit.systemApiName: String
-    get() = when (this) {
-        WeightUnit.Kg -> MeasureSystem.Metric.apiName
-        WeightUnit.Lbs -> MeasureSystem.Imperial.apiName
-    }

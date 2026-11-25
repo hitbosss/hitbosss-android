@@ -257,4 +257,15 @@
     <string name="metrics_strength_same_month">Sin cambios respecto al mes pasado</string>
     <string name="metrics_strength_empty_title">Sin datos de fuerza</string>
     <string name="metrics_strength_empty_message">Sube tu primer Hit de %1$s para ver tu progreso, tu ritmo y tu próximo rival.</string>
+    <!-- Fuerza: objetivos, registros y evolución (MTS-17.1–23.1) -->
+    <string name="metrics_record_view">Ver registro</string>
+    <string name="metrics_strength_evolution_detail_title">Evolución · %1$s</string>
+    <string name="metrics_strength_best">Mejor marca</string>
+    <string name="metrics_strength_record_title">Nuevo registro</string>
+    <string name="metrics_strength_record_total_hint">Discos + barra</string>
+    <string name="metrics_strength_record_plates">Discos (%1$s)</string>
+    <string name="metrics_strength_record_bar">Barra (%1$s)</string>
+    <string name="metrics_strength_record_plates_placeholder">Ej. 160</string>
+    <string name="metrics_strength_record_note">Suma a tu progreso, pero no entra en el ranking. Para competir, sube un Hit con vídeo.</string>
+    <string name="metrics_strength_record_view_title">Registro</string>
 </resources>

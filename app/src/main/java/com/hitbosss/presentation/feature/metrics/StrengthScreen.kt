@@ -39,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.presentation.designsystem.components.HbDialog
+import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
@@ -47,7 +49,10 @@ import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.components.hbShimmer
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -55,12 +60,17 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
+import com.hitbosss.presentation.feature.upload.EditRecordSheet
+import com.hitbosss.presentation.feature.upload.RecordEditActions
+import com.hitbosss.presentation.feature.upload.RecordSavedSheet
+import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
 import kotlinx.coroutines.launch
 
 /**
- * Progreso › Fuerza: conecta [StrengthViewModel] con [StrengthScreen], avisa de los fallos al tirar para recargar y
- * navega a la evolución del ejercicio («Más detalles») y al perfil del rival.
+ * Progreso › Fuerza: conecta [StrengthViewModel] con [StrengthScreen], enseña sus avisos (fallos al recargar, al guardar
+ * o borrar un objetivo, con «Reintentar»; al guardar un registro; Toast de éxito «Registro actualizado») y navega a la
+ * evolución del ejercicio («Más detalles»), al perfil del rival y a Subir Hit («Convertir en Hit», [onConvertToHit]).
  *
  * @param tabs el selector «Físico | Fuerza» de Progreso, que va dentro del desplazamiento de Fuerza.
  */
@@ -69,15 +79,27 @@ fun StrengthRoute(
     tabs: @Composable () -> Unit,
     onOpenDetail: (ExerciseId) -> Unit,
     onOpenUserProfile: (String) -> Unit,
+    onConvertToHit: (SavedRecord) -> Unit,
     viewModel: StrengthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
+    val toasts = LocalHbToastHostState.current
     val scope = rememberCoroutineScope()
+    val updatedMessage = stringResource(R.string.upload_record_updated)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is StrengthEvent.RefreshFailed -> scope.launch { errors.show(event.error) }
+                is StrengthEvent.GoalSaveFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(StrengthAction.RetryGoalSave(event.target)) })
+                }
+                is StrengthEvent.GoalDeleteFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(StrengthAction.RetryDeleteGoal(event.deletion)) })
+                }
+                is StrengthEvent.RecordSaveFailed -> scope.launch { errors.show(event.error) }
+                StrengthEvent.RecordUpdated -> scope.launch { toasts.showHbToast(HbToastType.Success, updatedMessage) }
+                is StrengthEvent.ConvertToHit -> onConvertToHit(event.record)
             }
         }
     }
@@ -103,7 +125,9 @@ fun StrengthRoute(
  *
  * Cargando (también al cambiar de ejercicio): el Skeleton de 3 filas de MTS-15.4. Sin ninguna marca: «Sin datos de
  * fuerza» (MTS-15.3, sin botón: P2). Error de la carga: Empty State «Sin conexión» o «Algo ha fallado» (B6). Hojas:
- * «Elige el ejercicio» (MTS-15.2, la de Subir Hit) y la de información de cada «i» (MTS-16.1).
+ * «Elige el ejercicio» (MTS-15.2, la de Subir Hit), la de información de cada «i» (MTS-16.1), «Objetivo · {ejercicio}»
+ * (MTS-18.1), «Nuevo registro» (MTS-20.1), «Registro guardado» (MTS-20.2) y «Editar registro» (MTS-22.1); diálogo
+ * «¿Eliminar este objetivo?» (MTS-19.2).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,6 +178,42 @@ fun StrengthScreen(
     state.info?.let { info ->
         val topPercent = ((state.content as? StrengthContent.Loaded)?.ranking as? PhysicalSection.Ready)?.value?.topPercent
         StrengthInfoSheet(info, topPercent, onDismiss = { onAction(StrengthAction.CloseInfo) })
+    }
+    val loaded = state.content as? StrengthContent.Loaded
+    when (val sheet = state.sheet) {
+        is StrengthSheet.Goal -> loaded?.let { StrengthGoalSheet(sheet, exerciseName, it.system, onAction) }
+        is StrengthSheet.NewRecord -> NewRecordSheet(sheet.form, onAction)
+        is StrengthSheet.Saved -> RecordSavedSheet(
+            record = sheet.record,
+            onEdit = { onAction(StrengthAction.EditSavedRecord) },
+            onViewProgress = { onAction(StrengthAction.ViewSavedRecordProgress) },
+            onConvert = { onAction(StrengthAction.ConvertSavedRecord) },
+            onDismiss = { onAction(StrengthAction.CloseSheet) },
+        )
+        is StrengthSheet.Edit -> EditRecordSheet(
+            exercise = sheet.record.exercise,
+            unit = sheet.record.total.unit,
+            edit = sheet.edit,
+            actions = RecordEditActions(
+                onTotalChange = { onAction(StrengthAction.ChangeEditTotal(it)) },
+                onOpenDate = { onAction(StrengthAction.OpenEditDate) },
+                onCloseDate = { onAction(StrengthAction.CloseEditDate) },
+                onSelectDate = { onAction(StrengthAction.SelectEditDate(it)) },
+                onSave = { onAction(StrengthAction.SaveEdit) },
+                onDismiss = { onAction(StrengthAction.CloseSheet) },
+            ),
+        )
+        null -> Unit
+    }
+    if (state.goalDeletion != null) {
+        HbDialog(
+            type = HbDialogType.Destructive,
+            title = stringResource(R.string.metrics_goal_delete_question),
+            message = stringResource(R.string.metrics_goal_delete_question_message),
+            confirmText = stringResource(R.string.common_delete),
+            onConfirm = { onAction(StrengthAction.ConfirmDeleteGoal) },
+            onDismissRequest = { onAction(StrengthAction.DismissDeleteGoal) },
+        )
     }
 }
 
@@ -213,7 +273,8 @@ private fun StrengthSections(
     Column(Modifier.fillMaxWidth().padding(top = HbSpacing.xs, bottom = HbSpacing.xl)) {
         MetricsSectionTitle(stringResource(R.string.metrics_physical_section_goals))
         when (val section = content.goal) {
-            is PhysicalSection.Ready -> StrengthGoalCard(section.value, exerciseName, content.system, onAction, cardModifier)
+            is PhysicalSection.Ready ->
+                StrengthGoalCard(section.value, state.goalHistory, exerciseName, content.system, onAction, cardModifier)
             PhysicalSection.Loading -> HbSkeleton(HbSkeletonType.Card, cardModifier)
             is PhysicalSection.Error -> SectionError(section.error, onRetry = { onAction(StrengthAction.RetryGoal) })
         }

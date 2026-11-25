@@ -1,0 +1,286 @@
+package com.hitbosss.presentation.feature.metrics
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.hitbosss.R
+import com.hitbosss.core.format.formatWeightValue
+import com.hitbosss.core.format.symbol
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbAlert
+import com.hitbosss.presentation.designsystem.components.HbAlertType
+import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbModalSheet
+import com.hitbosss.presentation.designsystem.components.HbTextField
+import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbRadius
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.ranking.heroTitleRes
+import com.hitbosss.presentation.feature.upload.FIELD_DATE
+import com.hitbosss.presentation.feature.upload.RecordDatePickerDialog
+import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
+import com.hitbosss.presentation.feature.upload.WeightField
+import com.hitbosss.presentation.feature.upload.WeightValueRow
+
+/**
+ * Hoja «Objetivo · {ejercicio}» (MTS-18.1) con la de Físico ([PhysicalSheetScaffold]): la ayuda, «Objetivo (KG)» con
+ * «Ej. 75» (el texto del Figma, P15) y «Guardar objetivo» (desactivado sin un objetivo > 0, B45). Sin «Fecha límite»: el
+ * API no la tiene (B22, H5).
+ */
+@Composable
+internal fun StrengthGoalSheet(
+    sheet: StrengthSheet.Goal,
+    exerciseName: String,
+    system: MeasureSystem,
+    onAction: (StrengthAction) -> Unit,
+) {
+    PhysicalSheetScaffold(
+        title = stringResource(R.string.metrics_strength_goal_sheet_title, exerciseName),
+        description = stringResource(R.string.metrics_goal_sheet_description),
+        canSave = sheet.canSave,
+        saving = sheet.saving,
+        onSave = { onAction(StrengthAction.SaveGoal) },
+        onDismiss = { onAction(StrengthAction.CloseSheet) },
+        saveLabel = stringResource(R.string.metrics_goal_sheet_save),
+        fields = listOf(
+            SheetField(
+                value = sheet.target,
+                label = stringResource(R.string.metrics_goal_sheet_target, weightSymbol(system)),
+                placeholder = stringResource(R.string.metrics_goal_sheet_placeholder),
+                onChange = { onAction(StrengthAction.ChangeGoalTarget(it)) },
+            ),
+        ),
+    )
+}
+
+/**
+ * Hoja «Nuevo registro» (MTS-20.1, la misma que «Guardar como registro» de Subir Hit): «Ejercicio» (campo con flecha que
+ * abre «Elige el ejercicio»), la caja «Peso total · Discos + barra» con el total que se recalcula al escribir («—» sin
+ * discos), «Discos» («Ej. 160») y «Barra» lado a lado, «Fecha» (abre el selector de fecha del sistema, hasta hoy), el
+ * aviso Info «Es un registro, no un Hit» y «Guardar registro» (Primary L; desactivado sin discos, B45; cargando mientras
+ * guarda).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NewRecordSheet(form: NewRecordForm, onAction: (StrengthAction) -> Unit) {
+    val locale = hbResourceLocale()
+    val unit = form.unit.symbol.uppercase(locale)
+    val exerciseLabel = stringResource(R.string.upload_record_edit_exercise)
+    val dateLabel = stringResource(R.string.upload_record_edit_date)
+    HbModalSheet(
+        onDismissRequest = { onAction(StrengthAction.CloseSheet) },
+        title = stringResource(R.string.metrics_strength_record_title),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = HbSpacing.screenHorizontal)
+                .padding(bottom = HbSpacing.xl)
+                .testTag(STRENGTH_NEW_RECORD_TAG),
+            verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
+        ) {
+            ClickableField(
+                value = stringResource(heroTitleRes(form.exercise.sport ?: Sport.Powerlifting, form.exercise)),
+                label = exerciseLabel,
+                enabled = !form.saving,
+                trailingArrow = true,
+                onClick = { onAction(StrengthAction.OpenRecordExercises) },
+            )
+            RecordTotalBox(form.total?.let { formatWeightValue(it, locale) }, unit)
+            Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
+                HbTextField(
+                    value = form.plates,
+                    onValueChange = { onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, it)) },
+                    label = stringResource(R.string.metrics_strength_record_plates, unit),
+                    placeholder = stringResource(R.string.metrics_strength_record_plates_placeholder),
+                    enabled = !form.saving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    modifier = Modifier.weight(1f).testTag(STRENGTH_RECORD_PLATES_TAG),
+                )
+                HbTextField(
+                    value = form.bar,
+                    onValueChange = { onAction(StrengthAction.ChangeRecordWeight(WeightField.Bar, it)) },
+                    label = stringResource(R.string.metrics_strength_record_bar, unit),
+                    enabled = !form.saving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            ClickableField(
+                value = form.date.format(FIELD_DATE),
+                label = dateLabel,
+                enabled = !form.saving,
+                onClick = { onAction(StrengthAction.OpenRecordDate) },
+            )
+            HbAlert(
+                type = HbAlertType.Info,
+                title = stringResource(R.string.upload_record_note_title),
+                message = stringResource(R.string.metrics_strength_record_note),
+            )
+            HbButton(
+                text = stringResource(R.string.metrics_record_sheet_save),
+                onClick = { onAction(StrengthAction.SaveRecord) },
+                enabled = form.canSave,
+                loading = form.saving,
+                modifier = Modifier.fillMaxWidth().testTag(STRENGTH_RECORD_SAVE_TAG),
+            )
+        }
+        // Dentro de la hoja: sus ventanas cuelgan de la de la hoja y quedan encima.
+        if (form.datePicker) {
+            RecordDatePickerDialog(
+                form.date,
+                onSelect = { onAction(StrengthAction.SelectRecordDate(it)) },
+                onDismiss = { onAction(StrengthAction.CloseRecordDate) },
+            )
+        }
+        if (form.exercisePicker) {
+            UploadExerciseSheet(
+                selected = form.exercise,
+                onSelect = { onAction(StrengthAction.SelectRecordExercise(it)) },
+                onDismissRequest = { onAction(StrengthAction.CloseRecordExercises) },
+            )
+        }
+    }
+}
+
+/** Campo de solo lectura que actúa al tocarlo (también la etiqueta): el ejercicio (con flecha) y la fecha. */
+@Composable
+private fun ClickableField(value: String, label: String, enabled: Boolean, onClick: () -> Unit, trailingArrow: Boolean = false) {
+    Box {
+        HbTextField(
+            value = value,
+            onValueChange = {},
+            label = label,
+            readOnly = true,
+            trailingIcon = if (trailingArrow) painterResource(HbIcons.KeyboardArrowDown) else null,
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+        )
+    }
+}
+
+/**
+ * Caja «Peso total» de la hoja (MTS-20.1): `bg/subtle`, radio 12; a la izquierda «Peso total» y «Discos + barra»; a la
+ * derecha el total en Figure y la unidad, o «—» sin discos.
+ */
+@Composable
+private fun RecordTotalBox(total: String?, unit: String) {
+    val colors = HbTheme.colors
+    val label = stringResource(R.string.upload_total_weight)
+    val shown = total ?: stringResource(R.string.metrics_no_value)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = TOTAL_BOX_HEIGHT)
+            .background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))
+            .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs)
+            .clearAndSetSemantics { contentDescription = "$label, $shown ${if (total != null) unit else ""}".trim() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary)
+            HbText(stringResource(R.string.metrics_strength_record_total_hint), HbTheme.type.bodyS, color = colors.contentSecondary)
+        }
+        HbText(shown, HbTheme.type.figureL, modifier = Modifier.alignByBaseline())
+        Spacer(Modifier.width(HbSpacing.xs2))
+        HbText(unit, HbTheme.type.labelM, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
+    }
+}
+
+/**
+ * Hoja «Registro» de solo consulta (MTS-21.2): «Cerrar» arriba a la derecha, «Registro», `{ejercicio} · {d MMM yyyy}` y
+ * el desglose. Mientras el API guarde solo el total (D19, B20), solo «Peso total» (en rojo de marca).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StrengthRecordSheet(
+    record: StrengthRecord,
+    exercise: ExerciseId,
+    unit: WeightUnit,
+    onDismiss: () -> Unit,
+) {
+    val locale = hbResourceLocale()
+    HbModalSheet(
+        onDismissRequest = onDismiss,
+        title = null,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HbSpacing.screenHorizontal)
+                .padding(bottom = HbSpacing.xl2)
+                .testTag(STRENGTH_RECORD_VIEW_TAG),
+        ) {
+            HbText(
+                stringResource(R.string.metrics_strength_record_view_title),
+                HbTheme.type.displayM,
+                modifier = Modifier.padding(top = HbSpacing.md).semantics { heading() },
+            )
+            HbText(
+                stringResource(
+                    R.string.upload_record_saved_subtitle,
+                    stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),
+                    recordDate(record.date),
+                ),
+                HbTheme.type.bodyL,
+                color = HbTheme.colors.contentSecondary,
+                modifier = Modifier.padding(top = HbSpacing.xs, bottom = HbSpacing.sm),
+            )
+            WeightValueRow(
+                label = stringResource(R.string.upload_total_weight),
+                value = formatWeightValue(record.mark.weightKg, locale),
+                unit = unit.symbol,
+                valueColor = HbTheme.colors.contentBrand,
+            )
+        }
+    }
+}
+
+/** Etiquetas de prueba (tests de interacción y `emu.py`). */
+internal const val STRENGTH_NEW_RECORD_TAG = "strength_new_record"
+internal const val STRENGTH_RECORD_PLATES_TAG = "strength_record_plates"
+internal const val STRENGTH_RECORD_SAVE_TAG = "strength_record_save"
+internal const val STRENGTH_RECORD_VIEW_TAG = "strength_record_view"
+
+/** Medidas del marco MTS-20.1 (en dp). */
+private val TOTAL_BOX_HEIGHT = 58.dp

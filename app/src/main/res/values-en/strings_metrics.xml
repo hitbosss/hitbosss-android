@@ -221,4 +221,15 @@
     <string name="metrics_strength_same_month">No change from last month</string>
     <string name="metrics_strength_empty_title">No strength data</string>
     <string name="metrics_strength_empty_message">Upload your first %1$s Hit to see your progress, your pace and your next rival.</string>
+    <!-- Strength: goals, records and evolution (MTS-17.1–23.1) -->
+    <string name="metrics_record_view">View entry</string>
+    <string name="metrics_strength_evolution_detail_title">Progress · %1$s</string>
+    <string name="metrics_strength_best">Best lift</string>
+    <string name="metrics_strength_record_title">New record</string>
+    <string name="metrics_strength_record_total_hint">Plates + bar</string>
+    <string name="metrics_strength_record_plates">Plates (%1$s)</string>
+    <string name="metrics_strength_record_bar">Bar (%1$s)</string>
+    <string name="metrics_strength_record_plates_placeholder">E.g. 160</string>
+    <string name="metrics_strength_record_note">It counts towards your progress, but not the ranking. To compete, upload a Hit with video.</string>
+    <string name="metrics_strength_record_view_title">Record</string>
 </resources>

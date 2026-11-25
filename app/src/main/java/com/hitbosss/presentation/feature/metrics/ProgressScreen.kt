@@ -44,18 +44,21 @@ import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.upload.SavedRecord
 import kotlinx.coroutines.launch
 
 /**
  * Pestaña Progreso: conecta [ProgressViewModel] con [ProgressScreen], enseña los avisos de error (Toast con
  * «Reintentar», MTF-01.6), abre el detalle de evolución de una métrica, la cámara y el selector de fotos del sistema
- * (fotos de progreso) y, en Fuerza, [StrengthRoute] (con su propio ViewModel).
+ * (fotos de progreso) y, en Fuerza, [StrengthRoute] (con su propio ViewModel; «Convertir en Hit» de un registro sale por
+ * [onConvertToHit]).
  */
 @Composable
 fun ProgressRoute(
     onOpenEvolution: (GoalMetric) -> Unit,
     onOpenStrengthDetail: (ExerciseId) -> Unit,
     onOpenUserProfile: (String) -> Unit,
+    onConvertToHit: (SavedRecord) -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -97,7 +100,12 @@ fun ProgressRoute(
         state = state,
         onAction = { action -> if (action is ProgressAction.OpenEvolution) onOpenEvolution(action.metric) else viewModel.onAction(action) },
     ) { tabs ->
-        StrengthRoute(tabs = tabs, onOpenDetail = onOpenStrengthDetail, onOpenUserProfile = onOpenUserProfile)
+        StrengthRoute(
+            tabs = tabs,
+            onOpenDetail = onOpenStrengthDetail,
+            onOpenUserProfile = onOpenUserProfile,
+            onConvertToHit = onConvertToHit,
+        )
     }
 }
 

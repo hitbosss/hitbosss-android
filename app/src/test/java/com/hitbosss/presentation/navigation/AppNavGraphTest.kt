@@ -112,15 +112,15 @@ class AppNavGraphTest {
     fun `al volver a una pestaña se restaura lo que tenia apilado`() {
         enterApp()
         nav.navigateToTab(HbMainTab.Progress)
-        nav.navigate(Routes.MetricDetail("weight"))
+        nav.navigate(Routes.StrengthEvolution("squat"))
 
         nav.navigateToTab(HbMainTab.Ranking)
         assertEquals(listOf("RankingHome"), screens())
         nav.navigateToTab(HbMainTab.Profile)
         nav.navigateToTab(HbMainTab.Progress)
 
-        assertEquals(listOf("RankingHome", "ProgressHome", "MetricDetail"), screens())
-        assertEquals("weight", nav.currentBackStackEntry!!.toRoute<Routes.MetricDetail>().type)
+        assertEquals(listOf("RankingHome", "ProgressHome", "StrengthEvolution"), screens())
+        assertEquals("squat", nav.currentBackStackEntry!!.toRoute<Routes.StrengthEvolution>().exercise)
     }
 
     /** La pestaña que pinta el shell ([AppShell]) en la pantalla actual. */
@@ -135,7 +135,7 @@ class AppNavGraphTest {
         nav.navigateToTab(HbMainTab.Profile)
         assertEquals(HbMainTab.Profile, shownTab())
 
-        listOf(Routes.Settings, Routes.MetricDetail("fat"), Routes.PendingHits).forEach { route ->
+        listOf(Routes.Settings, Routes.StrengthEvolution("snatch"), Routes.PendingHits).forEach { route ->
             nav.navigate(route)
             assertNull("con barra: ${nav.currentDestination!!.route}", shownTab())
         }
@@ -202,7 +202,7 @@ class AppNavGraphTest {
     fun `cerrar sesion deja solo Acceso y la siguiente sesion empieza las pestañas de cero`() {
         enterApp()
         nav.navigateToTab(HbMainTab.Progress)
-        nav.navigate(Routes.MetricDetail("weight"))
+        nav.navigate(Routes.StrengthEvolution("squat"))
         nav.navigateToTab(HbMainTab.Profile)
         nav.navigate(Routes.Settings)
 
@@ -268,8 +268,14 @@ class AppNavGraphTest {
             assertEquals("ES", args.getString(Routes.UserProfile.COUNTRY_CODE))
             assertNull(args.getString(Routes.UserProfile.PROFILE_PIC))
         }
-        nav.navigate(Routes.MetricDetail("benchPress"))
-        assertEquals("benchPress", nav.currentBackStackEntry!!.arguments!!.getString("type"))
+        nav.navigate(Routes.StrengthEvolution("benchPress"))
+        assertEquals("benchPress", nav.currentBackStackEntry!!.arguments!!.getString(Routes.StrengthEvolution.EXERCISE))
+        nav.navigate(Routes.UploadHit("squat", unit = "kg", bar = "20.0", plates = "160.0"))
+        nav.currentBackStackEntry!!.arguments!!.let { args ->
+            assertEquals("kg", args.getString(Routes.UploadHit.UNIT))
+            assertEquals("20.0", args.getString(Routes.UploadHit.BAR))
+            assertEquals("160.0", args.getString(Routes.UploadHit.PLATES))
+        }
         nav.navigate(Routes.ExerciseTutorial("officialPowerlifting"))
         assertEquals("officialPowerlifting", nav.currentBackStackEntry!!.toRoute<Routes.ExerciseTutorial>().apiKey)
     }
@@ -397,7 +403,7 @@ class AppNavGraphTest {
                 assertFalse("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
             }
         enterApp()
-        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.PendingHits, Routes.MetricDetail("fat")).forEach { route ->
+        listOf(Routes.Settings, Routes.UserProfile("u1"), Routes.PendingHits, Routes.StrengthEvolution("snatch")).forEach { route ->
             nav.navigate(route)
             assertTrue("${nav.currentDestination!!.route}", nav.currentDestination.opensAppLinks())
         }

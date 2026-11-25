@@ -20,10 +20,10 @@ import com.hitbosss.presentation.navigation.navigateToTab
  * la unidad y el desglose) y, con el borrador guardado, «Revisar Hit» ([Routes.ReviewHit]; la grabación sale de la pila:
  * atrás desde la revisión vuelve a Subir Hit). «Publicar Hit» vuelve al Ranking (UPL-09.7) quitando Subir Hit, la
  * cámara y la revisión de la pila. «Hits pendientes» ([Routes.PendingHits], también desde Ajustes y los avisos de la
- * subida) apila la lista; «Subir» de un borrador de la 3.x abre Revisar Hit encima. Destinos provisionales hasta sus
+ * subida) apila la lista; «Subir» de un borrador de la 3.x abre Revisar Hit encima. «Ver en mi progreso» de un registro
+ * (UPL-11.1, P32) → pestaña Progreso y la evolución de Fuerza del ejercicio ([Routes.StrengthEvolution], con el registro
+ * en su lista). Destinos provisionales hasta sus
  * tareas:
- * - «Ver en mi progreso» de un registro (UPL-11.1, P32) → pestaña Progreso y el detalle de Fuerza del ejercicio de la
- *   3.x (`Routes.MetricDetail`) hasta que F7 traiga Progreso › Fuerza.
  * - «Cómo grabar tu Hit» → la guía del ejercicio de Ajustes (`Routes.ExerciseTutorial`, P22).
  * - Sin peso corporal (B40) → la pestaña Progreso (su Físico es aún el de la 3.x; F7).
  */
@@ -49,7 +49,7 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
             onViewProgress = { exercise ->
                 navController.popBackStack()
                 navController.navigateToTab(HbMainTab.Progress)
-                navController.navigate(Routes.MetricDetail(exercise.apiName))
+                navController.navigate(Routes.StrengthEvolution(exercise.apiName))
             },
             onAddBodyWeight = {
                 navController.popBackStack()

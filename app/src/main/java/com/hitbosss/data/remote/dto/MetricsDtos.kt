@@ -113,12 +113,6 @@ data class EvolutionPointDto(
     val levelWilks: String? = null,    // badge de nivel por Wilks
 )
 
-/** Mejor marca (HIT) por ejercicio — para la comparativa y el ownBest sin cruzar participations. */
-@Serializable
-data class StrengthBestDto(val exercise: String? = null, val best: MeasurementDto? = null)
-
-@Serializable
-data class CreateTrainingRequestDto(val weight: Double, val unit: String, val performedAt: Long? = null)
 
 /**
  * Alta de un registro con el desglose (4.0, API·P14): `load` en `unit` (`metric`/`imperial`), como en `POST /v2/hits`.

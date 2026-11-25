@@ -218,18 +218,7 @@
     <string name="level_badge_advanced">ADV</string>
     <string name="level_badge_elite">ELT</string>
     <!-- Métricas -->
-    <string name="metrics_evolution">Evolution</string>
-    <string name="metrics_empty_logs">No records yet</string>
-    <string name="metrics_range_1m">1M</string>
-    <string name="metrics_range_3m">3M</string>
-    <string name="metrics_range_6m">6M</string>
-    <string name="metrics_range_1y">1Y</string>
-    <string name="metrics_range_total">Total</string>
-    <string name="metrics_axis_weight">Kilograms (%1$s)</string>
-    <string name="metrics_detail_info">Shows how your records evolve over time. The dashed green line marks your target. Tap a point to see its date and value.</string>
     <string name="metrics_photo_needs_update_title">Update your metrics</string>
     <string name="metrics_photo_needs_update">Update your weight or body composition before uploading photos, so you can compare them consistently.</string>
     <string name="metrics_photo_limit">You can only upload 10 photos per day.</string>
-    <string name="metrics_legend_training">Training</string>
-    <string name="metrics_legend_hit">Official HIT</string>
 </resources>
