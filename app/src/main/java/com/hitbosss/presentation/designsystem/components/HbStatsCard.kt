@@ -80,6 +80,8 @@ data class HbDisciplineShare(val discipline: HbDiscipline, val percent: Int)
  * @param shares en el orden de [HbDiscipline]; la barra reparte su ancho en proporción a los porcentajes (si suman 0,
  *   la barra queda vacía).
  * @param starExerciseValue ya formateado, con su unidad («262,5 kg», «1.980 HP»).
+ * @param totalModifier va a la parte del total (cabecera y cifra, con su margen): lo resalta el tutorial (TUT-02.1).
+ * @param starModifier va a la lectura «Ejercicio estrella» (TUT-02.2).
  */
 @Composable
 fun HbStatsCard(
@@ -90,6 +92,8 @@ fun HbStatsCard(
     starExerciseName: String,
     starExerciseValue: String,
     modifier: Modifier = Modifier,
+    totalModifier: Modifier = Modifier,
+    starModifier: Modifier = Modifier,
 ) {
     Column(
         modifier
@@ -98,8 +102,10 @@ fun HbStatsCard(
             // El borde de 1 va por dentro: el contenido queda a 17 del borde exterior, como en la ficha.
             .padding(HbBorder.thin),
     ) {
-        Column(Modifier.padding(start = HbSpacing.md, top = HbSpacing.md, end = HbSpacing.md, bottom = SUMMARY_BOTTOM)) {
+        Box(totalModifier.fillMaxWidth().padding(start = HbSpacing.md, top = HbSpacing.md, end = HbSpacing.md)) {
             Total(unit, total, exercisesCount)
+        }
+        Column(Modifier.padding(start = HbSpacing.md, end = HbSpacing.md, bottom = SUMMARY_BOTTOM)) {
             Spacer(Modifier.height(HbSpacing.sm))
             DistributionBar(shares)
             Spacer(Modifier.height(HbSpacing.sm))
@@ -110,7 +116,7 @@ fun HbStatsCard(
             overline = stringResource(R.string.ds_stats_star_exercise),
             value = starExerciseName,
             note = starExerciseValue,
-            modifier = Modifier.padding(HbSpacing.md),
+            modifier = starModifier.fillMaxWidth().padding(HbSpacing.md),
         )
     }
 }

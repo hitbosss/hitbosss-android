@@ -33,10 +33,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
 import com.hitbosss.domain.model.HitUser
+import com.hitbosss.domain.model.Tutorial
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.presentation.designsystem.components.HbAvatar
 import com.hitbosss.presentation.designsystem.components.HbAvatarSize
@@ -52,6 +56,7 @@ import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.hbShimmer
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.components.showHbToast
@@ -64,6 +69,9 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.hit.share.ShareHitHost
 import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.report.ReportReasonSheet
+import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
+import com.hitbosss.presentation.feature.tutorial.TutorialViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -79,6 +87,7 @@ fun HitDetailRoute(
     viewModel: HitDetailViewModel = hiltViewModel(),
     ownActions: OwnHitActionsViewModel = hiltViewModel(),
     share: ShareHitViewModel = hiltViewModel(),
+    tutorial: TutorialViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -115,6 +124,19 @@ fun HitDetailRoute(
     // «No existe» lo dice el Dialog de Ver Hit al recargar: sin Toast.
     OwnHitActionsHost(ownActions, onEditStart = onEditStart, onDeleted = { currentOnBack() }, notFoundToast = false)
     ShareHitHost(share)
+    // TUT-03: la primera vez que se ve un Hit publicado (con Peso y Compartir), sin hojas ni menús abiertos.
+    val ownMenu by ownActions.state.collectAsStateWithLifecycle()
+    val tour by tutorial.state.collectAsStateWithLifecycle()
+    val published = (state.content as? HitDetailContent.Loaded)?.hit?.videoUrl != null
+    val ready = published && state.sheet == null && !state.notFound && ownMenu.menu == null
+    LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Hit) }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    TutorialOverlay(
+        state = tour,
+        visible = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+        onNext = tutorial::next,
+        onSkip = tutorial::skip,
+    )
 }
 
 /**
@@ -175,6 +197,7 @@ fun HitDetailScreen(
                         onCheckWeight = { onAction(HitDetailAction.OpenCheckWeight) },
                         onShare = { onAction(HitDetailAction.Share) },
                         onReport = { onAction(HitDetailAction.OpenReport) },
+                        modifier = Modifier.hbCoachMarkTarget(TutorialTarget.HitCard),
                     )
                 }
                 when (state.sheet) {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,12 +53,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.hitbosss.R
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HeightUnit
 import com.hitbosss.domain.model.SocialNetwork
+import com.hitbosss.domain.model.Tutorial
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.presentation.designsystem.components.HbDivider
@@ -77,6 +82,7 @@ import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -86,6 +92,11 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.hit.OwnHitAction
 import com.hitbosss.presentation.feature.hit.OwnHitActionsHost
 import com.hitbosss.presentation.feature.hit.OwnHitActionsViewModel
+import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
+import com.hitbosss.presentation.feature.tutorial.TutorialStep
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
+import com.hitbosss.presentation.feature.tutorial.TutorialUiState
+import com.hitbosss.presentation.feature.tutorial.TutorialViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -109,6 +120,7 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = hiltViewModel(),
     ownHitActions: OwnHitActionsViewModel = hiltViewModel(),
     profileCard: ProfileCardViewModel = hiltViewModel(),
+    tutorial: TutorialViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -153,7 +165,11 @@ fun ProfileRoute(
     val settings by rememberUpdatedState(onOpenSettings)
     val back by rememberUpdatedState(onBack)
     val openHit by rememberUpdatedState(onOpenHit)
-    ProfileScreen(state = state, onAction = { action ->
+    val tour by tutorial.state.collectAsStateWithLifecycle()
+    val ownHitMenu by ownHitActions.state.collectAsStateWithLifecycle()
+    val card by profileCard.state.collectAsStateWithLifecycle()
+    ProfileTutorialEffects(state, tour, ownHitMenu.menu == null, card.isOpen, tutorial, profileCard)
+    ProfileScreen(state = state, tutorialShowing = tour != null, onAction = { action ->
         when (action) {
             // El icono Compartir de tu ficha: la hoja del cromo (PRF-03.1), con la ficha cargada.
             ProfileAction.Share -> {
@@ -175,7 +191,51 @@ fun ProfileRoute(
     OwnHitActionsHost(ownHitActions, onEditStart = onEditHitStart)
     // Compartir tu perfil con el cromo (PRF-03): con los datos de la ficha que se ve.
     val loaded = (state.content as? ProfileContent.Loaded)?.data?.takeIf { state.isOwn }
-    ProfileCardHost(profileCard, loaded?.let { profileCardContent(it.user, it.totals) })
+    ProfileCardHost(
+        profileCard,
+        loaded?.let { profileCardContent(it.user, it.totals) },
+        // TUT-02.4: el velo es el del tutorial (el de la hoja apagaría el icono Compartir resaltado).
+        scrim = (tour?.current as? TutorialStep.CoachMark)?.showsProfileCard != true,
+    )
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    TutorialOverlay(
+        state = tour,
+        visible = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+        onNext = tutorial::next,
+        onSkip = tutorial::skip,
+    )
+}
+
+/**
+ * TUT-02 (login.md TUT): sale la primera vez que se ve tu ficha cargada en Resumen, sin hojas abiertas; el paso de
+ * «Comparte tu perfil» abre la hoja del cromo (propuesta de la spec) y, al terminar o saltar el recorrido, la cierra.
+ */
+@Composable
+private fun ProfileTutorialEffects(
+    state: ProfileUiState,
+    tour: TutorialUiState?,
+    noMenu: Boolean,
+    cardOpen: Boolean,
+    tutorial: TutorialViewModel,
+    profileCard: ProfileCardViewModel,
+) {
+    val loaded = (state.content as? ProfileContent.Loaded)?.data
+    val ready = state.isOwn && loaded != null && state.tab == ProfileTab.Summary && state.sheet == null &&
+        !state.photoOpen && noMenu && !cardOpen
+    LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Profile) }
+    val showsCard = (tour?.current as? TutorialStep.CoachMark)?.showsProfileCard == true
+    // Sin `rememberSaveable`: la hoja no sobrevive a la muerte del proceso, así que si el paso se restaura se reabre.
+    var openedCard by remember { mutableStateOf(false) }
+    val username = loaded?.user?.ref?.username
+    LaunchedEffect(showsCard, username, cardOpen) {
+        if (showsCard && username != null && !cardOpen) {
+            openedCard = true
+            profileCard.onAction(ProfileCardAction.Open(username))
+        } else if (!showsCard && openedCard) {
+            openedCard = false
+            profileCard.onAction(ProfileCardAction.Close)
+        }
+    }
 }
 
 /**
@@ -205,7 +265,10 @@ fun ProfileScreen(
     onAction: (ProfileAction) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    tutorialShowing: Boolean = false,
 ) {
+    // TUT-02 enseña la ficha de arriba: la lista vuelve arriba al empezar.
+    LaunchedEffect(tutorialShowing) { if (tutorialShowing) listState.scrollToItem(0) }
     val actions = if (state.isOwn) {
         HbProfileHeaderActions.Own(
             onShare = { onAction(ProfileAction.Share) },
@@ -474,6 +537,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.summary(
                 shares = stats.shares,
                 starExerciseName = stats.starExercise?.let { stringResource(it.exerciseName()) } ?: noValue,
                 starExerciseValue = stats.starValue ?: noValue,
+                totalModifier = if (isOwn) Modifier.hbCoachMarkTarget(TutorialTarget.ProfileTotal) else Modifier,
+                starModifier = if (isOwn) Modifier.hbCoachMarkTarget(TutorialTarget.ProfileStar) else Modifier,
             )
         }
     }

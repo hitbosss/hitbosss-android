@@ -54,6 +54,7 @@ import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbStatsUnit
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
@@ -68,6 +69,7 @@ import com.hitbosss.presentation.feature.ranking.disciplineRes
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
 import com.hitbosss.presentation.feature.ranking.nameRes
 import com.hitbosss.presentation.feature.ranking.text
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 
 /**
  * Tarjeta del Hit (ranking.md RNK-07.1, `HitCard`): 306 de ancho, con el vídeo 9:16 arriba (esquinas `radius/md`), el
@@ -173,10 +175,22 @@ private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> 
                 verticalArrangement = Arrangement.spacedBy(ACTIONS_SPACING),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HitAction(HbIcons.WeightCheck, stringResource(R.string.hit_detail_action_weight), onCheckWeight, "hit_action_weight")
+                HitAction(
+                    HbIcons.WeightCheck,
+                    stringResource(R.string.hit_detail_action_weight),
+                    onCheckWeight,
+                    "hit_action_weight",
+                    Modifier.hbCoachMarkTarget(TutorialTarget.HitWeight),
+                )
                 // Solo un Hit publicado tiene vídeo que compartir.
                 if (hit.videoUrl != null) {
-                    HitAction(HbIcons.ShareFill, stringResource(R.string.hit_detail_action_share), onShare, "hit_action_share")
+                    HitAction(
+                        HbIcons.ShareFill,
+                        stringResource(R.string.hit_detail_action_share),
+                        onShare,
+                        "hit_action_share",
+                        Modifier.hbCoachMarkTarget(TutorialTarget.HitShare),
+                    )
                 }
                 if (!hit.isOwn) {
                     HitAction(HbIcons.FlagFill, stringResource(R.string.hit_detail_action_report), onReport, "hit_action_report")
@@ -237,9 +251,9 @@ private fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = 
 
 /** Una acción de la columna derecha: icono de 24 y etiqueta (Label/S/Bold), con zona táctil de 48 de ancho. */
 @Composable
-private fun HitAction(icon: Int, label: String, onClick: () -> Unit, tag: String) {
+private fun HitAction(icon: Int, label: String, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
     Column(
-        Modifier
+        modifier
             .widthIn(min = TOUCH_SIZE)
             .heightIn(min = TOUCH_SIZE)
             .clip(RoundedCornerShape(HbRadius.xs))

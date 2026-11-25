@@ -3,6 +3,7 @@ package com.hitbosss.presentation.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -11,6 +12,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.hitbosss.presentation.designsystem.components.HbCoachMarkTargets
+import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
 import com.hitbosss.presentation.feature.auth.authGraph
 import com.hitbosss.presentation.feature.hit.hitGraph
 import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
@@ -43,28 +46,35 @@ fun AppNavHost(
     AppLinksEffect(navController, links, onPublishedHit = uploads::onOpenPublished)
     SessionExpiryEffect(navController, session, toastHostState)
     val uploadState by uploads.state.collectAsStateWithLifecycle()
-    Box {
-        // Con el modal «Hit publicado» abierto, TalkBack no recorre ni activa lo de debajo.
-        BehindPublishedModal(hidden = uploadState.published != null) {
-            AppShell(
-                navController = navController,
-                startDestination = Routes.Launch,
-                onUploadHit = navController::openUploadHit,
-                toastHostState = toastHostState,
-            ) {
-                appGraph(navController)
+    // Lo que pueden resaltar los tutoriales (TUT): la pantalla, el FAB del shell y las hojas.
+    val coachMarkTargets = remember { HbCoachMarkTargets() }
+    CompositionLocalProvider(LocalHbCoachMarkTargets provides coachMarkTargets) {
+        Box {
+            // Con el modal «Hit publicado» abierto, TalkBack no recorre ni activa lo de debajo.
+            BehindPublishedModal(hidden = uploadState.published != null) {
+                AppShell(
+                    navController = navController,
+                    startDestination = Routes.Launch,
+                    onUploadHit = navController::openUploadHit,
+                    toastHostState = toastHostState,
+                ) {
+                    appGraph(navController, publishedHitShown = { uploadState.published != null })
+                }
             }
+            // Encima del shell (01-architecture §3, upload.md UPL-09.9): chip de la subida y modal «Hit publicado».
+            UploadStatusHost(navController, toastHostState, uploads, shareHit)
         }
-        // Encima del shell (01-architecture §3, upload.md UPL-09.9): chip de la subida y modal «Hit publicado».
-        UploadStatusHost(navController, toastHostState, uploads, shareHit)
     }
 }
 
 /** Los grafos de las áreas (A6: uno por área, en su paquete). */
-internal fun NavGraphBuilder.appGraph(navController: NavController) {
+/**
+ * @param publishedHitShown el modal «Hit publicado» está abierto encima de todo (el tutorial del Ranking espera).
+ */
+internal fun NavGraphBuilder.appGraph(navController: NavController, publishedHitShown: () -> Boolean = { false }) {
     launchGraph(navController)
     authGraph(navController)
-    rankingGraph(navController)
+    rankingGraph(navController, publishedHitShown)
     metricsGraph(navController)
     profileGraph(navController)
     hitGraph(navController)

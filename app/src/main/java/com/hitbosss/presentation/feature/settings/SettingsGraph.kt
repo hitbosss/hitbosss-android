@@ -1,14 +1,11 @@
 package com.hitbosss.presentation.feature.settings
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.hitbosss.presentation.feature.legal.LegalDocumentScreen
 import com.hitbosss.presentation.feature.legal.LegalSheet
-import com.hitbosss.presentation.feature.ranking.TutorialTracker
 import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
@@ -69,11 +66,7 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 
     // Guía de un ejercicio: desde la Guía para grabar un Hit y desde «Cómo grabar tu Hit» de Subir Hit.
-    composable<Routes.ExerciseTutorial> { entry ->
-        val apiKey = entry.toRoute<Routes.ExerciseTutorial>().apiKey
-        val context = LocalContext.current
-        // Al abrirla se marca vista (igual que iOS markTutorialSeen onAppear).
-        LaunchedEffect(apiKey) { TutorialTracker.markExerciseTutorialSeen(context, apiKey) }
+    composable<Routes.ExerciseTutorial> {
         ExerciseGuideRoute(onBack = { navController.popBackStack() })
     }
 

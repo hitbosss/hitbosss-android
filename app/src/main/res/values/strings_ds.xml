@@ -85,4 +85,8 @@
     <string name="ds_ranking_mine_spoken">tú</string>
     <string name="ds_your_position_spoken">Tu posición: puesto %1$d</string>
     <string name="ds_your_position_see_spoken">Ver tu puesto en la lista</string>
+    <string name="ds_coachmark_skip">Saltar</string>
+    <string name="ds_coachmark_next">Siguiente</string>
+    <string name="ds_coachmark_done">Entendido</string>
+    <string name="ds_coachmark_step">Paso %1$d de %2$d</string>
 </resources>

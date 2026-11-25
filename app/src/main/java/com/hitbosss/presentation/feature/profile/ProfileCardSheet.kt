@@ -81,11 +81,13 @@ import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbToastHost
 import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,7 +103,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * (en 13+ avisa el sistema, Q20). Con el permiso denegado, el aviso de error lleva «Ajustes» (Q19).
  */
 @Composable
-fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?) {
+fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?, scrim: Boolean = true) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val capture = rememberProfileCardCapture()
     val sheetToasts = remember { SnackbarHostState() }
@@ -165,6 +167,7 @@ fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?
         state = state,
         card = card,
         toasts = sheetToasts,
+        scrim = scrim,
         onAction = { action ->
             if (action == ProfileCardAction.Save && state.save == CardSaveState.Idle && context.needsGalleryPermission()) {
                 permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -182,6 +185,7 @@ fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?
  * el icono de compartir). «Guardar» lleva el Spinner mientras guarda (PRF-03.2, sin reaccionar a toques) y queda
  * «Guardado» en verde (`bg/success-subtle`, `content/success`) hasta cerrar la hoja (PRF-03.3); «Copiar enlace» pasa a
  * «Enlace copiado» con el check (PRF-03.5). [toasts] son los avisos de la hoja, abajo y por encima de su contenido.
+ * Sin [scrim], la hoja no oscurece lo de detrás (TUT-02.4 pone su velo encima).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -190,11 +194,13 @@ fun ProfileCardSheet(
     card: HbProfileCardContent,
     toasts: SnackbarHostState,
     onAction: (ProfileCardAction) -> Unit,
+    scrim: Boolean = true,
 ) {
     HbModalSheet(
         onDismissRequest = { onAction(ProfileCardAction.Close) },
         title = stringResource(R.string.profile_action_share),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        scrim = scrim,
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(
@@ -204,7 +210,13 @@ fun ProfileCardSheet(
                     .padding(bottom = HbSpacing.xl2),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HbProfileCard(card, Modifier.width(CARD_PREVIEW_WIDTH).testTag("profile_card_preview"))
+                HbProfileCard(
+                    card,
+                    Modifier
+                        .width(CARD_PREVIEW_WIDTH)
+                        .hbCoachMarkTarget(TutorialTarget.ProfileCard)
+                        .testTag("profile_card_preview"),
+                )
                 Spacer(Modifier.height(HbSpacing.md))
                 Row(Modifier.fillMaxWidth()) {
                     CardAction(

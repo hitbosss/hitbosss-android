@@ -65,13 +65,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.hitbosss.R
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingRow
 import com.hitbosss.domain.model.RankingWindow
+import com.hitbosss.domain.model.Tutorial
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
@@ -97,6 +101,7 @@ import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbYourPosition
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.icons.HbFlags
 import com.hitbosss.presentation.designsystem.icons.HbIcons
@@ -105,6 +110,9 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
+import com.hitbosss.presentation.feature.tutorial.TutorialViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -123,7 +131,9 @@ fun RankingRoute(
     onUploadExerciseChange: (ExerciseId) -> Unit,
     requestedExercise: RankingExercise? = null,
     onRequestedExerciseShown: () -> Unit = {},
+    tutorialAllowed: Boolean = true,
     viewModel: RankingViewModel = hiltViewModel(),
+    tutorial: TutorialViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val errors = rememberHbErrorToasts()
@@ -158,7 +168,21 @@ fun RankingRoute(
         viewModel.onAction(RankingAction.SelectExercise(exercise))
         currentOnRequestedShown()
     }
-    RankingScreen(state = state, onAction = viewModel::onAction)
+    val tour by tutorial.state.collectAsStateWithLifecycle()
+    RankingScreen(state = state, onAction = viewModel::onAction, tutorialShowing = tour != null)
+    // TUT-01: con el ranking ya pintado (lista o vacío), sin hojas, búsqueda ni avisos, y después de «Novedades».
+    val content = state.content
+    val ready = tutorialAllowed && (content is RankingContent.Rows || content == RankingContent.Empty) &&
+        !state.locatingNear && !state.refreshing && state.sheet == null && !state.searchOpen && state.dialog == null &&
+        state.photo == null
+    LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Ranking) }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    TutorialOverlay(
+        state = tour,
+        visible = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
+        onNext = tutorial::next,
+        onSkip = tutorial::skip,
+    )
 
     val query = state.query
     val uploadExercise = query.exercise.takeUnless { it == ExerciseId.Official }
@@ -203,7 +227,15 @@ fun RankingScreen(
     listState: LazyListState = rememberLazyListState(),
     headerState: RankingHeaderState = rememberRankingHeaderState(),
     filtersScrollState: ScrollState = rememberScrollState(),
+    tutorialShowing: Boolean = false,
 ) {
+    // TUT-01 enseña la cabecera abierta y el principio de la lista y de los chips.
+    LaunchedEffect(tutorialShowing) {
+        if (!tutorialShowing) return@LaunchedEffect
+        headerState.expand()
+        listState.scrollToItem(0)
+        filtersScrollState.scrollTo(0)
+    }
     HbSystemBars(style = if (headerState.isStatusBarOverHero()) HbStatusBarStyle.Light else HbStatusBarStyle.Default)
     // Ranking nuevo desde el puesto 1: lista arriba y cabecera abierta (no al entrar ni al volver a la pantalla).
     var shownQuery by remember { mutableStateOf(state.query) }
@@ -243,6 +275,7 @@ fun RankingScreen(
                             RankingContent.Empty -> RankingEmpty(
                                 filters = state.filters.takeIf { it.filtering },
                                 search = state.query.q?.takeIf { state.searching },
+                                modifier = Modifier.hbCoachMarkTarget(TutorialTarget.RankingList, LIST_TARGET_INSET),
                             )
                             is RankingContent.Rows -> RankingRows(state, content.window, listState, headerState, onAction)
                             RankingContent.Loading -> Unit
@@ -308,6 +341,8 @@ private fun RankingFilterRow(state: RankingUiState, scrollState: ScrollState, on
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // TUT-01.5 resalta los chips, no su margen ni la zona táctil de más.
+            .hbCoachMarkTarget(TutorialTarget.RankingFilters, CHIPS_TARGET_INSET)
             .horizontalScroll(scrollState)
             .padding(horizontal = HbSpacing.screenHorizontal, vertical = CHIP_ROW_VERTICAL),
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
@@ -375,8 +410,8 @@ private fun RankingListSkeleton() {
  * quitan desde los chips); con [search], «Sin resultados» con lo buscado (otro cuerpo, no dibujado: Q30).
  */
 @Composable
-private fun RankingEmpty(filters: RankingFilters?, search: String?) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun RankingEmpty(filters: RankingFilters?, search: String?, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -484,7 +519,11 @@ private fun RankingRows(
         val outline = HbTheme.colors.borderDefault
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag(RANKING_LIST_TAG),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .hbCoachMarkTarget(TutorialTarget.RankingList, LIST_TARGET_INSET)
+                .testTag(RANKING_LIST_TAG),
             contentPadding = PaddingValues(
                 start = HbSpacing.screenHorizontal,
                 end = HbSpacing.screenHorizontal,
@@ -601,6 +640,13 @@ private fun Modifier.listSegment(first: Boolean, last: Boolean, color: Color, da
 
 /** Alto del chip (ficha 3.01). */
 private val CHIP_HEIGHT = 36.dp
+
+/**
+ * Lo que resalta TUT-01: los chips sin el margen de la fila (12 arriba y abajo, 16 a los lados) y las filas sin el hueco
+ * de arriba ni los márgenes de la lista.
+ */
+private val CHIPS_TARGET_INSET = PaddingValues(horizontal = HbSpacing.screenHorizontal, vertical = HbSpacing.sm)
+private val LIST_TARGET_INSET = PaddingValues(start = HbSpacing.screenHorizontal, top = HbSpacing.md, end = HbSpacing.screenHorizontal)
 
 /** 12 del Figma menos los 6 de la zona táctil de 48 del chip de 36. */
 private val CHIP_ROW_VERTICAL = HbSpacing.sm - (HbSpacing.xl4 - CHIP_HEIGHT) / 2

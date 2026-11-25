@@ -33,7 +33,9 @@ import com.hitbosss.presentation.designsystem.components.HbToastAnchors
 import com.hitbosss.presentation.designsystem.components.HbToastHost
 import com.hitbosss.presentation.designsystem.components.HbToastHostDefaults
 import com.hitbosss.presentation.designsystem.components.LocalHbToastAnchors
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 
 /**
  * Shell de la app (01-architecture §3): la barra de pestañas del DS abajo (Ranking · Progreso · Perfil, B1), el FAB
@@ -90,7 +92,11 @@ fun MainScaffold(
                     )
                 }
             },
-            floatingActionButton = { if (showUploadHit) HbFab(onClick = onUploadHit) },
+            floatingActionButton = {
+                if (showUploadHit) {
+                    HbFab(onClick = onUploadHit, modifier = Modifier.hbCoachMarkTarget(TutorialTarget.UploadFab))
+                }
+            },
             floatingActionButtonPosition = FabPosition.End,
             containerColor = containerColor,
             contentColor = HbTheme.colors.contentPrimary,

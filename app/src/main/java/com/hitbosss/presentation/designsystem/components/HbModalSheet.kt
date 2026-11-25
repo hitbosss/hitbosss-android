@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
  * @param title en frase («Ordenar por»); `null` = sin título.
  * @param modifier va a la hoja (la superficie que se arrastra).
  * @param sheetState el de M3 (p. ej. `skipPartiallyExpanded = true` para abrir entera una hoja alta).
+ * @param scrim `false` = sin velo propio (lo pone otro encima: el tutorial, TUT-02.4).
  * @param content las opciones (con 16 de margen lateral, que pone quien llama).
  *
  * Como expone el `SheetState` de M3 (experimental en el BOM actual), quien la llama necesita
@@ -54,6 +56,7 @@ fun HbModalSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
     showClose: Boolean = true,
+    scrim: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -68,7 +71,7 @@ fun HbModalSheet(
         containerColor = colors.bgSurface,
         contentColor = colors.contentPrimary,
         tonalElevation = 0.dp,
-        scrimColor = colors.bgOverlay,
+        scrimColor = if (scrim) colors.bgOverlay else Color.Transparent,
         dragHandle = { HbSheetHandle() },
     ) {
         if (title != null || showClose) {

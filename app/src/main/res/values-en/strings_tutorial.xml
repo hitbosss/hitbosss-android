@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tutorial_welcome_line1">Show</string>
+    <string name="tutorial_welcome_line2">your %1$s</string>
+    <string name="tutorial_welcome_highlight">strength.</string>
+    <string name="tutorial_welcome_message">Upload your Hit and compete.</string>
+    <string name="tutorial_welcome_start">Get started</string>
+    <string name="tutorial_ranking_exercises_title">Choose your exercise</string>
+    <string name="tutorial_ranking_exercises_text">%1$d rankings to measure your strength in POWERHIT and CROSSHIT. Explore them.</string>
+    <string name="tutorial_ranking_upload_title">Upload your first Hit</string>
+    <string name="tutorial_ranking_upload_text">A Hit is a lift on video that enters the ranking. Upload it.</string>
+    <string name="tutorial_ranking_list_title">Climb the ranking</string>
+    <string name="tutorial_ranking_list_text">This is how it looks when you compete: your position, what you lifted and your HitPoints. Tap a row to watch the video.</string>
+    <string name="tutorial_ranking_filters_title">Customize the ranking</string>
+    <string name="tutorial_ranking_filters_text">Pick criteria like gender, age or level and set up the ranking your way.</string>
+    <string name="tutorial_profile_total_text">The sum of the weight of all your Hits that compete in the ranking.</string>
+    <string name="tutorial_profile_star_text">The exercise in which you have lifted the most weight.</string>
+    <string name="tutorial_profile_share_title">Share your profile</string>
+    <string name="tutorial_profile_share_text">Tap Share to see your card. Save it or post it on your social networks so more people see your profile.</string>
+    <string name="tutorial_hit_weight_title">Check the weight</string>
+    <string name="tutorial_hit_weight_text">Tap Weight to see the check: how much the plates and the bar weigh.</string>
+    <string name="tutorial_hit_share_title">Share your Hit</string>
+    <string name="tutorial_hit_share_text">Tap Share to send your Hit to your social networks so more people see it.</string>
+</resources>

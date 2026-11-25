@@ -49,11 +49,13 @@ import com.hitbosss.presentation.designsystem.components.HbAvatarSize
 import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.hbShimmer
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 
 /** Acciones de la fila superior de la cabecera (C1): las de mi ficha o las del perfil de otro. */
 sealed interface HbProfileHeaderActions {
@@ -194,7 +196,12 @@ private fun TopRow(actions: HbProfileHeaderActions) {
                     Modifier.padding(end = SLOT_EDGE),
                     horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
                 ) {
-                    ActionSlot(HbIcons.ShareFill, stringResource(R.string.profile_action_share), actions.onShare)
+                    ActionSlot(
+                        HbIcons.ShareFill,
+                        stringResource(R.string.profile_action_share),
+                        actions.onShare,
+                        Modifier.hbCoachMarkTarget(TutorialTarget.ProfileShare),
+                    )
                     ActionSlot(HbIcons.EditFill, stringResource(R.string.profile_action_edit), actions.onEdit)
                     ActionSlot(HbIcons.SettingsFill, stringResource(R.string.profile_action_settings), actions.onSettings)
                 }
@@ -218,11 +225,14 @@ private fun TopRow(actions: HbProfileHeaderActions) {
     }
 }
 
-/** Hueco de 48 para un botón: las posiciones no dependen de la zona táctil mínima del entorno. */
+/**
+ * Hueco de 48 para un botón: las posiciones no dependen de la zona táctil mínima del entorno. [buttonModifier] va al
+ * botón (el resaltado del tutorial, TUT-02.4).
+ */
 @Composable
-private fun ActionSlot(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+private fun ActionSlot(@DrawableRes icon: Int, label: String, onClick: () -> Unit, buttonModifier: Modifier = Modifier) {
     Box(Modifier.requiredSize(SLOT_SIZE), contentAlignment = Alignment.Center) {
-        HbIconButton(icon = painterResource(icon), contentDescription = label, onClick = onClick)
+        HbIconButton(icon = painterResource(icon), contentDescription = label, onClick = onClick, modifier = buttonModifier)
     }
 }
 

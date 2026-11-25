@@ -49,8 +49,10 @@ import com.hitbosss.presentation.designsystem.components.HbHero
 import com.hitbosss.presentation.designsystem.components.HbSearchField
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
+import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
+import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 import kotlin.math.roundToInt
 
 /**
@@ -231,7 +233,7 @@ private fun RankingHeroCarousel(state: RankingUiState, onAction: (RankingAction)
     }
     HorizontalPager(
         state = pagerState,
-        modifier = Modifier.testTag(RANKING_CAROUSEL_TAG),
+        modifier = Modifier.hbCoachMarkTarget(TutorialTarget.RankingHero).testTag(RANKING_CAROUSEL_TAG),
         beyondViewportPageCount = 1,
         key = { "${pages[it].sport.apiName}/${pages[it].exercise.apiName}" },
     ) { page ->
