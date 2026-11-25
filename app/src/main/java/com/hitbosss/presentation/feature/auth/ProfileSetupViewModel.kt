@@ -25,6 +25,7 @@ import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.repository.UsernameRepository
 import com.hitbosss.domain.repository.WhatsNewRepository
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import com.hitbosss.presentation.feature.settings.CountryData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

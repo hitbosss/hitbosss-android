@@ -18,6 +18,7 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.LoginRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -98,6 +98,7 @@ import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.legal.LegalSheetHost
 import kotlinx.coroutines.launch
 import java.util.Locale
 

@@ -30,6 +30,7 @@ import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.legal.LegalSheet
 
 /** Las dos casillas de los consentimientos (LOG-05 y la hoja de LOG-07): política de privacidad y términos de uso. */
 data class TermsConsent(val privacy: Boolean = false, val terms: Boolean = false) {

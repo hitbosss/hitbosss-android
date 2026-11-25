@@ -48,6 +48,7 @@ import com.hitbosss.presentation.designsystem.components.hbToastAnchor
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.legal.LegalSheetHost
 import kotlinx.coroutines.launch
 
 /**

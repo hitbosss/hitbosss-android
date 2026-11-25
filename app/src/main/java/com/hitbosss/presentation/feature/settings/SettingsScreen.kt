@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
@@ -31,12 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,7 +52,6 @@ import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbListItem
-import com.hitbosss.presentation.designsystem.components.HbListItemType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbOptionRow
 import com.hitbosss.presentation.designsystem.components.HbSpinner
@@ -68,13 +62,9 @@ import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
-import com.hitbosss.presentation.designsystem.theme.HbBorder
-import com.hitbosss.presentation.designsystem.theme.HbElevation
-import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.designsystem.theme.hbElevation
 import kotlinx.coroutines.launch
 
 /**
@@ -322,35 +312,9 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
     }
 }
 
-/** Una fila de una tarjeta de Ajustes (la tarjeta le da su forma y el divisor). */
-private class SettingsRow(
-    val label: String,
-    val icon: Int,
-    val note: String?,
-    val value: String?,
-    val trailing: (@Composable () -> Unit)?,
-    val destructive: Boolean,
-    val chevron: Boolean,
-    val tag: String?,
-    val onClick: () -> Unit,
-)
-
-private fun settingsRow(
-    label: String,
-    icon: Int,
-    onClick: () -> Unit,
-    note: String? = null,
-    value: String? = null,
-    trailing: (@Composable () -> Unit)? = null,
-    destructive: Boolean = false,
-    chevron: Boolean = true,
-    tag: String? = null,
-) = SettingsRow(label, icon, note, value, trailing, destructive, chevron, tag, onClick)
-
 /**
- * Título del grupo (Label/S `content/tertiary`, sin caja: no es un Section Header, ds-content P10d) y su tarjeta: radio
- * 12, borde `border/default` y sombra suave. La tarjeta no recorta las filas (cortaría el anillo de foco, que va por
- * fuera): la primera y la última llevan sus esquinas.
+ * Título del grupo (Label/S `content/tertiary`, sin caja: no es un Section Header, ds-content P10d) y su tarjeta
+ * ([SettingsCard]).
  */
 @Composable
 private fun ColumnScope.SettingsGroup(title: String, rows: List<SettingsRow>, first: Boolean = false) {
@@ -362,39 +326,7 @@ private fun ColumnScope.SettingsGroup(title: String, rows: List<SettingsRow>, fi
             .padding(top = if (first) HbSpacing.md else HbSpacing.xl, bottom = HbSpacing.xs)
             .semantics { heading() },
     )
-    val radius = HbRadius.sm
-    val shape = RoundedCornerShape(radius)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .hbElevation(HbElevation.Raised, shape)
-            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape),
-    ) {
-        val last = rows.lastIndex
-        rows.forEachIndexed { index, row ->
-            val rowShape: Shape = when {
-                last == 0 -> shape
-                index == 0 -> RoundedCornerShape(topStart = radius, topEnd = radius)
-                index == last -> RoundedCornerShape(bottomStart = radius, bottomEnd = radius)
-                else -> RectangleShape
-            }
-            HbListItem(
-                label = row.label,
-                onClick = row.onClick,
-                type = if (row.destructive) HbListItemType.Destructive else HbListItemType.Default,
-                icon = painterResource(row.icon),
-                note = row.note,
-                value = row.value,
-                trailing = row.trailing,
-                showChevron = row.chevron,
-                showDivider = index != last,
-                shape = rowShape,
-                // Ajustes pinta en rojo también el icono de «Eliminar cuenta» (ds-content P7).
-                iconTint = if (row.destructive) HbTheme.colors.contentError else null,
-                modifier = row.tag?.let { Modifier.testTag(it) } ?: Modifier,
-            )
-        }
-    }
+    SettingsCard(rows)
 }
 
 /** SET-04.1: «Sistema métrico» / «Sistema imperial», el actual (o el recién elegido) marcado. */

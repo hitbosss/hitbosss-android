@@ -55,6 +55,8 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindowBackdrop
+import com.hitbosss.presentation.feature.legal.LegalSheet
+import com.hitbosss.presentation.feature.legal.LegalSheetHost
 
 /**
  * Acceso: conecta [AccessViewModel] con la pantalla, la navegación que pide y la hoja de los textos legales.

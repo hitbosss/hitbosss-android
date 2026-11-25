@@ -28,6 +28,10 @@
     <string name="settings_version">HitBosss · version %1$s</string>
     <string name="settings_deleting_account">Deleting account…</string>
 
+    <!-- Privacy and security (SET-02.1) and terms (SET-02.3; the policy uses legal_privacy_policy from strings.xml) -->
+    <string name="settings_privacy_intro">See how we handle your data and the HitBosss terms of use.</string>
+    <string name="settings_terms_of_use">Terms and conditions of use</string>
+
     <!-- Community rules (3.x, until F8.3b) -->
     <string name="settings_community_rules">HitBosss rules</string>
 

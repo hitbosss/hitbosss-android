@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.hitbosss.domain.model.AppConfig
 import com.hitbosss.domain.repository.ConfigRepository
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

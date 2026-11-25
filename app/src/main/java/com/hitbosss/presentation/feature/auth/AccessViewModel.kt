@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.VersionCheck
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel

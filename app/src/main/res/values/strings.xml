@@ -24,7 +24,7 @@
     <!-- Comunes (idioma) -->
     <string name="common_or">o</string>
 
-    <!-- Textos legales (títulos de las hojas de LegalScreens; legal_terms es también el de la hoja de términos, LOG-07.3) -->
+    <!-- Textos legales (legal_privacy_policy: título de la política, SET-02.2, y su fila en SET-02.1; legal_terms: título de la hoja de términos, LOG-07.3) -->
     <string name="legal_privacy_policy">Política de privacidad</string>
     <string name="legal_terms">Términos y condiciones</string>
 

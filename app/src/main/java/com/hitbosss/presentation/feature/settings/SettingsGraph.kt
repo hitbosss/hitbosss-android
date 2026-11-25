@@ -6,6 +6,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.hitbosss.presentation.feature.legal.LegalDocumentScreen
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import com.hitbosss.presentation.feature.profile.HiddenHitsScreen
 import com.hitbosss.presentation.feature.ranking.TutorialTracker
 import com.hitbosss.presentation.navigation.LegacyScreen
@@ -13,15 +15,16 @@ import com.hitbosss.presentation.navigation.Routes
 import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
- * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1) y lo que cuelga de Ajustes aún de la 3.x (calculadora, normas,
- * Hits ocultos, tutoriales, privacidad). Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
+ * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3)
+ * y lo que cuelga de Ajustes aún de la 3.x (calculadora, normas, Hits ocultos, tutoriales). Hits pendientes es del grafo
+ * de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<Routes.Settings> {
         SettingsRoute(
             onBack = { navController.popBackStack() },
             onEditProfile = { navController.navigate(Routes.EditProfile) },
-            onPrivacy = { navController.navigate(Routes.PrivacyPolicy) },
+            onPrivacy = { navController.navigate(Routes.Privacy) },
             onPendingHits = { navController.navigate(Routes.PendingHits) },
             onHiddenHits = { navController.navigate(Routes.HiddenHits) },
             onRules = { navController.navigate(Routes.CommunityRules) },
@@ -72,8 +75,20 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
         LegacyScreen { ExerciseTutorialScreen(apiKey = apiKey, onBack = { navController.popBackStack() }) }
     }
 
+    composable<Routes.Privacy> {
+        PrivacyScreen(
+            onBack = { navController.popBackStack() },
+            onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
+            onTerms = { navController.navigate(Routes.Terms) },
+        )
+    }
+
     composable<Routes.PrivacyPolicy> {
-        LegacyScreen { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
+        LegalDocumentScreen(LegalSheet.Privacy, onBack = { navController.popBackStack() })
+    }
+
+    composable<Routes.Terms> {
+        LegalDocumentScreen(LegalSheet.Terms, onBack = { navController.popBackStack() })
     }
 
     composable<Routes.Calculator> {

@@ -23,7 +23,7 @@
     <!-- Common (language) -->
     <string name="common_or">or</string>
 
-    <!-- Legal texts (titles of the LegalScreens sheets; legal_terms is also the terms sheet title, LOG-07.3) -->
+    <!-- Legal texts (legal_privacy_policy: policy title, SET-02.2, and its row in SET-02.1; legal_terms: terms sheet title, LOG-07.3) -->
     <string name="legal_privacy_policy">Privacy Policy</string>
     <string name="legal_terms">Terms and Conditions</string>
 

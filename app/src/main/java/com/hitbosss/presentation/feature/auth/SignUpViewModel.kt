@@ -11,6 +11,7 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.usecase.PostLoginDestination
 import com.hitbosss.domain.usecase.ResolvePostLoginUseCase
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel

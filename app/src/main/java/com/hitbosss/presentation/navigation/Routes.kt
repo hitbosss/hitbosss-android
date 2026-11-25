@@ -167,5 +167,8 @@ object Routes {
     /** «Cómo grabar tu Hit» de un ejercicio (desde la hoja de subir). */
     @Serializable data class ExerciseTutorial(val apiKey: String)
 
+    /** Privacidad y seguridad (settings.md SET-02.1) y sus documentos: política (SET-02.2) y términos (SET-02.3). */
+    @Serializable data object Privacy
     @Serializable data object PrivacyPolicy
+    @Serializable data object Terms
 }

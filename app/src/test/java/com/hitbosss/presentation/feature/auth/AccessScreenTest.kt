@@ -26,6 +26,7 @@ import com.hitbosss.presentation.designsystem.components.HbToastVisuals
 import com.hitbosss.presentation.designsystem.theme.DarkHbColors
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.legal.LegalSheet
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.Assert.assertEquals
 import org.junit.Rule
