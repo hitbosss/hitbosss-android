@@ -15,10 +15,10 @@ a la tienda. La versión vive en `app/build.gradle.kts` (local, ignorado; hoy 3.
 | Ranking (global, filtros, orden peso/Points, detalle) | ✅ (spec: feature-ranking.md) |
 | Community (grupos/eventos) | ❌ eliminada en la 4.0 (F0.5, API·P2) |
 | Hit (grabar + trim/pin + subida multipart idempotente + compartir/export + saved hits) | ✅ (spec: feature-hit-pipeline.md) |
-| Métricas (Físico + Fuerza) | ✅ (ya en develop) |
+| Métricas (Físico + Fuerza) | ✅ 3.x en develop; 4.0 «Progreso» hecho en F7 |
 | Auth (Firebase + Google Sign-In + check-user-exists) | ✅ |
 | ForceUpdate · Navigation root + MainTab · CompleteProfile · Profile · Settings | ✅ |
-| Design system (theme + components) | ✅ 3.x; 4.0 (`Hb*`) hecho en F1, sin usar aún en pantallas |
+| Design system (theme + components) | ✅ 3.x; 4.0 (`Hb*`) hecho en F1 y en uso en las pantallas 4.0 (F3–F7) |
 | i18n (es base + values-en) | ✅ base; migración por fases en curso (ADR-005) |
 | Deeplinks | ✅ |
 
@@ -69,6 +69,13 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   música). Fuera de la 3.x: perfil viejo (grupos/eventos, TOP %), `EditVideo`, `HitActions`/`HitVideoBranding/Effects`, acciones
   v1 de Hit. Pendiente: «HITs ocultos» de Ajustes sigue 3.x (F8.4); assets del vídeo y del cromo (GA-DESIGN/GA-ASSETS); decisiones
   de José (disciplina incompleta, «Objetivo», B51 en Hits 3.x).
+- **F7 Progreso** (`a4-f7-done`): Progreso 4.0 con selector Físico | Fuerza. Físico: medidas e IMC, composición, objetivos con
+  historial, estadísticas y detalle de evolución (Semana/Mes/6 meses/Año) con registros (añadir, editar, borrar) y fotos de progreso
+  (cámara y selector del sistema, compresión ≤ 5 MB, Individual y Comparado). Fuerza: objetivo, datos competitivos con «i», rival,
+  evolución, nuevo registro y detalle con editar/borrar, «Convertir en Hit». Fuera de la 3.x: toda la sección de Métricas (pantallas,
+  detalle, `LineChart`, endpoints sin uso). Probado en PRE (staging): subida real, ocultar/mostrar y denuncia (F5.fix-5 salió de ahí).
+  Pendiente: redondeo silencioso del total en registros (P15/B45), P18 (filas Hit), desglose de registros (B20/GA-G2), idempotencia de
+  `POST progress-photos` (API), inglés nuevo (GA-COPY).
 
 Los fixes de la 3.0.1 (bullet «Tú», clip de compartir, notificación de subida, R8) ya están commiteados en `develop`.
 Pendiente de la 3.x: localización por fases (ADR-005); renumeración del ranking con filtros (feature-ranking.md).

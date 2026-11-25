@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F7 · **Último tag**: `a4-f6-done` · **Siguiente**: cierre de F7 (e2e, comprobaciones, revisor de fase) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F8 · **Último tag**: `a4-f7-done` · **Siguiente**: F8.1 ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1523,3 +1523,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F7.6 done: Fuerza 4.0 (objetivo, rejilla competitiva con «i», rival, evolución) en lugar de la 3.x; 1 vuelta, probado en emulador. 2679 tests, 24 capturas, Figma OK. Regresión temporal (alta de objetivo/registro) hasta F7.7. |
 | 2026-11-25 | F7.7 done: Fuerza, objetivos, registros y detalle de evolución; cierra la regresión de F7.6; fuera lo que quedaba de Métricas 3.x. 1 vuelta, probado en emulador. 2750 tests, 37 capturas, Figma OK. |
 | 2026-11-25 | F7.fix-3: recarga pendiente en Físico, reintento por sección común, fuera la tendencia muerta. 2751 tests. |
+| 2026-11-25 | Cierre F7: e2e 24/24, 2751 tests, Roborazzi OK, lint sin errores nuevos (3, frente a 28), assemble OK; revisor de fase APROBADO (menores → F7.fix-3). Tag `a4-f7-done`. |

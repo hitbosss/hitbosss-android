@@ -81,6 +81,19 @@ denunciar con `feature/report/ReportFormState`), `HbProfileCard` + `ProfileCardS
 `ShareHitVideoGenerator` `@Singleton` + Mutex). `core/video/PublishedVideoDownloader` (tope 210 MB, cancelable,
 `VideoUnavailableException`). Navegación: `Routes.UserProfile` se apila en la pestaña de origen (`NavController.tabOf`).
 
+4.0 (F7) progreso, todo en `feature/metrics/` (sin nada de la 3.x: fuera `MetricsScreen`, `MetricDetail`, `StrengthMetrics*`,
+`StrengthDetailScreen`, `MetricsUi`/`MetricsLegacyUi` y `designsystem/components/LineChart.kt`). `ProgressRoute`/`ProgressScreen`/
+`ProgressViewModel` = cabecera + selector Físico | Fuerza. **Físico**: `PhysicalCards` (medidas + IMC, composición), `PhysicalGoals`/
+`PhysicalGoalCards` (objetivos, historial), `ProgressStats` + `PhysicalEvolution*` (tarjeta y detalle Semana/Mes/6 meses/Año, registros
+con ⋮ editar/borrar), `PhysicalRecords`, `PhysicalSheets` (`PhysicalSheetScaffold` compartido), `PhysicalPhotos`/`PhysicalPhotoCards`/
+`ProgressPhotoSources` (fotos: cámara + Photo Picker; `ProgressPhotoRepository` comprime a JPEG ≤ 5 MB, `ImageOrientation` común con la foto
+de perfil). Grasa solo en `domain/util/BodyFat` (B21). **Fuerza**: `StrengthRoute`/`StrengthViewModel`/`StrengthScreen`/`StrengthCards`/
+`StrengthSheets` (objetivo, rejilla competitiva con «i», rival por ranking v2, nuevo registro → «Registro guardado»), cálculos puros en
+`StrengthData`/`StrengthEvolution`, detalle `StrengthEvolution*`. Comunes: `PhysicalSection<T>` (Loading/Error/Ready por sección) +
+`SectionRetry` (reintento cancelable), `reloadPending` (invalidación con carga en vuelo) en los dos ViewModels. DS: `HbLineChart` +
+`HbChartScale` (F7.1). Registros compartidos con Subir Hit en `feature/upload/SavedRecord.kt`. Red: `core/network/NullBodyConverterFactory`
+(solo v1) para endpoints que responden `200 null`: declararlos `Response<XxxDto>` y leer con `bodyOrNull()`.
+
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.
   `Json { ignoreUnknownKeys = true }` → **la API puede añadir campos sin romper** el cliente (robustez).
