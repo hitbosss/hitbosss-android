@@ -34,9 +34,6 @@
     public static ** valueOf(java.lang.String);
 }
 
-# ---- Media3 custom GL effect (used directly; keep to be safe against effect wiring) ----
--keep class com.hitbosss.presentation.feature.hit.GlitchEffect { *; }
-
 # ---- Quiet known-safe warnings from transitive libs ----
 -dontwarn okhttp3.**
 -dontwarn okio.**
