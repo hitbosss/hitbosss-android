@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F10 · **Último tag**: `a4-f10-done` · **Siguiente**: puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f10-done` · **Siguiente**: F12.1 · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -90,6 +90,10 @@
 | F10.2 | Release con R8 y versión | F10.1 | done | `versionName` 4.0.0 y `versionCode` 10 (José) en `app/build.gradle.kts` (local, ignorado) y `.example`; fuera `material.icons.extended` (build, `.example`, toml); `release-notes-4.0.0.xml`. `assembleRelease` firmada con la clave de producción, sin ganchos de desarrollo (mapping/dex comprobados); recorrido completo con `qaRelease` (R8) contra el API local sin `SerializationException`/`NoClassDefFound`/`VerifyError`/`FATAL`; sin tocar reglas R8 (solo se quitó el `-keep` de `GlitchEffect`, clase inexistente) |
 | F10.3 | Recorrido completo y documentación | F10.2 | done | Parte 1 (5048d17): `adjustResize`, teclado físico, ayuda de `HbTextField` por TalkBack. Parte 2: `e2e/F10.md` (30 pasos F0–F9, debug y qaRelease, reducido: sin publicar ni repetir escrituras), F0/F2/F3 al día con los tutoriales 4.0, `CLAUDE.md`, `architecture-map.md` y `migration-status.md` pasados a la 4.0, ADR-006 (subida con WorkManager) y ADR-007 (DS 4.0). Sin AVD de API 26–29 |
 | F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
+| F12.1 | Recargar solo cuando hace falta | tag `a4-f10-done` | todo | Pedida por José (2026-11-25): optimización de llamadas |
+| F12.2 | Sesión y caché en memoria | F12.1 | todo | |
+| F12.3 | Endpoints que agrupan | F12.2, GA-API-OPT | gate | Cambios del API en `../hitbosss-api` |
+| F12.4 | kg↔lbs sin recargar | GA-API-OPT | gate | Prioridad baja |
 
 ## Dudas para el equipo
 
@@ -1462,3 +1466,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F10.3 done (parte 2): recorrido F0–F9 en debug y qaRelease (reducido; emulador saturado y reiniciado), docs 4.0 (CLAUDE.md, mapa, migration-status, ADR-006/007). 1 vuelta + 3 erratas menores. 3045 tests. |
 | 2026-11-25 | F10.fix-1 done: Fuerza y Progreso juntan las señales de `RefreshCoordinator` en una recarga (`coalescedRefresh`, 200 ms); cambio de sistema de medida 46 → 22 peticiones. Notas de versión 4.0.0 corregidas («Hit», sin «faster feed», aviso de Comunidad). 1 vuelta. 3049 tests. |
 | 2026-11-25 | Cierre F10: 3049 tests (`--rerun-tasks` en F10.fix-1), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F10.fix-1 aprobado. Tag `a4-f10-done`. Queda lo de José (puertas) y la pasada de optimización de llamadas. |
+| 2026-11-25 | F12 abierta (optimización de llamadas, pedida por José) tras medir en el emulador: sin caché, ~90 peticiones por sesión típica; F12.1–F12.2 solo Android, F12.3–F12.4 con cambio de API (GA-API-OPT). |
