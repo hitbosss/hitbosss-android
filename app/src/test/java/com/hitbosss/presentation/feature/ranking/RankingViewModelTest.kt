@@ -89,12 +89,19 @@ class RankingViewModelTest {
         /** Una espera por cada `q` (búsquedas en camino). */
         val searchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
+        /** Con [cachePages], como el repositorio real: la misma página no vuelve a [calls] hasta [forgetCachedPages]. */
+        var cachePages = false
+        private val cached = mutableMapOf<Pair<RankingQuery, Int>, RankingPage>()
+
+        override fun forgetCachedPages() = cached.clear()
+
         override suspend fun getRankingPage(
             query: RankingQuery,
             offset: Int,
             limit: Int,
             unit: MeasureSystem?,
         ): Result<RankingPage> {
+            if (cachePages) cached[query to offset]?.let { return Result.success(it) }
             calls += Call(query, offset)
             // Como el repositorio real: runCatching también atrapa la cancelación.
             return runCatching {
@@ -106,7 +113,7 @@ class RankingViewModelTest {
                 val matching = (1..total).filter { query.q == null || "user_$it".contains(query.q!!.lowercase()) }
                 val items = matching.drop(offset).take(limit).map(::row)
                 RankingPage(Page(items, matching.size, offset, limit), me?.let(::row))
-            }
+            }.onSuccess { if (cachePages) cached[query to offset] = it }
         }
 
         val summaryCalls = mutableListOf<RankingQuery>()
@@ -1112,6 +1119,23 @@ class RankingViewModelTest {
         assertEquals(calls + 1, ranking.calls.size)
         assertEquals(Place.Near, ranking.calls.last().query.place)
     }
+
+    @Test
+    fun `actual dos veces con la pagina de cerca en cache la vuelve a pedir con la ubicacion nueva`() =
+        runTest(dispatcher) {
+            ranking.cachePages = true
+            val vm = viewModel()
+            advanceUntilIdle()
+            vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            location.location = GeoPoint(41.3874, 2.1686)
+            vm.onAction(RankingAction.LocationPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(2, users.updates.size)
+            assertEquals(2, ranking.calls.count { it.query.place == Place.Near })
+        }
 
     // Búsqueda (RNK-05.5)
 

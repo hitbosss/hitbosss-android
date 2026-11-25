@@ -16,6 +16,7 @@ import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.testing.OpenApiFixtures
+import com.hitbosss.testing.MutableClock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Clock
 
 /**
  * [ProfileRepositoryImpl] con la v2 montada como en la app, contra MockWebServer y los ejemplos del OpenAPI: método,
@@ -53,7 +53,7 @@ class ProfileRepositoryImplTest {
 
     private fun repository(
         refresh: RefreshCoordinator = RefreshCoordinator(),
-        clock: Clock = Clock.systemUTC(),
+        clock: MutableClock = MutableClock(),
     ): ProfileRepositoryImpl {
         val json = NetworkModule.provideJson()
         val client = NetworkModule.provideOkHttpClient(

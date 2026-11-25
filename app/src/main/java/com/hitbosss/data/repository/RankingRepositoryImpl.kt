@@ -3,6 +3,7 @@ package com.hitbosss.data.repository
 import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.cache.MemoryCache
+import com.hitbosss.core.cache.MonotonicClock
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.domain.model.AgeGroup
@@ -14,7 +15,6 @@ import com.hitbosss.domain.model.RankingPage
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.RankingSummaryItem
 import com.hitbosss.domain.repository.RankingRepository
-import java.time.Clock
 import javax.inject.Inject
 
 /**
@@ -27,7 +27,7 @@ class RankingRepositoryImpl @Inject constructor(
     private val apiV2: HitbosssApiV2,
     private val measureSystems: MeasureSystemStore,
     refreshCoordinator: RefreshCoordinator,
-    clock: Clock,
+    clock: MonotonicClock,
 ) : RankingRepository {
 
     private data class PageKey(

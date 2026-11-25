@@ -37,7 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import java.io.IOException
-import java.time.Clock
 
 /**
  * `GET /v2/ranking/{sport}/{exercise}` y `GET /v2/ranking/{sport}/summary` con la v2 montada como en la app, contra
@@ -58,7 +57,7 @@ class RankingRepositoryImplTest {
     private fun repository(
         refresh: RefreshCoordinator = RefreshCoordinator(),
         measureSystems: MeasureSystemStore = MeasureSystemStore(refresh),
-        clock: Clock = Clock.systemUTC(),
+        clock: MutableClock = MutableClock(),
     ): RankingRepositoryImpl {
         val json = NetworkModule.provideJson()
         val client = NetworkModule.provideOkHttpClient(

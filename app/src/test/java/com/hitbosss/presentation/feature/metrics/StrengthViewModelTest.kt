@@ -17,6 +17,7 @@ import com.hitbosss.domain.model.Place
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.testing.OpenApiFixtures
+import com.hitbosss.testing.MutableClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +54,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
-import java.time.Clock
 import java.time.LocalDate
 
 /**
@@ -212,7 +212,7 @@ class StrengthViewModelTest {
                 json = NetworkModule.provideJson(),
                 client = OkHttpClient(),
             )
-            val ranking = RankingRepositoryImpl(apiV2, measureSystems, refresh, Clock.systemUTC())
+            val ranking = RankingRepositoryImpl(apiV2, measureSystems, refresh, MutableClock())
             measureSystems.update(MeasureSystem.Metric)
             // Lo que deja la pestaña Ranking: la primera página de Sentadilla sin filtros y en la unidad de la sesión.
             val squat = RankingQuery(Sport.Powerlifting, ExerciseId.Squat)

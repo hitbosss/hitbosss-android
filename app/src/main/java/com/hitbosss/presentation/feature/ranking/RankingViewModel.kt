@@ -688,6 +688,8 @@ class RankingViewModel @Inject constructor(
                     )
                     return@launch
                 }
+                // Las páginas de Cerca en caché son de la ubicación anterior (F12.fix-1).
+                repository.forgetCachedPages()
             }
             val filters = _state.value.filters
             if (filters.place != Place.Near) placeBeforeNear = filters.place

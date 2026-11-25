@@ -3,10 +3,10 @@ package com.hitbosss.data.repository
 import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.cache.MemoryCache
+import com.hitbosss.core.cache.MonotonicClock
 import com.hitbosss.data.remote.HitbosssApiV2
 import com.hitbosss.data.remote.dto.v2.UserProfileDto
 import com.hitbosss.domain.model.MeasureSystem
-import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +20,7 @@ class UserCache @Inject constructor(
     private val api: HitbosssApiV2,
     private val measureSystems: MeasureSystemStore,
     refreshCoordinator: RefreshCoordinator,
-    clock: Clock,
+    clock: MonotonicClock,
 ) {
     private data class Key(val userId: String, val unit: String?)
 

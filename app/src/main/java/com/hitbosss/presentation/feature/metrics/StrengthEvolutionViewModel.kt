@@ -313,7 +313,8 @@ class StrengthEvolutionViewModel @Inject constructor(
     /**
      * `PATCH …/trainings/{id}` (desde la hoja, con su botón cargando, o desde «Reintentar»). Bien: la hoja se cierra, la
      * fila y la gráfica pintan el total nuevo, Toast «Registro actualizado» y se invalidan las métricas. Mal: la hoja se
-     * cierra y sale el aviso (con «Reintentar», salvo si el registro ya no existe: entonces se recarga).
+     * cierra y sale el aviso (con «Reintentar», salvo si el registro ya no existe: entonces se recarga
+     * como tras un cambio, métricas y la pestaña Progreso del perfil).
      */
     private fun sendUpdate(update: StrengthRecordUpdate, fromSheet: Boolean) {
         val system = loaded?.system ?: return
@@ -336,7 +337,7 @@ class StrengthEvolutionViewModel @Inject constructor(
                 val apiError = failure.toApiError()
                 val gone = apiError.isTrainingNotFound()
                 _events.trySend(StrengthEvolutionEvent.UpdateFailed(failure.toUiError(context, apiError), update.takeIf { !gone }))
-                if (gone) refreshCoordinator.invalidateMetrics()
+                if (gone) refreshCoordinator.onTrainingsChanged()
             }
         }.invokeOnCompletion { inFlight -= update.trainingId }
     }

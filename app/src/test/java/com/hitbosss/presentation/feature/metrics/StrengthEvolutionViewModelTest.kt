@@ -7,6 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import kotlinx.coroutines.launch
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.StrengthMark
 import kotlinx.coroutines.Dispatchers
@@ -218,6 +220,26 @@ class StrengthEvolutionViewModelTest {
             advanceUntilIdle()
             assertNull((awaitItem() as StrengthEvolutionEvent.UpdateFailed).update)
         }
+        assertEquals(2, metrics.evolutionCalls.size)
+    }
+
+    @Test
+    fun `editar uno que ya no existe avisa tambien a la pestana progreso del perfil`() = runTest(dispatcher) {
+        val reasons = mutableListOf<RefreshReason>()
+        backgroundScope.launch { refresh.profile.collect { reasons += it } }
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(marks()) }
+            updateTrainingResult = { Result.failure(trainingNotFound()) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditTotal("185"))
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(RefreshReason.Trainings), reasons)
         assertEquals(2, metrics.evolutionCalls.size)
     }
 

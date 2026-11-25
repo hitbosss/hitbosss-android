@@ -14,8 +14,9 @@ import javax.inject.Inject
 /**
  * Sesión caducada (F2.3, A9). Escucha [SessionEvents.expired] mientras vive la actividad (es el ViewModel del shell: el
  * aviso no tiene `replay` y sin oyente se pierde) y, según dónde esté el usuario ([onAreaChanged]):
- * - en la app ([SessionArea.Session]): cierra la sesión (Firebase; hoy no hay cachés en memoria de la sesión: las
- *   pantallas y sus ViewModels se van con la pila) y pide una vez volver a Acceso con [leaveToAccess];
+ * - en la app ([SessionArea.Session]): cierra la sesión (Firebase, y `signOut` vacía las cachés en memoria de la
+ *   sesión con `RefreshCoordinator.onSessionChanged`: ranking, perfil, sistema de medida; las pantallas y sus
+ *   ViewModels se van con la pila) y pide una vez volver a Acceso con [leaveToAccess];
  * - en Acceso o en la actualización obligatoria: nada (un 401 sin usuario también avisa; no hay sesión que cerrar, o
  *   no se puede salir de esa pantalla);
  * - en el splash: espera a su destino y entonces decide.

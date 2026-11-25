@@ -4,12 +4,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import java.time.Clock
 
 /**
  * Caché en memoria de respuestas del API (F12.2): cada valor vale [ttlMs] desde que llegó y, si la misma clave ya está
  * en camino, quien llega después espera a esa petición en lugar de lanzar otra. Solo se guardan los aciertos (un fallo
  * no se cachea, pero quien esperaba lo recibe igual).
+ *
+ * La caducidad se mide con un reloj monotónico ([MonotonicClock]): cambiar la hora del móvil no la altera.
  *
  * [clear] la vacía y también olvida lo que está en camino: lo que se pidió antes de vaciarla no se guarda, y quien
  * llegue después pide de nuevo (puede venir de antes del cambio que provocó el vaciado).
@@ -18,7 +19,7 @@ import java.time.Clock
  */
 class MemoryCache<K : Any, V : Any>(
     private val ttlMs: Long,
-    private val clock: Clock,
+    private val clock: MonotonicClock,
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
 ) {
 
@@ -37,7 +38,7 @@ class MemoryCache<K : Any, V : Any>(
             val deferred: CompletableDeferred<V> = synchronized(lock) {
                 val cached = entries[key]
                 if (cached != null) {
-                    if (clock.millis() - cached.at < ttlMs) return cached.value
+                    if (clock.elapsedMillis() - cached.at < ttlMs) return cached.value
                     entries.remove(key)
                 }
                 inFlight[key] ?: CompletableDeferred<V>().also {
@@ -73,7 +74,7 @@ class MemoryCache<K : Any, V : Any>(
 
     /** Solo con [lock]. */
     private fun store(key: K, value: V) {
-        val now = clock.millis()
+        val now = clock.elapsedMillis()
         entries.values.removeAll { now - it.at >= ttlMs }
         entries[key] = Entry(value, now)
         while (entries.size > maxEntries) {

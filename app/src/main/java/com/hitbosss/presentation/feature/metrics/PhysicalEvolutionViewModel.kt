@@ -357,7 +357,11 @@ class PhysicalEvolutionViewModel @Inject constructor(
         }.invokeOnCompletion { inFlight -= reading.id }
     }
 
-    /** Métricas y, si es el peso (sale en la cabecera del perfil), la ficha del perfil ([RefreshReason.Body]). */
+    /**
+     * Métricas y, si es el peso, la ficha del perfil ([RefreshReason.Body]): como en `ProgressViewModel.send`, se avisa
+     * con lo que sale en la cabecera del perfil (peso y altura). La altura no tiene detalle de evolución ([GoalMetric]:
+     * peso, grasa y músculo), así que aquí solo puede ser el peso.
+     */
     private fun onBodyChanged() {
         refreshCoordinator.invalidateMetrics()
         if (metric == GoalMetric.Weight) refreshCoordinator.invalidateProfile(RefreshReason.Body)

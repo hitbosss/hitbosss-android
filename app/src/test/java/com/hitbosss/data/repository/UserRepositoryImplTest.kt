@@ -17,6 +17,7 @@ import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.testing.OpenApiFixtures
+import com.hitbosss.testing.MutableClock
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -37,7 +38,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import retrofit2.Retrofit
-import java.time.Clock
 
 /**
  * Guardado de la ficha (login.md «Guardado de la ficha», B14) con el v1 montado como en la app, contra MockWebServer:
@@ -76,7 +76,7 @@ class UserRepositoryImplTest {
             .build()
             .create(HitbosssApi::class.java)
         val apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = server.url("/api/").toString(), json = json, client = client)
-        return UserRepositoryImpl(api, UserCache(apiV2, measureSystems, refresh, Clock.systemUTC()), measureSystems)
+        return UserRepositoryImpl(api, UserCache(apiV2, measureSystems, refresh, MutableClock()), measureSystems)
     }
 
     private fun respond(body: String, code: Int = 200) {
