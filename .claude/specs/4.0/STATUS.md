@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f12-done` · **Siguiente**: F12.3–F12.4 (GA-API-OPT) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f12-done` · **Siguiente**: F13 (al día con el API del 2026-11-25; F13.1 espera la respuesta de José sobre Threads/Snapchat/Telegram) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -92,8 +92,10 @@
 | F11.1–F11.3 | Plegables y tablets | GA-ADAPTIVE | gate | Solo si José lo activa (A15) |
 | F12.1 | Recargar solo cuando hace falta | tag `a4-f10-done` | done | Señales con motivo (`RefreshReason` Hits/Units/Info/Body): Físico solo escucha `metrics`, Fuerza no escucha `profile` (HP salen del `bodyweight_kg` del Hit), Perfil recarga según motivo (RK solo con Hits), Ranking pide `summary` solo con Hits, carrusel espera 300 ms tras deslizar. Guardar peso 34 → 11 peticiones, cambio de sistema 28 → 24. 3058 tests |
 | F12.2 | Sesión y caché en memoria | F12.1 | done | `MeasureSystemStore` (sesión; avisa `onUnitsChanged` si cambia por otro lado), `MemoryCache` (TTL con `Clock`, espera a la petición en curso, sin fallos, purga y tope 100), páginas de ranking y `v2/users/{id}` (`UserCache`) 60 s, vaciado por señal, al tirar y al cambiar de sesión (`signOut` y `/login`); rival de Fuerza desde la página 0/50, caché por ejercicio; Perfil con `pendingReason` (motivo más amplio) y `RefreshReason.Trainings`. Fuerza 6 → 3, volver a ejercicio 0, Hit → perfil 3 → 2, Ajustes 1 → 0, cambio de sistema 24 → 21, Físico 9 → 8 (con altura). 2 vueltas. 3106 tests |
-| F12.3 | Endpoints que agrupan | F12.2, GA-API-OPT | gate | Cambios del API en `../hitbosss-api` |
-| F12.4 | kg↔lbs sin recargar | GA-API-OPT | gate | Prioridad baja |
+| F12.3 | Endpoints que agrupan | — | dropped | José (2026-11-26): la optimización no toca el API, que tiene que funcionar igual para Android e iOS |
+| F12.4 | kg↔lbs sin recargar | — | dropped | Igual que F12.3 |
+| F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | todo | `tasks/F13.md`. Duda a José: ¿se ofrecen también Threads, Snapchat y Telegram? |
+| F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1, José | todo | Solo si José lo quiere en la 4.0 (Q16 lo dejaba para la 4.1; iOS lo pidió al API) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 
 ## Dudas para el equipo
@@ -1477,3 +1479,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F12.2 done: sistema de medida en la sesión y caché en memoria de ranking y usuarios (60 s, vaciado por señal y por sesión); Fuerza 6 → 3, volver a ejercicio 0, Ajustes 0. 2 vueltas + `getAndUpdate` atómico. 3106 tests. |
 | 2026-11-25 | F12.fix-1 done: «Actual» sin página de Cerca vieja, reloj monotónico en la caché, avisos de entrenamiento. 1 vuelta. 3108 tests. |
 | 2026-11-25 | Cierre F12 (F12.1–F12.2, F12.fix-1): 3106 tests con `--rerun-tasks` antes del fix (3108 tras él), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F12.fix-1 aprobado. F12.3–F12.4 esperan GA-API-OPT. Tag `a4-f12-done`. |
+| 2026-11-26 | F12.3–F12.4 descartadas por José: la optimización no cambia el API. Revisados los cambios del API del 2026-11-22 al 25 → F13 (redes, `ownerBests`). Checklist de pruebas para el móvil en `docs/checklist-pruebas-4.0.md`. |
