@@ -134,6 +134,9 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 
 ## Para José: GA-ASSETS (lista de F1)
 
+**Lista para traer del Figma** (2026-11-26): [`assets-4.0/README.md`](../../../assets-4.0/README.md), con el nombre de fichero
+de cada asset. José los deja en `assets-4.0/` (las imágenes no van a git) y una tarea los pasa a `res/`.
+
 **Rama iOS `origin/feature/4.0.0` (vista el 2026-11-26)**: trae fotos del Hero de los 9 ejercicios (`hero*.imageset`;
 Clean, Clean & Jerk, Crosshit y las 4 de Powerhit a 1170×600; Peso muerto, Snatch y Sumo solo a 390×200, cortas para
 xxhdpi) y los iconos monocromo (SVG 24×24, para teñir) de las 9 redes (`social*.imageset`). Cubren el punto 1 y parte

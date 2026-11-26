@@ -1,0 +1,4 @@
+# Solo la lista va a git; las imágenes se pasan a res/ con su tarea.
+*
+!.gitignore
+!README.md
