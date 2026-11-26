@@ -98,6 +98,7 @@
 | F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | done | `HitDetail.ownerBests` (desconocidos y `official` fuera, contrato con ejemplos ef08b1d); Ver Hit con `HorizontalPager` en el orden de `ownerBests` y Page Indicator del DS; pide la visible y sus 2 vecinas solo una vez, género una vez; reproductor solo en la visible (pausa al deslizar), vecinas con fotograma fijo; acciones y hojas del Hit visible. e2e: 3 `getHit` para 3 Hits, volver 0. 3137 tests, Figma OK (RNK-07.1) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 | F13.fix-1 | Arreglos de la revisión de fase F13 | F13.2 | done | Enlaces y notificaciones comparan con el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila); reproductor por `settledPage`; vecinas sin fotograma (sin descargar su vídeo; `HitCardEmpty` cargando/error; José 2026-11-26: «de momento sin imágenes»); `HIT_NOT_FOUND` quita la página (Dialog solo sin otras); Hit abierto fuera de `ownerBests` en la página de su ejercicio (OpenAPI); Ver Hit recarga las páginas cargadas con `Units`. 3144 tests, Figma OK |
+| F5.fix-6 | Un doble toque en «Empezar grabación» salta el paso de discos | F5.4 | done | Encontrado por José en su móvil. «Pasar al levantamiento» no cuenta hasta llevar `MIN_PLATES_SECONDS` = 2 grabados (cubre también «la cámara aún no graba»); antes quedaba `liftStart` = 0 y segmentos 0/0/0. Sin cambio visual (sin Disabled en el DS, P11). 3148 tests. Responde a la pregunta de F10.3 («Inicio» en 0:00) |
 
 ## Dudas para el equipo
 
@@ -612,6 +613,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F5.fix-6: un toque antes de los 2 s no da respuesta visible ni háptica (el botón no tiene Disabled, P11); si confunde, estado Disabled en el DS o vibración (con Figma). Queda 1 borrador local de la prueba en el emulador.
 
 - F13.fix-1 (menores, aceptados): sin captura de una vecina en `HitCardEmpty`; el test de `AppLinks` escribe `VISIBLE_HIT_ID` a mano (el enganche Route → entrada lo cubre el e2e); una página que carga durante un cambio de unidad puede llegar en la vieja; al quitar una página anterior a la visible, el pager puede pintar un frame corrido.
 
@@ -1373,7 +1376,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.fix-3: `PendingHitsViewModelTest` intermitente («Dispatchers.Main is used concurrently with setting it») arreglado con el patrón de F5.fix-2 (`cancelAndJoin` del viewModelScope antes de `resetMain()`; 5/5 pasadas).
 - F6.6 → e2e: al reintentar tras un 403 la barra de «Preparando el vídeo» vuelve a empezar (cosmético).
 - F10.3 → F10.fix-1 (**resuelto**: `coalescedRefresh` = `merge` + `debounce` 200 ms en Fuerza y Progreso; 46 → 22 peticiones por cambio, ~9 v2): un cambio de sistema de medida dispara ~46 peticiones en ~6 s (`SettingsViewModel` lanza `invalidateRanking`/`invalidateProfile`/`invalidateMetrics` seguidas; Fuerza escucha las tres y Progreso dos; `reloadPending` deja una segunda carga completa; Progreso pide un `getGoal` y un historial por métrica). Unas 12–16 son v2 (50/min por usuario): 3–4 cambios en el mismo minuto darían `RATE_LIMITED`. Arreglo propuesto: una señal única o `merge` + `conflate`/`debounce` por ViewModel. Antes de GA-PRE.
-- F10.3: con qaRelease, «Pasar al levantamiento» antes de que la cámara empiece a grabar deja «Inicio» en 0:00 y se acepta (no reproducido por el revisor). Pregunta para José.
+- F10.3: con qaRelease, «Pasar al levantamiento» antes de que la cámara empiece a grabar deja «Inicio» en 0:00 y se acepta (no reproducido por el revisor). **Resuelto en F5.fix-6** (era un fallo: José lo vio en su móvil).
 - F10.3: el guion F5 no contempla el teclado en pantalla (el toque del paso 4 cae sobre el teclado; atrás solo cierra el teclado). `emu.py ui` no ve hojas ni diálogos recién abiertos hasta tocarlos. ANR aislado en Ver Hit con TUT-03 en debug con el emulador saturado (no se repitió): vigilar en móvil real.
 - F12.1 → F12.2: en `ProfileViewModel.onInvalidated`/`load`, un motivo que llega con una carga en vuelo se descarta; un `Body`/`Info` en vuelo seguido de `Hits` (Hit publicado en segundo plano) deja RK y pestañas viejos hasta `STALE_MS`. Arreglo: `reloadPending` con el motivo más amplio (Hits > Units > Info/Body) y test con puerta.
 - F12.1 (anterior; **resuelto en F12.2/F12.fix-1** con `onBodyChanged` y `onTrainingsChanged`): añadir un peso desde Evolución de Físico y guardar/editar entrenamientos solo emiten `metrics`; la cabecera (peso) y la pestaña Progreso del perfil propio pueden quedarse viejas hasta `STALE_MS`. Tenerlo en cuenta al cachear (F12.2). API: PATCH/DELETE de puntos de peso no sincronizan `user_metric` (F7.4b), y afecta a los HitPoints del siguiente Hit.
@@ -1501,3 +1504,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-26 | F13.2 done: carrusel de Hits del dueño en Ver Hit (`ownerBests`). 1 vuelta. 3137 tests. |
 | 2026-11-26 | F13.fix-1 done: carrusel con enlaces al Hit visible, `settledPage`, vecinas sin fotograma, 404 quita la página, Hit fuera de `ownerBests` en su ejercicio, unidades. 1 vuelta. 3144 tests. |
 | 2026-11-26 | Cierre F13 (F13.1–F13.2, F13.fix-1): 3144 tests con `--rerun-tasks`, Roborazzi OK, lint 0 errores, assemble OK; revisor de fase → F13.fix-1 aprobado; `e2e/F13.md`. Tag `a4-f13-done`. |
+| 2026-11-26 | F5.fix-6 done: un doble toque ya no salta el paso de discos (mínimo de 2 s de pesaje). 1 vuelta. 3148 tests. Fallo del API de `user_metric` apuntado como F6.14 en `../hitbosss-api` (sin commit allí). |

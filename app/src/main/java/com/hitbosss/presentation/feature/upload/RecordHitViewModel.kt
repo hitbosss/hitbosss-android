@@ -152,7 +152,8 @@ sealed interface RecordHitEvent {
 /**
  * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5, 09.A1; B41, B55): un solo vídeo continuo. «Empezar grabación»
  * crea el `clientHitId` y fija `performedAt` (fecha de grabación, A11); «Pasar al levantamiento» marca el «Inicio»
- * (`liftStart`, segundo del vídeo) sin cortar; «Terminar grabación» para. Con el vídeo cerrado se guarda **ya** en el
+ * (`liftStart`, segundo del vídeo) sin cortar, y no cuenta hasta llevar [MIN_PLATES_SECONDS] grabados (un doble toque
+ * en «Empezar grabación» no salta los discos); «Terminar grabación» para. Con el vídeo cerrado se guarda **ya** en el
  * almacén local como `Draft` con su desglose y los segmentos (`weighInStart = 0`, `weighInEnd = liftStart`) y solo
  * entonces se pasa a revisar. Si no se llegó a marcar el levantamiento (corte por el máximo de 2:30), el borrador va
  * sin segmentos y los fija la revisión.
@@ -262,6 +263,8 @@ class RecordHitViewModel @Inject constructor(
         when (s.step) {
             RecordStep.Guide -> start()
             RecordStep.Plates -> {
+                // Hasta que la cámara graba de verdad y pasa el pesaje mínimo, el toque no cuenta (F5.fix-6).
+                if (recordedNanos < MIN_PLATES_SECONDS * NANOS_PER_SECOND) return
                 liftStartNanos = recordedNanos
                 _state.update { it.copy(step = RecordStep.Lift) }
             }
@@ -397,6 +400,13 @@ class RecordHitViewModel @Inject constructor(
     companion object {
         /** Duración máxima (B41): 2:30, como la 3.x. */
         const val MAX_SECONDS = 150L
+
+        /**
+         * Pesaje mínimo antes de poder pasar al levantamiento (F5.fix-6): «Empezar grabación» y «Pasar al
+         * levantamiento» están en el mismo sitio y un doble toque, o un toque mientras arranca la cámara, marcaría el
+         * «Inicio» en 0:00.
+         */
+        const val MIN_PLATES_SECONDS = 2L
         private const val NANOS_PER_SECOND = 1_000_000_000L
         private const val RECORDINGS_DIR = "recordings"
 

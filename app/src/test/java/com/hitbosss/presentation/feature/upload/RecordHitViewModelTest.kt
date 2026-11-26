@@ -203,6 +203,79 @@ class RecordHitViewModelTest {
     }
 
     @Test
+    fun `un doble toque en Empezar grabacion sigue en el paso de los discos`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(granted())
+        vm.events.test {
+            startRecording(vm)
+            vm.onAction(RecordHitAction.RecordButton) // segundo toque del doble toque, la cámara aún no graba
+            assertEquals(RecordStep.Plates, vm.state.value.step)
+            assertEquals(HbRecordState.Lift, vm.state.value.buttonState)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `antes del primer progreso de la camara Pasar al levantamiento no hace nada`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(granted())
+        vm.events.test {
+            startRecording(vm)
+            repeat(3) { vm.onAction(RecordHitAction.RecordButton) }
+            assertEquals(RecordStep.Plates, vm.state.value.step)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `antes del minimo de pesaje sigue en los discos y a los 2 s pasa al levantamiento`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(granted())
+        vm.events.test {
+            val file = startRecording(vm)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(1.9)))
+            vm.onAction(RecordHitAction.RecordButton)
+            assertEquals(RecordStep.Plates, vm.state.value.step)
+
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(RecordHitViewModel.MIN_PLATES_SECONDS.toDouble())))
+            vm.onAction(RecordHitAction.RecordButton)
+            assertEquals(RecordStep.Lift, vm.state.value.step)
+            expectNoEvents()
+
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(4.0)))
+            vm.onAction(RecordHitAction.RecordButton)
+            assertEquals(RecordHitEvent.StopRecording, awaitItem())
+            vm.onAction(RecordHitAction.RecordingFinalized(file, seconds(4.0)))
+            advanceUntilIdle()
+            val hit = store.get((awaitItem() as RecordHitEvent.Recorded).clientHitId)!!
+            assertEquals(PendingSegments(weighInStart = 0.0, weighInEnd = 2.0, liftStart = 2.0), hit.segments)
+        }
+    }
+
+    @Test
+    fun `tocar muchas veces seguidas nunca deja los segmentos en 0 0 0`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(granted())
+        vm.events.test {
+            val file = startRecording(vm)
+            // Toques sin parar mientras la cámara arranca y graba: solo cuenta el primero tras el mínimo de pesaje.
+            repeat(3) { vm.onAction(RecordHitAction.RecordButton) }
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(0.5)))
+            repeat(3) { vm.onAction(RecordHitAction.RecordButton) }
+            assertEquals(RecordStep.Plates, vm.state.value.step)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(2.1)))
+            vm.onAction(RecordHitAction.RecordButton)
+            vm.onAction(RecordHitAction.RecordButton)
+            assertEquals(RecordHitEvent.StopRecording, awaitItem())
+            vm.onAction(RecordHitAction.RecordingFinalized(file, seconds(2.2)))
+            advanceUntilIdle()
+            val segments = store.get((awaitItem() as RecordHitEvent.Recorded).clientHitId)!!.segments!!
+            assertEquals(2.1, segments.liftStart, 0.0)
+            assertTrue(segments.weighInEnd > 0.0)
+        }
+    }
+
+    @Test
     fun `al terminar guarda el borrador con desglose, fecha de grabacion y el segundo marcado antes de revisar`() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -245,6 +318,7 @@ class RecordHitViewModelTest {
         vm.onAction(granted())
         vm.events.test {
             val file = startRecording(vm)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(2.0)))
             vm.onAction(RecordHitAction.RecordButton)
             vm.onAction(RecordHitAction.RecordButton)
             awaitItem()
@@ -253,7 +327,7 @@ class RecordHitViewModelTest {
             val hit = store.get((awaitItem() as RecordHitEvent.Recorded).clientHitId)!!
             assertEquals("imperial", hit.unit)
             assertEquals(listOf(PendingLoad("bar", 45.0), PendingLoad("plates", 350.0)), hit.load)
-            assertEquals(PendingSegments(0.0, 0.0, 0.0), hit.segments)
+            assertEquals(PendingSegments(0.0, 2.0, 2.0), hit.segments)
         }
     }
 
@@ -285,12 +359,13 @@ class RecordHitViewModelTest {
         vm.onAction(granted())
         vm.events.test {
             val file = startRecording(vm)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(3.0)))
             vm.onAction(RecordHitAction.RecordButton)
             vm.onAction(RecordHitAction.RecordingFinalized(file, seconds(150.0), durationLimitReached = true))
             advanceUntilIdle()
             assertEquals(RecordHitEvent.LimitReached(150), awaitItem())
             val hit = store.get((awaitItem() as RecordHitEvent.Recorded).clientHitId)!!
-            assertEquals(0.0, hit.segments!!.liftStart, 0.0)
+            assertEquals(3.0, hit.segments!!.liftStart, 0.0)
         }
     }
 
@@ -353,6 +428,7 @@ class RecordHitViewModelTest {
         pending.writeText("x")
         vm.events.test {
             val first = startRecording(vm)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(2.0)))
             vm.onAction(RecordHitAction.RecordButton)
             vm.onAction(RecordHitAction.RecordButton)
             assertEquals(RecordHitEvent.StopRecording, awaitItem())
