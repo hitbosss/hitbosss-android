@@ -45,5 +45,22 @@
   "performedAt": 1700086400,
   "publishedAt": null,
   "isOwn": true,
-  "isHidden": false
+  "isHidden": false,
+  "ownerBests": [
+    {
+      "sport": "powerlifting",
+      "exercise": "squat",
+      "hitId": 812
+    },
+    {
+      "sport": "powerlifting",
+      "exercise": "benchpress",
+      "hitId": 805
+    },
+    {
+      "sport": "powerlifting",
+      "exercise": "deadlift",
+      "hitId": 808
+    }
+  ]
 }

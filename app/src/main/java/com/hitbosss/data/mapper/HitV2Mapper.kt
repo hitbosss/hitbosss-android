@@ -3,6 +3,7 @@ package com.hitbosss.data.mapper
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.HitSummaryDto
 import com.hitbosss.data.remote.dto.v2.HitUserDto
+import com.hitbosss.data.remote.dto.v2.OwnerBestDto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitRankStatus
@@ -10,6 +11,7 @@ import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.HitUser
 import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.OwnerBest
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserRef
@@ -21,7 +23,7 @@ import kotlinx.serialization.SerializationException
  * Un HIT que la app no sabe pintar (estado, deporte o ejercicio desconocidos, total en otra unidad) falla con
  * [SerializationException]: el repositorio lo devuelve como error genérico. Un nivel desconocido queda en `null`, una
  * entrada del desglose con unidad desconocida se quita y, si faltaran los segmentos (el servidor dice que nunca),
- * `{0, 0, 0}` (vídeo desde el principio y sin etiqueta del pesaje, B50).
+ * `{0, 0, 0}` (vídeo desde el principio y sin etiqueta del pesaje, B50). En `ownerBests` se quita lo que no se sabe pintar.
  */
 fun HitDetailDto.toDomain(): HitDetail = HitDetail(
     hitId = hitId,
@@ -43,7 +45,15 @@ fun HitDetailDto.toDomain(): HitDetail = HitDetail(
     publishedAt = publishedAt,
     isOwn = isOwn,
     isHidden = isHidden,
+    ownerBests = ownerBests.mapNotNull { it.toDomain() },
 )
+
+/** Un HIT de `ownerBests`, o `null` (se quita) si la app no sabe pintar su deporte o su ejercicio. */
+private fun OwnerBestDto.toDomain(): OwnerBest? {
+    val sport = Sport.fromApi(sport) ?: return null
+    val exercise = ExerciseId.fromApi(exercise)?.takeIf { it != ExerciseId.Official } ?: return null
+    return OwnerBest(sport, exercise, hitId)
+}
 
 /**
  * Un Hit de una lista, o `null` (fila descartada con `PageDto.toDomain`) si la app no lo sabe pintar: deporte,

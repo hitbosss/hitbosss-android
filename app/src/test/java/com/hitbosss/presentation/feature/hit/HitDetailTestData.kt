@@ -101,7 +101,49 @@ internal val figmaLevelRange = LevelRange(Level.Advanced, 140, 169)
 
 internal fun loaded(hit: HitDetail = figmaHit(), sheet: HitDetailSheet? = null, report: ReportFormState = ReportFormState()) =
     HitDetailUiState(
-        content = HitDetailContent.Loaded(hit, figmaLevelRange.takeIf { hit.levelWeight != null }),
+        pages = listOf(HitDetailPage(hit.hitId, HitDetailContent.Loaded(hit, figmaLevelRange.takeIf { hit.levelWeight != null }))),
         sheet = sheet,
         report = report,
     )
+
+/** Un solo Hit en [content] (cargando, error…), sin carrusel. */
+internal fun single(content: HitDetailContent) = HitDetailUiState(pages = listOf(HitDetailPage(812, content)))
+
+/** Press de banca de Marcos (805): la vecina de la izquierda en el carrusel. */
+internal fun figmaBench() = figmaHit().copy(
+    hitId = 805,
+    exercise = ExerciseId.BenchPress,
+    position = 9,
+    total = Weight(110.0, WeightUnit.Kg),
+    load = listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(90.0, WeightUnit.Kg))),
+    hitPoints = 72.4,
+    videoUrl = "https://cdn.test/bench.mp4",
+)
+
+/** Peso muerto de Marcos (808): la vecina de la derecha. */
+internal fun figmaDeadlift() = figmaHit().copy(
+    hitId = 808,
+    exercise = ExerciseId.Deadlift,
+    position = 21,
+    total = Weight(190.0, WeightUnit.Kg),
+    load = listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(170.0, WeightUnit.Kg))),
+    hitPoints = 104.8,
+    videoUrl = "https://cdn.test/deadlift.mp4",
+)
+
+/**
+ * Carrusel de Ver Hit (F13.2) con la Sentadilla del Figma en medio: Press de banca, Sentadilla y Peso muerto. [contents]
+ * cambia lo de alguna página (por id).
+ */
+internal fun carousel(
+    currentPage: Int = 1,
+    sheet: HitDetailSheet? = null,
+    contents: Map<Int, HitDetailContent> = emptyMap(),
+): HitDetailUiState {
+    val hits = listOf(figmaBench(), figmaHit(), figmaDeadlift())
+    return HitDetailUiState(
+        pages = hits.map { HitDetailPage(it.hitId, contents[it.hitId] ?: HitDetailContent.Loaded(it, figmaLevelRange)) },
+        currentPage = currentPage,
+        sheet = sheet,
+    )
+}

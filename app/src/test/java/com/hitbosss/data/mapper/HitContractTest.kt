@@ -10,6 +10,7 @@ import com.hitbosss.domain.model.HitUser
 import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
+import com.hitbosss.domain.model.OwnerBest
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserRef
@@ -66,6 +67,7 @@ class HitContractTest {
                 publishedAt = 1_700_000_400,
                 isOwn = true,
                 isHidden = false,
+                ownerBests = LASER_BESTS,
             ),
             hit("getHit.200.published.json"),
         )
@@ -87,6 +89,38 @@ class HitContractTest {
         assertEquals(Weight(107.5, kg), pending.total)
         assertEquals(Weight(87.5, kg), pending.loadOf(LoadType.Plates))
         assertEquals(Segments(1.5, 6.0, 9.5), pending.segments)
+        // El pendiente no cuenta: no está en los que cuentan de su dueño.
+        assertEquals(LASER_BESTS, pending.ownerBests)
+    }
+
+    @Test
+    fun `ownerBests en el orden del servidor, vacio y sin lo que la app no sabe pintar`() {
+        val published = OpenApiFixtures.read("getHit.200.published.json")
+        val bests = Regex(""""ownerBests": \[[\s\S]*\]""").find(published)!!.value
+
+        assertEquals(emptyList<OwnerBest>(), hitJson(published.replace(bests, """"ownerBests": []""")).ownerBests)
+        // Sin la clave (un API anterior): sin carrusel.
+        assertEquals(emptyList<OwnerBest>(), hitJson(published.replace(",\n  $bests", "")).ownerBests)
+        val unknown = hitJson(
+            published.replace(
+                bests,
+                """"ownerBests": [{"sport": "streethit", "exercise": "pullup", "hitId": 900},
+                   {"sport": "crossfit", "exercise": "clean", "hitId": 901},
+                   {"sport": "powerlifting", "exercise": "official", "hitId": 902},
+                   {"sport": "powerlifting", "exercise": "squat", "hitId": 812}]""",
+            ),
+        )
+        assertEquals(
+            listOf(OwnerBest(Sport.Crossfit, ExerciseId.Clean, 901), OwnerBest(Sport.Powerlifting, ExerciseId.Squat, 812)),
+            unknown.ownerBests,
+        )
+    }
+
+    @Test
+    fun `las respuestas de editar, completar y repetir la subida traen ownerBests`() {
+        listOf("editHit.200.json", "completeHit.200.published.json").forEach { name ->
+            assertEquals(name, LASER_BESTS, hit(name).ownerBests)
+        }
     }
 
     @Test
@@ -129,6 +163,12 @@ class HitContractTest {
     }
 
     private companion object {
+        val LASER_BESTS = listOf(
+            OwnerBest(Sport.Powerlifting, ExerciseId.Squat, 812),
+            OwnerBest(Sport.Powerlifting, ExerciseId.BenchPress, 805),
+            OwnerBest(Sport.Powerlifting, ExerciseId.Deadlift, 808),
+        )
+
         /** Los segmentos del ejemplo publicado, tal como los escribe el generador de ejemplos. */
         val SEGMENTS = Regex(""""segments": \{[^}]*\}""").let { regex ->
             regex.find(OpenApiFixtures.read("getHit.200.published.json"))!!.value

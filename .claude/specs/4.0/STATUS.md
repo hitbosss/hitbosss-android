@@ -95,7 +95,7 @@
 | F12.3 | Endpoints que agrupan | — | dropped | José (2026-11-26): la optimización no toca el API, que tiene que funcionar igual para Android e iOS |
 | F12.4 | kg↔lbs sin recargar | — | dropped | Igual que F12.3 |
 | F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | done | Editar perfil con las 9 redes de la 0013 (6 del Figma + Threads, Snapchat, Telegram; hoja con scroll), máximo 4 («Añadir red social» desaparece; un campo vacío cuenta), `USER_SOCIALS_LIMIT`/`INVALID` → Toast sin «Reintentar» (`ErrorToast`), ayuda «…hasta 4.», Perfil nombra las 3 nuevas. e2e contra el API local reconstruido (0013): YouTube y Strava guardadas y vistas en el Perfil, `tester` vuelve a 0 redes. 2 vueltas. 3116 tests, Figma OK |
-| F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | todo | José: entra en la 4.0, igual que iOS (sustituye a Q16/H8) |
+| F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | done | `HitDetail.ownerBests` (desconocidos y `official` fuera, contrato con ejemplos ef08b1d); Ver Hit con `HorizontalPager` en el orden de `ownerBests` y Page Indicator del DS; pide la visible y sus 2 vecinas solo una vez, género una vez; reproductor solo en la visible (pausa al deslizar), vecinas con fotograma fijo; acciones y hojas del Hit visible. e2e: 3 `getHit` para 3 Hits, volver 0. 3137 tests, Figma OK (RNK-07.1) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 
 ## Dudas para el equipo
@@ -402,6 +402,8 @@ Notas que venían de las tareas (siguen valiendo):
 
 ## Contradicciones del Figma resueltas
 
+- F13.2: carrusel de Hits del dueño en Ver Hit en la 4.0 (José, 2026-11-26), en vez de Q16/H8 de `design/ranking.md` («un solo Hit», 4.1). Indicador del DS (la barra sigue al paso activo, P1) en vez de 13 pasos fijos.
+
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
 - F3.2 — LOG-02.2/02.3 dibujan «Iniciar sesión» activo con el formulario vacío o a medias: B45 (deshabilitado hasta que es válido).
@@ -601,6 +603,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F13.2 (para F13.fix-1): `HIT_NOT_FOUND` de una vecina muestra «Reintentar» inútil y, al llegar a ella, el Dialog saca de Ver Hit; imports de `HitDetailScreen.kt` sin ordenar; `HitStill.Frame` repite `HbHitVideoFrame`. El OpenAPI dice que un Hit abierto fuera de `ownerBests` va «en la página de su ejercicio» (la tarea decía «solo»). **Datos**: el fotograma de las vecinas (como las miniaturas del Perfil, A12/C5) descarga el vídeo entero con Coil (hasta 200 MB, caché de 256 MB); sin miniatura en el contrato. Opciones: `thumbnailUrl` en el API, `MediaMetadataRetriever` por rangos, o vecinas sin fotograma.
 
 - F13.1: la ayuda de redes ocupa 3 líneas con «4.» sola (copy propio: acortar en GA-COPY); el Perfil ordena las redes como el servidor, no como el Figma; Strava pinta «@usuario» aunque suele ser un id numérico; `toForm` descarta redes que Android no conozca y el PATCH manda la lista entera (las borraría si el API añade más).
 
@@ -1483,3 +1487,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | Cierre F12 (F12.1–F12.2, F12.fix-1): 3106 tests con `--rerun-tasks` antes del fix (3108 tras él), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F12.fix-1 aprobado. F12.3–F12.4 esperan GA-API-OPT. Tag `a4-f12-done`. |
 | 2026-11-26 | F12.3–F12.4 descartadas por José: la optimización no cambia el API. Revisados los cambios del API del 2026-11-22 al 25 → F13 (redes, `ownerBests`). Checklist de pruebas para el móvil en `docs/checklist-pruebas-4.0.md`. |
 | 2026-11-26 | F13.1 done: 9 redes, máximo 4, errores de redes sin «Reintentar». API local reconstruido con la 0013. 2 vueltas. 3116 tests. |
+| 2026-11-26 | F13.2 done: carrusel de Hits del dueño en Ver Hit (`ownerBests`). 1 vuelta. 3137 tests. |

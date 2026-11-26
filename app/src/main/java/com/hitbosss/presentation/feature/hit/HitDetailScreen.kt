@@ -1,6 +1,24 @@
 package com.hitbosss.presentation.feature.hit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.util.lerp
+import com.hitbosss.presentation.designsystem.components.HbPageIndicator
+import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
+import kotlin.math.absoluteValue
+import kotlin.math.sign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,12 +160,15 @@ fun HitDetailRoute(
 
 /**
  * Ver Hit (ranking.md RNK-07.1; RNK-06.3 con tu Hit), pasiva: barra con atrás, avatar, nombre, «{n} Hits subidos» y «Ver
- * perfil», y debajo la tarjeta del Hit ([HitCard]) centrada. Un solo Hit (deslizar a los otros es de la 4.1, B4): sin
- * tarjetas vecinas ni indicador de página. Con [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la
- * denuncia ([ReportReasonSheet]); abrir una (o empezar TUT-03, [tutorialShowing]) pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando (skeleton
- * de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
+ * perfil», y debajo la tarjeta del Hit ([HitCard]) centrada. Con varios Hits que cuentan ([HitDetailUiState.isCarousel],
+ * F13.2), un carrusel: las vecinas asoman más bajas y atenuadas y el Page Indicator va debajo; solo la página visible
+ * tiene reproductor (las vecinas, un fotograma fijo, [still]) y al deslizar se pausa y suelta el de la anterior. Con
+ * [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la denuncia ([ReportReasonSheet]) del Hit visible;
+ * abrir una (o empezar TUT-03, [tutorialShowing]) pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando
+ * (skeleton de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
  *
  * @param video crea el reproductor de un vídeo ([rememberHitPlayer]); las capturas ponen un fotograma fijo.
+ * @param still el fotograma fijo de una página vecina en el segundo [startSeconds] ([rememberHitStill]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,6 +179,7 @@ fun HitDetailScreen(
     modifier: Modifier = Modifier,
     video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo =
         { url, start, loop -> rememberHitPlayer(url, start, loop) },
+    still: @Composable (url: String, startSeconds: Double) -> HitVideo = { url, start -> rememberHitStill(url, start) },
     tutorialShowing: Boolean = false,
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
@@ -169,23 +191,18 @@ fun HitDetailScreen(
     ) {
         val loaded = state.content as? HitDetailContent.Loaded
         HitDetailTopBar(
-            user = loaded?.hit?.user,
+            user = state.owner,
             onBack = onBack,
             onOpenProfile = { onAction(HitDetailAction.OpenProfile) },
             onOpenOptions = if (loaded?.hit?.canManage == true) ({ onAction(HitDetailAction.OpenOwnOptions) }) else null,
         )
-        when (val content = state.content) {
-            HitDetailContent.Loading -> HitCardSkeleton()
-            is HitDetailContent.Error -> HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
-            is HitDetailContent.Loaded -> {
-                val hit = content.hit
-                // Ver Hit: del inicio del levantamiento al final, en bucle (B55; Hits antiguos sin segundo: desde 0, B50).
-                val player = hit.videoUrl?.let { video(it, hit.segments.liftStart, true) }
-                // Una hoja o el velo de TUT-03 paran el vídeo.
-                LaunchedEffect(player, state.sheet, tutorialShowing) {
-                    if (state.sheet != null || tutorialShowing) player?.pause()
-                }
-                Column(
+        if (state.isCarousel) {
+            HitCarousel(state, onAction, video, still, tutorialShowing)
+        } else {
+            when (val content = state.content) {
+                HitDetailContent.Loading -> HitCardSkeleton()
+                is HitDetailContent.Error -> HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
+                is HitDetailContent.Loaded -> Column(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
@@ -193,35 +210,29 @@ fun HitDetailScreen(
                         .padding(bottom = HbSpacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    HitCard(
-                        hit = hit,
-                        levelRange = content.levelRange,
-                        video = player,
-                        onCheckWeight = { onAction(HitDetailAction.OpenCheckWeight) },
-                        onShare = { onAction(HitDetailAction.Share) },
-                        onReport = { onAction(HitDetailAction.OpenReport) },
-                        modifier = Modifier.hbCoachMarkTarget(TutorialTarget.HitCard),
-                    )
+                    VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video)
                 }
-                when (state.sheet) {
-                    HitDetailSheet.CheckWeight -> CheckWeightSheet(
-                        hit = hit,
-                        // Comprobar peso: el vídeo publicado entero, de 0:00 al final (B55).
-                        video = hit.videoUrl?.let { video(it, 0.0, false) },
-                        onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
-                    )
-                    HitDetailSheet.Report -> ReportReasonSheet(
-                        title = stringResource(R.string.report_hit_title),
-                        selected = state.report.reason,
-                        sending = state.report.sending,
-                        comment = state.report.comment,
-                        onSelect = { onAction(HitDetailAction.SelectReason(it)) },
-                        onCommentChange = { onAction(HitDetailAction.ChangeReportComment(it)) },
-                        onSend = { onAction(HitDetailAction.SendReport) },
-                        onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
-                    )
-                    null -> Unit
-                }
+            }
+        }
+        loaded?.hit?.let { hit ->
+            when (state.sheet) {
+                HitDetailSheet.CheckWeight -> CheckWeightSheet(
+                    hit = hit,
+                    // Comprobar peso: el vídeo publicado entero, de 0:00 al final (B55).
+                    video = hit.videoUrl?.let { video(it, 0.0, false) },
+                    onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
+                )
+                HitDetailSheet.Report -> ReportReasonSheet(
+                    title = stringResource(R.string.report_hit_title),
+                    selected = state.report.reason,
+                    sending = state.report.sending,
+                    comment = state.report.comment,
+                    onSelect = { onAction(HitDetailAction.SelectReason(it)) },
+                    onCommentChange = { onAction(HitDetailAction.ChangeReportComment(it)) },
+                    onSend = { onAction(HitDetailAction.SendReport) },
+                    onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
+                )
+                null -> Unit
             }
         }
     }
@@ -235,6 +246,150 @@ fun HitDetailScreen(
             onDismissRequest = { onAction(HitDetailAction.DismissNotFound) },
             dismissText = null,
         )
+    }
+}
+
+/**
+ * La tarjeta del Hit visible, con su reproductor: del inicio del levantamiento al final, en bucle (B55; Hits antiguos sin
+ * segundo: desde 0, B50). Una hoja o el velo de TUT-03 lo paran; al dejar de ser la visible (deslizar), se pausa.
+ */
+@Composable
+private fun VisibleHitCard(
+    content: HitDetailContent.Loaded,
+    sheet: HitDetailSheet?,
+    tutorialShowing: Boolean,
+    onAction: (HitDetailAction) -> Unit,
+    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo,
+) {
+    val hit = content.hit
+    val player = hit.videoUrl?.let { video(it, hit.segments.liftStart, true) }
+    LaunchedEffect(player, sheet, tutorialShowing) {
+        if (sheet != null || tutorialShowing) player?.pause()
+    }
+    DisposableEffect(player) { onDispose { player?.pause() } }
+    HitCard(
+        hit = hit,
+        levelRange = content.levelRange,
+        video = player,
+        onCheckWeight = { onAction(HitDetailAction.OpenCheckWeight) },
+        onShare = { onAction(HitDetailAction.Share) },
+        onReport = { onAction(HitDetailAction.OpenReport) },
+        modifier = Modifier.hbCoachMarkTarget(TutorialTarget.HitCard),
+    )
+}
+
+/**
+ * Carrusel de los Hits que cuentan del dueño (F13.2; Flujo 07: «Deslizando el vídeo se ven los Hits del mismo
+ * competidor en otros ejercicios»): páginas de 306 centradas, separadas 8; las vecinas asoman al 90 % y al 60 % de
+ * opacidad, sin acciones ni lectura (solo se desliza a ellas), y el Page Indicator 12 bajo la tarjeta. La página en la
+ * que se queda se avisa con [HitDetailAction.PageChanged].
+ */
+@Composable
+private fun HitCarousel(
+    state: HitDetailUiState,
+    onAction: (HitDetailAction) -> Unit,
+    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo,
+    still: @Composable (url: String, startSeconds: Double) -> HitVideo,
+    tutorialShowing: Boolean,
+) {
+    val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }
+    val currentOnAction by rememberUpdatedState(onAction)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { currentOnAction(HitDetailAction.PageChanged(it)) }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = HbSpacing.md),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val side = ((maxWidth - HIT_CARD_WIDTH) / 2).coerceAtLeast(0.dp)
+            HorizontalPager(
+                state = pagerState,
+                contentPadding = PaddingValues(horizontal = side),
+                pageSize = PageSize.Fixed(HIT_CARD_WIDTH),
+                pageSpacing = HbSpacing.xs,
+                verticalAlignment = Alignment.Top,
+                key = { state.pages[it].hitId },
+                modifier = Modifier.testTag("hit_pager"),
+            ) { index ->
+                val page = state.pages[index]
+                val visible = index == state.currentPage
+                Box(
+                    Modifier.graphicsLayer {
+                        // 0 en su sitio, 1 de vecina: se encoge hacia el centro sin moverse del borde de dentro.
+                        val offset = (pagerState.currentPage - index) + pagerState.currentPageOffsetFraction
+                        val distance = offset.absoluteValue.coerceIn(0f, 1f)
+                        val scale = lerp(1f, NEIGHBOR_SCALE, distance)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = lerp(1f, NEIGHBOR_ALPHA, distance)
+                        translationX = offset.sign * (1f - scale) * size.width / 2
+                    },
+                ) {
+                    if (visible) {
+                        HitPage(page.content, onAction) { content -> VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video) }
+                    } else {
+                        NeighborPage(page.content, still)
+                    }
+                }
+            }
+        }
+        if (state.pages.size <= MAX_INDICATOR_PAGES) {
+            val position = stringResource(R.string.ds_page_position, state.currentPage + 1, state.pages.size)
+            HbPageIndicator(
+                pageCount = state.pages.size,
+                currentPage = pagerState.currentPage,
+                modifier = Modifier
+                    .padding(top = HbSpacing.sm)
+                    .semantics { contentDescription = position }
+                    .testTag("hit_page_indicator"),
+            )
+        }
+    }
+}
+
+/** Una página del carrusel según su estado: cargando (Skeleton), error (con «Reintentar») o el Hit ([loaded]). */
+@Composable
+private fun HitPage(
+    content: HitDetailContent,
+    onAction: (HitDetailAction) -> Unit,
+    loaded: @Composable (HitDetailContent.Loaded) -> Unit,
+) {
+    when (content) {
+        HitDetailContent.Loading -> HitCardSkeleton()
+        is HitDetailContent.Error -> Box(Modifier.size(HIT_CARD_WIDTH, HIT_CARD_VIDEO_HEIGHT)) {
+            HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
+        }
+        is HitDetailContent.Loaded -> loaded(content)
+    }
+}
+
+/**
+ * Una vecina: lo mismo que la visible, con un fotograma fijo en vez de reproductor y sin toques, lectura ni marcas del
+ * tutorial (el carrusel sigue deslizando por encima).
+ */
+@Composable
+private fun NeighborPage(content: HitDetailContent, still: @Composable (url: String, startSeconds: Double) -> HitVideo) {
+    CompositionLocalProvider(LocalHbCoachMarkTargets provides null) {
+        Box(Modifier.clearAndSetSemantics {}) {
+            HitPage(content, onAction = {}) { loaded ->
+                val hit = loaded.hit
+                HitCard(
+                    hit = hit,
+                    levelRange = loaded.levelRange,
+                    video = hit.videoUrl?.let { still(it, hit.segments.liftStart) },
+                    onCheckWeight = {},
+                    onShare = {},
+                    onReport = {},
+                )
+            }
+            // Encima de todo: los toques no llegan a la tarjeta (deslizar sí, lo atiende el carrusel).
+            Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+        }
     }
 }
 
@@ -324,6 +479,13 @@ private fun HitCardSkeleton() {
         }
     }
 }
+
+/** Vecinas del carrusel (Flujo 07, medido: 33 más bajas por arriba y por abajo, 602 de 668, y el texto al 60 %). */
+private const val NEIGHBOR_SCALE = 0.9f
+private const val NEIGHBOR_ALPHA = 0.6f
+
+/** Máximo de pasos del Page Indicator del DS; con más (no ocurre: 7 ejercicios), sin indicador. */
+private const val MAX_INDICATOR_PAGES = 13
 
 /** Barra superior (y 44–100 del Figma) y zona táctil del botón de atrás. */
 private val TOP_BAR_HEIGHT = 56.dp

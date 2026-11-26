@@ -22,6 +22,8 @@ data class HitUser(val ref: UserRef, val hitsCount: Int)
  * - [segments] nunca falta: en los HITs de antes de la 4.0 es `{0, s, s}` (s = segundo donde empieza el levantamiento)
  *   o `{0, 0, 0}` si no se sabe.
  * - [performedAt] y [publishedAt]: segundos Unix.
+ * - [ownerBests]: los HITs que cuentan de su dueño, en el orden de `bests` de su perfil (el carrusel de Ver Hit); puede
+ *   no incluir este (superado, oculto o pendiente).
  */
 data class HitDetail(
     val hitId: Int,
@@ -43,10 +45,14 @@ data class HitDetail(
     val publishedAt: Long?,
     val isOwn: Boolean,
     val isHidden: Boolean,
+    val ownerBests: List<OwnerBest> = emptyList(),
 ) {
     /** Peso de la barra y de los discos del desglose; una entrada de peso 0 no viene del servidor (= 0). */
     fun loadOf(type: LoadType): Weight = load.firstOrNull { it.type == type }?.weight ?: Weight(0.0, total.unit)
 }
+
+/** Un HIT que cuenta del dueño de otro (`HitDetail.ownerBests`): su detalle es `GET /v2/hits/{hitId}`. */
+data class OwnerBest(val sport: Sport, val exercise: ExerciseId, val hitId: Int)
 
 /**
  * Tramo del pesaje para la etiqueta de Comprobar peso («0:02 – 0:08», RNK-07.2): `null` si no hay pesaje marcado

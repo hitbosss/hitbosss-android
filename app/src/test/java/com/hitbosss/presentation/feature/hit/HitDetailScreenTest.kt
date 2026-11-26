@@ -16,6 +16,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.ReportReason
@@ -44,6 +48,8 @@ class HitDetailScreenTest {
     private val actions = mutableListOf<HitDetailAction>()
     private val videos = mutableListOf<Triple<String, Double, Boolean>>()
     private val main = StillHitVideo()
+    private val players = mutableMapOf<String, StillHitVideo>()
+    private val stills = mutableListOf<Pair<String, Double>>()
     private var backs = 0
 
     private fun show(initial: HitDetailUiState): (HitDetailUiState) -> Unit {
@@ -58,9 +64,10 @@ class HitDetailScreenTest {
                         video = { url, start, loop ->
                             remember(url, start, loop) {
                                 videos += Triple(url, start, loop)
-                                if (loop) main else StillHitVideo()
+                                if (loop) players.getOrPut(url) { if (url == MAIN_URL) main else StillHitVideo() } else StillHitVideo()
                             }
                         },
+                        still = { url, start -> remember(url, start) { stills += url to start; StillHitVideo() } },
                     )
                 }
             }
@@ -237,13 +244,56 @@ class HitDetailScreenTest {
     @Test
     fun `Reintentar en el error vuelve a cargar`() {
         show(
-            HitDetailUiState(
-                content = HitDetailContent.Error(com.hitbosss.core.network.UiError("Algo ha fallado", "Inténtalo de nuevo")),
-            ),
+            single(HitDetailContent.Error(com.hitbosss.core.network.UiError("Algo ha fallado", "Inténtalo de nuevo"))),
         )
 
         compose.onNodeWithText("REINTENTAR").performClick()
 
         assertEquals(listOf<HitDetailAction>(HitDetailAction.Retry), actions)
+    }
+
+    // ── Carrusel (F13.2) ──────────────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `con un solo Hit no hay carrusel ni indicador`() {
+        show(loaded())
+
+        compose.onNodeWithTag("hit_pager").assertDoesNotExist()
+        compose.onNodeWithTag("hit_page_indicator").assertDoesNotExist()
+    }
+
+    @Test
+    fun `en el carrusel solo la pagina visible tiene reproductor y acciones y las vecinas un fotograma fijo`() {
+        show(carousel())
+
+        compose.onNodeWithTag("hit_page_indicator").assertExists()
+        compose.onNodeWithContentDescription("2 de 3").assertExists()
+        assertEquals(listOf(Triple(MAIN_URL, 11.0, true)), videos)
+        assertEquals(setOf("https://cdn.test/bench.mp4", "https://cdn.test/deadlift.mp4"), stills.map { it.first }.toSet())
+        // Una sola tarjeta con acciones (las vecinas no se leen ni se tocan).
+        compose.onAllNodesWithTag("hit_action_weight").assertCountEquals(1)
+        compose.onNodeWithTag("hit_action_weight").performClick()
+        assertEquals(listOf<HitDetailAction>(HitDetailAction.OpenCheckWeight), actions.filterNot { it is HitDetailAction.PageChanged })
+    }
+
+    @Test
+    fun `deslizar avisa de la pagina y el video de la anterior se pausa`() {
+        val set = show(carousel())
+        main.toggle()
+
+        compose.onNodeWithTag("hit_pager").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(HitDetailAction.PageChanged(2), actions.last())
+
+        set(carousel(currentPage = 2))
+        compose.waitForIdle()
+
+        assertEquals(1, main.pauses)
+        assertEquals(Triple("https://cdn.test/deadlift.mp4", 11.0, true), videos.last())
+        compose.onNodeWithContentDescription("3 de 3").assertExists()
+    }
+
+    private companion object {
+        const val MAIN_URL = "https://cdn.test/v.mp4"
     }
 }

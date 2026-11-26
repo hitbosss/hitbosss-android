@@ -19,6 +19,7 @@ import com.hitbosss.domain.model.LevelRange
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.OwnerBest
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
@@ -73,6 +74,9 @@ class HitDetailViewModelTest {
 
     private class FakeHits(var hit: Result<HitDetail>) : HitRepository {
         val gets = mutableListOf<Int>()
+
+        /** Respuesta por id (las páginas del carrusel); sin entrada, [hit]. */
+        val byId = mutableMapOf<Int, Result<HitDetail>>()
         val reports = mutableListOf<Pair<Int, ReportReason>>()
         val comments = mutableListOf<String?>()
         var report: Result<Unit> = Result.success(Unit)
@@ -80,7 +84,7 @@ class HitDetailViewModelTest {
 
         override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> {
             gets += hitId
-            return hit
+            return byId[hitId] ?: hit
         }
 
         override suspend fun reportHit(hitId: Int, reason: ReportReason, comment: String?): Result<Unit> {
@@ -110,17 +114,20 @@ class HitDetailViewModelTest {
     }
 
     private fun hit(
+        hitId: Int = 812,
+        exercise: ExerciseId = ExerciseId.Squat,
+        ownerBests: List<Int> = emptyList(),
         isOwn: Boolean = false,
         status: HitStatus = HitStatus.Published,
         isHidden: Boolean = false,
         levelWeight: Level? = Level.Advanced,
         total: Weight = Weight(152.5, WeightUnit.Kg),
     ) = HitDetail(
-        hitId = 812,
+        hitId = hitId,
         status = status,
         user = HitUser(UserRef("u-marcos", "marcos_vidal", null, "ES"), hitsCount = 4),
-        sport = Sport.Powerlifting,
-        exercise = ExerciseId.Squat,
+        sport = exercise.sport!!,
+        exercise = exercise,
         position = if (status == HitStatus.Published) 16 else null,
         previousPosition = null,
         improvement = null,
@@ -135,6 +142,7 @@ class HitDetailViewModelTest {
         publishedAt = if (status == HitStatus.Published) 1_700_000_400 else null,
         isOwn = isOwn,
         isHidden = isHidden,
+        ownerBests = ownerBests.map { id -> BESTS_EXERCISES.getValue(id).let { OwnerBest(it.sport!!, it, id) } },
     )
 
     private fun httpError(code: Int, errorCode: String) = HttpException(
@@ -480,5 +488,237 @@ class HitDetailViewModelTest {
         advanceUntilIdle()
         assertTrue(vm.state.value.notFound)
         assertNull(vm.state.value.sheet)
+    }
+
+    // ── Carrusel de los Hits que cuentan del dueño (F13.2) ─────────────────────────────────────────────────────
+
+    /** Marcos con cinco Hits que cuentan; se abre la Sentadilla (812), la tercera. */
+    private fun carouselHits(opened: Int = 812, bests: List<Int> = BESTS): FakeHits {
+        val hits = FakeHits(Result.success(hit(ownerBests = bests)))
+        BESTS.forEach { id -> hits.byId[id] = Result.success(hit(hitId = id, exercise = BESTS_EXERCISES.getValue(id), ownerBests = bests)) }
+        hits.hit = hits.byId.getValue(opened)
+        return hits
+    }
+
+    private fun carouselViewModel(hits: FakeHits, users: FakeUsers = FakeUsers(), refresh: RefreshCoordinator = RefreshCoordinator()) =
+        HitDetailViewModel(SavedStateHandle(mapOf("hitId" to 812)), hits, users, refresh, context)
+
+    private val HitDetailViewModel.pageIds get() = state.value.pages.map { it.hitId }
+    private val HitDetailViewModel.visibleHit get() = (state.value.content as HitDetailContent.Loaded).hit
+
+    @Test
+    fun `abre el carrusel en el orden de ownerBests, en la pagina del HIT abierto, y pide solo sus vecinas`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        val vm = carouselViewModel(hits)
+        // Antes de la respuesta, solo el abierto (sin carrusel).
+        assertFalse(vm.state.value.isCarousel)
+        runCurrent()
+
+        assertEquals(BESTS, vm.pageIds)
+        assertEquals(2, vm.state.value.currentPage)
+        assertEquals(812, vm.visibleHit.hitId)
+        advanceUntilIdle()
+        // El abierto y las dos que asoman; las demás, al llegar.
+        assertEquals(listOf(812, 805, 808), hits.gets)
+        assertEquals(HitDetailContent.Loading, vm.state.value.pages[0].content)
+        assertEquals(HitDetailContent.Loading, vm.state.value.pages[4].content)
+    }
+
+    @Test
+    fun `al deslizar cada HIT se pide una sola vez, el de la pagina y su vecina, nunca todos`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.PageChanged(3))
+        advanceUntilIdle()
+        assertEquals(listOf(812, 805, 808, 809), hits.gets)
+        assertEquals(808, vm.visibleHit.hitId)
+
+        vm.onAction(HitDetailAction.PageChanged(4))
+        vm.onAction(HitDetailAction.PageChanged(3))
+        vm.onAction(HitDetailAction.PageChanged(2))
+        advanceUntilIdle()
+        // Volver a lo ya visto no pide nada.
+        assertEquals(listOf(812, 805, 808, 809), hits.gets)
+
+        vm.onAction(HitDetailAction.PageChanged(1))
+        advanceUntilIdle()
+        assertEquals(listOf(812, 805, 808, 809, 801), hits.gets)
+        // La misma página o una fuera de rango no hacen nada.
+        vm.onAction(HitDetailAction.PageChanged(1))
+        vm.onAction(HitDetailAction.PageChanged(7))
+        advanceUntilIdle()
+        assertEquals(5, hits.gets.size)
+        assertEquals(1, vm.state.value.currentPage)
+    }
+
+    @Test
+    fun `el HIT abierto fuera de ownerBests se ve solo, sin carrusel ni mas peticiones`() = runTest(dispatcher) {
+        // Superado, oculto o pendiente: no está entre los que cuentan.
+        val hits = FakeHits(Result.success(hit(hitId = 812, ownerBests = listOf(801, 805, 808))))
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812), vm.pageIds)
+        assertFalse(vm.state.value.isCarousel)
+        assertEquals(listOf(812), hits.gets)
+    }
+
+    @Test
+    fun `con un solo HIT que cuenta o ninguno no hay carrusel`() = runTest(dispatcher) {
+        val one = FakeHits(Result.success(hit(ownerBests = listOf(812))))
+        val none = FakeHits(Result.success(hit(ownerBests = emptyList())))
+        val vmOne = carouselViewModel(one)
+        val vmNone = carouselViewModel(none)
+        advanceUntilIdle()
+
+        assertFalse(vmOne.state.value.isCarousel)
+        assertFalse(vmNone.state.value.isCarousel)
+        assertEquals(listOf(812), one.gets)
+        assertEquals(listOf(812), none.gets)
+    }
+
+    @Test
+    fun `el video y las acciones son del HIT de la pagina visible`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        hits.byId[808] = Result.success(hit(hitId = 808, exercise = ExerciseId.Deadlift).copy(videoUrl = "https://cdn.test/808.mp4"))
+        hits.byId[809] = Result.failure(IOException("sin red"))
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+        assertEquals("https://cdn.test/v.mp4", vm.visibleHit.videoUrl)
+
+        vm.onAction(HitDetailAction.PageChanged(3))
+        // La vecina ya estaba: se ve al momento, con su vídeo.
+        assertEquals("https://cdn.test/808.mp4", vm.visibleHit.videoUrl)
+
+        vm.events.test {
+            vm.onAction(HitDetailAction.OpenProfile)
+            assertEquals(HitDetailEvent.OpenProfile(UserRef("u-marcos", "marcos_vidal", null, "ES")), awaitItem())
+            vm.onAction(HitDetailAction.OpenReport)
+            vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+            vm.onAction(HitDetailAction.SendReport)
+            advanceUntilIdle()
+            assertEquals(HitDetailEvent.ReportSent, awaitItem())
+            assertEquals(listOf(808 to ReportReason.Spam), hits.reports)
+        }
+
+        // En una página que no ha cargado no hay acciones.
+        vm.onAction(HitDetailAction.PageChanged(4))
+        hits.byId[809] = Result.failure(IOException("sin red"))
+        advanceUntilIdle()
+        vm.onAction(HitDetailAction.OpenCheckWeight)
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `cambiar de pagina cierra la hoja abierta`() = runTest(dispatcher) {
+        val vm = carouselViewModel(carouselHits())
+        advanceUntilIdle()
+
+        vm.onAction(HitDetailAction.OpenReport)
+        vm.onAction(HitDetailAction.SelectReason(ReportReason.Spam))
+        vm.onAction(HitDetailAction.PageChanged(1))
+
+        assertNull(vm.state.value.sheet)
+        assertEquals(ReportFormState(), vm.state.value.report)
+    }
+
+    @Test
+    fun `el genero del dueño se pide una vez para todas las paginas`() = runTest(dispatcher) {
+        val users = FakeUsers(Result.success(Gender.Male))
+        val vm = carouselViewModel(carouselHits(), users)
+        advanceUntilIdle()
+        vm.onAction(HitDetailAction.PageChanged(3))
+        vm.onAction(HitDetailAction.PageChanged(4))
+        advanceUntilIdle()
+
+        assertEquals(listOf("u-marcos"), users.genderCalls)
+        // Hombre, Avanzado: Sentadilla 140–169 kg, Peso muerto 170–209 kg.
+        val ranges = vm.state.value.pages.associate { it.hitId to (it.content as? HitDetailContent.Loaded)?.levelRange }
+        assertEquals(LevelRange(Level.Advanced, 140, 169), ranges[812])
+        assertTrue(ranges.filterKeys { it != 801 }.values.all { it?.level == Level.Advanced })
+    }
+
+    @Test
+    fun `una vecina que falla queda con su error y al llegar a ella se vuelve a pedir`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        hits.byId[808] = Result.failure(IOException("sin red"))
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.pages[3].content is HitDetailContent.Error)
+
+        hits.byId[808] = Result.success(hit(hitId = 808, exercise = ExerciseId.Deadlift))
+        vm.onAction(HitDetailAction.PageChanged(3))
+        assertEquals(HitDetailContent.Loading, vm.state.value.content)
+        advanceUntilIdle()
+
+        assertEquals(808, vm.visibleHit.hitId)
+        assertEquals(listOf(812, 805, 808, 808, 809), hits.gets)
+    }
+
+    @Test
+    fun `HIT_NOT_FOUND de una vecina es error de su pagina, sin cerrar Ver Hit, y Reintentar la vuelve a pedir`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.notFound)
+        val error = vm.state.value.pages[1].content as HitDetailContent.Error
+        assertEquals(context.getString(R.string.err_not_found), error.error.message)
+
+        // (Cada respuesta con su cuerpo: el de un HttpException solo se lee una vez.)
+        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        vm.onAction(HitDetailAction.PageChanged(1))
+        advanceUntilIdle()
+        // Al llegar se reintenta y, visible, el aviso de «no existe».
+        assertTrue(vm.state.value.notFound)
+        hits.byId[805] = Result.success(hit(hitId = 805, exercise = ExerciseId.BenchPress))
+        vm.onAction(HitDetailAction.Retry)
+        advanceUntilIdle()
+        assertEquals(805, vm.visibleHit.hitId)
+    }
+
+    @Test
+    fun `si cambia un HIT cargado del carrusel se recarga solo ese, en silencio`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        val refresh = RefreshCoordinator()
+        val vm = carouselViewModel(hits, refresh = refresh)
+        advanceUntilIdle()
+
+        refresh.onHitChanged(805)
+        refresh.onHitChanged(809) // aún sin pedir: nada
+        advanceUntilIdle()
+
+        assertEquals(listOf(812, 805, 808, 805), hits.gets)
+        assertEquals(BESTS, vm.pageIds)
+    }
+
+    @Test
+    fun `las recargas no rehacen el carrusel aunque cambien los ownerBests`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        val refresh = RefreshCoordinator()
+        val vm = carouselViewModel(hits, refresh = refresh)
+        advanceUntilIdle()
+
+        hits.byId[812] = Result.success(hit(ownerBests = listOf(812)))
+        refresh.onHitChanged(812)
+        advanceUntilIdle()
+
+        assertEquals(BESTS, vm.pageIds)
+        assertEquals(2, vm.state.value.currentPage)
+    }
+
+    private companion object {
+        /** Los HITs que cuentan de Marcos, en el orden de su perfil. */
+        val BESTS = listOf(801, 805, 812, 808, 809)
+        val BESTS_EXERCISES = mapOf(
+            801 to ExerciseId.SumoDeadlift,
+            805 to ExerciseId.BenchPress,
+            812 to ExerciseId.Squat,
+            808 to ExerciseId.Deadlift,
+            809 to ExerciseId.Snatch,
+        )
     }
 }

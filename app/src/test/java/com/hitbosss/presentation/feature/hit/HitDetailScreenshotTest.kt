@@ -37,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
  * (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con los datos del Figma y un fotograma fijo del
  * vídeo ([StillHitVideo]): 07.1 Ver Hit (x520; parado, con la barra a un tercio), 07.2 Comprobar peso (x1030), tu Hit
  * (06.3: sin «Denunciar»), un Hit antiguo sin segmentos (`{0, 0, 0}`: Comprobar peso sin etiqueta del tramo, B50) y los
- * estados sin dibujo (B6): cargando, error, pendiente propio (sin vídeo), la hoja de denuncia y «no existe».
+ * estados sin dibujo (B6): cargando, error, pendiente propio (sin vídeo), la hoja de denuncia y «no existe». Con varios
+ * Hits que cuentan (F13.2), el carrusel: en medio (las dos vecinas), en la primera página y con la visible cargando.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,6 +76,7 @@ class HitDetailScreenshotTest {
                             onAction = {},
                             onBack = {},
                             video = { _, start, _ -> remember(start) { video() } },
+                            still = { url, _ -> remember(url) { StillHitVideo() } },
                         )
                         own?.let { OwnHitActionsSheets(state = it, onAction = {}) }
                         sharing?.let { ShareHitPreparingSheet(progress = { it }, onCancel = {}) }
@@ -109,6 +111,29 @@ class HitDetailScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
     fun hit130() = capture(loaded())
+
+    // 07.1 con el carrusel de los Hits que cuentan del dueño (F13.2): vecinas e indicador
+
+    @Test @Config(qualifiers = LIGHT)
+    fun carouselLight() = capture(carousel())
+
+    @Test @Config(qualifiers = DARK)
+    fun carouselDark() = capture(carousel())
+
+    @Test @Config(qualifiers = LIGHT)
+    fun carouselFirstLight() = capture(carousel(currentPage = 0))
+
+    // Sin dibujo (B6): la página visible cargando y la vecina con error
+
+    @Test @Config(qualifiers = LIGHT)
+    fun carouselLoadingLight() = capture(
+        carousel(contents = mapOf(812 to HitDetailContent.Loading, 808 to HitDetailContent.Error(OFFLINE))),
+    )
+
+    @Test @Config(qualifiers = DARK)
+    fun carouselLoadingDark() = capture(
+        carousel(contents = mapOf(812 to HitDetailContent.Loading, 808 to HitDetailContent.Error(OFFLINE))),
+    )
 
     // 07.1 reproduciendo (sin play)
 
@@ -179,10 +204,10 @@ class HitDetailScreenshotTest {
     fun loadingDark() = capture(HitDetailUiState())
 
     @Test @Config(qualifiers = LIGHT)
-    fun errorLight() = capture(HitDetailUiState(content = HitDetailContent.Error(OFFLINE)))
+    fun errorLight() = capture(single(HitDetailContent.Error(OFFLINE)))
 
     @Test @Config(qualifiers = DARK)
-    fun errorDark() = capture(HitDetailUiState(content = HitDetailContent.Error(OFFLINE)))
+    fun errorDark() = capture(single(HitDetailContent.Error(OFFLINE)))
 
     @Test @Config(qualifiers = LIGHT)
     fun pendingLight() = capture(loaded(figmaHit(isOwn = true, status = HitStatus.Pending)))

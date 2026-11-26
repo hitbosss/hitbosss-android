@@ -37,7 +37,12 @@ data class HitDetailDto(
     val publishedAt: Long? = null,
     val isOwn: Boolean = false,
     val isHidden: Boolean = false,
+    val ownerBests: List<OwnerBestDto> = emptyList(),
 )
+
+/** `OwnerBest`: un HIT que cuenta del dueño (carrusel de Ver Hit). */
+@Serializable
+data class OwnerBestDto(val sport: String? = null, val exercise: String? = null, val hitId: Int)
 
 /** `ReportRequest`: motivo de la lista cerrada y comentario opcional (≤ 1000; sin comentario se omite la clave). */
 @Serializable
