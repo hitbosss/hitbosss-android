@@ -29,6 +29,9 @@
     <string name="profile_social_x" translatable="false">X</string>
     <string name="profile_social_youtube" translatable="false">YouTube</string>
     <string name="profile_social_strava" translatable="false">Strava</string>
+    <string name="profile_social_threads" translatable="false">Threads</string>
+    <string name="profile_social_snapchat" translatable="false">Snapchat</string>
+    <string name="profile_social_telegram" translatable="false">Telegram</string>
     <string name="profile_tab_summary">Resumen</string>
     <string name="profile_tab_hits">Hits</string>
     <string name="profile_tab_progress">Progreso</string>

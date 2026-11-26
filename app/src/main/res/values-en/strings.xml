@@ -83,6 +83,8 @@
     <string name="err_event_finalized">You can\'t modify a finalized event</string>
     <string name="err_self_report">You can\'t report yourself</string>
     <string name="err_photo_limit">You\'ve reached the maximum number of photos</string>
+    <string name="err_socials_limit">You can add up to 4 social networks</string>
+    <string name="err_socials_invalid">Check your social networks: one is invalid or repeated</string>
     <string name="err_payload_too_large">The file is too large</string>
     <string name="err_session_expired">Your session has expired. Please sign in again.</string>
     <string name="err_title_conflict">Already in use</string>
@@ -93,6 +95,7 @@
     <string name="err_title_event">Event unavailable</string>
     <string name="err_title_report">Invalid report</string>
     <string name="err_title_photo_limit">Photo limit reached</string>
+    <string name="err_title_socials_limit">Social network limit reached</string>
     <string name="err_title_payload">File too large</string>
     <string name="err_title_session">Session expired</string>
     <string name="err_title_offline">No connection</string>

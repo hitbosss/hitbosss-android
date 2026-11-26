@@ -98,7 +98,7 @@
     <string name="settings_edit_social_placeholder">Your %1$s username</string>
     <string name="settings_edit_social_remove">Remove %1$s</string>
     <string name="settings_edit_social_add">Add social network</string>
-    <string name="settings_edit_social_help">Instagram, TikTok, Facebook or X. Add only the ones you want to show.</string>
+    <string name="settings_edit_social_help">Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat or Telegram. Add only the ones you want to show, up to 4.</string>
     <string name="settings_edit_personal_section">Personal details</string>
     <string name="settings_edit_gender">Gender</string>
     <string name="settings_edit_birth">Date of birth</string>

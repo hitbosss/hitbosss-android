@@ -2,8 +2,8 @@
 
 Generado el 2026-11-25 (F9.3) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **826 claves** (812 nuevas y
-14 cambiadas) y **245 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **829 claves** (815 nuevas y
+14 cambiadas) y **250 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -728,7 +728,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_edit_social_placeholder` — es: «Tu usuario de %1$s» — en: «Your %1$s username»
 - `settings_edit_social_remove` — es: «Quitar %1$s» — en: «Remove %1$s»
 - `settings_edit_social_add` — es: «Añadir red social» — en: «Add social network»
-- ⚠ `settings_edit_social_help` — es: «Instagram, TikTok, Facebook o X. Añade solo las que quieras mostrar.» — en: «Instagram, TikTok, Facebook or X. Add only the ones you want to show.» — ⚠ ayuda sin YouTube/Strava: copy propio (B25)
+- ⚠ `settings_edit_social_help` — es: «Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram. Añade solo las que quieras mostrar, hasta 4.» — en: «Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat or Telegram. Add only the ones you want to show, up to 4.» — ⚠ literal del Figma + Threads, Snapchat, Telegram y «hasta 4»: copy propio (F13.1)
 - `settings_edit_personal_section` — es: «Datos personales» — en: «Personal details»
 - `settings_edit_gender` — es: «Género» — en: «Gender»
 - `settings_edit_birth` — es: «Fecha de nacimiento» — en: «Date of birth»
@@ -906,6 +906,9 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `err_event_finalized` — es: «No se puede modificar un evento finalizado» — en: «You can't modify a finalized event» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 - ⚠ `err_self_report` — es: «No puedes denunciarte a ti mismo» — en: «You can't report yourself» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 - ⚠ `err_photo_limit` — es: «Has alcanzado el máximo de fotos» — en: «You've reached the maximum number of photos» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
+- ⚠ `err_socials_limit` — es: «Puedes añadir 4 redes sociales como máximo» — en: «You can add up to 4 social networks» — ⚠ error del API (`USER_SOCIALS_LIMIT`, F13.1): copy propio
+- ⚠ `err_socials_invalid` — es: «Revisa tus redes sociales: alguna no es válida o está repetida» — en: «Check your social networks: one is invalid or repeated» — ⚠ error del API (`USER_SOCIALS_INVALID`, F13.1): copy propio
+- ⚠ `err_title_socials_limit` — es: «Límite de redes sociales» — en: «Social network limit reached» — ⚠ error del API (`USER_SOCIALS_LIMIT`, F13.1): copy propio
 - ⚠ `err_payload_too_large` — es: «El archivo es demasiado grande» — en: «The file is too large» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 - ⚠ `err_session_expired` — es: «Tu sesión ha expirado. Vuelve a iniciar sesión.» — en: «Your session has expired. Please sign in again.» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 - ⚠ `err_title_conflict` — es: «Ya está en uso» — en: «Already in use» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
@@ -938,10 +941,10 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `err_username_invalid` — es: «Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.» — en: «Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 
 
-## Apéndice A — Sin traducir (`translatable="false"`, 64)
+## Apéndice A — Sin traducir (`translatable="false"`, 67)
 
 Formatos, unidades, símbolos y marcas: iguales en los dos idiomas; no se revisan salvo que alguno deba traducirse.
-`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_whatsapp_mark`, `settings_invite_instagram_mark`, `settings_invite_facebook_mark`, `settings_invite_tiktok_mark`, `settings_invite_x_mark`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_chip_retrying_short`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
+`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_whatsapp_mark`, `settings_invite_instagram_mark`, `settings_invite_facebook_mark`, `settings_invite_tiktok_mark`, `settings_invite_x_mark`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_chip_retrying_short`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
 
 ## Apéndice B — Sin cambios desde la 3.x (68)
 

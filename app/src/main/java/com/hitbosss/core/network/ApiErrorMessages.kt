@@ -58,6 +58,9 @@ fun apiErrorCopy(errorCode: String?): ApiErrorCopy = when (errorCode) {
     "USER_SELF_REPORT" -> ApiErrorCopy(R.string.err_title_report, R.string.err_self_report)
     // límites de foto
     "USER_PHOTO_LIMIT" -> ApiErrorCopy(R.string.err_title_photo_limit, R.string.err_photo_limit)
+    // redes sociales del PATCH personal-info: más de 4 (7016); red desconocida, repetida o sin usuario (7011)
+    "USER_SOCIALS_LIMIT" -> ApiErrorCopy(R.string.err_title_socials_limit, R.string.err_socials_limit)
+    "USER_SOCIALS_INVALID" -> ApiErrorCopy(R.string.err_title_invalid_data, R.string.err_socials_invalid)
     // payload
     "PAYLOAD_TOO_LARGE" -> ApiErrorCopy(R.string.err_title_payload, R.string.err_payload_too_large)
     // sesión (referencia compartida con iOS y el API; en las pantallas de Android, ver SESSION_CODES)

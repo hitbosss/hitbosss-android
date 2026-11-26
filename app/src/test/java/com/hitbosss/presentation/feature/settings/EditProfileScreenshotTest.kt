@@ -34,8 +34,8 @@ import org.robolectric.annotation.GraphicsMode
  * oscuro, con los datos del Figma (marcos_vidal; Instagram y TikTok; Hombre; 14/03/1999; ES):
  * - SET-01.1 entera (marco largo x1030) y en 390 × 844; foto nueva elegida (x2560: anillo y «Cambiar foto»; la foto
  *   del Figma no se puede igualar, salen las iniciales); red añadida con el foco (x3580); Validación (x5620); Error de
- *   guardado con el Toast (x6130);
- * - SET-01.2 «Foto principal» (x1540), SET-01.4 «Añadir red social» (x3070), SET-01.5 «¿Salir sin guardar?» (x4090);
+ *   guardado con el Toast (x6130); con 4 redes, sin «Añadir red social» (sin dibujo, F13.1);
+ * - SET-01.2 «Foto principal» (x1540), SET-01.4 «Añadir red social» (x3070; con las 9 redes del API), SET-01.5 «¿Salir sin guardar?» (x4090);
  * - sin dibujo: la hoja de país, cargando y el error de carga.
  */
 @RunWith(AndroidJUnit4::class)
@@ -91,6 +91,14 @@ class EditProfileScreenshotTest {
         form = figma.form.copy(socials = figma.form.socials + SocialField(SocialPlatform.Facebook, "")),
         focusSocial = SocialPlatform.Facebook,
     )
+    private val fourSocials = figma.copy(
+        form = figma.form.copy(
+            socials = figma.form.socials + listOf(
+                SocialField(SocialPlatform.YouTube, "marcosvidal"),
+                SocialField(SocialPlatform.Strava, "marcosvidal"),
+            ),
+        ),
+    )
     private val invalid = figma.copy(
         form = figma.form.copy(username = "rafabruto"),
         usernameStatus = UsernameStatus.Invalid,
@@ -131,6 +139,14 @@ class EditProfileScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun socialAddedDark() = capture(facebookAdded)
+
+    // F13.1: con 4 redes (el tope) no sale «Añadir red social».
+
+    @Test @Config(qualifiers = LONG_LIGHT)
+    fun fourSocialsLongLight() = capture(fourSocials)
+
+    @Test @Config(qualifiers = LONG_DARK)
+    fun fourSocialsLongDark() = capture(fourSocials)
 
     @Test @Config(qualifiers = LIGHT)
     fun invalidLight() = capture(invalid)

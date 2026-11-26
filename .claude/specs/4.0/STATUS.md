@@ -94,7 +94,7 @@
 | F12.2 | Sesión y caché en memoria | F12.1 | done | `MeasureSystemStore` (sesión; avisa `onUnitsChanged` si cambia por otro lado), `MemoryCache` (TTL con `Clock`, espera a la petición en curso, sin fallos, purga y tope 100), páginas de ranking y `v2/users/{id}` (`UserCache`) 60 s, vaciado por señal, al tirar y al cambiar de sesión (`signOut` y `/login`); rival de Fuerza desde la página 0/50, caché por ejercicio; Perfil con `pendingReason` (motivo más amplio) y `RefreshReason.Trainings`. Fuerza 6 → 3, volver a ejercicio 0, Hit → perfil 3 → 2, Ajustes 1 → 0, cambio de sistema 24 → 21, Físico 9 → 8 (con altura). 2 vueltas. 3106 tests |
 | F12.3 | Endpoints que agrupan | — | dropped | José (2026-11-26): la optimización no toca el API, que tiene que funcionar igual para Android e iOS |
 | F12.4 | kg↔lbs sin recargar | — | dropped | Igual que F12.3 |
-| F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | todo | `tasks/F13.md`. José: se ofrecen las 9 redes del API |
+| F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | done | Editar perfil con las 9 redes de la 0013 (6 del Figma + Threads, Snapchat, Telegram; hoja con scroll), máximo 4 («Añadir red social» desaparece; un campo vacío cuenta), `USER_SOCIALS_LIMIT`/`INVALID` → Toast sin «Reintentar» (`ErrorToast`), ayuda «…hasta 4.», Perfil nombra las 3 nuevas. e2e contra el API local reconstruido (0013): YouTube y Strava guardadas y vistas en el Perfil, `tester` vuelve a 0 redes. 2 vueltas. 3116 tests, Figma OK |
 | F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | todo | José: entra en la 4.0, igual que iOS (sustituye a Q16/H8) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 
@@ -368,8 +368,8 @@ punto 10).
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25): **[`copy-review.md`](copy-review.md)**. José corrige ahí; lo que cambie entra como
-`F9.fix-copy`. Leída de los `strings*.xml` reales (es + en) frente a la 3.x (`42a0d64`): **826 claves** nuevas o
-cambiadas (812 + 14), **245 ⚠** (el Figma no las trae o ya eran dudosas). Aparte: 64 sin traducir, 68 sin cambios
+`F9.fix-copy`. Leída de los `strings*.xml` reales (es + en) frente a la 3.x (`42a0d64`): **829 claves** nuevas o
+cambiadas (815 + 14), **250 ⚠** (el Figma no las trae o ya eran dudosas). Aparte: 67 sin traducir, 68 sin cambios
 desde la 3.x, 472 borradas.
 
 | Área | Claves | ⚠ | | Área | Claves | ⚠ |
@@ -601,6 +601,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F13.1: la ayuda de redes ocupa 3 líneas con «4.» sola (copy propio: acortar en GA-COPY); el Perfil ordena las redes como el servidor, no como el Figma; Strava pinta «@usuario» aunque suele ser un id numérico; `toForm` descarta redes que Android no conozca y el PATCH manda la lista entera (las borraría si el API añade más).
 
 - `app/build.gradle.kts` está en `.gitignore` (A24): toda dependencia nueva va también a `app/build.gradle.kts.example`.
 - La app no bloquea la orientación; con `targetSdk 36`, Android 16 ignora los bloqueos en ≥ 600 dp: por eso B32.
@@ -1480,3 +1482,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-25 | F12.fix-1 done: «Actual» sin página de Cerca vieja, reloj monotónico en la caché, avisos de entrenamiento. 1 vuelta. 3108 tests. |
 | 2026-11-25 | Cierre F12 (F12.1–F12.2, F12.fix-1): 3106 tests con `--rerun-tasks` antes del fix (3108 tras él), Roborazzi OK, lint 0 errores, assemble OK, legales al día; revisor de fase → F12.fix-1 aprobado. F12.3–F12.4 esperan GA-API-OPT. Tag `a4-f12-done`. |
 | 2026-11-26 | F12.3–F12.4 descartadas por José: la optimización no cambia el API. Revisados los cambios del API del 2026-11-22 al 25 → F13 (redes, `ownerBests`). Checklist de pruebas para el móvil en `docs/checklist-pruebas-4.0.md`. |
+| 2026-11-26 | F13.1 done: 9 redes, máximo 4, errores de redes sin «Reintentar». API local reconstruido con la 0013. 2 vueltas. 3116 tests. |

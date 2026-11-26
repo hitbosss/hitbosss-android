@@ -100,7 +100,7 @@
     <!-- SET-01.1 Editar perfil (título = settings_edit_profile). Nombres de las redes: profile_social_*; Hombre/Mujer:
          common_male/common_female; foto de galería/cámara y sus errores: auth_profile_photo_*; error de formato del nombre:
          err_username_invalid; nombre cogido: auth_profile_username_taken; buscador de país: auth_profile_country_search.
-         settings_edit_social_help quita «YouTube o Strava» del literal del Figma (B25: no se pueden añadir). -->
+         settings_edit_social_help = literal del Figma + Threads, Snapchat y Telegram y el tope de 4 (F13.1: las 9 redes del API). -->
     <string name="settings_edit_photo_section">Foto de perfil</string>
     <string name="settings_edit_photo_title">Tu foto</string>
     <string name="settings_edit_photo_note">Se muestra en tu perfil y en el ranking</string>
@@ -113,7 +113,7 @@
     <string name="settings_edit_social_placeholder">Tu usuario de %1$s</string>
     <string name="settings_edit_social_remove">Quitar %1$s</string>
     <string name="settings_edit_social_add">Añadir red social</string>
-    <string name="settings_edit_social_help">Instagram, TikTok, Facebook o X. Añade solo las que quieras mostrar.</string>
+    <string name="settings_edit_social_help">Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram. Añade solo las que quieras mostrar, hasta 4.</string>
     <string name="settings_edit_personal_section">Datos personales</string>
     <string name="settings_edit_gender">Género</string>
     <string name="settings_edit_birth">Fecha de nacimiento</string>

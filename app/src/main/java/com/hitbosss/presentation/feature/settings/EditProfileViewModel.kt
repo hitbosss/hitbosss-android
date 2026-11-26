@@ -14,6 +14,7 @@ import com.hitbosss.core.di.DispatchersModule
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.apiErrorCopy
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.PersonalInfo
 import com.hitbosss.domain.model.isValidUsername
@@ -52,14 +53,19 @@ import javax.inject.Inject
 import javax.inject.Named
 
 /**
- * Redes que se pueden añadir en Editar perfil (SET-01.4), en el orden del Figma. Sin YouTube ni Strava: el catálogo del
- * API no las tiene (B25, G11); cuando las tenga, se añaden aquí con su `base_url`.
+ * Redes que se pueden añadir en Editar perfil (SET-01.4): las 6 del Figma en su orden y después Threads, Snapchat y
+ * Telegram (las 9 del catálogo del API, migración 0013). `baseUrl` = la `base_url` del catálogo.
  */
 enum class SocialPlatform(val apiName: String, private val baseUrl: String, @StringRes val label: Int) {
     Instagram("instagram", "https://www.instagram.com", R.string.profile_social_instagram),
     TikTok("tiktok", "https://www.tiktok.com", R.string.profile_social_tiktok),
     Facebook("facebook", "https://www.facebook.com", R.string.profile_social_facebook),
     X("x", "https://www.x.com", R.string.profile_social_x),
+    YouTube("youtube", "https://www.youtube.com", R.string.profile_social_youtube),
+    Strava("strava", "https://www.strava.com/athletes", R.string.profile_social_strava),
+    Threads("threads", "https://www.threads.net", R.string.profile_social_threads),
+    Snapchat("snapchat", "https://www.snapchat.com/add", R.string.profile_social_snapchat),
+    Telegram("telegram", "https://t.me", R.string.profile_social_telegram),
     ;
 
     /** La URL que se envía con la red (el servidor la rehace con su `base_url`; se manda como iOS). */
@@ -69,6 +75,9 @@ enum class SocialPlatform(val apiName: String, private val baseUrl: String, @Str
         fun fromApi(name: String?): SocialPlatform? = entries.firstOrNull { it.apiName.equals(name, ignoreCase = true) }
     }
 }
+
+/** Redes por usuario como mucho (el API responde `USER_SOCIALS_LIMIT` con más). */
+const val MAX_SOCIALS = 4
 
 /** Una red del formulario: su campo con el usuario sin «@» (la «@» la pinta el campo). */
 data class SocialField(val platform: SocialPlatform, val username: String)
@@ -154,6 +163,9 @@ data class EditProfileUiState(
     /** Redes que aún se pueden añadir (las demás salen «Ya añadida» en la hoja). */
     val addedPlatforms: Set<SocialPlatform> get() = form.socials.map { it.platform }.toSet()
 
+    /** Cabe otra red: menos de [MAX_SOCIALS] campos (uno vacío también ocupa su sitio). Si no, sin «Añadir red social». */
+    val canAddSocial: Boolean get() = form.socials.size < MAX_SOCIALS
+
     /** La lista de la hoja de país: todos o, buscando, los que coinciden. */
     val countryResults: List<CountryData.Country>
         get() = if (countryQuery.isBlank()) countries else CountryData.search(countries, countryQuery)
@@ -210,8 +222,8 @@ sealed interface EditProfileEvent {
     /** Selector de fotos del sistema (SET-01.3: Photo Picker, solo imágenes). */
     data object OpenGallery : EditProfileEvent
 
-    /** Toast de error de la foto (sin «Reintentar»). */
-    data class PhotoError(@StringRes val message: Int) : EditProfileEvent
+    /** Toast de error sin «Reintentar» (la foto, o un guardado que fallaría igual al repetirlo). */
+    data class ErrorToast(@StringRes val message: Int) : EditProfileEvent
 
     /** Toast «No se han podido guardar los cambios» con «Reintentar» (SET-01.1 Error). */
     data object SaveFailed : EditProfileEvent
@@ -227,7 +239,7 @@ sealed interface EditProfileEvent {
  * - **Foto**: galería (Photo Picker) o cámara; se prepara en local ([ProfilePhotoRepository]: derecha, cuadrada, ≤ 1080 px,
  *   JPEG) y se sube como `profilePic` al guardar. Sin «Eliminar foto» (B25).
  * - **Redes**: la lista completa en `socialNetworks` cuando cambia (el servidor borra las que no vengan; `[]` = ninguna).
- *   La X quita la red entera, también la última (el API ya lo permite: fix v1 de 2026-11-22).
+ *   La X quita la red entera, también la última (el API ya lo permite: fix v1 de 2026-11-22). Como mucho [MAX_SOCIALS].
  * - **Guardado**: bien → refresca perfil y ranking (nombre, foto, género y país salen en el ranking) y vuelve; 409
  *   `USERNAME_TAKEN` → error en el campo; otro fallo → Toast con «Reintentar» y los datos siguen en pantalla.
  */
@@ -272,13 +284,13 @@ class EditProfileViewModel @Inject constructor(
             EditProfileAction.TakePhoto -> photoAction { _events.trySend(EditProfileEvent.OpenCamera(photos.cameraTarget())) }
             is EditProfileAction.PhotoPicked -> preparePhoto(action.uri)
             is EditProfileAction.CameraResult -> if (action.saved) preparePhoto(photos.cameraTarget())
-            EditProfileAction.CameraDenied -> _events.trySend(EditProfileEvent.PhotoError(R.string.auth_profile_photo_camera_denied))
+            EditProfileAction.CameraDenied -> _events.trySend(EditProfileEvent.ErrorToast(R.string.auth_profile_photo_camera_denied))
             is EditProfileAction.PhotoAppMissing -> _events.trySend(
-                EditProfileEvent.PhotoError(
+                EditProfileEvent.ErrorToast(
                     if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery,
                 ),
             )
-            EditProfileAction.OpenSocialSheet -> openSheet(EditProfileSheet.Social)
+            EditProfileAction.OpenSocialSheet -> if (current.canAddSocial) openSheet(EditProfileSheet.Social)
             is EditProfileAction.AddSocial -> addSocial(action.platform)
             is EditProfileAction.SocialChanged -> updateForm { form ->
                 form.copy(
@@ -387,6 +399,10 @@ class EditProfileViewModel @Inject constructor(
             _state.update { it.copy(sheet = null) }
             return
         }
+        if (!current.canAddSocial) {
+            _state.update { it.copy(sheet = null) }
+            return
+        }
         _state.update { it.copy(sheet = null, focusSocial = platform) }
         updateForm { it.copy(socials = it.socials + SocialField(platform, "")) }
     }
@@ -455,7 +471,7 @@ class EditProfileViewModel @Inject constructor(
                 .onFailure {
                     Log.w(TAG, "No se pudo preparar la foto: ${it.javaClass.simpleName}")
                     _state.update { s -> s.copy(preparingPhoto = false) }
-                    _events.trySend(EditProfileEvent.PhotoError(R.string.auth_profile_photo_failed))
+                    _events.trySend(EditProfileEvent.ErrorToast(R.string.auth_profile_photo_failed))
                 }
         }
     }
@@ -504,6 +520,10 @@ class EditProfileViewModel @Inject constructor(
                     Log.w(TAG, "No se pudo guardar el perfil: ${error.javaClass.simpleName}")
                     if (taken) {
                         _state.update { it.copy(saving = false, usernameStatus = UsernameStatus.Taken, usernameFailure = null) }
+                    } else if (apiError?.errorCode in SOCIALS_ERRORS) {
+                        // Reintentar daría lo mismo: se dice qué pasa con las redes y no se ofrece «Reintentar».
+                        _state.update { it.copy(saving = false) }
+                        _events.trySend(EditProfileEvent.ErrorToast(apiErrorCopy(apiError?.errorCode).message))
                     } else {
                         _state.update { it.copy(saving = false) }
                         _events.trySend(EditProfileEvent.SaveFailed)
@@ -534,6 +554,9 @@ class EditProfileViewModel @Inject constructor(
 
         const val USERNAME_INVALID = "USERNAME_INVALID"
         const val USERNAME_TAKEN = "USERNAME_TAKEN"
+
+        /** Redes que el servidor no acepta (más de 4; red desconocida, p. ej. sin la migración 0013, o repetida). */
+        val SOCIALS_ERRORS = setOf("USER_SOCIALS_LIMIT", "USER_SOCIALS_INVALID")
 
         /** Mensaje del API anterior a los `errorCode` (como la 3.x). */
         const val USERNAME_TAKEN_MESSAGE = "Username already exists"

@@ -85,6 +85,8 @@
     <string name="err_event_finalized">No se puede modificar un evento finalizado</string>
     <string name="err_self_report">No puedes denunciarte a ti mismo</string>
     <string name="err_photo_limit">Has alcanzado el máximo de fotos</string>
+    <string name="err_socials_limit">Puedes añadir 4 redes sociales como máximo</string>
+    <string name="err_socials_invalid">Revisa tus redes sociales: alguna no es válida o está repetida</string>
     <string name="err_payload_too_large">El archivo es demasiado grande</string>
     <string name="err_session_expired">Tu sesión ha expirado. Vuelve a iniciar sesión.</string>
     <string name="err_title_conflict">Ya está en uso</string>
@@ -95,6 +97,7 @@
     <string name="err_title_event">Evento no disponible</string>
     <string name="err_title_report">Denuncia no válida</string>
     <string name="err_title_photo_limit">Límite de fotos</string>
+    <string name="err_title_socials_limit">Límite de redes sociales</string>
     <string name="err_title_payload">Archivo demasiado grande</string>
     <string name="err_title_session">Sesión caducada</string>
     <string name="err_title_offline">Sin conexión</string>

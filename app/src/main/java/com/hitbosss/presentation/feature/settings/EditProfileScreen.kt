@@ -153,7 +153,7 @@ fun EditProfileRoute(
                     }
                     EditProfileEvent.OpenGallery ->
                         pickPhoto.launchOrElse(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), noGallery)
-                    is EditProfileEvent.PhotoError -> {
+                    is EditProfileEvent.ErrorToast -> {
                         val message = context.getString(event.message)
                         scope.launch { toasts.showHbToast(HbToastType.Error, message) }
                     }
@@ -172,7 +172,7 @@ fun EditProfileRoute(
 /**
  * Editar perfil (settings.md SET-01.1), pasiva: Header Nav y, en un solo scroll sobre `bg/canvas`, la foto (Avatar de 56,
  * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto»), el nombre de usuario, las redes (un campo por red
- * con la X que la quita y «Añadir red social»), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
+ * con la X que la quita y «Añadir red social», que no sale con 4), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
  * cambios» al final. Encima, según [EditProfileUiState]: las hojas «Foto principal» (SET-01.2), «Añadir red social»
  * (SET-01.4) y País, el selector de fecha y «¿Salir sin guardar?» (SET-01.5). Atrás del sistema = la flecha.
  *
@@ -259,18 +259,23 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
         SectionGap()
         SectionTitle(stringResource(R.string.settings_edit_social_section))
         SocialFields(state, onAction)
-        Spacer(Modifier.height(HbSpacing.md - BUTTON_TOUCH_INSET))
-        HbButton(
-            text = stringResource(R.string.settings_edit_social_add),
-            onClick = { onAction(EditProfileAction.OpenSocialSheet) },
-            type = HbButtonType.Tertiary,
-            size = HbButtonSize.M,
-            leadingIcon = painterResource(HbIcons.Add),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(EDIT_PROFILE_ADD_SOCIAL_TAG),
-        )
-        Spacer(Modifier.height(HbSpacing.sm - BUTTON_TOUCH_INSET))
+        if (state.canAddSocial) {
+            Spacer(Modifier.height(HbSpacing.md - BUTTON_TOUCH_INSET))
+            HbButton(
+                text = stringResource(R.string.settings_edit_social_add),
+                onClick = { onAction(EditProfileAction.OpenSocialSheet) },
+                type = HbButtonType.Tertiary,
+                size = HbButtonSize.M,
+                leadingIcon = painterResource(HbIcons.Add),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(EDIT_PROFILE_ADD_SOCIAL_TAG),
+            )
+            Spacer(Modifier.height(HbSpacing.sm - BUTTON_TOUCH_INSET))
+        } else {
+            // Con el tope de redes no hay botón (MAX_SOCIALS): la ayuda va justo debajo del último campo.
+            Spacer(Modifier.height(HbSpacing.sm))
+        }
         HbText(
             stringResource(R.string.settings_edit_social_help),
             HbTheme.type.bodyS,

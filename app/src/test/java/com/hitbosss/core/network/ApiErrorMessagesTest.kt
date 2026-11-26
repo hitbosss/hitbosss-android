@@ -90,6 +90,18 @@ class ApiErrorMessagesTest {
     }
 
     @Test
+    fun `social network codes of PATCH personal-info have their own copy`() {
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_socials_limit, R.string.err_socials_limit),
+            apiErrorCopy("USER_SOCIALS_LIMIT"),
+        )
+        assertEquals(
+            ApiErrorCopy(R.string.err_title_invalid_data, R.string.err_socials_invalid),
+            apiErrorCopy("USER_SOCIALS_INVALID"),
+        )
+    }
+
+    @Test
     fun `community, upload and metrics codes have their own copy`() {
         assertEquals(R.string.err_last_admin, apiErrorCopy("GRP_LAST_ADMIN").message)
         assertEquals(apiErrorCopy("GRP_LAST_ADMIN"), apiErrorCopy("EVT_LAST_ADMIN"))

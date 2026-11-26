@@ -384,6 +384,76 @@ class EditProfileViewModelTest {
     }
 
     @Test
+    fun `se ofrecen las 9 redes del API, las del Figma primero`() {
+        assertEquals(
+            listOf("instagram", "tiktok", "facebook", "x", "youtube", "strava", "threads", "snapchat", "telegram"),
+            SocialPlatform.entries.map { it.apiName },
+        )
+    }
+
+    @Test
+    fun `las redes nuevas del servidor se leen en el formulario`() {
+        val form = FIGMA.copy(
+            socialNetworks = listOf(
+                SocialNetwork("threads", "https://www.threads.net/@marcos", "marcos"),
+                SocialNetwork("snapchat", "https://www.snapchat.com/add/marcos", "marcos"),
+                SocialNetwork("telegram", "https://t.me/marcos", "marcos"),
+            ),
+        ).toForm()
+        assertEquals(
+            listOf(SocialPlatform.Threads, SocialPlatform.Snapchat, SocialPlatform.Telegram),
+            form.socials.map { it.platform },
+        )
+    }
+
+    @Test
+    fun `con 4 redes no se pueden anadir mas hasta quitar una`() = runTest(dispatcher) {
+        val vm = loaded()
+        assertTrue(vm.state.value.canAddSocial)
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.YouTube))
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.Strava))
+        assertEquals(4, vm.state.value.form.socials.size)
+        assertFalse(vm.state.value.canAddSocial)
+
+        // Ni la hoja se abre ni una quinta entra (aunque el campo esté vacío, ocupa su sitio).
+        vm.onAction(EditProfileAction.OpenSocialSheet)
+        assertNull(vm.state.value.sheet)
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.Telegram))
+        assertEquals(4, vm.state.value.form.socials.size)
+        assertNull(vm.state.value.form.socials.firstOrNull { it.platform == SocialPlatform.Telegram })
+
+        vm.onAction(EditProfileAction.RemoveSocial(SocialPlatform.YouTube))
+        assertTrue(vm.state.value.canAddSocial)
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.Telegram))
+        assertEquals(SocialPlatform.Telegram, vm.state.value.form.socials.last().platform)
+    }
+
+    @Test
+    fun `al guardar YouTube y Strava van con su base_url`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.YouTube))
+        vm.onAction(EditProfileAction.SocialChanged(SocialPlatform.YouTube, "@marcosvidal"))
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.Strava))
+        vm.onAction(EditProfileAction.SocialChanged(SocialPlatform.Strava, "12345"))
+        vm.onAction(EditProfileAction.Save)
+        advanceUntilIdle()
+
+        val fields = users.patches.single().first
+        assertEquals(
+            listOf(
+                "instagram" to "marcos_vidal",
+                "tiktok" to "marcosvidal.lifts",
+                "youtube" to "marcosvidal",
+                "strava" to "12345",
+            ),
+            socialsOf(fields),
+        )
+        val list = Json.parseToJsonElement(fields.getValue("socialNetworks")) as JsonArray
+        assertEquals("https://www.youtube.com/marcosvidal", list[2].jsonObject.getValue("url").jsonPrimitive.content)
+        assertEquals("https://www.strava.com/athletes/12345", list[3].jsonObject.getValue("url").jsonPrimitive.content)
+    }
+
+    @Test
     fun `quitar todas las redes envia la lista vacia`() = runTest(dispatcher) {
         val vm = loaded()
         vm.onAction(EditProfileAction.RemoveSocial(SocialPlatform.Instagram))
@@ -472,7 +542,7 @@ class EditProfileViewModelTest {
             photos.fails = true
             vm.onAction(EditProfileAction.CameraResult(saved = true))
             advanceUntilIdle()
-            assertEquals(EditProfileEvent.PhotoError(com.hitbosss.R.string.auth_profile_photo_failed), awaitItem())
+            assertEquals(EditProfileEvent.ErrorToast(com.hitbosss.R.string.auth_profile_photo_failed), awaitItem())
         }
         assertNull(vm.state.value.newPhoto)
     }
@@ -496,6 +566,31 @@ class EditProfileViewModelTest {
         assertEquals(2, users.patches.size)
         assertEquals(users.patches[0].first, users.patches[1].first)
         assertTrue(refreshed.size == 2)
+    }
+
+    @Test
+    fun `un error de redes al guardar avisa sin Reintentar y los datos siguen`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.AddSocial(SocialPlatform.YouTube))
+        vm.onAction(EditProfileAction.SocialChanged(SocialPlatform.YouTube, "marcosvidal"))
+        vm.events.test {
+            users.patchAnswer = Result.failure(
+                httpError(400, """{"error":"Invalid socialNetworks format","errorCode":"USER_SOCIALS_INVALID","code":7011}"""),
+            )
+            vm.onAction(EditProfileAction.Save)
+            advanceUntilIdle()
+            assertEquals(EditProfileEvent.ErrorToast(com.hitbosss.R.string.err_socials_invalid), awaitItem())
+
+            users.patchAnswer = Result.failure(
+                httpError(400, """{"error":"Maximum of 4 social networks","errorCode":"USER_SOCIALS_LIMIT","code":7016}"""),
+            )
+            vm.onAction(EditProfileAction.Save)
+            advanceUntilIdle()
+            assertEquals(EditProfileEvent.ErrorToast(com.hitbosss.R.string.err_socials_limit), awaitItem())
+            expectNoEvents()
+        }
+        assertFalse(vm.state.value.saving)
+        assertEquals(SocialPlatform.YouTube, vm.state.value.form.socials.last().platform)
     }
 
     @Test

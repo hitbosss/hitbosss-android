@@ -671,6 +671,9 @@ private fun SocialNetwork.toHeaderSocial(): HbProfileSocial? {
         "x", "twitter" -> stringResource(R.string.profile_social_x) to R.drawable.ic_social_link
         "youtube" -> stringResource(R.string.profile_social_youtube) to R.drawable.ic_social_link
         "strava" -> stringResource(R.string.profile_social_strava) to R.drawable.ic_social_link
+        "threads" -> stringResource(R.string.profile_social_threads) to R.drawable.ic_social_link
+        "snapchat" -> stringResource(R.string.profile_social_snapchat) to R.drawable.ic_social_link
+        "telegram" -> stringResource(R.string.profile_social_telegram) to R.drawable.ic_social_link
         else -> name to R.drawable.ic_social_link
     }
     return HbProfileSocial(label, icon, url)
