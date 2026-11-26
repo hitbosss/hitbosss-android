@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f12-done` · **Siguiente**: F13 (al día con el API del 2026-11-25; F13.1 espera la respuesta de José sobre Threads/Snapchat/Telegram) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f12-done` · **Siguiente**: F13 (al día con el API del 2026-11-25) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -94,8 +94,8 @@
 | F12.2 | Sesión y caché en memoria | F12.1 | done | `MeasureSystemStore` (sesión; avisa `onUnitsChanged` si cambia por otro lado), `MemoryCache` (TTL con `Clock`, espera a la petición en curso, sin fallos, purga y tope 100), páginas de ranking y `v2/users/{id}` (`UserCache`) 60 s, vaciado por señal, al tirar y al cambiar de sesión (`signOut` y `/login`); rival de Fuerza desde la página 0/50, caché por ejercicio; Perfil con `pendingReason` (motivo más amplio) y `RefreshReason.Trainings`. Fuerza 6 → 3, volver a ejercicio 0, Hit → perfil 3 → 2, Ajustes 1 → 0, cambio de sistema 24 → 21, Físico 9 → 8 (con altura). 2 vueltas. 3106 tests |
 | F12.3 | Endpoints que agrupan | — | dropped | José (2026-11-26): la optimización no toca el API, que tiene que funcionar igual para Android e iOS |
 | F12.4 | kg↔lbs sin recargar | — | dropped | Igual que F12.3 |
-| F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | todo | `tasks/F13.md`. Duda a José: ¿se ofrecen también Threads, Snapchat y Telegram? |
-| F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1, José | todo | Solo si José lo quiere en la 4.0 (Q16 lo dejaba para la 4.1; iOS lo pidió al API) |
+| F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | todo | `tasks/F13.md`. José: se ofrecen las 9 redes del API |
+| F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | todo | José: entra en la 4.0, igual que iOS (sustituye a Q16/H8) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 
 ## Dudas para el equipo
