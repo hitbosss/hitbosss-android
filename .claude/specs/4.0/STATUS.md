@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F13 · **Último tag**: `a4-f13-done` · **Siguiente**: José decide las vecinas del carrusel (sin fotograma hoy) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F13 · **Último tag**: `a4-f13-done` · **Siguiente**: assets de la rama iOS `feature/4.0.0` (pendiente de José) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -97,7 +97,7 @@
 | F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | done | Editar perfil con las 9 redes de la 0013 (6 del Figma + Threads, Snapchat, Telegram; hoja con scroll), máximo 4 («Añadir red social» desaparece; un campo vacío cuenta), `USER_SOCIALS_LIMIT`/`INVALID` → Toast sin «Reintentar» (`ErrorToast`), ayuda «…hasta 4.», Perfil nombra las 3 nuevas. e2e contra el API local reconstruido (0013): YouTube y Strava guardadas y vistas en el Perfil, `tester` vuelve a 0 redes. 2 vueltas. 3116 tests, Figma OK |
 | F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | done | `HitDetail.ownerBests` (desconocidos y `official` fuera, contrato con ejemplos ef08b1d); Ver Hit con `HorizontalPager` en el orden de `ownerBests` y Page Indicator del DS; pide la visible y sus 2 vecinas solo una vez, género una vez; reproductor solo en la visible (pausa al deslizar), vecinas con fotograma fijo; acciones y hojas del Hit visible. e2e: 3 `getHit` para 3 Hits, volver 0. 3137 tests, Figma OK (RNK-07.1) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
-| F13.fix-1 | Arreglos de la revisión de fase F13 | F13.2 | done | Enlaces y notificaciones comparan con el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila); reproductor por `settledPage`; vecinas sin fotograma (sin descargar su vídeo; `HitCardEmpty` cargando/error; **pendiente de José**); `HIT_NOT_FOUND` quita la página (Dialog solo sin otras); Hit abierto fuera de `ownerBests` en la página de su ejercicio (OpenAPI); Ver Hit recarga las páginas cargadas con `Units`. 3144 tests, Figma OK |
+| F13.fix-1 | Arreglos de la revisión de fase F13 | F13.2 | done | Enlaces y notificaciones comparan con el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila); reproductor por `settledPage`; vecinas sin fotograma (sin descargar su vídeo; `HitCardEmpty` cargando/error; José 2026-11-26: «de momento sin imágenes»); `HIT_NOT_FOUND` quita la página (Dialog solo sin otras); Hit abierto fuera de `ownerBests` en la página de su ejercicio (OpenAPI); Ver Hit recarga las páginas cargadas con `Units`. 3144 tests, Figma OK |
 
 ## Dudas para el equipo
 
@@ -133,6 +133,11 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 | GA-PRE | API 4.0 en PRE + subida real con permiso + release interna. Desde F5 (José): una subida real en PRE con `staging`; confirmar ahí atrás con teclado en Subir Hit, remux AAC reproducido en iOS, resplandor en API 26–27 y chip con recorte de cámara | cuando el API pase sus puertas |
 
 ## Para José: GA-ASSETS (lista de F1)
+
+**Rama iOS `origin/feature/4.0.0` (vista el 2026-11-26)**: trae fotos del Hero de los 9 ejercicios (`hero*.imageset`;
+Clean, Clean & Jerk, Crosshit y las 4 de Powerhit a 1170×600; Peso muerto, Snatch y Sumo solo a 390×200, cortas para
+xxhdpi) y los iconos monocromo (SVG 24×24, para teñir) de las 9 redes (`social*.imageset`). Cubren el punto 1 y parte
+del 6. No trae splash, Acceso, textura, tutorial ni insignias.
 
 **Decisión de José (2026-11-18)**: se usan placeholders para todo lo de esta lista y se vinculan los definitivos
 cuando José los consiga (una tarea `F<n>.fix` o la que toque). Cada tarea que ponga un placeholder lo anota aquí:
