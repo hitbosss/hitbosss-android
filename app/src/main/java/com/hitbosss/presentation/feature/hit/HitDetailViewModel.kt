@@ -5,9 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatus
@@ -126,17 +128,19 @@ sealed interface HitDetailEvent {
 
 /**
  * Ver Hit (ranking.md RNK-07.1, RNK-07.2, H14; carrusel de F13.2): carga el HIT de la ruta (`GET /v2/hits/{id}`, la
- * unidad del usuario) y, si está entre los que cuentan de su dueño (`ownerBests` de esa primera respuesta, que manda: no
- * se vuelve a pedir el perfil) y son más de uno, abre el carrusel en su página. Cada página pide su HIT al llegar a ella y
- * de paso el de sus vecinas (las que asoman), nunca todas de golpe; lo cargado se queda mientras vive la pantalla.
+ * unidad del usuario) y, con los que cuentan de su dueño (`ownerBests` de esa primera respuesta, que manda: no se vuelve
+ * a pedir el perfil; el abierto en la página de su ejercicio, [carouselIds]), abre el carrusel en su página si hay más de
+ * una. Cada página pide su HIT al llegar a ella y de paso el de sus vecinas (las que asoman), nunca todas de golpe; lo
+ * cargado se queda mientras vive la pantalla. Un HIT que ya no existe sale del carrusel ([removePage]).
  * El género del dueño (`GET /v2/users/{id}`, para el umbral del nivel) se pide una vez para todas; si falla, el pie va sin
  * umbral. Denunciar manda el motivo elegido y, con «Otro motivo», el comentario si lo hay (Q28), del HIT visible; en el
- * propio no se ofrece. Si un HIT cargado cambia (ocultado, mostrado o con otro «Inicio», [RefreshCoordinator.hit]) se
- * recarga en silencio: lo que se ve se queda hasta que llega; un fallo que no sea `HIT_NOT_FOUND` no lo tapa.
+ * propio no se ofrece. Si un HIT cargado cambia (ocultado, mostrado o con otro «Inicio», [RefreshCoordinator.hit]) o el
+ * sistema de medida ([RefreshReason.Units]: todos los cargados) se recarga en silencio: lo que se ve se queda hasta que
+ * llega; un fallo que no sea `HIT_NOT_FOUND` no lo tapa.
  */
 @HiltViewModel
 class HitDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val hitRepository: HitRepository,
     private val userRepository: UserRepository,
     refreshCoordinator: RefreshCoordinator,
@@ -169,6 +173,14 @@ class HitDetailViewModel @Inject constructor(
         viewModelScope.launch {
             refreshCoordinator.hit.collect { changed ->
                 if (pageOf(changed)?.content is HitDetailContent.Loaded) load(changed, silent = true)
+            }
+        }
+        // Otro sistema de medida: lo ya cargado se vuelve a pedir en silencio (sin mezclar kg y lbs entre páginas).
+        viewModelScope.launch {
+            refreshCoordinator.ranking.collect { reason ->
+                if (reason == RefreshReason.Units) {
+                    _state.value.pages.filter { it.content is HitDetailContent.Loaded }.forEach { load(it.hitId, silent = true) }
+                }
             }
         }
     }
@@ -204,7 +216,16 @@ class HitDetailViewModel @Inject constructor(
         if (index == current.currentPage || index !in current.pages.indices) return
         // Sin hojas al cambiar de HIT: las de antes eran del otro.
         _state.update { it.copy(currentPage = index, sheet = null, report = ReportFormState()) }
+        saveVisible()
         loadAround(index)
+    }
+
+    /**
+     * El HIT visible, en el `SavedStateHandle` (tras matar el proceso, el carrusel vuelve a él). Los enlaces lo leen de la
+     * entrada de la pila ([HitDetailRoute] lo copia allí): un enlace al HIT que ya se ve no apila otro Ver Hit.
+     */
+    private fun saveVisible() {
+        _state.value.pages.getOrNull(_state.value.currentPage)?.let { savedStateHandle[VISIBLE_HIT_ID] = it.hitId }
     }
 
     /**
@@ -233,8 +254,9 @@ class HitDetailViewModel @Inject constructor(
             ensureActive()
             result.fold(
                 onSuccess = { hit ->
-                    // El umbral del nivel no cambia si el nivel es el mismo: no parpadea al recargar.
-                    val range = previous?.levelRange?.takeIf { previous.hit.levelWeight == hit.levelWeight }
+                    // El umbral del nivel no cambia si el nivel y la unidad son los mismos: no parpadea al recargar.
+                    val range = previous?.levelRange
+                        ?.takeIf { previous.hit.levelWeight == hit.levelWeight && previous.hit.total.unit == hit.total.unit }
                         ?: ownerGender?.let { hit.levelRange(it.getOrNull()) }
                     val loaded = HitDetailContent.Loaded(hit, range)
                     if (!pagesBuilt && id == hitId) buildPages(loaded) else setPage(id, loaded)
@@ -242,10 +264,9 @@ class HitDetailViewModel @Inject constructor(
                 },
                 onFailure = { error ->
                     val apiError = error.toApiError()
-                    val visible = _state.value.pages.getOrNull(_state.value.currentPage)?.hitId == id
                     when {
-                        apiError?.errorCode == HIT_NOT_FOUND && visible -> _state.update { it.copy(notFound = true, sheet = null) }
-                        silent && previous != null && apiError?.errorCode != HIT_NOT_FOUND -> Unit
+                        apiError?.errorCode == HIT_NOT_FOUND -> removePage(id)
+                        silent && previous != null -> Unit
                         else -> setPage(id, HitDetailContent.Error(error.toUiError(context, apiError)))
                     }
                 },
@@ -253,22 +274,60 @@ class HitDetailViewModel @Inject constructor(
         }
     }
 
-    /** Primera respuesta del HIT abierto: el carrusel por sus `ownerBests` si está entre ellos y son más de uno. */
+    /**
+     * Primera respuesta del HIT abierto: el carrusel por sus `ownerBests` (el orden del perfil). Si el abierto no está
+     * entre ellos (superado, oculto o pendiente), ocupa la página de su ejercicio, como dice el contrato; si su ejercicio
+     * no tiene página, la suya va en el orden de los ejercicios. Con una sola página, sin carrusel. Tras matar el proceso,
+     * vuelve a la página que se veía.
+     */
     private fun buildPages(opened: HitDetailContent.Loaded) {
         pagesBuilt = true
-        val bests = opened.hit.ownerBests.map { it.hitId }.distinct()
-        val index = bests.indexOf(hitId)
-        if (index < 0 || bests.size < 2) {
+        val ids = carouselIds(opened.hit)
+        if (ids.size < 2) {
             setPage(hitId, opened)
             return
         }
+        val saved = savedStateHandle.get<Int>(VISIBLE_HIT_ID)?.let(ids::indexOf)?.takeIf { it >= 0 }
+        val index = saved ?: ids.indexOf(hitId)
         _state.update { state ->
             state.copy(
-                pages = bests.map { id -> if (id == hitId) HitDetailPage(id, opened) else HitDetailPage(id) },
+                pages = ids.map { id -> if (id == hitId) HitDetailPage(id, opened) else HitDetailPage(id) },
                 currentPage = index,
             )
         }
+        saveVisible()
         loadAround(index)
+    }
+
+    /**
+     * `HIT_NOT_FOUND` (borrado, ocultado por su dueño o pendiente de otro): la página sale del carrusel y se queda la
+     * siguiente (o la anterior, si era la última). Ver Hit solo avisa (Dialog y atrás) cuando no queda otra.
+     */
+    private fun removePage(id: Int) {
+        val current = _state.value
+        val index = current.pages.indexOfFirst { it.hitId == id }
+        if (index < 0) return
+        if (current.pages.size == 1) {
+            _state.update { it.copy(notFound = true, sheet = null) }
+            return
+        }
+        loadJobs.remove(id)?.cancel()
+        val pages = current.pages.filterIndexed { i, _ -> i != index }
+        val visibleRemoved = index == current.currentPage
+        val newCurrent = when {
+            index < current.currentPage -> current.currentPage - 1
+            else -> current.currentPage.coerceAtMost(pages.lastIndex)
+        }
+        _state.update {
+            it.copy(
+                pages = pages,
+                currentPage = newCurrent,
+                sheet = if (visibleRemoved) null else it.sheet,
+                report = if (visibleRemoved) ReportFormState() else it.report,
+            )
+        }
+        saveVisible()
+        loadAround(newCurrent)
     }
 
     private fun setPage(id: Int, content: HitDetailContent) {
@@ -323,6 +382,24 @@ class HitDetailViewModel @Inject constructor(
         const val HIT_ID = "hitId"
         const val HIT_NOT_FOUND = "HIT_NOT_FOUND"
     }
+}
+
+/** Clave del HIT visible de Ver Hit en el `SavedStateHandle` (del ViewModel y de la entrada de la pila). */
+const val VISIBLE_HIT_ID = "visibleHitId"
+
+/**
+ * Los ids del carrusel de [opened]: sus `ownerBests` en orden y, si no está entre ellos, él en la página de su ejercicio
+ * (en su lugar) o, si su ejercicio no tiene página, en el orden de los ejercicios ([ExerciseId]).
+ */
+internal fun carouselIds(opened: HitDetail): List<Int> {
+    val bests = opened.ownerBests.distinctBy { it.hitId }
+    if (bests.any { it.hitId == opened.hitId }) return bests.map { it.hitId }
+    val same = bests.indexOfFirst { it.exercise == opened.exercise }
+    if (same >= 0) return bests.mapIndexed { i, best -> if (i == same) opened.hitId else best.hitId }
+    val after = bests.indexOfFirst { it.exercise.ordinal > opened.exercise.ordinal }
+    val ids = bests.map { it.hitId }.toMutableList()
+    ids.add(if (after < 0) ids.size else after, opened.hitId)
+    return ids
 }
 
 /** Tu Hit publicado: lleva el ⋯ con Ocultar/Mostrar, Editar inicio y Eliminar (B5). Un pendiente, no. */

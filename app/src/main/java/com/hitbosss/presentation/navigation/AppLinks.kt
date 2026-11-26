@@ -13,6 +13,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
+import com.hitbosss.presentation.feature.hit.VISIBLE_HIT_ID
 
 /**
  * La parte del shell de los enlaces (F2.4): le dice a [links] dónde está el usuario y abre el enlace cuando toca. El
@@ -81,11 +82,14 @@ private fun NavController.openProfile(username: String) {
     if (!showing) navigate(Routes.UserProfile(username = username))
 }
 
-/** Ver Hit de [hitId] encima de lo que haya; si es el que ya se ve, nada. */
+/**
+ * Ver Hit de [hitId] encima de lo que haya; si es el que ya se ve, nada. Con el carrusel (F13.2) cuenta el Hit de la
+ * página visible ([VISIBLE_HIT_ID] en la entrada de la pila), no el que abrió la ruta.
+ */
 private fun NavController.openHit(hitId: Int) {
     val current = currentBackStackEntry
     val showing = current?.destination?.hasRoute(Routes.HitDetail::class) == true &&
-        current.toRoute<Routes.HitDetail>().hitId == hitId
+        (current.savedStateHandle.get<Int>(VISIBLE_HIT_ID) ?: current.toRoute<Routes.HitDetail>().hitId) == hitId
     if (!showing) navigate(Routes.HitDetail(hitId))
 }
 

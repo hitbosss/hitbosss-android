@@ -97,6 +97,7 @@
 | F13.1 | Redes sociales del API nuevo | tag `a4-f12-done` | done | Editar perfil con las 9 redes de la 0013 (6 del Figma + Threads, Snapchat, Telegram; hoja con scroll), máximo 4 («Añadir red social» desaparece; un campo vacío cuenta), `USER_SOCIALS_LIMIT`/`INVALID` → Toast sin «Reintentar» (`ErrorToast`), ayuda «…hasta 4.», Perfil nombra las 3 nuevas. e2e contra el API local reconstruido (0013): YouTube y Strava guardadas y vistas en el Perfil, `tester` vuelve a 0 redes. 2 vueltas. 3116 tests, Figma OK |
 | F13.2 | Carrusel de Hits del dueño en Ver Hit (`ownerBests`) | F13.1 | done | `HitDetail.ownerBests` (desconocidos y `official` fuera, contrato con ejemplos ef08b1d); Ver Hit con `HorizontalPager` en el orden de `ownerBests` y Page Indicator del DS; pide la visible y sus 2 vecinas solo una vez, género una vez; reproductor solo en la visible (pausa al deslizar), vecinas con fotograma fijo; acciones y hojas del Hit visible. e2e: 3 `getHit` para 3 Hits, volver 0. 3137 tests, Figma OK (RNK-07.1) |
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
+| F13.fix-1 | Arreglos de la revisión de fase F13 | F13.2 | done | Enlaces y notificaciones comparan con el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila); reproductor por `settledPage`; vecinas sin fotograma (sin descargar su vídeo; `HitCardEmpty` cargando/error; **pendiente de José**); `HIT_NOT_FOUND` quita la página (Dialog solo sin otras); Hit abierto fuera de `ownerBests` en la página de su ejercicio (OpenAPI); Ver Hit recarga las páginas cargadas con `Units`. 3144 tests, Figma OK |
 
 ## Dudas para el equipo
 
@@ -603,6 +604,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F13.fix-1 (menores, aceptados): sin captura de una vecina en `HitCardEmpty`; el test de `AppLinks` escribe `VISIBLE_HIT_ID` a mano (el enganche Route → entrada lo cubre el e2e); una página que carga durante un cambio de unidad puede llegar en la vieja; al quitar una página anterior a la visible, el pager puede pintar un frame corrido.
 
 - F13.2 (para F13.fix-1): `HIT_NOT_FOUND` de una vecina muestra «Reintentar» inútil y, al llegar a ella, el Dialog saca de Ver Hit; imports de `HitDetailScreen.kt` sin ordenar; `HitStill.Frame` repite `HbHitVideoFrame`. El OpenAPI dice que un Hit abierto fuera de `ownerBests` va «en la página de su ejercicio» (la tarea decía «solo»). **Datos**: el fotograma de las vecinas (como las miniaturas del Perfil, A12/C5) descarga el vídeo entero con Coil (hasta 200 MB, caché de 256 MB); sin miniatura en el contrato. Opciones: `thumbnailUrl` en el API, `MediaMetadataRetriever` por rangos, o vecinas sin fotograma.
 
@@ -1488,3 +1491,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-26 | F12.3–F12.4 descartadas por José: la optimización no cambia el API. Revisados los cambios del API del 2026-11-22 al 25 → F13 (redes, `ownerBests`). Checklist de pruebas para el móvil en `docs/checklist-pruebas-4.0.md`. |
 | 2026-11-26 | F13.1 done: 9 redes, máximo 4, errores de redes sin «Reintentar». API local reconstruido con la 0013. 2 vueltas. 3116 tests. |
 | 2026-11-26 | F13.2 done: carrusel de Hits del dueño en Ver Hit (`ownerBests`). 1 vuelta. 3137 tests. |
+| 2026-11-26 | F13.fix-1 done: carrusel con enlaces al Hit visible, `settledPage`, vecinas sin fotograma, 404 quita la página, Hit fuera de `ownerBests` en su ejercicio, unidades. 1 vuelta. 3144 tests. |

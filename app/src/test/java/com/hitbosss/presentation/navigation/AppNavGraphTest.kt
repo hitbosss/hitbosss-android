@@ -20,6 +20,7 @@ import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
 import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
 import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
 import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
+import com.hitbosss.presentation.feature.hit.VISIBLE_HIT_ID
 import com.hitbosss.presentation.feature.ranking.RANKING_UPLOAD_EXERCISE
 import com.hitbosss.presentation.feature.upload.openUploadHit
 import org.junit.Assert.assertEquals
@@ -379,6 +380,24 @@ class AppNavGraphTest {
         nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
         nav.openAppLink(AppLink.Hit(7))
         assertEquals(listOf("RankingHome", "RecordHit", "HitDetail"), screens())
+    }
+
+    @Test
+    fun `con el carrusel deslizado cuenta el Hit visible, no el de la ruta`() {
+        enterApp()
+        nav.openAppLink(AppLink.Hit(812))
+        // Ver Hit lo apunta al asentarse en otra página (F13.2): ahora se ve el 805.
+        nav.currentBackStackEntry!!.savedStateHandle[VISIBLE_HIT_ID] = 805
+
+        // Al que se ve (también desde la notificación de publicado): nada.
+        nav.openAppLink(AppLink.Hit(805))
+        nav.openAppLink(AppLink.PublishedHit(805, null))
+        assertEquals(listOf("RankingHome", "HitDetail"), screens())
+
+        // Al de la ruta, que ya no se ve: se apila.
+        nav.openAppLink(AppLink.Hit(812))
+        assertEquals(listOf("RankingHome", "HitDetail", "HitDetail"), screens())
+        assertEquals(812, nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().hitId)
     }
 
     @Test

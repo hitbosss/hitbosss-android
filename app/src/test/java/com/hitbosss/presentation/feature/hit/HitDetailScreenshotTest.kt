@@ -76,7 +76,6 @@ class HitDetailScreenshotTest {
                             onAction = {},
                             onBack = {},
                             video = { _, start, _ -> remember(start) { video() } },
-                            still = { url, _ -> remember(url) { StillHitVideo() } },
                         )
                         own?.let { OwnHitActionsSheets(state = it, onAction = {}) }
                         sharing?.let { ShareHitPreparingSheet(progress = { it }, onCancel = {}) }

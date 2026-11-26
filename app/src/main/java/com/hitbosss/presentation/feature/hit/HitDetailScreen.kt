@@ -2,26 +2,11 @@ package com.hitbosss.presentation.feature.hit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.util.lerp
-import com.hitbosss.presentation.designsystem.components.HbPageIndicator
-import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
-import kotlin.math.absoluteValue
-import kotlin.math.sign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,25 +16,36 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -69,10 +65,12 @@ import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbIconButton
+import com.hitbosss.presentation.designsystem.components.HbPageIndicator
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.hbShimmer
@@ -90,16 +88,19 @@ import com.hitbosss.presentation.feature.report.ReportReasonSheet
 import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 import com.hitbosss.presentation.feature.tutorial.TutorialViewModel
+import kotlin.math.absoluteValue
+import kotlin.math.sign
 import kotlinx.coroutines.launch
 
 /**
- * Ver Hit conectado a su ViewModel: los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
+ * Ver Hit conectado a su ViewModel: el Hit de la página visible a [onVisibleHit] (para los enlaces), los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
  * perfil» ([onOpenProfile], la ficha del dueño), «Compartir» ([ShareHitViewModel]). En tu Hit publicado, el ⋯ abre el menú de [OwnHitActionsViewModel]
  * (B5): «Editar inicio» va a [onEditStart] y, tras «Eliminar», atrás.
  */
 @Composable
 fun HitDetailRoute(
     onBack: () -> Unit,
+    onVisibleHit: (Int) -> Unit,
     onOpenProfile: (UserRef) -> Unit,
     onEditStart: (Int) -> Unit,
     viewModel: HitDetailViewModel = hiltViewModel(),
@@ -124,6 +125,9 @@ fun HitDetailRoute(
             }
         }
     }
+    val visibleHit = state.pages.getOrNull(state.currentPage)?.hitId
+    val currentOnVisibleHit by rememberUpdatedState(onVisibleHit)
+    LaunchedEffect(visibleHit) { visibleHit?.let(currentOnVisibleHit) }
     val tour by tutorial.state.collectAsStateWithLifecycle()
     HitDetailScreen(
         state = state,
@@ -161,14 +165,13 @@ fun HitDetailRoute(
 /**
  * Ver Hit (ranking.md RNK-07.1; RNK-06.3 con tu Hit), pasiva: barra con atrás, avatar, nombre, «{n} Hits subidos» y «Ver
  * perfil», y debajo la tarjeta del Hit ([HitCard]) centrada. Con varios Hits que cuentan ([HitDetailUiState.isCarousel],
- * F13.2), un carrusel: las vecinas asoman más bajas y atenuadas y el Page Indicator va debajo; solo la página visible
- * tiene reproductor (las vecinas, un fotograma fijo, [still]) y al deslizar se pausa y suelta el de la anterior. Con
+ * F13.2), un carrusel: las vecinas asoman más bajas y atenuadas y el Page Indicator va debajo; solo la página asentada
+ * tiene reproductor (las vecinas, la tarjeta sin vídeo: no se descarga) y al deslizar se pausa y suelta el de la anterior. Con
  * [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la denuncia ([ReportReasonSheet]) del Hit visible;
  * abrir una (o empezar TUT-03, [tutorialShowing]) pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando
  * (skeleton de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
  *
  * @param video crea el reproductor de un vídeo ([rememberHitPlayer]); las capturas ponen un fotograma fijo.
- * @param still el fotograma fijo de una página vecina en el segundo [startSeconds] ([rememberHitStill]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,7 +182,6 @@ fun HitDetailScreen(
     modifier: Modifier = Modifier,
     video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo =
         { url, start, loop -> rememberHitPlayer(url, start, loop) },
-    still: @Composable (url: String, startSeconds: Double) -> HitVideo = { url, start -> rememberHitStill(url, start) },
     tutorialShowing: Boolean = false,
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
@@ -197,7 +199,7 @@ fun HitDetailScreen(
             onOpenOptions = if (loaded?.hit?.canManage == true) ({ onAction(HitDetailAction.OpenOwnOptions) }) else null,
         )
         if (state.isCarousel) {
-            HitCarousel(state, onAction, video, still, tutorialShowing)
+            HitCarousel(state, onAction, video, tutorialShowing)
         } else {
             when (val content = state.content) {
                 HitDetailContent.Loading -> HitCardSkeleton()
@@ -282,20 +284,23 @@ private fun VisibleHitCard(
  * Carrusel de los Hits que cuentan del dueño (F13.2; Flujo 07: «Deslizando el vídeo se ven los Hits del mismo
  * competidor en otros ejercicios»): páginas de 306 centradas, separadas 8; las vecinas asoman al 90 % y al 60 % de
  * opacidad, sin acciones ni lectura (solo se desliza a ellas), y el Page Indicator 12 bajo la tarjeta. La página en la
- * que se queda se avisa con [HitDetailAction.PageChanged].
+ * que se asienta (`settledPage`, no a mitad del arrastre) se avisa con [HitDetailAction.PageChanged]; si el ViewModel
+ * cambia la visible (se quita una página que ya no existe), el carrusel salta a ella.
  */
 @Composable
 private fun HitCarousel(
     state: HitDetailUiState,
     onAction: (HitDetailAction) -> Unit,
     video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo,
-    still: @Composable (url: String, startSeconds: Double) -> HitVideo,
     tutorialShowing: Boolean,
 ) {
     val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }
     val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { currentOnAction(HitDetailAction.PageChanged(it)) }
+        snapshotFlow { pagerState.settledPage }.collect { currentOnAction(HitDetailAction.PageChanged(it)) }
+    }
+    LaunchedEffect(state.currentPage, state.pages.size) {
+        if (pagerState.settledPage != state.currentPage) pagerState.scrollToPage(state.currentPage)
     }
     Column(
         Modifier
@@ -313,7 +318,7 @@ private fun HitCarousel(
                 pageSize = PageSize.Fixed(HIT_CARD_WIDTH),
                 pageSpacing = HbSpacing.xs,
                 verticalAlignment = Alignment.Top,
-                key = { state.pages[it].hitId },
+                // Sin `key`: al quitar una página el carrusel no salta solo a otra; va a la que diga el ViewModel.
                 modifier = Modifier.testTag("hit_pager"),
             ) { index ->
                 val page = state.pages[index]
@@ -331,9 +336,11 @@ private fun HitCarousel(
                     },
                 ) {
                     if (visible) {
-                        HitPage(page.content, onAction) { content -> VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video) }
+                        HitPage(page.content, onAction) { content ->
+                            VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video)
+                        }
                     } else {
-                        NeighborPage(page.content, still)
+                        NeighborPage(page.content)
                     }
                 }
             }
@@ -369,23 +376,24 @@ private fun HitPage(
 }
 
 /**
- * Una vecina: lo mismo que la visible, con un fotograma fijo en vez de reproductor y sin toques, lectura ni marcas del
+ * Una vecina: la tarjeta de su Hit sin vídeo (el fondo y sus datos encima; el vídeo no se descarga hasta que es la
+ * visible) y, cargando o con error, la tarjeta vacía, para que se note que hay página. Sin toques, lectura ni marcas del
  * tutorial (el carrusel sigue deslizando por encima).
  */
 @Composable
-private fun NeighborPage(content: HitDetailContent, still: @Composable (url: String, startSeconds: Double) -> HitVideo) {
+private fun NeighborPage(content: HitDetailContent) {
     CompositionLocalProvider(LocalHbCoachMarkTargets provides null) {
         Box(Modifier.clearAndSetSemantics {}) {
-            HitPage(content, onAction = {}) { loaded ->
-                val hit = loaded.hit
-                HitCard(
-                    hit = hit,
-                    levelRange = loaded.levelRange,
-                    video = hit.videoUrl?.let { still(it, hit.segments.liftStart) },
+            when (content) {
+                is HitDetailContent.Loaded -> HitCard(
+                    hit = content.hit,
+                    levelRange = content.levelRange,
+                    video = null,
                     onCheckWeight = {},
                     onShare = {},
                     onReport = {},
                 )
+                else -> HitCardEmpty()
             }
             // Encima de todo: los toques no llegan a la tarjeta (deslizar sí, lo atiende el carrusel).
             Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })

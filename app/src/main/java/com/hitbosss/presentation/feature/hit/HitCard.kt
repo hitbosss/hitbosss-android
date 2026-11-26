@@ -129,6 +129,28 @@ internal fun HitCard(
     }
 }
 
+/**
+ * La tarjeta del Hit sin datos (F13.fix-1): el fondo del vídeo, el panel y el pie vacíos, con el borde y la sombra de
+ * [HitCard]. Una vecina del carrusel que carga o falló.
+ */
+@Composable
+internal fun HitCardEmpty(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(HbRadius.md)
+    Column(
+        modifier
+            .width(HIT_CARD_WIDTH)
+            .hbElevation(HbElevation.Raised, shape)
+            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
+            .clip(shape),
+    ) {
+        HbTheme(darkTheme = true) {
+            Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT).background(HbTheme.colors.bgCanvas))
+        }
+        Box(Modifier.fillMaxWidth().height(FIGURES_HEIGHT).background(HbTheme.colors.bgSurface))
+        Box(Modifier.fillMaxWidth().height(FOOTER_HEIGHT).background(HbTheme.colors.bgSubtle))
+    }
+}
+
 /** El vídeo con lo que lleva encima, siempre en oscuro. */
 @Composable
 private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> Unit, onShare: () -> Unit, onReport: () -> Unit) {

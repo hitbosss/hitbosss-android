@@ -49,7 +49,6 @@ class HitDetailScreenTest {
     private val videos = mutableListOf<Triple<String, Double, Boolean>>()
     private val main = StillHitVideo()
     private val players = mutableMapOf<String, StillHitVideo>()
-    private val stills = mutableListOf<Pair<String, Double>>()
     private var backs = 0
 
     private fun show(initial: HitDetailUiState): (HitDetailUiState) -> Unit {
@@ -67,7 +66,6 @@ class HitDetailScreenTest {
                                 if (loop) players.getOrPut(url) { if (url == MAIN_URL) main else StillHitVideo() } else StillHitVideo()
                             }
                         },
-                        still = { url, start -> remember(url, start) { stills += url to start; StillHitVideo() } },
                     )
                 }
             }
@@ -263,13 +261,12 @@ class HitDetailScreenTest {
     }
 
     @Test
-    fun `en el carrusel solo la pagina visible tiene reproductor y acciones y las vecinas un fotograma fijo`() {
+    fun `en el carrusel solo la pagina visible tiene reproductor y acciones y las vecinas van sin video`() {
         show(carousel())
 
         compose.onNodeWithTag("hit_page_indicator").assertExists()
         compose.onNodeWithContentDescription("2 de 3").assertExists()
         assertEquals(listOf(Triple(MAIN_URL, 11.0, true)), videos)
-        assertEquals(setOf("https://cdn.test/bench.mp4", "https://cdn.test/deadlift.mp4"), stills.map { it.first }.toSet())
         // Una sola tarjeta con acciones (las vecinas no se leen ni se tocan).
         compose.onAllNodesWithTag("hit_action_weight").assertCountEquals(1)
         compose.onNodeWithTag("hit_action_weight").performClick()
@@ -283,7 +280,9 @@ class HitDetailScreenTest {
 
         compose.onNodeWithTag("hit_pager").performTouchInput { swipeLeft() }
         compose.waitForIdle()
-        assertEquals(HitDetailAction.PageChanged(2), actions.last())
+        // Solo la página en la que se asienta (no las de a mitad del arrastre).
+        assertEquals(listOf(HitDetailAction.PageChanged(1), HitDetailAction.PageChanged(2)), actions.filterIsInstance<HitDetailAction.PageChanged>())
+        assertEquals(listOf(MAIN_URL), videos.map { it.first })
 
         set(carousel(currentPage = 2))
         compose.waitForIdle()
@@ -291,6 +290,20 @@ class HitDetailScreenTest {
         assertEquals(1, main.pauses)
         assertEquals(Triple("https://cdn.test/deadlift.mp4", 11.0, true), videos.last())
         compose.onNodeWithContentDescription("3 de 3").assertExists()
+    }
+
+    @Test
+    fun `si el ViewModel cambia la pagina visible el carrusel salta a ella`() {
+        val set = show(carousel())
+
+        // Se quitó el 805 (ya no existe): quedan Sentadilla y Peso muerto y se ve el Peso muerto.
+        val removed = carousel(currentPage = 2).let { it.copy(pages = it.pages.drop(1), currentPage = 1) }
+        set(removed)
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("2 de 2").assertExists()
+        assertEquals(Triple("https://cdn.test/deadlift.mp4", 11.0, true), videos.last())
+        assertEquals(HitDetailAction.PageChanged(1), actions.filterIsInstance<HitDetailAction.PageChanged>().last())
     }
 
     private companion object {

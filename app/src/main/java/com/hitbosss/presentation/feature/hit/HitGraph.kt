@@ -11,8 +11,10 @@ import com.hitbosss.presentation.navigation.Routes
 fun NavGraphBuilder.hitGraph(navController: NavController) {
     // Ver Hit (RNK-07.1): a pantalla completa, sin barra; su ViewModel lee `hitId` de la ruta. «Ver perfil» apila la
     // ficha del dueño (B48). En tu Hit, el ⋯ (B5) abre Editar inicio encima y, tras eliminarlo, vuelve atrás.
-    composable<Routes.HitDetail> {
+    composable<Routes.HitDetail> { entry ->
         HitDetailRoute(
+            // El HIT visible del carrusel, para los enlaces (`openAppLink`): uno al que ya se ve no apila otro.
+            onVisibleHit = { entry.savedStateHandle[VISIBLE_HIT_ID] = it },
             onBack = { navController.popBackStack() },
             onOpenProfile = { user -> navController.openUserProfile(user, ProfileOrigin.Hit) },
             onEditStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },

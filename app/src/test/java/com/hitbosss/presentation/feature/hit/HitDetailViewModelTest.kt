@@ -500,8 +500,12 @@ class HitDetailViewModelTest {
         return hits
     }
 
-    private fun carouselViewModel(hits: FakeHits, users: FakeUsers = FakeUsers(), refresh: RefreshCoordinator = RefreshCoordinator()) =
-        HitDetailViewModel(SavedStateHandle(mapOf("hitId" to 812)), hits, users, refresh, context)
+    private fun carouselViewModel(
+        hits: FakeHits,
+        users: FakeUsers = FakeUsers(),
+        refresh: RefreshCoordinator = RefreshCoordinator(),
+        handle: SavedStateHandle = SavedStateHandle(mapOf("hitId" to 812)),
+    ) = HitDetailViewModel(handle, hits, users, refresh, context)
 
     private val HitDetailViewModel.pageIds get() = state.value.pages.map { it.hitId }
     private val HitDetailViewModel.visibleHit get() = (state.value.content as HitDetailContent.Loaded).hit
@@ -551,18 +555,6 @@ class HitDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(5, hits.gets.size)
         assertEquals(1, vm.state.value.currentPage)
-    }
-
-    @Test
-    fun `el HIT abierto fuera de ownerBests se ve solo, sin carrusel ni mas peticiones`() = runTest(dispatcher) {
-        // Superado, oculto o pendiente: no está entre los que cuentan.
-        val hits = FakeHits(Result.success(hit(hitId = 812, ownerBests = listOf(801, 805, 808))))
-        val vm = carouselViewModel(hits)
-        advanceUntilIdle()
-
-        assertEquals(listOf(812), vm.pageIds)
-        assertFalse(vm.state.value.isCarousel)
-        assertEquals(listOf(812), hits.gets)
     }
 
     @Test
@@ -658,29 +650,6 @@ class HitDetailViewModelTest {
     }
 
     @Test
-    fun `HIT_NOT_FOUND de una vecina es error de su pagina, sin cerrar Ver Hit, y Reintentar la vuelve a pedir`() = runTest(dispatcher) {
-        val hits = carouselHits()
-        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
-        val vm = carouselViewModel(hits)
-        advanceUntilIdle()
-
-        assertFalse(vm.state.value.notFound)
-        val error = vm.state.value.pages[1].content as HitDetailContent.Error
-        assertEquals(context.getString(R.string.err_not_found), error.error.message)
-
-        // (Cada respuesta con su cuerpo: el de un HttpException solo se lee una vez.)
-        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
-        vm.onAction(HitDetailAction.PageChanged(1))
-        advanceUntilIdle()
-        // Al llegar se reintenta y, visible, el aviso de «no existe».
-        assertTrue(vm.state.value.notFound)
-        hits.byId[805] = Result.success(hit(hitId = 805, exercise = ExerciseId.BenchPress))
-        vm.onAction(HitDetailAction.Retry)
-        advanceUntilIdle()
-        assertEquals(805, vm.visibleHit.hitId)
-    }
-
-    @Test
     fun `si cambia un HIT cargado del carrusel se recarga solo ese, en silencio`() = runTest(dispatcher) {
         val hits = carouselHits()
         val refresh = RefreshCoordinator()
@@ -710,6 +679,134 @@ class HitDetailViewModelTest {
         assertEquals(2, vm.state.value.currentPage)
     }
 
+    // ── F13.fix-1 ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `el HIT abierto fuera de ownerBests ocupa la pagina de su ejercicio`() = runTest(dispatcher) {
+        // Oculto propio, superado o pendiente propio: no está entre los que cuentan.
+        listOf(
+            hit(hitId = 812, isOwn = true, isHidden = true, ownerBests = listOf(801, 805, 820, 808)),
+            hit(hitId = 812, ownerBests = listOf(801, 805, 820, 808)),
+            hit(hitId = 812, isOwn = true, status = HitStatus.Pending, ownerBests = listOf(801, 805, 820, 808)),
+        ).forEach { opened ->
+            val hits = FakeHits(Result.success(opened))
+            val vm = carouselViewModel(hits)
+            advanceUntilIdle()
+
+            // 820 es la Sentadilla que cuenta: la sustituye el abierto, en su sitio.
+            assertEquals(listOf(801, 805, 812, 808), vm.pageIds)
+            assertEquals(2, vm.state.value.currentPage)
+            assertEquals(opened, vm.visibleHit)
+            assertEquals(listOf(812, 805, 808), hits.gets)
+        }
+    }
+
+    @Test
+    fun `si su ejercicio no tiene pagina el abierto va en el orden de los ejercicios`() {
+        // Sentadilla (812) sin página, con Press banca (805) y Peso muerto (808): delante de los dos.
+        assertEquals(listOf(812, 805, 808), carouselIds(hit(ownerBests = listOf(805, 808))))
+        // Arrancada (809, crossfit) va detrás de los de powerlifting.
+        assertEquals(listOf(805, 808, 809), carouselIds(hit(hitId = 809, exercise = ExerciseId.Snatch, ownerBests = listOf(805, 808))))
+        // Solo: sin carrusel.
+        assertEquals(listOf(812), carouselIds(hit(ownerBests = emptyList())))
+    }
+
+    @Test
+    fun `HIT_NOT_FOUND de una vecina la quita del carrusel sin cerrar Ver Hit`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.notFound)
+        assertEquals(listOf(801, 812, 808, 809), vm.pageIds)
+        // La visible sigue siendo la abierta (ahora en la 1) y su nueva vecina se pide.
+        assertEquals(1, vm.state.value.currentPage)
+        assertEquals(812, vm.visibleHit.hitId)
+        assertEquals(listOf(812, 805, 808, 801), hits.gets)
+    }
+
+    @Test
+    fun `HIT_NOT_FOUND de la visible la quita y se queda la siguiente, o la anterior si era la ultima`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        val vm = carouselViewModel(hits)
+        advanceUntilIdle()
+        vm.onAction(HitDetailAction.PageChanged(4))
+        advanceUntilIdle()
+        vm.onAction(HitDetailAction.OpenReport)
+
+        hits.byId[809] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        vm.onAction(HitDetailAction.Retry)
+        advanceUntilIdle()
+
+        assertEquals(listOf(801, 805, 812, 808), vm.pageIds)
+        assertEquals(3, vm.state.value.currentPage)
+        assertEquals(808, vm.visibleHit.hitId)
+        assertNull(vm.state.value.sheet)
+        assertFalse(vm.state.value.notFound)
+    }
+
+    @Test
+    fun `solo se avisa de que no existe cuando no queda ninguna pagina`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit(ownerBests = listOf(805, 812))))
+        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        val refresh = RefreshCoordinator()
+        val vm = carouselViewModel(hits, refresh = refresh)
+        advanceUntilIdle()
+        assertEquals(listOf(812), vm.pageIds)
+        assertFalse(vm.state.value.notFound)
+
+        hits.hit = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        refresh.onHitChanged(812)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.notFound)
+        // La última se queda debajo del aviso.
+        assertEquals(listOf(812), vm.pageIds)
+    }
+
+    @Test
+    fun `el HIT visible se guarda en el SavedStateHandle y tras matar el proceso se vuelve a el`() = runTest(dispatcher) {
+        val handle = SavedStateHandle(mapOf("hitId" to 812))
+        val vm = carouselViewModel(carouselHits(), handle = handle)
+        advanceUntilIdle()
+        assertEquals(812, handle.get<Int>(VISIBLE_HIT_ID))
+
+        vm.onAction(HitDetailAction.PageChanged(3))
+        assertEquals(808, handle.get<Int>(VISIBLE_HIT_ID))
+
+        val hits = carouselHits()
+        val restored = carouselViewModel(hits, handle = handle)
+        advanceUntilIdle()
+        assertEquals(3, restored.state.value.currentPage)
+        assertEquals(808, restored.visibleHit.hitId)
+        // El abierto, la visible guardada y su vecina sin pedir.
+        assertEquals(listOf(812, 808, 809), hits.gets)
+    }
+
+    @Test
+    fun `al cambiar el sistema de medida se recargan en silencio las paginas cargadas, con su umbral en la unidad nueva`() =
+        runTest(dispatcher) {
+            val hits = carouselHits()
+            val refresh = RefreshCoordinator()
+            val vm = carouselViewModel(hits, refresh = refresh)
+            advanceUntilIdle()
+            assertEquals(listOf(812, 805, 808), hits.gets)
+
+            hits.byId[812] = Result.success(hit(ownerBests = BESTS, total = Weight(336.2, WeightUnit.Lbs)))
+            refresh.onUnitsChanged()
+            runCurrent()
+            // Sin Skeleton mientras llega.
+            assertTrue(vm.state.value.content is HitDetailContent.Loaded)
+            advanceUntilIdle()
+
+            assertEquals(listOf(812, 805, 808, 812, 805, 808).sorted(), hits.gets.sorted())
+            assertEquals(WeightUnit.Lbs, vm.visibleHit.total.unit)
+            // Avanzado en lbs: 307–372 (no el 140–169 de antes).
+            assertEquals(LevelRange(Level.Advanced, 307, 372), (vm.state.value.content as HitDetailContent.Loaded).levelRange)
+            assertEquals(BESTS, vm.pageIds)
+        }
+
     private companion object {
         /** Los HITs que cuentan de Marcos, en el orden de su perfil. */
         val BESTS = listOf(801, 805, 812, 808, 809)
@@ -719,6 +816,7 @@ class HitDetailViewModelTest {
             812 to ExerciseId.Squat,
             808 to ExerciseId.Deadlift,
             809 to ExerciseId.Snatch,
+            820 to ExerciseId.Squat,
         )
     }
 }

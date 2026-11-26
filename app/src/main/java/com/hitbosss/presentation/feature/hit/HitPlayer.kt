@@ -20,7 +20,6 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -34,10 +33,6 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
-import coil.request.ImageRequest
-import coil.request.videoFrameMillis
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -261,39 +256,6 @@ fun rememberHitPlayer(
         hitPlayer.updateProgress()
     }
     return hitPlayer
-}
-
-/**
- * Fotograma fijo de [url] en el segundo [startSeconds] (Coil con `VideoFrameDecoder` y la caché de disco del cargador
- * de la app), sin reproductor: las páginas vecinas del carrusel de Ver Hit (F13.2). No se reproduce.
- */
-@Composable
-fun rememberHitStill(url: String, startSeconds: Double): HitVideo = remember(url, startSeconds) { HitStill(url, startSeconds) }
-
-@Stable
-private class HitStill(private val url: String, startSeconds: Double) : HitVideo {
-    private val frameMs = (startSeconds * HitPlayer.MS_PER_SECOND).toLong().coerceAtLeast(0L)
-    override val isPlaying = false
-    override val isLoading = false
-    override val failed = false
-    override fun progress(): Float = 0f
-    override fun toggle() = Unit
-    override fun pause() = Unit
-    override fun retry() = Unit
-
-    @Composable
-    override fun Frame(modifier: Modifier) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(url)
-                .videoFrameMillis(frameMs)
-                .decoderFactory(VideoFrameDecoder.Factory())
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
-        )
-    }
 }
 
 @OptIn(UnstableApi::class)
