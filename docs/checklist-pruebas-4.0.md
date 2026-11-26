@@ -52,6 +52,8 @@ También cuenta lo que no sea un error: textos raros, algo que se lee mal, boton
 - [ ] Toca a cualquier persona del ranking: se abre su Hit con el vídeo.
 - [ ] El vídeo se reproduce y se puede pausar.
 - [ ] Se ven el peso, el puesto, los HitPoints y el nivel.
+- [ ] Si esa persona tiene Hits en otros ejercicios, desliza a los lados para verlos. Los puntitos de debajo dicen en
+      cuál estás, y el vídeo del anterior se para.
 - [ ] **Comprobar peso** enseña el desglose de discos y barra.
 - [ ] **Compartir** abre las apps del móvil (WhatsApp, Instagram…) con un vídeo o un enlace.
 - [ ] **Denunciar** un Hit: elige un motivo y envía. Hazlo solo con un Hit de prueba.
@@ -114,6 +116,8 @@ Es lo más importante de la app: **ningún Hit grabado debería perderse nunca.*
 
 - [ ] **Editar perfil**:
   - [ ] Cambia tu foto, tu nombre de usuario, tus redes sociales, tu género, tu fecha de nacimiento y tu país.
+  - [ ] Redes sociales: se pueden poner hasta 4 (Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o
+        Telegram). Con 4, ya no deja añadir más.
   - [ ] Guarda y comprueba que se ve en tu Perfil.
   - [ ] Si pones un nombre de usuario que ya existe, avisa en el mismo campo.
   - [ ] Si sales sin guardar, te pregunta «¿Salir sin guardar?».

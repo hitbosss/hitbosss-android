@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F12 · **Último tag**: `a4-f12-done` · **Siguiente**: F13 (al día con el API del 2026-11-25) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F13 · **Último tag**: `a4-f13-done` · **Siguiente**: José decide las vecinas del carrusel (sin fotograma hoy) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1492,3 +1492,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-26 | F13.1 done: 9 redes, máximo 4, errores de redes sin «Reintentar». API local reconstruido con la 0013. 2 vueltas. 3116 tests. |
 | 2026-11-26 | F13.2 done: carrusel de Hits del dueño en Ver Hit (`ownerBests`). 1 vuelta. 3137 tests. |
 | 2026-11-26 | F13.fix-1 done: carrusel con enlaces al Hit visible, `settledPage`, vecinas sin fotograma, 404 quita la página, Hit fuera de `ownerBests` en su ejercicio, unidades. 1 vuelta. 3144 tests. |
+| 2026-11-26 | Cierre F13 (F13.1–F13.2, F13.fix-1): 3144 tests con `--rerun-tasks`, Roborazzi OK, lint 0 errores, assemble OK; revisor de fase → F13.fix-1 aprobado; `e2e/F13.md`. Tag `a4-f13-done`. |

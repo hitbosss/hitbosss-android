@@ -592,7 +592,7 @@ mide lo que su contenido (no a pantalla completa).
   - «Ver perfil» y tocar avatar/nombre → perfil del competidor (`profile.md`, Perfil · Flujo 06). En tu Hit, ver Q15.
   - Atrás (flecha o sistema) → vuelve al ranking con el scroll y los filtros intactos.
   - **Deslizar** a los Hits del mismo competidor en otros ejercicios: dibujado, pero `sources.md` lo deja para la
-    **4.1** («deslizar entre Hits (4.1)»). En la 4.0 propuesta: un solo Hit, sin vecinas ni indicador (Q16).
+    **4.1** («deslizar entre Hits (4.1)»). En la 4.0 propuesta: un solo Hit, sin vecinas ni indicador (Q16). **Superado por F13.2** (José, 2026-11-26): carrusel con `ownerBests`, igual que iOS.
 - **Estados** (no dibujados; el índice cita «el vídeo de un Hit cargando o fallido» en un flujo «Invitado y sesión»
   que no existe en el Figma, Q25). Propuesta:
   - Cargando el Hit: skeleton de la tarjeta. Cargando el vídeo: el `VideoPlayer` de hoy (spinner hasta el primer
@@ -871,7 +871,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 | H5 | **Filtros «Círculo» y «Verificado»** (nota de RNK-04.1 y Exploración): no existen en el API. | No construir (Q8). |
 | H6 | **Sello de verificación** del Hit (descripción del Flujo 07): ni dibujado ni en `HitDetail`. | Aclarar qué es; si es «Hit con pesaje» se puede derivar de `segments != null`. |
 | H7 | **Nombre completo** en Ver Hit («Marcos Vidal»): v2 nunca devuelve `fullname` (P10). | Mostrar `username`. |
-| H8 | **Deslizar a otros Hits del competidor** (Flujo 07) + indicador: el API lo permitiría (`GET /v2/users/{id}/hits?status=ranked` o `bests[]` del perfil), pero el plan lo deja para la 4.1. | 4.0: un solo Hit (Q16). |
+| H8 | **Deslizar a otros Hits del competidor** (Flujo 07) + indicador: el API lo permitiría (`GET /v2/users/{id}/hits?status=ranked` o `bests[]` del perfil), pero el plan lo deja para la 4.1. | **F13.2**: carrusel con `ownerBests` (antes: 4.0 un solo Hit, Q16). |
 | H9 | **Hits antiguos**: `segments == null` → no se sabe dónde empieza el levantamiento; el segundo de v1 (`hit.performed_at`) no sale en v2 (D5). Ver Hit empezaría en 0:00, peor que la 3.x. | Que el backend devuelva `segments.liftStart = performed_at` (pesaje `null`) o un campo `liftStart` para Hits antiguos. |
 | H10 | **Puesto en Ver Hit** = sin filtros (D4); el ranking de origen puede estar filtrado (p. ej. #1 entre mujeres y #16 en el Hit). | Aceptar o pasar el puesto filtrado desde la fila (Q29). |
 | H11 | **`me == null`**: no dibujado qué muestra «Tu posición». | Ocultar la tarjeta (Q11). |
@@ -922,7 +922,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
     que la app oculta la opción) y «Ver perfil» (¿a tu perfil, pestaña Perfil?). Datos incoherentes: la tarjeta dice
     «104 kg · 76,9 HP» y tu Hit «152,5 kg · 90,2 HP».
 16. **Carrusel de Hits del competidor** en Ver Hit: dibujado, pero es de la 4.1. ¿Se pinta en la 4.0 sin vecinas ni
-    indicador?
+    indicador? → **Resuelta**: entra en la 4.0 (F13.2, José 2026-11-26).
 17. **Sumatorio**: ¿qué Hit abre una fila de `official`? ¿Qué título lleva la barra compacta en el sumatorio
     («Powerhit»)? ¿Qué dice el visor de foto («#1 en Powerhit»)?
 18. **Denuncia de Hit**: no dibujada. ¿Se reutiliza la hoja «Denunciar perfil» de Perfil · Flujo 09 con título

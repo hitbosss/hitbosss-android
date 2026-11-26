@@ -65,7 +65,9 @@ género, fecha, altura y peso con `ProfileSetupWheel`, `CompetitorCard`; guardad
 4.0 (F4) en `feature/ranking/`: `RankingScreen`/`RankingViewModel` (ventana `RankingWindow`, paginado manual, `nearJob`
 para «Actual» con `RankingLocationService`), `RankingHeader` + `RankingCarousel` (`HorizontalPager`), `RankingExercisesSheet`,
 `RankingFilterSheets` (orden, género, nivel, lugar), `RankingListEntries` (franjas `stickyHeader` desde `LevelTable`, niveles
-libres). `feature/hit/`: `HitDetailScreen`/`ViewModel`, `HitCard`, `HitPlayer` (Media3), `CheckWeightSheet`, `report/ReportReasonSheet`
+libres). `feature/hit/`: `HitDetailScreen`/`ViewModel` (carrusel de los Hits que cuentan del dueño con `ownerBests`, F13.2: pide la
+página visible y sus vecinas una vez, reproductor solo en la asentada, vecinas sin fotograma; el Hit visible va en
+`VISIBLE_HIT_ID` de la entrada para `AppLinks.openHit`), `HitCard`, `HitPlayer` (Media3), `CheckWeightSheet`, `report/ReportReasonSheet`
 (motivo + comentario ≤ 1000); datos `Hit` + `HitV2Mapper` sobre el v2.
 
 4.0 (F5) subida: `core/upload/` (`PendingHit` + `PendingHitStore` en `filesDir/pending/<id>/{video.mp4,meta.json}`, meta
@@ -106,7 +108,7 @@ de perfil). Grasa solo en `domain/util/BodyFat` (B21). **Fuerza**: `StrengthRout
 `SettingsScreen`/`SettingsViewModel` (idioma B24 vía `LanguageSettings.kt`, sistema de medida con `PATCH personal-info` +
 `RefreshCoordinator`, Badge de pendientes, cerrar sesión con `AuthRepository.clearSavedCredentials`, eliminar cuenta →
 `UploadScheduler.forgetAccount` + `TermsRepository.forget`), `SettingsHelpSheets` (Soporte, Feedback, Invitar),
-`EditProfile*` (+ `EditProfileSheets`; foto vía `ProfilePhotoRepository`, nombre con `v2/usernames/{u}/availability`),
+`EditProfile*` (+ `EditProfileSheets`; `SocialPlatform` = las 9 redes del API, máximo 4; foto vía `ProfilePhotoRepository`, nombre con `v2/usernames/{u}/availability`),
 `PrivacyScreen`, `RulesScreen`, `RecordGuideScreen`, `ExerciseGuide*` (guía por ejercicio, `Routes.ExerciseTutorial`, también
 desde Subir Hit), `Calculator*` (fórmula `WilksCalculator`, la misma del servidor), `HiddenHits*` (en Privacidad, v2).
 `feature/legal/`: un solo documento legal (`LegalDocumentScreen`, `parseLegalMarkdown`) para Ajustes y Login
