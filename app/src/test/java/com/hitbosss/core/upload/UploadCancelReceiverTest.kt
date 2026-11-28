@@ -53,7 +53,7 @@ class UploadCancelReceiverTest {
         assertEquals(PendingHitState.Cancelled, store.get(ID)!!.state)
         assertEquals(true, store.videoFile(ID).exists())
         val notification = statusNotification()!!
-        assertEquals(UploadNotifications.ALERTS_CHANNEL_ID, notification.channelId)
+        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, notification.channelId)
         assertEquals(
             context.getString(R.string.upload_notif_cancelled_title),
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),

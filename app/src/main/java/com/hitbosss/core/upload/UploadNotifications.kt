@@ -34,12 +34,25 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Lo que enseña la notificación de la subida (upload.md UPL-NOT.1–5, ds-forms.md «Notificación de subida»). */
+/**
+ * Lo que enseña la notificación de la subida (upload.md UPL-NOT.1–5, ds-forms.md «Notificación de subida»; los 8
+ * estados de la LIBRARY «11 · Notifications»).
+ */
 sealed interface UploadNotice {
     val clientHitId: String
 
-    /** UPL-NOT.1. [fraction] del `PUT` (0–1); antes de empezar a subir, 0. */
+    /** Preparando: la pasada aún no ha empezado el `PUT` (export, `POST /v2/hits`, URL firmada); 0 %. */
+    data class Preparing(val hit: PendingHit) : UploadNotice {
+        override val clientHitId get() = hit.clientHitId
+    }
+
+    /** UPL-NOT.1. [fraction] del `PUT` (0–1). */
     data class Uploading(val hit: PendingHit, val fraction: Float) : UploadNotice {
+        override val clientHitId get() = hit.clientHitId
+    }
+
+    /** Varios Hits: sube [hit], el [index] de [total] (≥ 2) de la tanda, con el % de su `PUT`. */
+    data class UploadingMany(val hit: PendingHit, val fraction: Float, val index: Int, val total: Int) : UploadNotice {
         override val clientHitId get() = hit.clientHitId
     }
 
@@ -55,6 +68,9 @@ sealed interface UploadNotice {
 
     /** UPL-NOT.4. */
     data class Cancelled(override val clientHitId: String) : UploadNotice
+
+    /** Detenida: el sistema paró la subida (cuota, tiempo, segundo plano); WorkManager la repite y la app la retoma. */
+    data class Stopped(override val clientHitId: String) : UploadNotice
 
     /** UPL-NOT.5 (también para lo que pide corregir algo: el Hit queda en Hits pendientes). */
     data class Failed(override val clientHitId: String) : UploadNotice
@@ -75,11 +91,15 @@ sealed interface UploadNoticeTarget {
     data object PendingHits : UploadNoticeTarget
 }
 
+/**
+ * Canal de cada estado. El Figma pide sonar **solo** en Hit publicado y Error: esos van a [Alerts] y todo lo demás
+ * (también Cancelada y Detenida) a [Progress]. Los canales no cambian: solo qué estado va a cuál.
+ */
 enum class UploadNoticeChannel {
-    /** En curso y publicado: sin sonido ni vibración, visible en la pantalla de bloqueo. */
+    /** En curso, cancelada y detenida: sin sonido ni vibración, visible en la pantalla de bloqueo. */
     Progress,
 
-    /** Error y cancelada: importancia alta, salen como aviso emergente (UPL-09.A3/A4). */
+    /** Hit publicado y error: importancia alta, con sonido y como aviso emergente. */
     Alerts,
 }
 
@@ -109,16 +129,34 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
     val locale = Locale.forLanguageTag(res.getString(R.string.ds_language_tag))
     val brand = LightHbColors.bgBrand.toArgb()
     return when (notice) {
-        is UploadNotice.Uploading -> inProgress(notice.hit, notice.fraction, R.string.upload_notif_uploading, res, locale)
+        is UploadNotice.Preparing ->
+            inProgress(hitLabel(notice.hit, null, res, locale), res.getString(R.string.upload_notif_preparing), 0, res)
+        is UploadNotice.Uploading -> percentInProgress(notice.hit, notice.fraction, R.string.upload_notif_uploading, res, locale)
+        is UploadNotice.UploadingMany -> {
+            val percent = percentOf(notice.fraction)
+            inProgress(
+                title = res.getString(R.string.upload_notif_many_title, formatCount(notice.total, locale)),
+                text = res.getString(
+                    R.string.upload_notif_many_text,
+                    formatCount(notice.index, locale),
+                    formatCount(notice.total, locale),
+                    percentText(percent, locale),
+                ),
+                percent = percent,
+                res = res,
+                // «Ver»: la app con la subida en curso (los Hits que se suben no salen en Hits pendientes).
+                action = UploadNoticeAction(res.getString(R.string.upload_notif_view), UploadNoticeTarget.OpenApp),
+            )
+        }
         is UploadNotice.WaitingNetwork ->
-            inProgress(notice.hit, notice.fraction, R.string.upload_notif_waiting_network, res, locale)
+            percentInProgress(notice.hit, notice.fraction, R.string.upload_notif_waiting_network, res, locale)
         is UploadNotice.Published -> {
             val detail = notice.hit.published
             val position = detail?.position
             val hitId = detail?.hitId ?: notice.hit.hitId
             val target = hitId?.let { UploadNoticeTarget.ViewHit(it) } ?: UploadNoticeTarget.OpenApp
             UploadNoticeContent(
-                channel = UploadNoticeChannel.Progress,
+                channel = UploadNoticeChannel.Alerts,
                 title = if (position != null) {
                     res.getString(R.string.upload_notif_published_position, formatCount(position, locale))
                 } else {
@@ -134,12 +172,23 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
             )
         }
         is UploadNotice.Cancelled -> finished(
-            UploadNoticeChannel.Alerts,
+            UploadNoticeChannel.Progress,
             res.getString(R.string.upload_notif_cancelled_title),
             res.getString(R.string.upload_notif_cancelled_text),
             R.drawable.ic_stat_hitbosss,
             brand,
             res,
+        )
+        is UploadNotice.Stopped -> UploadNoticeContent(
+            channel = UploadNoticeChannel.Progress,
+            title = res.getString(R.string.upload_notif_stopped_title),
+            text = res.getString(R.string.upload_notif_stopped_text),
+            progress = null,
+            action = UploadNoticeAction(res.getString(R.string.upload_notif_open), UploadNoticeTarget.OpenApp),
+            tap = UploadNoticeTarget.OpenApp,
+            ongoing = false,
+            smallIcon = R.drawable.ic_stat_hitbosss,
+            color = brand,
         )
         is UploadNotice.Failed -> finished(
             UploadNoticeChannel.Alerts,
@@ -152,7 +201,8 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
     }
 }
 
-private fun inProgress(
+/** «Sentadilla · 180 kg» con el texto [textRes] y el porcentaje del idioma («Subiendo tu Hit · 65 %»). */
+private fun percentInProgress(
     hit: PendingHit,
     fraction: Float,
     @StringRes textRes: Int,
@@ -160,18 +210,30 @@ private fun inProgress(
     locale: Locale,
 ): UploadNoticeContent {
     val percent = percentOf(fraction)
-    return UploadNoticeContent(
-        channel = UploadNoticeChannel.Progress,
-        title = hitLabel(hit, null, res, locale),
-        text = res.getString(textRes, NumberFormat.getPercentInstance(locale).format(percent / 100.0)),
-        progress = percent,
-        action = UploadNoticeAction(res.getString(R.string.common_cancel), UploadNoticeTarget.Cancel),
-        tap = UploadNoticeTarget.OpenApp,
-        ongoing = true,
-        smallIcon = R.drawable.ic_stat_hitbosss,
-        color = LightHbColors.bgBrand.toArgb(),
-    )
+    return inProgress(hitLabel(hit, null, res, locale), res.getString(textRes, percentText(percent, locale)), percent, res)
 }
+
+/** En curso: fija, con barra y, salvo que se diga otra cosa, «Cancelar». */
+private fun inProgress(
+    title: String,
+    text: String,
+    percent: Int,
+    res: Resources,
+    action: UploadNoticeAction = UploadNoticeAction(res.getString(R.string.common_cancel), UploadNoticeTarget.Cancel),
+) = UploadNoticeContent(
+    channel = UploadNoticeChannel.Progress,
+    title = title,
+    text = text,
+    progress = percent,
+    action = action,
+    tap = UploadNoticeTarget.OpenApp,
+    ongoing = true,
+    smallIcon = R.drawable.ic_stat_hitbosss,
+    color = LightHbColors.bgBrand.toArgb(),
+)
+
+private fun percentText(percent: Int, locale: Locale): String =
+    NumberFormat.getPercentInstance(locale).format(percent / 100.0)
 
 private fun finished(
     channel: UploadNoticeChannel,
@@ -221,7 +283,7 @@ private fun exerciseNameRes(exercise: ExerciseId): Int? = when (exercise) {
  * La notificación de la subida (B30): **una** por Hit que cambia de estado, con la plantilla del sistema (icono
  * pequeño monocromo + acento), sin Live Update. Mientras sube es la del servicio en primer plano de WorkManager
  * ([foregroundInfo], id [FOREGROUND_ID]); WorkManager la quita al acabar el trabajo, así que los demás estados
- * (esperando red, publicada, cancelada, error) van con su propio id y la etiqueta del Hit ([show]); al volver a subir se
+ * (esperando red, detenida, publicada, cancelada, error) van con su propio id y la etiqueta del Hit ([show]); al volver a subir se
  * quita ([dismiss]). Se ve una sola a la vez.
  *
  * Permiso `POST_NOTIFICATIONS` (B54): lo pide la app al publicar; sin él no se enseña nada y la subida sigue igual.
@@ -248,7 +310,8 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
             }
             .setOngoing(content.ongoing)
             .setAutoCancel(!content.ongoing)
-            .setOnlyAlertOnce(true)
+            // Publicado y error suenan aunque sustituyan a otra del mismo Hit (p. ej. «Subiendo» sin servicio).
+            .setOnlyAlertOnce(content.channel != UploadNoticeChannel.Alerts)
             .setShowWhen(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(if (content.ongoing) NotificationCompat.CATEGORY_PROGRESS else NotificationCompat.CATEGORY_STATUS)
@@ -260,9 +323,9 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
             .build()
     }
 
-    /** La del servicio en primer plano (`dataSync`) mientras sube [hit]. */
-    fun foregroundInfo(hit: PendingHit, fraction: Float): ForegroundInfo {
-        val notification = build(UploadNotice.Uploading(hit, fraction))
+    /** La del servicio en primer plano (`dataSync`) con [notice] (Preparando, Subiendo o Varios Hits). */
+    fun foregroundInfo(notice: UploadNotice): ForegroundInfo {
+        val notification = build(notice)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(FOREGROUND_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -351,7 +414,11 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
     }
 
     companion object {
-        /** El mismo canal que la subida de la 3.x: el usuario conserva cómo lo tuviera configurado. */
+        /**
+         * El mismo canal que la subida de la 3.x: el usuario conserva cómo lo tuviera configurado. Un canal ya creado
+         * no cambia de importancia ni de sonido desde la app: para «sonar solo en publicado y error» no se toca ningún
+         * canal, se cambia qué estado va a cuál ([UploadNoticeChannel]).
+         */
         const val PROGRESS_CHANNEL_ID = "hit_upload_v3"
         const val ALERTS_CHANNEL_ID = "hit_upload_alerts"
 

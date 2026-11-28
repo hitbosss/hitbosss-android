@@ -19,8 +19,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * [uploadNoticeContent]: título, texto, progreso, acciones, canal e icono de los 5 estados de la notificación de subida
- * (UPL-NOT.1–5) con los literales del Figma en español, y los mismos formatos en inglés.
+ * [uploadNoticeContent]: título, texto, progreso, acciones, canal e icono de los 8 estados de la notificación de subida
+ * (UPL-NOT.1–5 y LIBRARY «11 · Notifications») con los literales del Figma en español, y los mismos formatos en inglés.
+ * Solo suenan (canal de avisos) Hit publicado y Error.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES")
@@ -78,7 +79,7 @@ class UploadNoticeContentTest {
         assertNull(content.progress)
         assertEquals(UploadNoticeAction("Ver Hit", UploadNoticeTarget.ViewHit(812)), content.action)
         assertEquals(UploadNoticeTarget.ViewHit(812), content.tap)
-        assertEquals(UploadNoticeChannel.Progress, content.channel)
+        assertEquals(UploadNoticeChannel.Alerts, content.channel)
         assertFalse(content.ongoing)
         assertEquals(brand, content.color)
     }
@@ -97,7 +98,7 @@ class UploadNoticeContentTest {
     }
 
     @Test
-    fun `Cancelada sale como aviso con la S y Ver a Hits pendientes`() {
+    fun `Cancelada no suena, con la S y Ver a Hits pendientes`() {
         val content = uploadNoticeContent(UploadNotice.Cancelled(UploadTestKit.ID), res)
 
         assertEquals("Subida cancelada", content.title)
@@ -105,7 +106,7 @@ class UploadNoticeContentTest {
         assertNull(content.progress)
         assertEquals(UploadNoticeAction("Ver", UploadNoticeTarget.PendingHits), content.action)
         assertEquals(UploadNoticeTarget.PendingHits, content.tap)
-        assertEquals(UploadNoticeChannel.Alerts, content.channel)
+        assertEquals(UploadNoticeChannel.Progress, content.channel)
         assertFalse(content.ongoing)
         assertEquals(R.drawable.ic_stat_hitbosss, content.smallIcon)
         assertEquals(brand, content.color)
@@ -126,6 +127,49 @@ class UploadNoticeContentTest {
     }
 
     @Test
+    fun `Preparando lleva ejercicio y peso, la barra a 0 y Cancelar, sin sonar`() {
+        val content = uploadNoticeContent(UploadNotice.Preparing(hit), res)
+
+        assertEquals("Sentadilla · 152,5 kg", content.title)
+        assertEquals("Preparando tu vídeo", content.text)
+        assertEquals(0, content.progress)
+        assertEquals(UploadNoticeAction("Cancelar", UploadNoticeTarget.Cancel), content.action)
+        assertEquals(UploadNoticeTarget.OpenApp, content.tap)
+        assertEquals(UploadNoticeChannel.Progress, content.channel)
+        assertTrue(content.ongoing)
+        assertEquals(R.drawable.ic_stat_hitbosss, content.smallIcon)
+    }
+
+    @Test
+    fun `Varios Hits cuenta la tanda con el porcentaje del que sube y Ver abre la app`() {
+        val content = uploadNoticeContent(UploadNotice.UploadingMany(hit, 0.404f, index = 1, total = 2), res)
+
+        assertEquals("Subiendo 2 Hits", content.title)
+        assertEquals("1 de 2 · 40 %", content.text)
+        assertEquals(40, content.progress)
+        assertEquals(UploadNoticeAction("Ver", UploadNoticeTarget.OpenApp), content.action)
+        assertEquals(UploadNoticeTarget.OpenApp, content.tap)
+        assertEquals(UploadNoticeChannel.Progress, content.channel)
+        assertTrue(content.ongoing)
+        assertEquals(brand, content.color)
+    }
+
+    @Test
+    fun `Detenida pide abrir la app, sin barra, sin sonar y no es fija`() {
+        val content = uploadNoticeContent(UploadNotice.Stopped(UploadTestKit.ID), res)
+
+        assertEquals("Subida detenida", content.title)
+        assertEquals("Abre HitBosss para continuar", content.text)
+        assertNull(content.progress)
+        assertEquals(UploadNoticeAction("Abrir", UploadNoticeTarget.OpenApp), content.action)
+        assertEquals(UploadNoticeTarget.OpenApp, content.tap)
+        assertEquals(UploadNoticeChannel.Progress, content.channel)
+        assertFalse(content.ongoing)
+        assertEquals(R.drawable.ic_stat_hitbosss, content.smallIcon)
+        assertEquals(brand, content.color)
+    }
+
+    @Test
     fun `en libras el peso va en lbs`() {
         val imperial = hit.copy(unit = "imperial", load = listOf(PendingLoad("bar", 45.0), PendingLoad("plates", 290.5)))
 
@@ -141,6 +185,15 @@ class UploadNoticeContentTest {
 
         val published = uploadNoticeContent(UploadNotice.Published(hit.copy(published = published().copy(position = 1412))), res)
         assertEquals("Hit published · Rank #1,412", published.title)
+
+        assertEquals("Preparing your video", uploadNoticeContent(UploadNotice.Preparing(hit), res).text)
+        val many = uploadNoticeContent(UploadNotice.UploadingMany(hit, 0.4f, index = 2, total = 3), res)
+        assertEquals("Uploading 3 Hits", many.title)
+        assertEquals("2 of 3 · 40%", many.text)
+        val stopped = uploadNoticeContent(UploadNotice.Stopped(UploadTestKit.ID), res)
+        assertEquals("Upload stopped", stopped.title)
+        assertEquals("Open HitBosss to continue", stopped.text)
+        assertEquals("Open", stopped.action?.label)
     }
 
     private fun published(): HitDetailDto =

@@ -58,6 +58,7 @@ class UploadWorkerTest {
     private lateinit var store: PendingHitStore
     private val foregrounds = CopyOnWriteArrayList<ForegroundInfo>()
     private val progress = CopyOnWriteArrayList<Float>()
+    private lateinit var batch: UploadBatch
 
     @Before
     fun setUp() {
@@ -66,6 +67,7 @@ class UploadWorkerTest {
         api.start()
         File(context.filesDir, PendingHitStore.DIR).deleteRecursively()
         store = PendingHitStore(context)
+        batch = UploadBatch(store)
     }
 
     @After
@@ -97,6 +99,47 @@ class UploadWorkerTest {
         }
         assertTrue(foregrounds.size > 1)
         assertEquals(1f, progress.last())
+        // «Preparando» hasta el PUT; después «Subiendo» con su %.
+        assertEquals(context.getString(R.string.upload_notif_preparing), foregrounds.first().notification.text())
+        assertTrue(foregrounds.drop(1).all {
+            it.notification.text().startsWith(context.getString(R.string.upload_notif_uploading, ""))
+        })
+    }
+
+    @Test
+    fun `con otro Hit en cola la notificacion es Varios Hits, 1 de 2, con Ver`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Queued).copy(clientHitId = OTHER_ID, createdAt = 1700000100L),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+        enqueueApi(createdWithRealBucketUrl(), 201)
+        enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+
+        worker().doWork()
+
+        val many = context.getString(R.string.upload_notif_many_title, "2")
+        assertTrue(foregrounds.isNotEmpty())
+        foregrounds.forEach { assertEquals(many, it.notification.title()) }
+        assertTrue(
+            foregrounds.last().notification.text()
+                .startsWith(context.getString(R.string.upload_notif_many_text, "1", "2", "")),
+        )
+        assertEquals(context.getString(R.string.upload_notif_view), foregrounds.last().notification.actions.single().title)
+        // El segundo, tras publicarse el primero: 2 de 2.
+        assertEquals(UploadBatchPosition(index = 2, total = 2), batch.positionOf(store.get(OTHER_ID)!!))
+    }
+
+    @Test
+    fun `una pasada que retoma en Completing no dice Preparando`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+
+        worker().doWork()
+
+        val text = foregrounds.single().notification.text()
+        assertTrue(text.startsWith(context.getString(R.string.upload_notif_uploading, "")))
+        assertTrue("100" in text)
     }
 
     @Test
@@ -117,6 +160,10 @@ class UploadWorkerTest {
         // Se intentó una vez y no se insiste en cada progreso.
         assertEquals(1, attempts)
         assertEquals(1f, progress.last())
+        // «Subida detenida» mientras tanto; al publicar la sustituye «Hit publicado», que suena.
+        val notification = statusNotification()!!
+        assertTrue(notification.title().startsWith(context.getString(R.string.upload_notif_published)))
+        assertEquals(UploadNotifications.ALERTS_CHANNEL_ID, notification.channelId)
     }
 
     @Test
@@ -175,7 +222,9 @@ class UploadWorkerTest {
         worker().doWork()
 
         val notification = statusNotification()!!
-        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, notification.channelId)
+        // Suena: canal de avisos y sin «solo avisar una vez» (sustituye a la de estado del Hit si la había).
+        assertEquals(UploadNotifications.ALERTS_CHANNEL_ID, notification.channelId)
+        assertTrue(notification.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0)
         assertTrue(notification.title().startsWith(context.getString(R.string.upload_notif_published)))
         assertEquals(context.getString(R.string.upload_notif_view_hit), notification.actions.single().title)
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT == 0)
@@ -271,7 +320,7 @@ class UploadWorkerTest {
     }
 
     @Test
-    fun `sin servicio en primer plano, una parada por otro motivo quita la de Subiendo`() {
+    fun `sin servicio en primer plano, Subida detenida con Abrir, tambien tras pararla el sistema`() {
         store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
         api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
         val refusing = ForegroundUpdater { _, _, _ -> ImmediateFuture(ForegroundServiceStartNotAllowedException("fondo")) }
@@ -279,10 +328,48 @@ class UploadWorkerTest {
 
         val future = worker.startWork()
         api.takeRequest(5, TimeUnit.SECONDS)!!
-        // Mientras sube sin servicio, «Subiendo» va como notificación de estado.
-        assertTrue(statusNotification()!!.text().startsWith(context.getString(R.string.upload_notif_uploading, "")))
-        worker.stop(androidx.work.WorkInfo.STOP_REASON_QUOTA)
-        runCatching { future.get(5, TimeUnit.SECONDS) }
+        // Sin servicio (el proceso se puede congelar), «Subida detenida» desde el principio y no un % que se quede fijo.
+        assertEquals(context.getString(R.string.upload_notif_stopped_title), statusNotification()!!.title())
+        stopLikeWorkManager(worker, future, androidx.work.WorkInfo.STOP_REASON_QUOTA)
+
+        val stopped = context.getString(R.string.upload_notif_stopped_title)
+        val until = System.currentTimeMillis() + 5_000
+        while (statusNotification()?.title() != stopped && System.currentTimeMillis() < until) Thread.sleep(10)
+        val notification = statusNotification()!!
+        assertEquals(stopped, notification.title())
+        assertEquals(context.getString(R.string.upload_notif_stopped_text), notification.text())
+        assertEquals(context.getString(R.string.upload_notif_open), notification.actions.single().title)
+        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, notification.channelId)
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT == 0)
+        // Nada cambia en la subida: retoma por su paso.
+        assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
+    }
+
+    @Test
+    fun `en primer plano, el tope de dataSync tambien deja Subida detenida`() {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
+        val worker = worker(online = true)
+
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        stopLikeWorkManager(worker, future, androidx.work.WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT)
+
+        val until = System.currentTimeMillis() + 5_000
+        while (statusNotification() == null && System.currentTimeMillis() < until) Thread.sleep(10)
+        assertEquals(context.getString(R.string.upload_notif_stopped_title), statusNotification()!!.title())
+    }
+
+    @Test
+    fun `parado por la app (quitar el trabajo) quita la de Subida detenida`() {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS))
+        val refusing = ForegroundUpdater { _, _, _ -> ImmediateFuture(ForegroundServiceStartNotAllowedException("fondo")) }
+        val worker = worker(online = true, foreground = refusing)
+
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        stopLikeWorkManager(worker, future, androidx.work.WorkInfo.STOP_REASON_CANCELLED_BY_APP)
 
         val until = System.currentTimeMillis() + 5_000
         while (statusNotification() != null && System.currentTimeMillis() < until) Thread.sleep(10)
@@ -346,6 +433,7 @@ class UploadWorkerTest {
                         store,
                         UploadNotifications(appContext),
                         ConnectivityObserver(MutableStateFlow(online)),
+                        batch,
                     )
             })
             .setForegroundUpdater(foreground)
@@ -355,6 +443,13 @@ class UploadWorkerTest {
                 ImmediateFuture(null)
             })
             .build()
+    }
+
+    /** Como `WorkerWrapper`: primero `stop(reason)` y después cancela el futuro (el `stop` solo no corta la pasada). */
+    private fun stopLikeWorkManager(worker: ListenableWorker, future: ListenableFuture<*>, reason: Int) {
+        worker.stop(reason)
+        future.cancel(true)
+        runCatching { future.get(5, TimeUnit.SECONDS) }
     }
 
     /** Una pasada que WorkManager para por falta de red con el `complete` en vuelo. */
@@ -377,6 +472,10 @@ class UploadWorkerTest {
     private fun statusNotification(): Notification? =
         shadowOf(context.getSystemService(NotificationManager::class.java))
             .getNotification(ID, UploadNotifications.STATUS_ID)
+
+    private companion object {
+        const val OTHER_ID = "0B8E5F3A-1C2D-4E6F-8A9B-3C4D5E6F7A8B"
+    }
 
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
 

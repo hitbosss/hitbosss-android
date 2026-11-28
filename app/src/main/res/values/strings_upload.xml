@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Notificación de subida (upload.md UPL-NOT.1–5, ds-forms.md «Notificación de subida»). Literales del Figma. -->
+    <!-- Notificación de subida (upload.md UPL-NOT.1–5, ds-forms.md «Notificación de subida», LIBRARY «11 · Notifications»: 8 estados). Literales del Figma. -->
     <!-- «Sentadilla · 180 kg»: %1$s = ejercicio, %2$s = peso con su unidad. -->
     <string name="upload_notif_hit_title" translatable="false">%1$s · %2$s</string>
     <!-- %1$s = porcentaje del idioma («65 %»). -->
     <string name="upload_notif_uploading">Subiendo tu Hit · %1$s</string>
     <string name="upload_notif_waiting_network">Esperando conexión · %1$s</string>
+    <!-- Preparando (LIBRARY «11 · Notifications»): antes del PUT. -->
+    <string name="upload_notif_preparing">Preparando tu vídeo</string>
+    <!-- Varios Hits: «Subiendo 2 Hits» · «1 de 2 · 40 %». %1$s/%2$s = cifras del idioma, %3$s = porcentaje. -->
+    <string name="upload_notif_many_title">Subiendo %1$s Hits</string>
+    <string name="upload_notif_many_text">%1$s de %2$s · %3$s</string>
+    <!-- Detenida: el sistema paró la subida. -->
+    <string name="upload_notif_stopped_title">Subida detenida</string>
+    <string name="upload_notif_stopped_text">Abre HitBosss para continuar</string>
+    <string name="upload_notif_open">Abrir</string>
     <!-- Chip de la subida esperando su reintento con red (sin Figma). %1$s = cuenta atrás m:ss («0:45»). -->
     <string name="upload_chip_retrying_in">Reintentando en %1$s</string>
     <!-- Lo mismo sin saber cuándo. -->

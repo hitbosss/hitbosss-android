@@ -21,7 +21,9 @@ import kotlinx.coroutines.withContext
  * de tipo `dataSync`, con el progreso del `PUT` en `setProgress` y en la notificación. Lo encola [UploadScheduler]
  * (trabajo único `upload-<clientHitId>`, con red y backoff exponencial).
  *
- * Notificación ([UploadNotifications], UPL-NOT): «Subiendo» mientras corre; al acabar, publicada, cancelada o error.
+ * Notificación ([UploadNotifications], UPL-NOT): «Preparando» hasta el primer byte del `PUT`, luego «Subiendo» (o
+ * «Varios Hits» si hay más de uno en la tanda, [UploadBatch]); al acabar, publicada, cancelada o error. «Subida
+ * detenida» si no se puede ir en primer plano o si el sistema para el trabajo por otro motivo que la red (Android 12+).
  * Si se va la red (WorkManager para el trabajo por la restricción, o la pasada acaba en `Retry` sin red), «Esperando
  * conexión» con el último %, sin límite. Un `Retry` con red (5xx, `RANK_VIDEO_NOT_RECEIVED`…) se reintenta con espera
  * hasta [MAX_NETWORK_RETRIES] veces ([PendingHit.networkRetries]); después pasa a `Failed` («reintentos
@@ -39,6 +41,7 @@ class UploadWorker @AssistedInject constructor(
     private val store: PendingHitStore,
     private val notifications: UploadNotifications,
     private val connectivity: ConnectivityObserver,
+    private val batch: UploadBatch,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -46,9 +49,11 @@ class UploadWorker @AssistedInject constructor(
         // Solo hay notificación si la pasada va a subir algo (un Hit cancelado o publicado no la enseña).
         val hit = store.get(id)?.takeIf { it.state in RUNNING_STATES }
         if (hit != null) notifications.dismiss(id)
-        val foreground = hit != null && tryStartForeground(hit)
-        // Sin servicio en primer plano, la de «Subiendo» va como notificación de estado del Hit.
-        if (hit != null && !foreground) notifications.show(UploadNotice.Uploading(hit, 0f))
+        val foreground = hit != null && tryStartForeground(progressNotice(hit, null))
+        // Sin servicio en primer plano (Android 12+ desde segundo plano), el sistema puede congelar el proceso en
+        // cualquier momento y una «Subiendo» se quedaría fija con un % viejo: «Subida detenida» (abrir la app la
+        // reanuda). La pasada sigue igual y su final (publicada, error, sin conexión) la sustituye.
+        if (hit != null && !foreground) notifications.show(UploadNotice.Stopped(id))
         var lastFraction = 0f
         var lastPercent = -1
         val outcome = try {
@@ -59,14 +64,13 @@ class UploadWorker @AssistedInject constructor(
                     lastPercent = percent
                     setProgressAsync(workDataOf(KEY_PROGRESS to fraction))
                     // El título (ejercicio y peso) no cambia en la pasada: vale el Hit leído al empezar.
-                    if (hit != null) {
-                        if (foreground) runCatching { setForegroundAsync(notifications.foregroundInfo(hit, fraction)) }
-                        else notifications.show(UploadNotice.Uploading(hit, fraction))
+                    if (hit != null && foreground) {
+                        runCatching { setForegroundAsync(notifications.foregroundInfo(progressNotice(hit, fraction))) }
                     }
                 }
             }
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { afterStop(id, lastFraction, uploadingStatus = hit != null && !foreground) }
+            withContext(NonCancellable) { afterStop(id, lastFraction, stoppedStatus = hit != null && !foreground) }
             throw e
         }
         return notify(id, outcome, lastFraction, shown = hit != null)
@@ -75,7 +79,23 @@ class UploadWorker @AssistedInject constructor(
     /** Lo exige `setExpedited` antes de Android 12 (el sistema lo pide para arrancar el servicio). */
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val id = inputData.getString(KEY_CLIENT_HIT_ID).orEmpty()
-        return notifications.foregroundInfo(store.get(id) ?: placeholderHit(id), 0f)
+        return notifications.foregroundInfo(UploadNotice.Preparing(store.get(id) ?: placeholderHit(id)))
+    }
+
+    /**
+     * La notificación en curso de [hit] con la [fraction] del `PUT` (`null` = aún no ha empezado): «Varios Hits» si la
+     * tanda tiene más de uno; si no, «Preparando» antes del `PUT` y «Subiendo» desde su primer byte (una pasada que
+     * retoma en `Completing` ya lo entregó todo: 100 %).
+     */
+    private fun progressNotice(hit: PendingHit, fraction: Float?): UploadNotice {
+        val shown = fraction ?: if (hit.state == PendingHitState.Completing) 1f else null
+        val position = runCatching { batch.positionOf(hit) }.getOrNull()
+        return when {
+            position != null && position.total > 1 ->
+                UploadNotice.UploadingMany(hit, shown ?: 0f, position.index, position.total)
+            shown == null -> UploadNotice.Preparing(hit)
+            else -> UploadNotice.Uploading(hit, shown)
+        }
     }
 
     /** Enseña cómo acabó la pasada y la traduce a `Result` (aplicando el tope de reintentos). */
@@ -100,7 +120,9 @@ class UploadWorker @AssistedInject constructor(
                         notifications.show(UploadNotice.Failed(id))
                         return Result.failure(output(OUTCOME_FAILED))
                     }
-                    notifications.dismiss(id)
+                    // Parada a media llamada que la pasada devuelve como `Retry` (WorkManager para y luego cancela).
+                    if (isStopped && stoppedBySystem()) notifications.show(UploadNotice.Stopped(id))
+                    else notifications.dismiss(id)
                 }
             }
         }
@@ -109,11 +131,12 @@ class UploadWorker @AssistedInject constructor(
 
     /**
      * Parado por WorkManager: sin red (restricción) → «Esperando conexión» con el último %; cancelado por el usuario
-     * ([UploadScheduler.cancel] ya lo marcó) → «Subida cancelada». Otras paradas (cuota, tope de `dataSync`, el
-     * sistema): la de primer plano la quita WorkManager; la de «Subiendo» sin servicio ([uploadingStatus]) se quita
-     * aquí para que no quede fija con un % viejo.
+     * ([UploadScheduler.cancel] ya lo marcó) → «Subida cancelada». Parado por el sistema (cuota, tiempo del trabajo o
+     * tope de `dataSync`, segundo plano; Android 12+, que da el motivo) → «Subida detenida» (WorkManager lo repite y al
+     * abrir la app arranca en primer plano). Si no (la app quitó el trabajo, o no se sabe el motivo): la de primer
+     * plano la quita WorkManager; la «Subida detenida» de una pasada sin servicio ([stoppedStatus]) se quita aquí.
      */
-    private fun afterStop(id: String, lastFraction: Float, uploadingStatus: Boolean) {
+    private fun afterStop(id: String, lastFraction: Float, stoppedStatus: Boolean) {
         noteStopped(id)
         val hit = store.get(id)
         when {
@@ -121,8 +144,18 @@ class UploadWorker @AssistedInject constructor(
             hit != null && hit.state in RUNNING_STATES &&
                 (stopReasonOrNull() == WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY || !connectivity.isOnline.value) ->
                 notifications.show(UploadNotice.WaitingNetwork(hit, lastFraction))
-            uploadingStatus -> notifications.dismiss(id)
+            hit != null && hit.state in RUNNING_STATES && stoppedBySystem() -> notifications.show(UploadNotice.Stopped(id))
+            stoppedStatus -> notifications.dismiss(id)
         }
+    }
+
+    /** Lo paró el sistema y no la app (`cancelUniqueWork`, `REPLACE`) ni la red; antes de Android 12, no se sabe. */
+    private fun stoppedBySystem(): Boolean {
+        val reason = stopReasonOrNull() ?: return false
+        // Los motivos del sistema son > 0 (los de `JobParameters`) y el tope del servicio `dataSync` (Android 15), < 0.
+        return reason == WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT ||
+            (reason > 0 && reason != WorkInfo.STOP_REASON_CANCELLED_BY_APP &&
+                reason != WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY)
     }
 
     /** Solo si el sistema pide la notificación sin que exista el Hit (no debería): la de «Subiendo» vacía. */
@@ -139,10 +172,10 @@ class UploadWorker @AssistedInject constructor(
     /**
      * Android 12+ no deja arrancar un servicio en primer plano desde segundo plano
      * (`ForegroundServiceStartNotAllowedException`, p. ej. en un reintento con la app cerrada): la subida sigue igual,
-     * sin servicio, mientras el sistema deje correr el trabajo.
+     * sin servicio, mientras el sistema deje correr el trabajo (y el proceso no se congele), con «Subida detenida».
      */
-    private suspend fun tryStartForeground(hit: PendingHit): Boolean = try {
-        setForeground(notifications.foregroundInfo(hit, 0f))
+    private suspend fun tryStartForeground(notice: UploadNotice): Boolean = try {
+        setForeground(notifications.foregroundInfo(notice))
         true
     } catch (e: CancellationException) {
         throw e
