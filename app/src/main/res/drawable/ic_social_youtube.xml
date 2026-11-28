@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de YouTube del Figma (LIBRARY, «Iconos · Redes sociales», 24 × 24, un color): assets-4.0/figma-iconos/social_youtube.svg.
+     Se pinta con tint (blanco o content/primary) desde HbSocialNetworkButton. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="0.0238" android:translateY="3.5455">
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M22.7227 1.2887C23.0951 1.6634 23.3625 2.1294 23.4982 2.64C24 4.5245 24 8.4545 24 8.4545C24 8.4545 24 12.3845 23.4982 14.2691C23.3625 14.7797 23.0951 15.2457 22.7227 15.6204C22.3503 15.9952 21.8861 16.2656 21.3764 16.4045C19.5 16.9091 12 16.9091 12 16.9091C12 16.9091 4.5 16.9091 2.6236 16.4045C2.1139 16.2656 1.6497 15.9952 1.2773 15.6204C0.9049 15.2457 0.6375 14.7797 0.5018 14.2691C0 12.3845 0 8.4545 0 8.4545C0 8.4545 0 4.5245 0.5018 2.64C0.6375 2.1294 0.9049 1.6634 1.2773 1.2887C1.6497 0.9139 2.1139 0.6435 2.6236 0.5045C4.5 0 12 0 12 0C12 0 19.5 0 21.3764 0.5045C21.8861 0.6435 22.3503 0.9139 22.7227 1.2887ZM15.8182 8.4546L9.5455 4.8859L9.5455 12.0232L15.8182 8.4546Z" />
+    </group>
+</vector>

@@ -3,13 +3,6 @@ package com.hitbosss.presentation.feature.profile
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.material3.ripple
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,18 +19,15 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -51,6 +41,10 @@ import com.hitbosss.presentation.designsystem.components.HbAvatarSize
 import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
+import com.hitbosss.presentation.designsystem.components.HbSocialNetwork
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkButton
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkColor
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkSize
 import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.hbShimmer
 import com.hitbosss.presentation.designsystem.icons.HbIcons
@@ -84,9 +78,12 @@ sealed interface HbProfileHeaderActions {
 @Immutable
 data class HbProfileFigure(val value: String, val unit: String?)
 
-/** Una red de la cabecera: su nombre (para TalkBack), su glifo y su enlace. */
+/**
+ * Una red de la cabecera: cuál es (su logo), su nombre y la cuenta (para TalkBack: «Instagram de marcos_vidal»; sin
+ * cuenta, solo el nombre) y su enlace.
+ */
 @Immutable
-data class HbProfileSocial(val name: String, @DrawableRes val icon: Int, val url: String)
+data class HbProfileSocial(val network: HbSocialNetwork, val name: String, val account: String, val url: String)
 
 /**
  * Lo que pinta la cabecera debajo de la fila superior: los datos del competidor, el esqueleto mientras carga (B6) o
@@ -125,7 +122,7 @@ sealed interface HbProfileHeaderContent {
  *   (Label/M/SemiBold, `content/secondary`, a 60 del borde como el marco PRF-06.1) y los tres puntos (centro a 28 del borde).
  * - **Identidad** (8 debajo): Avatar XL con anillo de marca (104 con el anillo) a 12 del borde y, a 12 de él y centrado
  *   en su alto, el usuario (Display/M), bandera 22 × 16 · 8 · «ES · HOMBRE» (Label/L, `content/secondary`, 8 a cada lado del punto) y las redes
- *   (círculos de 28 en blanco al 20 % con el glifo de 16, 8 entre ellos; se tocan en 48).
+ *   (Botón red social S Blanco, 8 entre ellos; se tocan en 48).
  * - **Datos** (16 debajo, 20 al fondo): tres columnas iguales a 16 de los bordes con la etiqueta (Label/S/SemiBold,
  *   `content/secondary`) y, 4 debajo, la cifra (Figure/L) con la unidad (Label/M, `content/secondary`) en su línea base.
  *
@@ -280,45 +277,20 @@ private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String
             if (content.socials.isNotEmpty()) {
                 Spacer(Modifier.height(HbSpacing.xs))
                 Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
-                    content.socials.forEach { SocialButton(it) { onOpenSocial(it.url) } }
+                    content.socials.forEach { social ->
+                        HbSocialNetworkButton(
+                            network = social.network,
+                            contentDescription = if (social.account.isBlank()) {
+                                social.name
+                            } else {
+                                stringResource(R.string.profile_social_account, social.name, social.account)
+                            },
+                            onClick = { onOpenSocial(social.url) },
+                            size = HbSocialNetworkSize.S,
+                            color = HbSocialNetworkColor.White,
+                        )
+                    }
                 }
-            }
-        }
-    }
-}
-
-/**
- * Botón de una red: círculo de 28 en blanco al 20 % con su glifo blanco de 16. Ocupa 28 en la fila; la zona táctil y
- * el nodo de accesibilidad miden 48 (desbordan centrados sin mover nada) y el ripple se queda en el círculo.
- */
-@Composable
-private fun SocialButton(social: HbProfileSocial, onClick: () -> Unit) {
-    val colors = HbTheme.colors
-    val label = stringResource(R.string.profile_social_open, social.name)
-    val source = remember { MutableInteractionSource() }
-    Box(Modifier.size(SOCIAL_SIZE), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .wrapContentSize(unbounded = true)
-                .minimumInteractiveComponentSize()
-                .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .size(SOCIAL_SIZE)
-                    .clip(CircleShape)
-                    .background(colors.contentPrimary.copy(alpha = SOCIAL_ALPHA))
-                    .indication(source, ripple()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(social.icon),
-                    contentDescription = null,
-                    tint = colors.contentPrimary,
-                    modifier = Modifier.size(SOCIAL_ICON_SIZE),
-                )
             }
         }
     }
@@ -394,9 +366,6 @@ private val AVATAR_START = 12.dp
 private val AVATAR_OUTER = 104.dp
 private val FLAG_WIDTH = 22.dp
 private val FLAG_HEIGHT = 16.dp
-private val SOCIAL_SIZE = 28.dp
-private val SOCIAL_ICON_SIZE = 16.dp
-private const val SOCIAL_ALPHA = 0.2f
 private const val FIGURE_COLUMNS = 3
 private val SKELETON_NAME_WIDTH = 180.dp
 private val SKELETON_NAME_HEIGHT = 28.dp
@@ -419,7 +388,7 @@ private fun HbProfileHeaderPreview() {
                     photoUrl = null,
                     countryCode = "ES",
                     gender = stringResource(R.string.profile_gender_male),
-                    socials = listOf(HbProfileSocial(stringResource(R.string.profile_social_instagram), R.drawable.ic_social_instagram, "")),
+                    socials = listOf(HbProfileSocial(HbSocialNetwork.Instagram, stringResource(R.string.profile_social_instagram), "marcos_vidal", "")),
                     weight = HbProfileFigure("92,4", "kg"),
                     height = HbProfileFigure("1,83", stringResource(R.string.profile_height_meters)),
                     age = HbProfileFigure("27", pluralStringResource(R.plurals.profile_age_years, 27)),

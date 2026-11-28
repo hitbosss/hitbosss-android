@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +46,12 @@ import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
+import com.hitbosss.presentation.designsystem.components.HbSocialNetwork
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkButton
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkColor
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkSize
 import com.hitbosss.presentation.designsystem.components.HbToastHost
+import com.hitbosss.presentation.designsystem.components.hbRipple
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -69,22 +73,22 @@ enum class SettingsSheet {
 }
 
 /**
- * Un acceso de «Compartir app» (SET-11.1): etiqueta, marcador del círculo (las iniciales del Figma hasta tener los
- * iconos de marca, GA-ASSETS) y la app a la que va. [linkOnly] = la app no acepta texto precargado: solo el enlace.
+ * Un acceso de «Compartir app» (SET-11.1): etiqueta, su red (el Botón red social M «Según tema»; `null` = el correo, que
+ * el Figma pinta con una «@») y la app a la que va. [linkOnly] = la app no acepta texto precargado: solo el enlace.
  * Sin [packageName], el correo.
  */
 enum class InviteTarget(
     @StringRes val label: Int,
-    @StringRes val mark: Int,
+    val network: HbSocialNetwork?,
     val packageName: String?,
     val linkOnly: Boolean = false,
 ) {
-    WhatsApp(R.string.settings_invite_whatsapp, R.string.settings_invite_whatsapp_mark, "com.whatsapp"),
-    Instagram(R.string.settings_invite_instagram, R.string.settings_invite_instagram_mark, "com.instagram.android", linkOnly = true),
-    Facebook(R.string.settings_invite_facebook, R.string.settings_invite_facebook_mark, "com.facebook.katana", linkOnly = true),
-    TikTok(R.string.settings_invite_tiktok, R.string.settings_invite_tiktok_mark, "com.zhiliaoapp.musically", linkOnly = true),
-    X(R.string.settings_invite_x, R.string.settings_invite_x_mark, "com.twitter.android"),
-    Mail(R.string.settings_invite_mail, R.string.settings_invite_mail_mark, null),
+    WhatsApp(R.string.settings_invite_whatsapp, HbSocialNetwork.WhatsApp, "com.whatsapp"),
+    Instagram(R.string.settings_invite_instagram, HbSocialNetwork.Instagram, "com.instagram.android", linkOnly = true),
+    Facebook(R.string.settings_invite_facebook, HbSocialNetwork.Facebook, "com.facebook.katana", linkOnly = true),
+    TikTok(R.string.settings_invite_tiktok, HbSocialNetwork.TikTok, "com.zhiliaoapp.musically", linkOnly = true),
+    X(R.string.settings_invite_x, HbSocialNetwork.X, "com.twitter.android"),
+    Mail(R.string.settings_invite_mail, null, null),
 }
 
 /**
@@ -187,8 +191,8 @@ private fun FeedbackContent(instagram: Boolean, onAction: (SettingsAction) -> Un
 }
 
 /**
- * SET-11.1: los seis accesos (círculo `bg/muted` de 48 con el marcador y la etiqueta Label/S `content/secondary` 8
- * debajo, repartidos a lo ancho) y, 16 debajo, el enlace en un campo con borde y radio 12 con «Copiar» (Button
+ * SET-11.1: los seis accesos (Botón red social M «Según tema»; el correo, círculo `bg/subtle` de 48 con la «@» en
+ * Label/M/Bold; la etiqueta Label/S `content/secondary` 8 debajo; repartidos a lo ancho) y, 16 debajo, el enlace en un campo con borde y radio 12 con «Copiar» (Button
  * Secondary S) a la derecha; tras copiar, «Enlace copiado» con el check (como Compartir perfil).
  */
 @Composable
@@ -244,16 +248,29 @@ private fun InviteTargetItem(target: InviteTarget, onClick: () -> Unit) {
             .testTag(inviteTargetTag(target)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(INVITE_TARGET_DIAMETER)
-                .clip(CircleShape)
-                .background(colors.bgMuted)
-                .indication(source, ripple())
-                .clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            HbText(stringResource(target.mark), HbTheme.type.labelMBold, maxLines = 1)
+        val network = target.network
+        if (network != null) {
+            // Sin clic ni nombre propios: los lleva la columna (con la etiqueta); aquí solo el ripple.
+            HbSocialNetworkButton(
+                network = network,
+                contentDescription = null,
+                onClick = null,
+                size = HbSocialNetworkSize.M,
+                color = HbSocialNetworkColor.Theme,
+                interactionSource = source,
+            )
+        } else {
+            Box(
+                Modifier
+                    .size(INVITE_TARGET_DIAMETER)
+                    .clip(CircleShape)
+                    .background(colors.bgSubtle)
+                    .indication(source, hbRipple(colors.contentPrimary))
+                    .clearAndSetSemantics { },
+                contentAlignment = Alignment.Center,
+            ) {
+                HbText(stringResource(R.string.settings_invite_mail_mark), HbTheme.type.labelMBold, maxLines = 1)
+            }
         }
         Spacer(Modifier.height(HbSpacing.xs))
         HbText(label, HbTheme.type.labelS, color = colors.contentSecondary, maxLines = 1, softWrap = false)

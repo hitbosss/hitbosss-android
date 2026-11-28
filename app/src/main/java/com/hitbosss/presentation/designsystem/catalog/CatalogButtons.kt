@@ -22,13 +22,17 @@ import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbRecordButton
 import com.hitbosss.presentation.designsystem.components.HbRecordState
 import com.hitbosss.presentation.designsystem.components.HbSocialButton
+import com.hitbosss.presentation.designsystem.components.HbSocialNetwork
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkButton
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkColor
+import com.hitbosss.presentation.designsystem.components.HbSocialNetworkSize
 import com.hitbosss.presentation.designsystem.components.HbSocialProvider
 import com.hitbosss.presentation.designsystem.components.HbSocialStyle
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.DarkHbColors
 import com.hitbosss.presentation.designsystem.theme.LightHbColors
 
-/** Buttons: Button, Icon Button, FAB, Botón grabar y Botón social (ds-actions.md). */
+/** Buttons: Button, Icon Button, FAB, Botón grabar, Botón social y Botón red social (ds-actions.md, LIBRARY 2.06). */
 @Composable
 internal fun CatalogButtons() {
     CatalogComponent("Button") {
@@ -117,6 +121,33 @@ internal fun CatalogButtons() {
             CatalogSurface(DarkHbColors.bgCanvas, Modifier.fillMaxWidth()) {
                 HbSocialButton(HbSocialProvider.Google, onClick = {}, modifier = Modifier.fillMaxWidth(),
                     style = HbSocialStyle.Dark)
+            }
+        }
+    }
+
+    CatalogComponent("Botón red social") {
+        CatalogVariant("Blanco (cabecera de Perfil) · S, M, L") {
+            CatalogSurface(DarkHbColors.bgCanvas, Modifier.fillMaxWidth()) {
+                CatalogRow {
+                    HbSocialNetworkSize.entries.forEach { size ->
+                        HbSocialNetworkButton(HbSocialNetwork.Instagram, "Instagram", onClick = {}, size = size,
+                            color = HbSocialNetworkColor.White)
+                    }
+                }
+            }
+        }
+        CatalogVariant("Según tema (hojas) · S, M, L") {
+            CatalogRow {
+                HbSocialNetworkSize.entries.forEach { size ->
+                    HbSocialNetworkButton(HbSocialNetwork.Instagram, "Instagram", onClick = {}, size = size)
+                }
+            }
+        }
+        CatalogVariant("Red · 10 opciones (M, Según tema)") {
+            CatalogRow {
+                HbSocialNetwork.entries.forEach { network ->
+                    HbSocialNetworkButton(network, network.name, onClick = {})
+                }
             }
         }
     }

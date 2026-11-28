@@ -22,7 +22,8 @@
     <string name="profile_position" translatable="false">#%1$s</string>
     <string name="profile_unit_hp" translatable="false">HP</string>
     <!-- Redes de la cabecera: el botón se anuncia «Abrir Instagram». Nombres de marca, sin traducir. -->
-    <string name="profile_social_open">Abrir %1$s</string>
+    <!-- Botón red social: nombre de la red y cuenta para TalkBack (ficha, Accesibilidad: «Instagram de marcos_vidal»). -->
+    <string name="profile_social_account">%1$s de %2$s</string>
     <string name="profile_social_instagram" translatable="false">Instagram</string>
     <string name="profile_social_tiktok" translatable="false">TikTok</string>
     <string name="profile_social_facebook" translatable="false">Facebook</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de Facebook del Figma (LIBRARY, «Iconos · Redes sociales», 24 × 24, un color): assets-4.0/figma-iconos/social_facebook.svg.
+     Se pinta con tint (blanco o content/primary) desde HbSocialNetworkButton. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:pathData="M12 0C18.6274 0 24 5.3726 24 12C24 18.1352 19.3955 23.1944 13.4538 23.9121L13.4538 15.667L16.7001 15.667L17.3734 12L13.4538 12L13.4538 10.7031C13.4538 9.7342 13.6439 9.0634 14.0799 8.6348C14.5159 8.2063 15.1979 8.0199 16.1817 8.0199C16.4307 8.0199 16.6599 8.0224 16.8633 8.0274C17.1591 8.0346 17.4002 8.047 17.568 8.0647L17.568 4.7405C17.501 4.7218 17.4218 4.7032 17.3331 4.6849C17.1321 4.6433 16.8822 4.6032 16.6136 4.5681C16.0523 4.4945 15.4093 4.4423 14.9594 4.4423C13.1424 4.4423 11.7692 4.831 10.8107 5.6362C9.6539 6.6079 9.1011 8.1862 9.1011 10.4199L9.1011 12L6.6266 12L6.6266 15.667L9.1011 15.667L9.1011 23.6466C3.8743 22.3498 0 17.6277 0 12C0 5.3726 5.3726 0 12 0Z" />
+</vector>

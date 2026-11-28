@@ -77,6 +77,7 @@ import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSegmentedType
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
+import com.hitbosss.presentation.designsystem.components.HbSocialNetwork
 import com.hitbosss.presentation.designsystem.components.HbStatsCard
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
@@ -660,23 +661,41 @@ internal fun headerContent(user: UserSummary): HbProfileHeaderContent.Data {
     )
 }
 
-/** Un botón por red con enlace: glifo según su nombre (Instagram y TikTok; el resto, el de enlace). */
+/** Un botón por red con enlace y nombre conocido, con su logo (Botón red social); las que no son de las 9, fuera. */
 @Composable
 private fun SocialNetwork.toHeaderSocial(): HbProfileSocial? {
     if (url.isBlank()) return null
-    val (label, icon) = when (name.trim().lowercase()) {
-        "instagram" -> stringResource(R.string.profile_social_instagram) to R.drawable.ic_social_instagram
-        "tiktok" -> stringResource(R.string.profile_social_tiktok) to R.drawable.ic_social_tiktok
-        "facebook" -> stringResource(R.string.profile_social_facebook) to R.drawable.ic_social_link
-        "x", "twitter" -> stringResource(R.string.profile_social_x) to R.drawable.ic_social_link
-        "youtube" -> stringResource(R.string.profile_social_youtube) to R.drawable.ic_social_link
-        "strava" -> stringResource(R.string.profile_social_strava) to R.drawable.ic_social_link
-        "threads" -> stringResource(R.string.profile_social_threads) to R.drawable.ic_social_link
-        "snapchat" -> stringResource(R.string.profile_social_snapchat) to R.drawable.ic_social_link
-        "telegram" -> stringResource(R.string.profile_social_telegram) to R.drawable.ic_social_link
-        else -> name to R.drawable.ic_social_link
+    val network = profileSocialNetwork(name) ?: return null
+    val label = when (network) {
+        HbSocialNetwork.Instagram -> R.string.profile_social_instagram
+        HbSocialNetwork.TikTok -> R.string.profile_social_tiktok
+        HbSocialNetwork.Facebook -> R.string.profile_social_facebook
+        HbSocialNetwork.X -> R.string.profile_social_x
+        HbSocialNetwork.YouTube -> R.string.profile_social_youtube
+        HbSocialNetwork.Strava -> R.string.profile_social_strava
+        HbSocialNetwork.Threads -> R.string.profile_social_threads
+        HbSocialNetwork.Snapchat -> R.string.profile_social_snapchat
+        HbSocialNetwork.Telegram -> R.string.profile_social_telegram
+        HbSocialNetwork.WhatsApp -> return null
     }
-    return HbProfileSocial(label, icon, url)
+    return HbProfileSocial(network, stringResource(label), username.trim().removePrefix("@"), url)
+}
+
+/**
+ * La red del perfil por su `name` del API (sin distinguir mayúsculas; `twitter` es X). Solo las 9 del API: WhatsApp no
+ * es red del perfil (D3) y un nombre desconocido no se pinta (no hay logo).
+ */
+internal fun profileSocialNetwork(name: String): HbSocialNetwork? = when (name.trim().lowercase()) {
+    "instagram" -> HbSocialNetwork.Instagram
+    "tiktok" -> HbSocialNetwork.TikTok
+    "facebook" -> HbSocialNetwork.Facebook
+    "x", "twitter" -> HbSocialNetwork.X
+    "youtube" -> HbSocialNetwork.YouTube
+    "strava" -> HbSocialNetwork.Strava
+    "threads" -> HbSocialNetwork.Threads
+    "snapchat" -> HbSocialNetwork.Snapchat
+    "telegram" -> HbSocialNetwork.Telegram
+    else -> null
 }
 
 /** Medidas del marco PRF-01.1. */

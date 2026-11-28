@@ -103,7 +103,7 @@
 | F14.2 | Recorridos `auto` del checklist | F14.1 | todo | `tasks/F14.md` |
 | F14.3 | Recorridos `partial` y `write` | F14.2, José | todo | Redefinir contra PRE con José (qué se escribe y con qué cuenta) |
 | F15.1 | Imágenes del Figma nuevo a `res/` (9 heros y GA-ASSETS) | tag `a4-f13-done` | done | 9 heros 1170×600 (5 nuevas; `heroPhoto()` no nulo), splash y cierre de Compartir con la foto del podio (escala 1,215 y −204 px contra el Figma), Acceso aplanado, textura de Perfil/Ficha, género en color, Hit publicado con el degradado del Figma Android, modal de bienvenida con filas. Calculadora, tutorial, discos, barra y miniaturas sin cambio (misma o peor imagen). APK +470 KB. 2 vueltas. 3156 tests, Figma OK |
-| F15.2 | `HbSocialButton` con los logos de las 10 redes | F15.1 | todo | `tasks/F15.md` |
+| F15.2 | `HbSocialNetworkButton` con los logos de las 10 redes | F15.1 | done | Componente del DS «Botón red social» (S/M/L, Blanco/Según tema; `HbSocialButton` ya era el de Google) y 10 VectorDrawables `ic_social_*`; en la cabecera de Perfil (S Blanco, 16 %) y en Compartir app (M Según tema; correo = «@» de texto como el Figma). No en Editar perfil ni Compartir perfil: el Figma nuevo no lo usa ahí. TalkBack «Instagram de <cuenta>». Fuera `ic_social_link`. 1 vuelta. 3165 tests, Figma OK |
 | F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | todo | `tasks/F15.md` |
 | F15.4 | Hits archivados (parte visual; D1 pendiente) | F15.3 | todo | `tasks/F15.md` |
 | F15.5 | Sesión caducada del Flujo 10 | F15.4 | todo | `tasks/F15.md` |
@@ -634,6 +634,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.2 (menores): los datos de prueba del Perfil tienen 2 redes y el Figma dibuja 4 (añadir Facebook y YouTube con F15.9); una red con nombre desconocido ya no se pinta.
 
 - F15.1 (menores): costura leve en Acceso en ventanas anchas (#090909 de la foto frente a `bg/canvas`); borde degradado de la tarjeta «Ficha · carnet» del Figma nuevo sin aplicar (tarea aparte); el splash en horizontal recorta casi todo el podio; `flatten_welcome.sh` usa la ruta absoluta del PDF.
 
@@ -1534,3 +1536,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | Decisiones de José sobre el Figma nuevo (D1–D10, `tasks/F15.md`): archivado no cuenta, sin WhatsApp, enlaces sin tocar, calculadora como iOS, Live Update, Compartir rediseñado en la 4.0.0, borrar fotos de progreso; API F6.15 (quitar foto) y F6.16 (mantenimiento) apuntadas en `../hitbosss-api` (sin commit allí). |
 | 2026-11-28 | F14.1 done: checklist automatizado con Maestro montado (build de testers contra PRE, Google en el móvil). 2 vueltas. Falta la primera pasada en el móvil de José. |
 | 2026-11-28 | F15.1 done: imágenes del Figma nuevo en la app (9 heros, splash, Acceso, perfil, ficha, género, Hit publicado, bienvenida, cierre de Compartir). 2 vueltas. 3156 tests. |
+| 2026-11-28 | F15.2 done: botón de red social del DS con los logos reales en Perfil y Compartir app. 1 vuelta. 3165 tests. |

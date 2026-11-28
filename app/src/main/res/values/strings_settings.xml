@@ -50,17 +50,12 @@
     <string name="settings_invite_message">Comparte la app y compite con tus amigos en el ranking.</string>
     <string name="settings_invite_mail">Correo</string>
     <string name="settings_invite_copy">Copiar</string>
-    <!-- Accesos de la hoja: nombres de marca y su marcador (iniciales en el círculo, como el Figma hasta tener los iconos de marca) -->
+    <!-- Accesos de la hoja: nombres de marca y la «@» del círculo del correo (las redes llevan su logo, HbSocialNetworkButton) -->
     <string name="settings_invite_whatsapp" translatable="false">WhatsApp</string>
     <string name="settings_invite_instagram" translatable="false">Instagram</string>
     <string name="settings_invite_facebook" translatable="false">Facebook</string>
     <string name="settings_invite_tiktok" translatable="false">TikTok</string>
     <string name="settings_invite_x" translatable="false">X</string>
-    <string name="settings_invite_whatsapp_mark" translatable="false">WA</string>
-    <string name="settings_invite_instagram_mark" translatable="false">IG</string>
-    <string name="settings_invite_facebook_mark" translatable="false">FB</string>
-    <string name="settings_invite_tiktok_mark" translatable="false">TT</string>
-    <string name="settings_invite_x_mark" translatable="false">X</string>
     <string name="settings_invite_mail_mark" translatable="false">@</string>
     <string name="settings_invite_link_label">Enlace de la app</string>
 

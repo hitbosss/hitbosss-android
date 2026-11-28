@@ -64,16 +64,16 @@ Las demás fotos de Subir Hit y la de la calculadora salen bien del PDF. Solo ha
 
 | ✓ | Fichero | Dónde sale | Hoy |
 |---|---|---|---|
-| [ ] | `social_instagram.svg` | Perfil (botón blanco), Editar perfil, Compartir app | Icono de cámara genérico |
-| [ ] | `social_tiktok.svg` | Ídem | Nota musical genérica |
-| [ ] | `social_facebook.svg` | Ídem | Icono de enlace |
-| [ ] | `social_x.svg` | Ídem | Icono de enlace |
-| [ ] | `social_youtube.svg` | Perfil, Editar perfil | Icono de enlace |
-| [ ] | `social_strava.svg` | Perfil, Editar perfil | Icono de enlace |
-| [ ] | `social_threads.svg` | Perfil, Editar perfil | Icono de enlace |
-| [ ] | `social_snapchat.svg` | Perfil, Editar perfil | Icono de enlace |
-| [ ] | `social_telegram.svg` | Perfil, Editar perfil | Icono de enlace |
-| [ ] | `share_whatsapp.svg` | Compartir app | Círculo con «WA» |
+| [x] | `social_instagram.svg` | Perfil (botón blanco), Editar perfil, Compartir app | Icono de cámara genérico |
+| [x] | `social_tiktok.svg` | Ídem | Nota musical genérica |
+| [x] | `social_facebook.svg` | Ídem | Icono de enlace |
+| [x] | `social_x.svg` | Ídem | Icono de enlace |
+| [x] | `social_youtube.svg` | Perfil, Editar perfil | Icono de enlace |
+| [x] | `social_strava.svg` | Perfil, Editar perfil | Icono de enlace |
+| [x] | `social_threads.svg` | Perfil, Editar perfil | Icono de enlace |
+| [x] | `social_snapchat.svg` | Perfil, Editar perfil | Icono de enlace |
+| [x] | `social_telegram.svg` | Perfil, Editar perfil | Icono de enlace |
+| [x] | `share_whatsapp.svg` | Compartir app | Círculo con «WA» |
 | [ ] | `share_mail.svg` | Compartir app (correo) | Círculo con «@» |
 
 > iOS ya tiene los 9 de redes en `feature/4.0.0` (`Images.xcassets/social*.imageset`): son SVG de un color, como hacen

@@ -13,7 +13,7 @@
         <item quantity="one">year</item>
         <item quantity="other">years</item>
     </plurals>
-    <string name="profile_social_open">Open %1$s</string>
+    <string name="profile_social_account">%2$s on %1$s</string>
     <string name="profile_tab_summary">Summary</string>
     <string name="profile_tab_hits">Hits</string>
     <string name="profile_tab_progress">Progress</string>

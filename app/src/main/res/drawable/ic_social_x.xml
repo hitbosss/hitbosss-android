@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de X del Figma (LIBRARY, «Iconos · Redes sociales», 24 × 24, un color): assets-4.0/figma-iconos/social_x.svg.
+     Se pinta con tint (blanco o content/primary) desde HbSocialNetworkButton. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="1" android:translateY="1.9039">
+        <path android:fillColor="#FF000000" android:pathData="M17.3263 0L20.6998 0L13.3297 8.4235L22 19.886L15.2112 19.886L9.894 12.934L3.8099 19.886L0.4344 19.886L8.3174 10.8761L0 0L6.9611 0L11.7674 6.3543L17.3263 0ZM16.1423 17.8668L18.0116 17.8668L5.9454 1.9131L3.9395 1.9131L16.1423 17.8668Z" />
+    </group>
+</vector>

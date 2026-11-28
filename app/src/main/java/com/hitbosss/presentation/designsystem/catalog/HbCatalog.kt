@@ -159,7 +159,7 @@ private fun CatalogIndex(onOpen: (CatalogSection) -> Unit) {
 
 /** Grupos del Design System en el orden del Figma (`Scope-ref/Design System/<grupo>`). */
 internal enum class CatalogSection(val title: String, val components: String) {
-    Buttons("Buttons", "Button, Icon Button, FAB, Botón grabar, Botón social"),
+    Buttons("Buttons", "Button, Icon Button, FAB, Botón grabar, Botón social, Botón red social"),
     ChipsAndTabs("Chips and tabs", "Chip, Segmented Control (Segment y Underline)"),
     TagsAndBadges("Tags and badges", "Tag, Badge"),
     FormControls("Form Controls", "Text Field, Search Field, Checkbox, Radio, Switch, Option Row, Exercise Selector"),

@@ -110,7 +110,7 @@ class ProfileScreenTest {
     fun `una red abre su enlace`() {
         show(loaded)
 
-        compose.onNodeWithContentDescription("Abrir Instagram").performClick()
+        compose.onNodeWithContentDescription("Instagram de marcos_vidal").performClick()
 
         assertEquals(listOf(ProfileAction.OpenSocial("https://instagram.com/marcos_vidal")), actions)
     }
