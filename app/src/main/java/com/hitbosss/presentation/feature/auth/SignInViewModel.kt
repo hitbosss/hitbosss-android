@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
+import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.repository.AuthRepository
@@ -36,6 +37,8 @@ import javax.inject.Inject
  * @param termsSheet la hoja «Términos y condiciones» (LOG-07.3) tras entrar con Google con una cuenta sin ficha
  *   (propuesta de LOG-04), con sus casillas ([consent]).
  * @param legalSheet el texto legal abierto desde un enlace de la hoja; `null` = ninguno.
+ * @param sessionExpired Login/Flujo 10.4: el aviso en línea «Tu sesión ha caducado» encima del formulario (llega con la
+ *   sesión caducada, con el correo ya escrito); `null` = sin aviso.
  */
 data class SignInUiState(
     val email: String = "",
@@ -46,6 +49,7 @@ data class SignInUiState(
     val termsSheet: Boolean = false,
     val consent: TermsConsent = TermsConsent(),
     val legalSheet: LegalSheet? = null,
+    val sessionExpired: SessionExpiredNotice? = null,
 ) {
     /**
      * B45: el botón solo se activa con el formulario válido, que al iniciar sesión es tener correo y contraseña escritos.
@@ -54,6 +58,9 @@ data class SignInUiState(
      */
     val canSubmit: Boolean get() = !submitting && email.isNotBlank() && password.isNotEmpty()
 }
+
+/** La variante del aviso de sesión caducada (10.4): la cuenta entraba con correo o con Google. */
+enum class SessionExpiredNotice { Email, Google }
 
 /** Lo que hace el usuario en Iniciar sesión. */
 sealed interface SignInAction {
@@ -111,6 +118,12 @@ sealed interface SignInEvent {
     data object OpenApp : SignInEvent
 
     /**
+     * Dentro con la misma cuenta cuya sesión caducó en mitad del uso (10.3/10.4): de vuelta a la pantalla donde estaba,
+     * que sigue debajo.
+     */
+    data object ReturnToApp : SignInEvent
+
+    /**
      * Cuenta Firebase sin ficha (`/login` con `isUserInApi = false`): con correo, directamente; con Google, tras aceptar
      * los términos en la hoja.
      */
@@ -141,12 +154,16 @@ sealed interface SignInEvent {
  * la hoja de términos; «Continuar» con las dos casillas lleva a la ficha y «Cerrar» cierra la sesión de Firebase (sin
  * aceptar no se sigue ni queda una sesión a medias). La hoja abierta sobrevive a la muerte del proceso. «Continuar» recuerda
  * la aceptación de esa cuenta ([TermsRepository]): si falta, la ficha vuelve a pedirla.
+ *
+ * Sesión caducada (Login/Flujo 10.4): con los argumentos de la ruta, el aviso en línea (correo o Google) y el correo ya
+ * escrito; si se abrió encima de la app y se vuelve a entrar con la misma cuenta, [SignInEvent.ReturnToApp].
  */
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val resolvePostLogin: ResolvePostLoginUseCase,
     private val termsRepository: TermsRepository,
+    private val refreshCoordinator: RefreshCoordinator,
     @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -156,6 +173,11 @@ class SignInViewModel @Inject constructor(
             email = savedStateHandle[EMAIL_ARG] ?: "",
             passwordChanged = savedStateHandle[PASSWORD_CHANGED_ARG] ?: false,
             termsSheet = savedStateHandle[TERMS_SHEET_KEY] ?: false,
+            sessionExpired = when {
+                savedStateHandle.get<Boolean>(SESSION_EXPIRED_ARG) != true -> null
+                savedStateHandle.get<Boolean>(EXPIRED_WITH_GOOGLE_ARG) == true -> SessionExpiredNotice.Google
+                else -> SessionExpiredNotice.Email
+            },
         ),
     )
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
@@ -181,6 +203,9 @@ class SignInViewModel @Inject constructor(
 
     /** La cuenta de esa sesión (para recordar que aceptó los términos). */
     private var sessionUid: String? = null
+
+    /** La cuenta cuya sesión caducó encima de la app: si se vuelve a entrar con ella, se vuelve donde estaba. */
+    private val returnUid: String? = savedStateHandle.get<String>(RETURN_UID_ARG)?.takeIf { it.isNotEmpty() }
 
     fun onAction(action: SignInAction) {
         val busy = _state.value.submitting
@@ -292,7 +317,17 @@ class SignInViewModel @Inject constructor(
     /** La segunda capa: `GET /login`. Al navegar se queda «entrando» (la pantalla se va). */
     private suspend fun resolveDestination() {
         when (val destination = resolvePostLogin()) {
-            PostLoginDestination.Main -> _events.send(SignInEvent.OpenApp)
+            PostLoginDestination.Main -> {
+                // Tras la muerte del proceso la cuenta es la de la sesión abierta (como en «Continuar» de la hoja).
+                val uid = sessionUid ?: authRepository.currentUser()?.uid
+                if (returnUid != null && uid == returnUid) {
+                    // Lo de debajo puede haberse quedado con el error de la llamada que caducó: que recargue.
+                    refreshCoordinator.onSessionRestored()
+                    _events.send(SignInEvent.ReturnToApp)
+                } else {
+                    _events.send(SignInEvent.OpenApp)
+                }
+            }
             PostLoginDestination.CompleteProfile ->
                 if (googleSession) openTermsSheet() else _events.send(SignInEvent.OpenCompleteProfile)
             is PostLoginDestination.Stay -> fail(
@@ -325,6 +360,9 @@ class SignInViewModel @Inject constructor(
         /** Nombres de las propiedades de [com.hitbosss.presentation.navigation.Routes.SignIn] (test en AppNavGraphTest). */
         internal const val PASSWORD_CHANGED_ARG = "passwordChanged"
         internal const val EMAIL_ARG = "email"
+        internal const val SESSION_EXPIRED_ARG = "sessionExpired"
+        internal const val EXPIRED_WITH_GOOGLE_ARG = "expiredWithGoogle"
+        internal const val RETURN_UID_ARG = "returnUid"
 
         /** La hoja de términos abierta (estado guardado: la sesión de Google sigue en Firebase si el proceso muere). */
         private const val TERMS_SHEET_KEY = "termsSheet"

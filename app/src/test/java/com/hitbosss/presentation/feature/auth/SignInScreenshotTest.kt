@@ -1,6 +1,9 @@
 package com.hitbosss.presentation.feature.auth
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -9,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,11 +28,13 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.HbFontScale
+import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.HbToastVisuals
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
 import com.hitbosss.presentation.navigation.MainScaffold
+import com.hitbosss.presentation.navigation.SessionExpiredDialog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -168,6 +174,43 @@ class SignInScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun googleTermsDark() = capture(screen = true) { SignInScreen(SignInUiState(termsSheet = true), onAction = {}) }
 
+    /** Login/Flujo 10.4: con la sesión caducada, el aviso en línea y el correo ya escrito (y la variante de Google). */
+    @Test @Config(qualifiers = LIGHT)
+    fun sessionExpiredLight() = signIn(SESSION_EXPIRED)
+
+    @Test @Config(qualifiers = DARK)
+    fun sessionExpiredDark() = signIn(SESSION_EXPIRED)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun sessionExpiredGoogleLight() = signIn(SESSION_EXPIRED.copy(sessionExpired = SessionExpiredNotice.Google))
+
+    @Test @Config(qualifiers = DARK)
+    fun sessionExpiredGoogleDark() = signIn(SESSION_EXPIRED.copy(sessionExpired = SessionExpiredNotice.Google))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun sessionExpired130() = signIn(SESSION_EXPIRED)
+
+    /** Login/Flujo 10.3: el diálogo de la sesión caducada encima de la app (otra ventana: pantalla entera). */
+    @Test @Config(qualifiers = LIGHT)
+    fun sessionExpiredDialogLight() = sessionExpiredDialog()
+
+    @Test @Config(qualifiers = DARK)
+    fun sessionExpiredDialogDark() = sessionExpiredDialog()
+
+    private fun sessionExpiredDialog() = capture(screen = true) {
+        MainScaffold(
+            selectedTab = HbMainTab.Ranking,
+            onSelectTab = {},
+            showUploadHit = true,
+            onUploadHit = {},
+            toastHostState = remember { SnackbarHostState() },
+        ) {
+            Box(Modifier.fillMaxSize().background(HbTheme.colors.bgCanvas))
+        }
+        SessionExpiredDialog(onSignIn = {})
+    }
+
     @Test @Config(qualifiers = LIGHT)
     fun credentialsErrorLargeFont() = capture { HbFontScale(2f) { SignInScreen(CREDENTIALS_ERROR, onAction = {}) } }
 
@@ -179,5 +222,6 @@ class SignInScreenshotTest {
         val FILLED = SignInUiState(email = "correodeprueba@gmail.com", password = "Contraseña12")
         val SUBMITTING = SignInUiState(email = "rafabruto@gmail.com", password = "Contraseña", submitting = true)
         val CREDENTIALS_ERROR = FILLED.copy(credentialsError = true)
+        val SESSION_EXPIRED = SignInUiState(email = "marcos.vidal@email.com", sessionExpired = SessionExpiredNotice.Email)
     }
 }

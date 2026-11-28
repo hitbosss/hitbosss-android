@@ -37,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.hitbosss.R
 import com.hitbosss.data.auth.GoogleAuthClient
+import com.hitbosss.presentation.designsystem.components.HbAlert
+import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
@@ -60,6 +62,7 @@ import kotlinx.coroutines.launch
  * (Credential Manager, con el contexto de la actividad) y los Toast de error de la app.
  *
  * @param onOpenApp dentro (LOG-02.5): a Ranking.
+ * @param onReturnToApp dentro con la cuenta cuya sesión caducó en mitad del uso: a la pantalla donde estaba (10.4).
  * @param onOpenCompleteProfile cuenta Firebase sin ficha (con Google, tras aceptar los términos en la hoja).
  * @param onRecoverPassword «¿Has olvidado tu contraseña?» (LOG-08.2), con el correo escrito.
  * @param onCreateAccount «Crear cuenta» del pie (LOG-05.2, sustituye a esta pantalla en la pila).
@@ -68,6 +71,7 @@ import kotlinx.coroutines.launch
 fun SignInRoute(
     onBack: () -> Unit,
     onOpenApp: () -> Unit,
+    onReturnToApp: () -> Unit,
     onOpenCompleteProfile: () -> Unit,
     onRecoverPassword: (email: String) -> Unit,
     onCreateAccount: () -> Unit,
@@ -76,6 +80,7 @@ fun SignInRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val back by rememberUpdatedState(onBack)
     val openApp by rememberUpdatedState(onOpenApp)
+    val returnToApp by rememberUpdatedState(onReturnToApp)
     val openCompleteProfile by rememberUpdatedState(onOpenCompleteProfile)
     val recoverPassword by rememberUpdatedState(onRecoverPassword)
     val createAccount by rememberUpdatedState(onCreateAccount)
@@ -91,6 +96,7 @@ fun SignInRoute(
             viewModel.events.collect { event ->
                 when (event) {
                     SignInEvent.OpenApp -> openApp()
+                    SignInEvent.ReturnToApp -> returnToApp()
                     SignInEvent.OpenCompleteProfile -> openCompleteProfile()
                     is SignInEvent.OpenRecoverPassword -> recoverPassword(event.email)
                     SignInEvent.OpenSignUp -> createAccount()
@@ -125,7 +131,9 @@ fun SignInRoute(
  * Mientras entra (LOG-02.A) solo cambia el botón, como en el dibujo; el resto no responde ([SignInViewModel]). Los
  * Toast de la app salen 30 por encima del botón (LOG-02.B: el ancla queda 20 por encima del botón y el Toast va a 10
  * del ancla). Al llegar de cambiar la contraseña, el aviso «Contraseña cambiada» (LOG-08.10, Dialog del DS con un solo
- * botón). Con Google y una cuenta sin ficha, la hoja «Términos y condiciones» ([TermsSheet], LOG-07.3).
+ * botón). Con Google y una cuenta sin ficha, la hoja «Términos y condiciones» ([TermsSheet], LOG-07.3). Con la sesión
+ * caducada (Login/Flujo 10.4), el aviso en línea «Tu sesión ha caducado» (Alert Info sin aspa) encima del correo, a 16
+ * de la cabecera y a 16 del campo, con su variante de Google.
  */
 @Composable
 fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifier: Modifier = Modifier) {
@@ -204,6 +212,19 @@ fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifie
 @Composable
 private fun SignInForm(state: SignInUiState, onAction: (SignInAction) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
+        state.sessionExpired?.let { notice ->
+            HbAlert(
+                type = HbAlertType.Info,
+                title = stringResource(R.string.auth_session_expired_title),
+                message = stringResource(
+                    when (notice) {
+                        SessionExpiredNotice.Email -> R.string.auth_session_expired_alert_message
+                        SessionExpiredNotice.Google -> R.string.auth_session_expired_alert_google
+                    },
+                ),
+            )
+            Spacer(Modifier.height(HbSpacing.md))
+        }
         HbTextField(
             value = state.email,
             onValueChange = { onAction(SignInAction.EmailChanged(it)) },
@@ -275,6 +296,17 @@ private fun SignInScreenErrorPreview() {
     HbTheme {
         SignInScreen(
             SignInUiState(email = "correodeprueba@gmail.com", password = "Contraseña12", credentialsError = true),
+            onAction = {},
+        )
+    }
+}
+
+@Preview(name = "Sesión caducada", widthDp = 390, heightDp = 844)
+@Composable
+private fun SignInScreenSessionExpiredPreview() {
+    HbTheme {
+        SignInScreen(
+            SignInUiState(email = "marcos.vidal@email.com", sessionExpired = SessionExpiredNotice.Email),
             onAction = {},
         )
     }

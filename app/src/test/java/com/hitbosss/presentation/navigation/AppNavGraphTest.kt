@@ -15,11 +15,15 @@ import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.auth.AccessViewModel
 import com.hitbosss.presentation.feature.auth.NewPasswordViewModel
 import com.hitbosss.presentation.feature.auth.RecoverPasswordViewModel
+import com.hitbosss.presentation.feature.auth.SignInNavigation
 import com.hitbosss.presentation.feature.auth.SignInViewModel
+import com.hitbosss.presentation.feature.auth.signInNavigation
 import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
 import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
 import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
 import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
+import com.hitbosss.presentation.feature.auth.openSignUpLeavingApp
+import com.hitbosss.presentation.feature.auth.returnToAppAfterExpiry
 import com.hitbosss.presentation.feature.hit.VISIBLE_HIT_ID
 import com.hitbosss.presentation.feature.ranking.RANKING_UPLOAD_EXERCISE
 import com.hitbosss.presentation.feature.upload.openUploadHit
@@ -565,5 +569,144 @@ class AppNavGraphTest {
         nav.openUploadHit()
 
         assertEquals("squat", nav.currentBackStackEntry!!.toRoute<Routes.UploadHit>().exercise)
+    }
+
+    // Sesión caducada (Login/Flujo 10.3 y 10.4, F15.5)
+
+    private val expired = ExpiredSession(uid = "u1", email = "marcos.vidal@email.com", google = true)
+
+    @Test
+    fun `al abrir con la sesion caducada queda iniciar sesion con el aviso y Acceso debajo`() {
+        nav.openSignInAtLaunchExpired(expired)
+
+        assertEquals(listOf("Access", "SignIn"), screens())
+        val entry = nav.currentBackStackEntry!!
+        assertEquals(SessionArea.Access, entry.destination.sessionArea())
+        val args = entry.arguments!!
+        assertEquals("marcos.vidal@email.com", args.getString(SignInViewModel.EMAIL_ARG))
+        assertTrue(args.getBoolean(SignInViewModel.SESSION_EXPIRED_ARG))
+        assertTrue(args.getBoolean(SignInViewModel.EXPIRED_WITH_GOOGLE_ARG))
+        // Desde el arranque no hay pantalla a la que volver.
+        assertEquals("", args.getString(SignInViewModel.RETURN_UID_ARG))
+
+        nav.popBackStack()
+        assertCurrent(Routes.Access::class)
+    }
+
+    @Test
+    fun `en mitad del uso iniciar sesion queda encima y al volver a entrar con la misma cuenta vuelve donde estaba`() {
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
+
+        nav.openSignInAfterExpiry(expired)
+        nav.openSignInAfterExpiry(expired) // un doble toque no la apila dos veces
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "SignIn"), screens())
+        assertEquals("u1", nav.currentBackStackEntry!!.arguments!!.getString(SignInViewModel.RETURN_UID_ARG))
+        assertEquals(SessionArea.Access, nav.currentDestination.sessionArea())
+
+        nav.navigate(Routes.RecoverPassword("marcos.vidal@email.com"))
+        nav.popBackStack()
+        nav.returnToAppAfterExpiry()
+
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings"), screens())
+        assertEquals(SessionArea.Session, nav.currentDestination.sessionArea())
+    }
+
+    @Test
+    fun `en mitad del uso salir de iniciar sesion o entrar con otra cuenta limpia la pila`() {
+        enterApp()
+        nav.navigate(Routes.Settings)
+        nav.openSignInAfterExpiry(expired)
+
+        // Atrás: a Acceso, sin la app debajo.
+        nav.leaveMainTo(Routes.Access())
+        assertEquals(listOf("Access"), screens())
+
+        nav.navigate(Routes.Settings)
+        nav.openSignInAfterExpiry(expired)
+        // Otra cuenta: la app desde el principio.
+        nav.leaveMainTo(Routes.RankingTab)
+        assertEquals(listOf("RankingHome"), screens())
+    }
+
+    @Test
+    fun `en mitad del uso crear cuenta saca la app de la pila y atras vuelve a Acceso`() {
+        enterApp()
+        nav.navigate(Routes.Settings)
+        nav.openSignInAfterExpiry(expired)
+
+        nav.openSignUpLeavingApp()
+
+        assertEquals(listOf("Access", "SignUp"), screens())
+        nav.popBackStack()
+        assertCurrent(Routes.Access::class)
+    }
+
+    @Test
+    fun `sin la cuenta de la sesion caducada iniciar sesion se abre como al arrancar, sin la app debajo`() {
+        enterApp()
+        nav.navigate(Routes.Settings)
+
+        nav.openSignInAfterExpiry(ExpiredSession(uid = null, email = "", google = false))
+
+        assertEquals(listOf("Access", "SignIn"), screens())
+        assertEquals("", nav.currentBackStackEntry!!.arguments!!.getString(SignInViewModel.RETURN_UID_ARG))
+    }
+
+    /** Lo que hace cada salida de Iniciar sesión abierta encima de la app ([SignInNavigation], con el grafo real). */
+    private fun signInOverApp(): SignInNavigation {
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
+        nav.openSignInAfterExpiry(expired)
+        return nav.signInNavigation(nav.currentBackStackEntry!!)
+    }
+
+    @Test
+    fun `encima de la app atras de iniciar sesion va a Acceso sin la app`() {
+        signInOverApp().back()
+        assertEquals(listOf("Access"), screens())
+    }
+
+    @Test
+    fun `encima de la app entrar con otra cuenta deja Ranking con la pila limpia`() {
+        signInOverApp().openApp()
+        assertEquals(listOf("RankingHome"), screens())
+        nav.navigateToTab(HbMainTab.Profile)
+        assertEquals(listOf("RankingHome", "ProfileHome"), screens()) // sin el Ajustes de antes
+    }
+
+    @Test
+    fun `encima de la app una cuenta sin ficha va a la ficha con la pila limpia`() {
+        signInOverApp().openCompleteProfile()
+        assertEquals(listOf("CompleteProfile"), screens())
+    }
+
+    @Test
+    fun `encima de la app con la misma cuenta vuelve a donde estaba`() {
+        signInOverApp().returnToApp()
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings"), screens())
+    }
+
+    @Test
+    fun `encima de la app crear cuenta saca la app de la pila`() {
+        signInOverApp().createAccount()
+        assertEquals(listOf("Access", "SignUp"), screens())
+    }
+
+    @Test
+    fun `desde Acceso las salidas de iniciar sesion son las de siempre`() {
+        toAccess()
+        nav.navigate(Routes.SignIn())
+        val navigation = nav.signInNavigation(nav.currentBackStackEntry!!)
+
+        navigation.openApp()
+        assertEquals(listOf("RankingHome"), screens())
+
+        nav.leaveMainTo(Routes.Access())
+        nav.navigate(Routes.SignIn())
+        nav.signInNavigation(nav.currentBackStackEntry!!).back()
+        assertEquals(listOf("Access"), screens())
     }
 }

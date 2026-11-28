@@ -25,8 +25,19 @@ object Routes {
     /**
      * Iniciar sesión (LOG-02). [passwordChanged]: llega de cambiar la contraseña, con el aviso de LOG-08.10 encima y
      * [email], el de la cuenta, ya escrito.
+     *
+     * Sesión caducada (Login/Flujo 10.4): [sessionExpired] enciende el aviso en línea «Tu sesión ha caducado» (con
+     * [expiredWithGoogle], la variante de Google) con [email] escrito. [returnUid]: se abrió encima de la app (10.3) con
+     * la sesión de esa cuenta; si se vuelve a entrar con ella, se vuelve a la pantalla donde estaba. Vacío: desde el
+     * arranque, con Acceso debajo.
      */
-    @Serializable data class SignIn(val passwordChanged: Boolean = false, val email: String = "")
+    @Serializable data class SignIn(
+        val passwordChanged: Boolean = false,
+        val email: String = "",
+        val sessionExpired: Boolean = false,
+        val expiredWithGoogle: Boolean = false,
+        val returnUid: String = "",
+    )
     @Serializable data object SignUp
 
     /** «Confirma tu correo» (LOG-08.2), con el correo que se había escrito en Iniciar sesión. */

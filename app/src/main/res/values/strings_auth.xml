@@ -161,4 +161,11 @@
     <string name="auth_profile_complete_title">¡Ficha completa!</string>
     <string name="auth_profile_complete_message">Ya puedes competir. Sube tu primer Hit y entra en el ranking.</string>
     <string name="auth_profile_photo_upload_failed">No hemos podido subir tu foto. Puedes ponerla luego desde tu perfil.</string>
+
+    <!-- Sesión caducada (Login/Flujo 10.3 y 10.4): el diálogo en mitad del uso (su botón es auth_sign_in) y el aviso en
+         línea de Iniciar sesión, con la variante de las cuentas de Google. -->
+    <string name="auth_session_expired_title">Tu sesión ha caducado</string>
+    <string name="auth_session_expired_dialog_message">Por seguridad, vuelve a iniciar sesión. Si estabas subiendo un Hit, lo tienes en Hits pendientes.</string>
+    <string name="auth_session_expired_alert_message">Vuelve a entrar para seguir donde lo dejaste.</string>
+    <string name="auth_session_expired_alert_google">Vuelve a entrar con Google</string>
 </resources>

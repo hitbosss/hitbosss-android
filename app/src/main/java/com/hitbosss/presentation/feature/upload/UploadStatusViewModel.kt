@@ -236,14 +236,19 @@ class UploadStatusViewModel @Inject constructor(
         if (inApp) {
             uid.value = auth.currentUser()?.uid
             uid.value?.let(::resumeOrphans)
+        } else {
+            // Fuera de la app (Acceso, Iniciar sesión tras la sesión caducada…) las pasadas se saltan sin sesión: al
+            // volver a entrar, aunque sea con la misma cuenta, se vuelven a recoger.
+            resumedFor = null
         }
         location.value = Location(inApp, modalAllowed && inApp)
         pick()
     }
 
     /**
-     * Al entrar en la app con una cuenta (una vez por cuenta y proceso): los Hits activos que se quedaron sin trabajo se
-     * vuelven a encolar ([UploadScheduler.resumeOrphans]; upload.md «Al arrancar la app»).
+     * Al entrar en la app con una cuenta (una vez cada vez que se entra): los Hits activos que se quedaron sin trabajo se
+     * vuelven a encolar ([UploadScheduler.resumeOrphans]; upload.md «Al arrancar la app»). Con la sesión caducada, la
+     * pasada en curso se salta (sin sesión) y el Hit queda activo: al volver a entrar sigue subiéndose.
      */
     private fun resumeOrphans(uid: String) {
         if (uid == resumedFor) return

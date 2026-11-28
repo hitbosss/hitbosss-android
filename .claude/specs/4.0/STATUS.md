@@ -106,7 +106,7 @@
 | F15.2 | `HbSocialNetworkButton` con los logos de las 10 redes | F15.1 | done | Componente del DS «Botón red social» (S/M/L, Blanco/Según tema; `HbSocialButton` ya era el de Google) y 10 VectorDrawables `ic_social_*`; en la cabecera de Perfil (S Blanco, 16 %) y en Compartir app (M Según tema; correo = «@» de texto como el Figma). No en Editar perfil ni Compartir perfil: el Figma nuevo no lo usa ahí. TalkBack «Instagram de <cuenta>». Fuera `ic_social_link`. 1 vuelta. 3165 tests, Figma OK |
 | F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | done | «Menú · Hit» flotante anclado a la miniatura o al ⋯ (`OwnHitMenuPosition`, `IntRect` en la acción): Editar inicio · Archivar · Eliminar (rojo); archivado: Mostrar en el perfil · Eliminar. Diálogo con ejercicio y peso (+ frase del ranking si cuenta), toasts nuevos, edición «Revisar Hit»/«Guardar cambios», iconos `archive`/`unarchive`. Fuera los textos «Ocultar». 1 vuelta + 3 menores. 3180 tests, Figma OK |
 | F15.4 | Hits archivados (D1: no cuentan en el ranking) | F15.3 | done | «Archivar» con Toast «Deshacer» (8 s, `UndoArchive`) en Perfil y Ver Hit; pantalla «Hits archivados» en Ajustes › Competir (cuadrícula de 3, vacío, paginación, menú del contexto Archivados reutilizando `OwnHitActions*`), fuera de Privacidad; copy propio D1 «…no cuentan en el ranking»; fuera «oculto(s)»; e2e F6/F8/F10 y checklist al día. Los `git mv` HiddenHits→ArchivedHits entraron por error en 473190b (contenido antiguo; compila). 1 vuelta. 3184 tests, Figma OK |
-| F15.5 | Sesión caducada del Flujo 10 | F15.4 | todo | `tasks/F15.md` |
+| F15.5 | Sesión caducada del Flujo 10 | F15.4 | done | En la app: HbDialog «Tu sesión ha caducado» (sin Toast; atrás no lo cierra; aplazado mientras se graba); «Iniciar sesión» cierra la sesión y abre Iniciar sesión encima con HbAlert Info y el correo escrito (variante Google); misma cuenta → vuelve a la pantalla y recarga (`onSessionRestored`); otra cuenta, atrás o ficha → pila limpia; al abrir con la sesión caducada → Acceso + Iniciar sesión; ventana de 3 s contra 401 viejos; Hits en subida a Pendientes y reencolados al volver. Gancho DEV_HOOKS `dev_expire_session` (fuera de release). 2 vueltas. 3226 tests |
 | F15.6 | Actualización obligatoria con In-App Updates (dependencia nueva: José) | F15.5, José | todo | `tasks/F15.md` |
 | F15.7 | Pantalla «Enlace no disponible» (perfil, Hit, sin conexión) | F15.5 | todo | `tasks/F15.md` |
 | F15.8 | Notificación de subida: Preparando, Varios Hits, Detenida y sonidos | F15.7 | todo | `tasks/F15.md` |
@@ -433,6 +433,8 @@ Notas que venían de las tareas (siguen valiendo):
 
 ## Contradicciones del Figma resueltas
 
+- F15.5: el botón del diálogo 10.3 a todo el ancho (ficha del Dialog del DS, A20) frente a 134 del marco; sin «Continuar con Apple» en 10.4 (B12).
+
 - F13.2: carrusel de Hits del dueño en Ver Hit en la 4.0 (José, 2026-11-26), en vez de Q16/H8 de `design/ranking.md` («un solo Hit», 4.1). Indicador del DS (la barra sigue al paso activo, P1) en vez de 13 pasos fijos.
 
 _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
@@ -634,6 +636,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.5 (menores): el `BackHandler` de Iniciar sesión encima de la app no tiene test (solo e2e); Flujo 10 sin PDF: paridad revisada por textos del .fig; un Hit que quedó en Failed por el 401 no se reintenta solo (Reintentar en Pendientes); un formulario de Subir Hit sin publicar se pierde si se entra con otra cuenta; si se mata la app ya en Iniciar sesión, el arranque va a Acceso sin aviso.
 
 - F14.2: en 3.6, si el vídeo no se puede descargar, «Compartir» no enseña ningún error en 90 s (mirar en la app); `open-other-hit.yaml` algo inestable; con `--flows` Maestro saca un aviso de shards (ruido). Pendiente en F14.3: 2.5 con permiso (escribe la ubicación) y acotar el «Aceptar» de `skip-intro.yaml`.
 
@@ -1546,3 +1550,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | F15.3 done: menú flotante de tus Hits con Archivar y textos nuevos de editar inicio y eliminar. 1 vuelta. 3180 tests. |
 | 2026-11-28 | F15.4 done: Hits archivados (Deshacer, pantalla en Ajustes › Competir, D1). 1 vuelta. 3184 tests. Un test colgado (tearDown con runBlocking) arreglado. |
 | 2026-11-28 | F14.2 done: recorridos automáticos del checklist (42 ✅ en el emulador, sin escrituras). 2 vueltas. |
+| 2026-11-28 | F15.5 done: sesión caducada del Flujo 10 (diálogo, Iniciar sesión con aviso y vuelta a la pantalla). 2 vueltas. 3226 tests. |

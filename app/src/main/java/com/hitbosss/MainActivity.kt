@@ -7,9 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.ui.Modifier
+import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.core.deeplink.DeepLinkBus
 import com.hitbosss.core.dev.DevLogin
+import com.hitbosss.core.dev.DevSessionExpiry
 import com.hitbosss.core.dev.DevShareHitSample
 import com.hitbosss.core.dev.devTestTagsAsResourceId
 import com.hitbosss.presentation.designsystem.catalog.HbCatalog
@@ -33,6 +35,8 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var deepLinks: DeepLinkBus
+
+    @Inject lateinit var sessionEvents: SessionEvents
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -62,6 +66,8 @@ class MainActivity : ComponentActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Sesión caducada a la fuerza para el e2e (A25, F15.5): con la app ya abierta.
+        if (BuildConfig.DEV_HOOKS) DevSessionExpiry.handle(intent, sessionEvents)
         deepLinks.post(AppLink.from(intent))
     }
 }

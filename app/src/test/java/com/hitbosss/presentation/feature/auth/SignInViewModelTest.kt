@@ -12,6 +12,8 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
 import com.hitbosss.domain.repository.AuthRepository
@@ -22,7 +24,9 @@ import com.hitbosss.presentation.feature.legal.LegalSheet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -66,8 +70,9 @@ class SignInViewModelTest {
         val googleTokens = mutableListOf<String>()
         var signOuts = 0
         var gate: CompletableDeferred<Unit>? = null
+        var current: AuthUser? = null
 
-        override fun currentUser(): AuthUser? = null
+        override fun currentUser(): AuthUser? = current
         override suspend fun signInWithEmailPassword(email: String, password: String): Result<AuthUser> {
             emailCalls += email to password
             gate?.await()
@@ -110,9 +115,10 @@ class SignInViewModelTest {
     private val auth = FakeAuth(Result.success(user))
     private val login = FakeLogin(listOf(inApi(true)))
     private val terms = FakeTerms()
+    private val refresh = RefreshCoordinator()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SignInViewModel(auth, ResolvePostLoginUseCase(login), terms, context, savedState)
+        SignInViewModel(auth, ResolvePostLoginUseCase(login), terms, refresh, context, savedState)
 
     private fun SignInViewModel.fill(email: String = "correodeprueba@gmail.com", password: String = "Contraseña12") {
         onAction(SignInAction.EmailChanged(email))
@@ -655,5 +661,128 @@ class SignInViewModelTest {
 
         assertEquals("correodeprueba@gmail.com", state.email)
         assertFalse(state.canSubmit)
+    }
+
+    // Sesión caducada (Login/Flujo 10.4)
+
+    private fun expiredState(google: Boolean = false, returnUid: String = "") = SavedStateHandle(
+        mapOf(
+            SignInViewModel.EMAIL_ARG to "marcos.vidal@email.com",
+            SignInViewModel.SESSION_EXPIRED_ARG to true,
+            SignInViewModel.EXPIRED_WITH_GOOGLE_ARG to google,
+            SignInViewModel.RETURN_UID_ARG to returnUid,
+        ),
+    )
+
+    @Test
+    fun `con la sesion caducada sale el aviso con el correo ya escrito`() {
+        val state = viewModel(expiredState()).state.value
+
+        assertEquals(SessionExpiredNotice.Email, state.sessionExpired)
+        assertEquals("marcos.vidal@email.com", state.email)
+        assertFalse(state.passwordChanged)
+    }
+
+    @Test
+    fun `con una cuenta de google el aviso es el de google`() {
+        assertEquals(SessionExpiredNotice.Google, viewModel(expiredState(google = true)).state.value.sessionExpired)
+    }
+
+    @Test
+    fun `sin sesion caducada no hay aviso`() {
+        assertNull(viewModel().state.value.sessionExpired)
+    }
+
+    @Test
+    fun `al volver a entrar con la misma cuenta vuelve a donde estaba y lo de debajo recarga`() = runTest {
+        val vm = viewModel(expiredState(returnUid = "uid"))
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+        val reloads = mutableListOf<RefreshReason>()
+        var metrics = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { refresh.ranking.collect { reloads += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { refresh.profile.collect { reloads += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { refresh.metrics.collect { metrics++ } }
+        runCurrent()
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+            assertEquals(SignInEvent.ReturnToApp, awaitItem())
+        }
+        advanceUntilIdle()
+        assertEquals(listOf(RefreshReason.Units, RefreshReason.Units), reloads)
+        assertEquals(1, metrics)
+    }
+
+    @Test
+    fun `con otra cuenta no recarga nada (la pila se limpia)`() = runTest {
+        val vm = viewModel(expiredState(returnUid = "otra"))
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+        val reloads = mutableListOf<RefreshReason>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { refresh.ranking.collect { reloads += it } }
+        runCurrent()
+
+        vm.onAction(SignInAction.Submit)
+        advanceUntilIdle()
+
+        assertTrue(reloads.isEmpty())
+    }
+
+    /** Tras la muerte del proceso con el Toast de `/login` fallido: la cuenta es la de la sesión de Firebase abierta. */
+    @Test
+    fun `tras la muerte del proceso reintentar login con la misma cuenta vuelve a donde estaba`() = runTest {
+        auth.current = user
+        val vm = viewModel(expiredState(returnUid = "uid"))
+
+        vm.events.test {
+            vm.onAction(SignInAction.Retry(SignInRetry.Verify))
+            advanceUntilIdle()
+            assertEquals(SignInEvent.ReturnToApp, awaitItem())
+        }
+    }
+
+    @Test
+    fun `con otra cuenta entra en la app desde el principio`() = runTest {
+        val vm = viewModel(expiredState(returnUid = "otra"))
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+    }
+
+    /** Al abrir la app con la sesión caducada no hay pantalla a la que volver. */
+    @Test
+    fun `desde el arranque entra en la app como siempre`() = runTest {
+        val vm = viewModel(expiredState())
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+            assertEquals(SignInEvent.OpenApp, awaitItem())
+        }
+    }
+
+    /** Flujo crítico: si `/login` falla al volver, no se asume nada y se queda con el Toast que repite solo `/login`. */
+    @Test
+    fun `si login falla al volver a entrar se queda y no vuelve a la app`() = runTest {
+        login.answers = listOf(Result.failure(IOException("sin red")))
+        val vm = viewModel(expiredState(returnUid = "uid"))
+        vm.onAction(SignInAction.PasswordChanged("Contraseña12"))
+
+        vm.events.test {
+            vm.onAction(SignInAction.Submit)
+            advanceUntilIdle()
+            val error = awaitItem() as SignInEvent.ShowError
+            assertEquals(SignInRetry.Verify, error.retry)
+
+            login.answers = listOf(inApi(true))
+            vm.onAction(SignInAction.Retry(SignInRetry.Verify))
+            advanceUntilIdle()
+            assertEquals(SignInEvent.ReturnToApp, awaitItem())
+        }
     }
 }

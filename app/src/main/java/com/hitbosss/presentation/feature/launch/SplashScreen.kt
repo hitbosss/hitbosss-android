@@ -66,16 +66,20 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindowBackdrop
+import com.hitbosss.presentation.navigation.ExpiredSession
 import kotlinx.coroutines.withContext
 
 /**
  * Splash de arranque (login.md ANI-SPL; LOG-01.1 = su composición final): anima la entrada de la marca mientras
  * [LaunchViewModel] decide el destino, y llama a [onFinished] cuando acaban las dos cosas (la animación no se corta;
  * si la decisión tarda más, se queda en el último fotograma). La animación solo en el primer splash del proceso y sin
- * «Quitar animaciones» (B15).
+ * «Quitar animaciones» (B15). Con [LaunchTarget.SIGN_IN_EXPIRED] pasa también la cuenta cuya sesión caducó.
  */
 @Composable
-fun SplashRoute(onFinished: (LaunchTarget) -> Unit, viewModel: LaunchViewModel = hiltViewModel()) {
+fun SplashRoute(
+    onFinished: (LaunchTarget, expired: ExpiredSession?) -> Unit,
+    viewModel: LaunchViewModel = hiltViewModel(),
+) {
     val target by viewModel.target.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val motion = remember {
@@ -91,7 +95,7 @@ fun SplashRoute(onFinished: (LaunchTarget) -> Unit, viewModel: LaunchViewModel =
         motion = motion,
         version = BuildConfig.VERSION_NAME,
         onImpact = view::performSplashImpact,
-        onFinished = onFinished,
+        onFinished = { onFinished(it, viewModel.expiredSession) },
     )
 }
 

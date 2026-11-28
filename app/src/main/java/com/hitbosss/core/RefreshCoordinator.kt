@@ -83,6 +83,17 @@ class RefreshCoordinator @Inject constructor() {
         sessionCaches.forEach { it() }
     }
 
+    /**
+     * Se vuelve a entrar con la misma cuenta tras caducar la sesión (Login/Flujo 10.4) y se vuelve a la pantalla donde
+     * estaba: lo que quedó abierto (quizá con el error de la llamada que caducó) recarga en silencio. Con el motivo más
+     * amplio que recargan ranking, perfil, Ver Hit y métricas ([RefreshReason.Units]).
+     */
+    fun onSessionRestored() {
+        invalidateRanking(RefreshReason.Units)
+        invalidateProfile(RefreshReason.Units)
+        invalidateMetrics()
+    }
+
     /** Tras guardar, editar o borrar un entrenamiento: métricas y la pestaña Progreso del perfil. */
     fun onTrainingsChanged() {
         invalidateMetrics()

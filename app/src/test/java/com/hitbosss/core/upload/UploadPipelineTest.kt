@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -60,6 +61,7 @@ class UploadPipelineTest {
     private val exporter = FakeExporter()
     private var sessionUid: String? = UID
     private val refresh = RefreshCoordinator()
+    private val sessionEvents = SessionEvents()
 
     @Before
     fun setUp() {
@@ -83,7 +85,7 @@ class UploadPipelineTest {
     private fun pipeline(): UploadPipeline {
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
-            TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
+            TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = sessionEvents),
         )
         return UploadPipeline(
             store = store,
@@ -621,6 +623,48 @@ class UploadPipelineTest {
         assertTrue(outcome is UploadOutcome.Failed)
         assertArrayEquals(RAW, store.videoFile(ID).readBytes())
         assertEquals(0, api.requestCount)
+    }
+
+    // ── Sesión caducada (Login/Flujo 10.3) ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Un 401 definitivo (el token no se puede renovar: el `TokenAuthenticator` avisa de la sesión caducada) deja el Hit
+     * en Hits pendientes: `Failed` con el vídeo y el `meta`, sin reintentar solo con una sesión que ya no vale. El
+     * diálogo dice «lo tienes en Hits pendientes»; desde allí, «Reintentar» lo sube con el mismo `clientHitId`.
+     */
+    @Test
+    fun `un 401 definitivo al crear deja el Hit en Hits pendientes con su video`() = runTest {
+        store.create(prepared(PendingHitState.Creating), finalVideo())
+        enqueueApi(OpenApiFixtures.read("createHit.401.AUTH_INVALID.json"), 401)
+        var expired = false
+        val listening = backgroundScope.launch { sessionEvents.expired.collect { expired = true } }
+        runCurrent()
+
+        val outcome = pipeline().run(ID)
+
+        assertTrue(outcome is UploadOutcome.Failed)
+        val hit = store.list(UID).single()
+        assertEquals(PendingHitState.Failed, hit.state)
+        assertEquals("AUTH_INVALID", hit.lastError?.errorCode)
+        assertArrayEquals(FINAL_BYTES, store.videoFile(ID).readBytes())
+        assertEquals(0, s3.requestCount)
+        runCurrent()
+        assertTrue("el shell se entera de la sesión caducada", expired)
+        listening.cancel()
+    }
+
+    @Test
+    fun `un 401 definitivo tras subir el video conserva el hitId y el video`() = runTest {
+        store.create(prepared(PendingHitState.Completing, hitId = 812), finalVideo())
+        enqueueApi(OpenApiFixtures.read("completeHit.401.AUTH_INVALID.json"), 401)
+
+        val outcome = pipeline().run(ID)
+
+        assertTrue(outcome is UploadOutcome.Failed)
+        val hit = store.list(UID).single()
+        assertEquals(PendingHitState.Failed, hit.state)
+        assertEquals(812, hit.hitId)
+        assertTrue(store.videoFile(ID).exists())
     }
 
     // ── Otra cuenta ─────────────────────────────────────────────────────────────────────────────────────────────

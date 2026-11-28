@@ -1,12 +1,7 @@
 package com.hitbosss.presentation.feature.auth
 
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
@@ -15,13 +10,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.HbFontScale
-import com.hitbosss.presentation.designsystem.components.HbToastType
-import com.hitbosss.presentation.designsystem.components.HbToastVisuals
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
-import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,25 +79,6 @@ class AccessScreenshotTest {
 
     @Test @Config(qualifiers = "es-rES-w840dp-h900dp-xxhdpi")
     fun offlineWide() = access(offline = true)
-
-    /** Lo que se ve al volver a Acceso con la sesión caducada (F2.3): el Toast encima de «Crear cuenta». */
-    @Test @Config(qualifiers = LIGHT)
-    fun sessionExpiredToast() = capture {
-        val state = remember { SnackbarHostState() }
-        val message = stringResource(R.string.err_session_expired)
-        LaunchedEffect(Unit) {
-            state.showSnackbar(HbToastVisuals(HbToastType.Info, message, duration = SnackbarDuration.Indefinite))
-        }
-        MainScaffold(
-            selectedTab = null,
-            onSelectTab = {},
-            showUploadHit = false,
-            onUploadHit = {},
-            toastHostState = state,
-        ) {
-            AccessScreen(AccessUiState(), onAction = {})
-        }
-    }
 
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"

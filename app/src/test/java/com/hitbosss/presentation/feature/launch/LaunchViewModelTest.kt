@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.feature.launch
 
+import com.hitbosss.core.SessionEvents
 import com.hitbosss.domain.model.AppConfig
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
@@ -10,6 +11,7 @@ import com.hitbosss.domain.repository.LoginRepository
 import com.hitbosss.domain.repository.WhatsNewRepository
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
+import com.hitbosss.presentation.navigation.ExpiredSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,7 +81,10 @@ class LaunchViewModelTest {
         override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
-        override fun signOut() = error("no usado")
+        var signOuts = 0
+        override fun signOut() {
+            signOuts++
+        }
     }
 
     private class FakeWhatsNew : WhatsNewRepository {
@@ -98,10 +103,11 @@ class LaunchViewModelTest {
     private val config = FakeConfig()
     private val login = FakeLogin(registered)
     private val auth = FakeAuth(user)
+    private val events = SessionEvents()
     private val whatsNew = FakeWhatsNew()
 
     private fun viewModel(gate: SplashIntroGate = SplashIntroGate()) =
-        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), gate, whatsNew)
+        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), auth, events, gate, whatsNew)
 
     /**
      * B16: cada arranque pide fijar la instalación (el repositorio solo la escribe la primera vez), vaya a donde vaya
@@ -173,6 +179,56 @@ class LaunchViewModelTest {
 
         assertEquals(LaunchTarget.MAIN, vm.target.value)
         assertEquals(1, login.calls)
+    }
+
+    /**
+     * Login/Flujo 10.4: `GET /login` con 401 tras no poder renovar el token (el `TokenAuthenticator` avisa con
+     * [SessionEvents.expired] antes de devolver el 401): directo a Iniciar sesión con el correo, y la sesión cerrada.
+     */
+    @Test
+    fun `si la sesion caduca al pedir GET login va a iniciar sesion con el correo y cierra la sesion`() =
+        runTest(dispatcher) {
+            login.gate = CompletableDeferred()
+            login.result = Result.failure(HttpException(Response.error<Any>(401, "{}".toResponseBody())))
+            val vm = viewModel()
+            runCurrent()
+
+            events.sessionExpired()
+            login.gate!!.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(LaunchTarget.SIGN_IN_EXPIRED, vm.target.value)
+            assertEquals(ExpiredSession(uid = "u1", email = "tester@example.com", google = false), vm.expiredSession)
+            assertEquals(1, auth.signOuts)
+        }
+
+    @Test
+    fun `con una cuenta de google el aviso lo dice`() = runTest(dispatcher) {
+        auth.user = user.copy(google = true)
+        login.gate = CompletableDeferred()
+        login.result = Result.failure(HttpException(Response.error<Any>(401, "{}".toResponseBody())))
+        val vm = viewModel()
+        runCurrent()
+
+        events.sessionExpired()
+        login.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.SIGN_IN_EXPIRED, vm.target.value)
+        assertTrue(vm.expiredSession!!.google)
+    }
+
+    /** Flujo crítico: un fallo de `/login` que no es la sesión caducada sigue dejando entrar (ni ficha ni login). */
+    @Test
+    fun `un fallo de GET login sin sesion caducada entra en la app y no cierra la sesion`() = runTest(dispatcher) {
+        login.result = Result.failure(HttpException(Response.error<Any>(401, "{}".toResponseBody())))
+        val vm = viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(null, vm.expiredSession)
+        assertEquals(0, auth.signOuts)
     }
 
     @Test

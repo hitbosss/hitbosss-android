@@ -3,11 +3,15 @@ package com.hitbosss.presentation.feature.launch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
+import com.hitbosss.core.SessionEvents
+import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.LoginRepository
 import com.hitbosss.domain.repository.WhatsNewRepository
 import com.hitbosss.domain.usecase.CheckMinimumVersionUseCase
 import com.hitbosss.domain.usecase.GetCurrentUserUseCase
 import com.hitbosss.domain.usecase.VersionCheck
+import com.hitbosss.presentation.navigation.ExpiredSession
+import com.hitbosss.presentation.navigation.toExpiredSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +25,10 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Destino al que arranca la app, decidido en el splash (equivale a AppStartManager de iOS). [ACCESS_OFFLINE]: sin
- * sesión y sin respuesta del API, Acceso en su estado «Sin conexión» (LOG-01.A).
+ * sesión y sin respuesta del API, Acceso en su estado «Sin conexión» (LOG-01.A). [SIGN_IN_EXPIRED]: la sesión de
+ * Firebase ya no vale (Login/Flujo 10.4): Iniciar sesión con el aviso y el correo de [LaunchViewModel.expiredSession].
  */
-enum class LaunchTarget { LOADING, FORCE_UPDATE, ACCESS, ACCESS_OFFLINE, COMPLETE_PROFILE, MAIN }
+enum class LaunchTarget { LOADING, FORCE_UPDATE, ACCESS, ACCESS_OFFLINE, COMPLETE_PROFILE, MAIN, SIGN_IN_EXPIRED }
 
 /**
  * La animación de entrada del splash se ve una vez por proceso (login.md ANI-SPL: solo en arranque en frío; no al
@@ -49,6 +54,11 @@ class SplashIntroGate @Inject constructor() {
  * en el último fotograma, sin bucle ni spinner»), así que no puede quedarse quieto minutos. Pasado el tope cuenta como
  * fallo de esa llamada (y se cancela).
  *
+ * Sesión caducada al abrir (Login/Flujo 10.4): si mientras se pide `/login` el API rechaza el token y no se puede
+ * renovar ([SessionEvents.expired]), se cierra la sesión y se va directo a Iniciar sesión con el correo de la cuenta
+ * ([expiredSession]) en lugar de entrar en la app (allí no se podría hacer nada). Un fallo de `/login` sin ese aviso
+ * (red, 5xx, tiempo agotado) sigue dejando entrar.
+ *
  * Además fija la instalación para las novedades ([WhatsNewRepository.recordInstall]) en el primer arranque, vaya a
  * donde vaya: si la app se instala de cero y se actualiza antes de llegar al Ranking (sin sesión, en la ficha, con
  * actualización obligatoria), sigue contando como instalación nueva.
@@ -58,6 +68,8 @@ class LaunchViewModel @Inject constructor(
     private val checkMinimumVersion: CheckMinimumVersionUseCase,
     private val loginRepository: LoginRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
+    private val authRepository: AuthRepository,
+    sessionEvents: SessionEvents,
     introGate: SplashIntroGate,
     whatsNew: WhatsNewRepository,
 ) : ViewModel() {
@@ -67,8 +79,17 @@ class LaunchViewModel @Inject constructor(
 
     private var introPending = introGate.claim()
 
+    /** La cuenta cuya sesión caducó al abrir; solo con [LaunchTarget.SIGN_IN_EXPIRED]. */
+    var expiredSession: ExpiredSession? = null
+        private set
+
+    /** El API ha dado la sesión por caducada durante el arranque. */
+    private var sessionExpired = false
+
     init {
         whatsNew.recordInstall()
+        // Antes de la primera llamada: el aviso no tiene `replay`.
+        viewModelScope.launch { sessionEvents.expired.collect { sessionExpired = true } }
         decide()
     }
 
@@ -88,7 +109,8 @@ class LaunchViewModel @Inject constructor(
             }
 
             // 2) ¿Sesión Firebase? Sin ella y sin respuesta del API, Acceso sin conexión (LOG-01.A).
-            if (getCurrentUser() == null) {
+            val user = getCurrentUser()
+            if (user == null) {
                 _target.value = if (version == VersionCheck.OFFLINE) LaunchTarget.ACCESS_OFFLINE else LaunchTarget.ACCESS
                 return@launch
             }
@@ -100,7 +122,14 @@ class LaunchViewModel @Inject constructor(
                     _target.value = if (result.isUserInApi) LaunchTarget.MAIN else LaunchTarget.COMPLETE_PROFILE
                 }
                 .onFailure {
-                    _target.value = LaunchTarget.MAIN
+                    if (sessionExpired) {
+                        // 10.4: la sesión ya no vale; se cierra (y con ella las cachés) y se vuelve a entrar.
+                        expiredSession = user.toExpiredSession()
+                        authRepository.signOut()
+                        _target.value = LaunchTarget.SIGN_IN_EXPIRED
+                    } else {
+                        _target.value = LaunchTarget.MAIN
+                    }
                 }
         }
     }

@@ -252,6 +252,30 @@ class UploadStatusViewModelTest {
     /** Da tiempo a que el almacén emita (desde `Dispatchers.IO`) antes de comprobar que algo **no** ha pasado. */
     private fun settle() = Thread.sleep(SETTLE_MS)
 
+    // ── Sesión caducada (Login/Flujo 10.3) ───────────────────────────────────────────────────────────────────────
+
+    /**
+     * Con la sesión caducada la pasada se salta (sin sesión) y el Hit queda activo sin trabajo; al volver a entrar con
+     * la misma cuenta (en el mismo proceso) se vuelve a encolar.
+     */
+    @Test
+    fun `al volver a entrar tras salir de la app se recoge el Hit que se quedo sin trabajo`() {
+        val (vm, _) = viewModel()
+        vm.onLocationChanged(inApp = true, modalAllowed = true)
+        settle()
+        stored(state = PendingHitState.Uploading)
+        val work = { workManager.getWorkInfosForUniqueWork(UploadScheduler.workName(UploadTestKit.ID)).get() }
+
+        vm.onLocationChanged(inApp = true, modalAllowed = true) // misma cuenta, sin salir: no se repite el barrido
+        settle()
+        assertTrue(work().isEmpty())
+
+        vm.onLocationChanged(inApp = false, modalAllowed = false) // Iniciar sesión
+        vm.onLocationChanged(inApp = true, modalAllowed = true)
+
+        awaitTrue { work().isNotEmpty() }
+    }
+
     // ── Hit publicado ─────────────────────────────────────────────────────────────────────────────────────────
 
     @Test

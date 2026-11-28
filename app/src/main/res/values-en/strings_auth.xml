@@ -130,4 +130,10 @@
     <string name="auth_profile_complete_title">Profile complete!</string>
     <string name="auth_profile_complete_message">You\'re ready to compete. Upload your first Hit and get into the ranking.</string>
     <string name="auth_profile_photo_upload_failed">We couldn\'t upload your photo. You can add it later from your profile.</string>
+
+    <!-- Session expired (Login/Flow 10.3 and 10.4). -->
+    <string name="auth_session_expired_title">Your session has expired</string>
+    <string name="auth_session_expired_dialog_message">For your security, please sign in again. If you were uploading a Hit, you\'ll find it in Pending Hits.</string>
+    <string name="auth_session_expired_alert_message">Sign in again to pick up where you left off.</string>
+    <string name="auth_session_expired_alert_google">Sign in again with Google</string>
 </resources>

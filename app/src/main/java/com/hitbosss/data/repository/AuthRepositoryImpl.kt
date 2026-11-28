@@ -5,6 +5,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -113,4 +114,6 @@ private fun FirebaseUser.toAuthUser() = AuthUser(
     email = email,
     displayName = displayName,
     photoUrl = photoUrl?.toString(),
+    google = providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID } &&
+        providerData.none { it.providerId == EmailAuthProvider.PROVIDER_ID },
 )

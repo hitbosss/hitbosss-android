@@ -30,9 +30,9 @@ import com.hitbosss.presentation.feature.upload.uploadGraph
 
 /**
  * Grafo de la app: el shell ([AppShell]: barra, FAB, Toast) con un grafo por área (A6). Arranca en Launch, que decide
- * el destino. Si caduca la sesión, vuelve a Acceso con un aviso ([SessionExpiryEffect]). Los enlaces (`hitbosss.app` y
- * los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]). La subida en segundo plano se ve
- * encima de todo ([UploadStatusHost]).
+ * el destino. Si caduca la sesión, el diálogo «Tu sesión ha caducado» lleva a Iniciar sesión ([SessionExpiryEffect]).
+ * Los enlaces (`hitbosss.app` y los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]). La
+ * subida en segundo plano se ve encima de todo ([UploadStatusHost]).
  */
 @Composable
 fun AppNavHost(
@@ -44,7 +44,7 @@ fun AppNavHost(
 ) {
     val toastHostState = remember { SnackbarHostState() }
     AppLinksEffect(navController, links, onPublishedHit = uploads::onOpenPublished)
-    SessionExpiryEffect(navController, session, toastHostState)
+    SessionExpiryEffect(navController, session)
     val uploadState by uploads.state.collectAsStateWithLifecycle()
     // Lo que pueden resaltar los tutoriales (TUT): la pantalla, el FAB del shell y las hojas.
     val coachMarkTargets = remember { HbCoachMarkTargets() }

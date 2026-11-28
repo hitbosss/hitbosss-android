@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -21,6 +23,7 @@ import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.testing.TestNavHostController
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.domain.model.AuthUser
@@ -34,11 +37,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /**
- * Sesión caducada en el shell (F2.3): [SessionExpiryEffect] + [SessionViewModel] sobre [AppShell] con las rutas reales y
- * pantallas de prueba. Un aviso de [SessionEvents.expired] (o varios a la vez) cierra la sesión, lleva a Acceso **una
- * vez** con la pila limpia y enseña el Toast; en Acceso no hace nada; durante el splash espera a su destino.
+ * Sesión caducada en mitad del uso en el shell (Login/Flujo 10.3): [SessionExpiryEffect] + [SessionViewModel] sobre
+ * [AppShell] con las rutas reales y pantallas de prueba. Un aviso de [SessionEvents.expired] (o varios a la vez) abre el
+ * diálogo **una vez**, sin Toast; atrás no lo cierra; «Iniciar sesión» cierra la sesión y abre Iniciar sesión encima de
+ * la pantalla donde estaba, con el correo y el aviso. En Acceso no hace nada; durante el splash espera a su destino.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -55,7 +60,8 @@ class SessionExpiryTest {
 
     private class FakeAuth : AuthRepository {
         var signOuts = 0
-        override fun currentUser(): AuthUser? = null
+        var user: AuthUser? = AuthUser(uid = "u1", email = "marcos.vidal@email.com", displayName = null, photoUrl = null)
+        override fun currentUser(): AuthUser? = user
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
@@ -64,6 +70,7 @@ class SessionExpiryTest {
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() {
             signOuts++
+            user = null
         }
     }
 
@@ -91,7 +98,7 @@ class SessionExpiryTest {
             }
             val toasts = remember { SnackbarHostState() }
             HbTheme {
-                SessionExpiryEffect(nav, session, toasts)
+                SessionExpiryEffect(nav, session)
                 AppShell(navController = nav, startDestination = Routes.Launch, onUploadHit = {}, toastHostState = toasts) {
                     composable<Routes.Launch> {
                         Text("splash")
@@ -114,6 +121,7 @@ class SessionExpiryTest {
                         composable<Routes.ProfileHome> { Text("perfil") }
                     }
                     composable<Routes.Settings> { Text("ajustes") }
+                    composable<Routes.RecordHit> { Text("grabar") }
                 }
             }
         }
@@ -129,11 +137,15 @@ class SessionExpiryTest {
         compose.waitForIdle()
     }
 
-    private fun assertToastShown(times: Int) =
-        compose.onAllNodesWithText(EXPIRED_MESSAGE).assertCountEquals(times)
+    private fun assertDialogShown(times: Int) = compose.onAllNodesWithText(DIALOG_TITLE, ignoreCase = true).assertCountEquals(times)
+
+    private fun tapSignIn() {
+        compose.onNodeWithText("INICIAR SESIÓN").performClick()
+        compose.waitForIdle()
+    }
 
     @Test
-    fun `varios 401 a la vez llevan a Acceso una sola vez, con la pila limpia y el aviso`() {
+    fun `varios 401 a la vez abren el dialogo una sola vez, sin toast y sin salir de la pantalla`() {
         showShell()
         compose.runOnUiThread {
             nav.navigateToTab(HbMainTab.Profile)
@@ -142,17 +154,69 @@ class SessionExpiryTest {
         compose.waitForIdle()
 
         expire(times = 3)
-        expire() // otro que llega tarde, ya en Acceso
+        expire() // otro que llega tarde
 
-        assertEquals(listOf("Access"), screens())
-        assertEquals(1, arrivalsAtAccess)
+        assertDialogShown(1)
+        compose.onNodeWithText(DIALOG_MESSAGE).assertExists()
+        compose.onAllNodesWithText(OLD_TOAST).assertCountEquals(0)
+        assertEquals("Settings", screens().last())
+        assertEquals(0, auth.signOuts)
+        assertEquals(0, arrivalsAtAccess)
+    }
+
+    @Test
+    fun `atras no cierra el dialogo`() {
+        showShell()
+        expire()
+
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        assertDialogShown(1)
+        assertEquals("RankingHome", screens().last())
+    }
+
+    @Test
+    fun `iniciar sesion abre iniciar sesion encima de donde estaba con el correo y el aviso`() {
+        showShell()
+        compose.runOnUiThread {
+            nav.navigateToTab(HbMainTab.Profile)
+            nav.navigate(Routes.Settings)
+        }
+        compose.waitForIdle()
+        expire()
+
+        tapSignIn()
+
+        assertDialogShown(0)
         assertEquals(1, auth.signOuts)
-        compose.onNodeWithText("acceso").assertExists()
-        assertToastShown(1)
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "SignIn"), screens())
+        val route = nav.currentBackStackEntry!!.toRoute<Routes.SignIn>()
+        assertEquals(
+            Routes.SignIn(email = "marcos.vidal@email.com", sessionExpired = true, returnUid = "u1"),
+            route,
+        )
+        compose.onNodeWithText("entrar").assertExists()
+    }
+
+    @Test
+    fun `grabando un Hit el dialogo espera a que se deje de grabar`() {
+        showShell()
+        compose.runOnUiThread { nav.navigate(Routes.RecordHit(exercise = "squat", unit = "metric", bar = "", plates = "")) }
+        compose.waitForIdle()
+
+        expire()
+        assertDialogShown(0)
+        compose.onNodeWithText("grabar").assertExists()
+
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.waitForIdle()
+        assertDialogShown(1)
     }
 
     @Test
     fun `en Acceso un 401 sin usuario no hace nada`() {
+        auth.user = null
         showShell(launchTarget = Routes.Access())
         compose.runOnUiThread { nav.navigate(Routes.SignIn()) }
         compose.waitForIdle()
@@ -161,18 +225,19 @@ class SessionExpiryTest {
 
         assertEquals(listOf("Access", "SignIn"), screens())
         assertEquals(0, auth.signOuts)
-        assertToastShown(0)
+        assertDialogShown(0)
     }
 
     @Test
-    fun `desde la ficha de competicion tambien vuelve a Acceso sin dejar la ficha debajo`() {
+    fun `en la ficha de competicion tambien sale el dialogo`() {
         showShell(launchTarget = Routes.CompleteProfile)
 
         expire()
+        assertDialogShown(1)
+        tapSignIn()
 
-        assertEquals(listOf("Access"), screens())
+        assertEquals(listOf("CompleteProfile", "SignIn"), screens())
         assertEquals(1, auth.signOuts)
-        assertToastShown(1)
     }
 
     @Test
@@ -183,27 +248,29 @@ class SessionExpiryTest {
 
         assertEquals(listOf("ForceUpdate"), screens())
         assertEquals(0, auth.signOuts)
+        assertDialogShown(0)
     }
 
     @Test
-    fun `si caduca durante el splash, sale a Acceso cuando el splash entra en la app`() {
+    fun `si caduca durante el splash y aun asi entra en la app, sale el dialogo al entrar`() {
         val gate = CompletableDeferred<Unit>()
         showShell(launchGate = gate)
 
         expire()
         compose.onNodeWithText("splash").assertExists()
-        assertEquals(0, arrivalsAtAccess)
+        assertDialogShown(0)
 
         gate.complete(Unit)
         compose.waitForIdle()
 
-        assertEquals(listOf("Access"), screens())
-        assertEquals(1, arrivalsAtAccess)
-        assertEquals(1, auth.signOuts)
-        assertToastShown(1)
+        assertDialogShown(1)
+        assertEquals(listOf("RankingHome"), screens())
     }
 
     private companion object {
-        const val EXPIRED_MESSAGE = "Tu sesión ha expirado. Vuelve a iniciar sesión."
+        const val DIALOG_TITLE = "Tu sesión ha caducado"
+        const val DIALOG_MESSAGE =
+            "Por seguridad, vuelve a iniciar sesión. Si estabas subiendo un Hit, lo tienes en Hits pendientes."
+        const val OLD_TOAST = "Tu sesión ha expirado. Vuelve a iniciar sesión."
     }
 }
