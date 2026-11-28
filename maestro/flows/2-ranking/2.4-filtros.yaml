@@ -1,0 +1,180 @@
+# Checklist 2.4: «Prueba los filtros: Orden, Género, Nivel, Edad y Lugar. La lista cambia y se puede volver a
+# "todos".» En Sentadilla. Cada filtro: se elige una opción, la etiqueta del filtro pasa a esa opción y la lista carga
+# (o dice que no hay resultados); luego se vuelve a la opción de todos y la lista es la del principio. Orden y Género
+# comprueban además que la lista cambia.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- copyTextFrom:
+    text: "Puesto 1,.*"
+- evalScript: ${output.base = maestro.copiedText}
+# Orden: HitPoints (la fila pasa a decir primero los HitPoints) y vuelta a Peso levantado.
+- tapOn:
+    text: "(?i)orden"
+    label: "Filtro Orden"
+- tapOn:
+    text: "(?i)hitpoints"
+    below:
+      text: "(?i)ordenar por"
+    label: "Ordenar por HitPoints"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1, .*, [\\d.,]+ HitPoints, .*"
+    timeout: 20000
+    label: "La lista va por HitPoints"
+- takeScreenshot: 2.4-orden-hitpoints
+- tapOn:
+    text: "(?i)hitpoints"
+    index: 0
+    label: "Filtro Orden (ahora «HitPoints»)"
+- tapOn:
+    text: "(?i)peso levantado"
+    below:
+      text: "(?i)ordenar por"
+    label: "Ordenar por Peso levantado"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)orden"
+    timeout: 10000
+# Género: Mujer y vuelta a Ambos.
+- tapOn:
+    text: "(?i)género"
+    label: "Filtro Género"
+- tapOn:
+    text: "(?i)mujer"
+    label: "Género › Mujer"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)sin resultados)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Puesto 1,.*"
+    commands:
+      - copyTextFrom:
+          text: "Puesto 1,.*"
+      - assertTrue:
+          condition: ${maestro.copiedText != output.base}
+          label: "Con Mujer, la lista no es la de todos"
+- takeScreenshot: 2.4-genero-mujer
+- tapOn:
+    text: "(?i)mujer"
+    index: 0
+    label: "Filtro Género (ahora «Mujer»)"
+- tapOn:
+    text: "(?i)ambos"
+    label: "Género › Ambos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)género"
+    timeout: 10000
+# Nivel (varios a la vez; la hoja se cierra con «Cerrar»): Avanzado y vuelta a Todos los niveles.
+- tapOn:
+    text: "(?i)nivel"
+    label: "Filtro Nivel"
+- tapOn:
+    text: "(?i)avanzado"
+    label: "Nivel › Avanzado"
+- tapOn:
+    text: "(?i)cerrar"
+    label: "Cerrar la hoja de Nivel"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)avanzado"
+    timeout: 10000
+    label: "El filtro dice «Avanzado»"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)sin resultados)"
+    timeout: 20000
+- takeScreenshot: 2.4-nivel-avanzado
+- tapOn:
+    text: "(?i)avanzado"
+    index: 0
+    label: "Filtro Nivel (ahora «Avanzado»)"
+- tapOn:
+    text: "(?i)todos los niveles"
+    label: "Nivel › Todos los niveles"
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)nivel"
+    timeout: 10000
+# Edad y Lugar quedan a la derecha: se desplazan los filtros arrastrando desde «Nivel» (no desde el borde, que en la
+# navegación por gestos es «atrás»).
+- swipe:
+    from:
+      text: "(?i)nivel"
+    direction: LEFT
+- tapOn:
+    text: "(?i)edad"
+    label: "Filtro Edad"
+- tapOn:
+    text: "(?i)open"
+    label: "Edad › Open"
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)open"
+    timeout: 10000
+    label: "El filtro dice «Open»"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)sin resultados)"
+    timeout: 20000
+- takeScreenshot: 2.4-edad-open
+- tapOn:
+    text: "(?i)open"
+    label: "Filtro Edad (ahora «Open»)"
+- tapOn:
+    text: "(?i)todas las edades"
+    label: "Edad › Todas las edades"
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)edad"
+    timeout: 10000
+- tapOn:
+    text: "(?i)lugar"
+    label: "Filtro Lugar"
+- tapOn:
+    text: "(?i)nacional"
+    label: "Lugar › Nacional"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)nacional"
+    timeout: 10000
+    label: "El filtro dice «Nacional»"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)sin resultados)"
+    timeout: 20000
+- takeScreenshot: 2.4-lugar-nacional
+- tapOn:
+    text: "(?i)nacional"
+    label: "Filtro Lugar (ahora «Nacional»)"
+- tapOn:
+    text: "(?i)global"
+    label: "Lugar › Global"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)lugar"
+    timeout: 10000
+# Todo en «todos»: la lista es la del principio.
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- copyTextFrom:
+    text: "Puesto 1,.*"
+- assertTrue:
+    condition: ${maestro.copiedText == output.base}
+    label: "Sin filtros, la lista vuelve a ser la del principio"
+- takeScreenshot: 2.4-sin-filtros

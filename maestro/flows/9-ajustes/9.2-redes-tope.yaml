@@ -1,0 +1,61 @@
+# Checklist 9.2: «Redes sociales (en Editar perfil): se pueden poner hasta 4 (…). Con 4, ya no deja añadir más.» Se
+# añaden redes (con un usuario inventado) hasta tener 4: entonces desaparece «Añadir red social». Se sale con
+# «No guardar»: NO se guarda nada.
+# Alcance: no guarda (guardar escribe en PRE): que las redes salgan luego en el Perfil lo prueba una persona (o F14.3).
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- tapOn:
+    text: "Editar perfil"
+    label: "Ajustes › Editar perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)redes sociales"
+    timeout: 10000
+- assertVisible:
+    text: "Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram\\..*hasta 4\\."
+    label: "La ayuda dice las 9 redes y el tope de 4"
+- repeat:
+    times: 4
+    while:
+      visible:
+        text: "(?i)añadir red social"
+    commands:
+      - tapOn:
+          text: "(?i)añadir red social"
+          label: "Añadir red social"
+      - tapOn:
+          text: "(?i)añadir tu cuenta"
+          index: 0
+          label: "Elegir la primera red que aún no está"
+      - inputText:
+          text: "checklist_maestro"
+          label: "Usuario inventado (no se guarda)"
+      - hideKeyboard
+- assertNotVisible:
+    text: "(?i)añadir red social"
+    label: "Con 4 redes ya no deja añadir más"
+- assertVisible:
+    text: "Quitar .+"
+    index: 3
+    label: "Hay 4 redes"
+- takeScreenshot: 9.2-cuatro-redes
+- tapOn:
+    text: "Volver"
+    label: "Salir sin guardar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿salir sin guardar\\?"
+    timeout: 5000
+- tapOn:
+    text: "(?i)no guardar"
+    label: "No guardar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)redes sociales"
+    timeout: 5000
+    label: "Sale de Editar perfil sin guardar"

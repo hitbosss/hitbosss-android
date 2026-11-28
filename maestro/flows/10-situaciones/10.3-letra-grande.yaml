@@ -1,0 +1,46 @@
+# Checklist 10.3: «Pon la letra grande en los ajustes del móvil: los textos se leen y no se cortan.»
+# checklist-auto.sh (etiqueta adb-letra) pone la letra del sistema al 130 % antes y la devuelve como estaba después
+# (también si se corta). Se recorren Ranking, Ver Hit, Perfil, Progreso y Ajustes con capturas.
+# Alcance: comprueba que las pantallas abren y sus textos principales están; si un texto se corta con «…» se ve en las capturas (Maestro lee el texto entero aunque esté cortado).
+appId: com.hitbosss
+tags:
+  - auto
+  - s10
+  - adb-letra
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- assertVisible: "(?i)ver todos"
+- assertVisible: "(?i)orden"
+- takeScreenshot: 10.3-ranking
+- runFlow: ../../common/open-other-hit.yaml
+- assertVisible:
+    text: "Peso levantado: .+"
+- takeScreenshot: 10.3-hit
+- tapOn: "Volver"
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- assertVisible:
+    text: "Peso: .+"
+- assertVisible: "(?i)resumen"
+- takeScreenshot: 10.3-perfil
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- tapOn: "(?i)físico"
+- extendedWaitUntil:
+    visible:
+      text: "Altura: .+"
+    timeout: 15000
+- takeScreenshot: 10.3-progreso
+- runFlow: ../../common/go-settings.yaml
+- assertVisible: "Sistema de medida"
+- takeScreenshot: 10.3-ajustes
+- scroll
+- takeScreenshot: 10.3-ajustes-abajo

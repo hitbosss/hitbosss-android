@@ -1,0 +1,32 @@
+# Checklist 1.1: «La app se abre con la pantalla de bienvenida, que tiene la foto de fondo y los botones para entrar o
+# crear cuenta.» Cierra la sesión para verla y vuelve a entrar (relogin.yaml; en el emulador, checklist-auto.sh).
+# Alcance: la foto de fondo no tiene texto para TalkBack: se ve en la captura.
+appId: com.hitbosss
+tags:
+  - auto
+  - s1
+  - adb-sesion
+---
+- runFlow: ../../common/can-relogin.yaml
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/logout.yaml
+- launchApp:
+    stopApp: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible:
+      text: "(?i)crear cuenta"
+    timeout: 30000
+    label: "Al abrir sin sesión sale la bienvenida"
+- assertVisible:
+    text: "HitBosss"
+    label: "Logo de HitBosss"
+- assertVisible:
+    text: "(?i)iniciar sesión"
+    label: "Botón Iniciar sesión"
+- assertVisible:
+    text: "(?i)al continuar aceptas .*"
+    label: "Aviso de condiciones y privacidad"
+- takeScreenshot: 1.1-bienvenida
+- runFlow: ../../common/relogin.yaml

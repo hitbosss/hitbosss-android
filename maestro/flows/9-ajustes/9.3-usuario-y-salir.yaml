@@ -1,0 +1,47 @@
+# Checklist 9.3: «En Editar perfil, si pones un nombre de usuario que ya existe, avisa en el mismo campo. Si sales sin
+# guardar, te pregunta "¿Salir sin guardar?".» El nombre es el de otra persona del ranking. Se sale con «No guardar»:
+# no se guarda nada.
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- copyTextFrom:
+    text: "Puesto \\d+, (?!tú, ).*"
+    index: 0
+- evalScript: ${output.taken = maestro.copiedText.split(', ')[1]}
+- runFlow: ../../common/go-settings.yaml
+- tapOn: "Editar perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)nombre de usuario"
+    timeout: 10000
+# La etiqueta está dentro del campo: tocarla lo enfoca.
+- tapOn:
+    text: "(?i)nombre de usuario"
+    label: "Tocar el campo Nombre de usuario"
+- eraseText: 40
+- inputText:
+    text: ${output.taken}
+    label: "Escribir el nombre de otra persona"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Ese nombre de usuario ya existe"
+    timeout: 10000
+    label: "Avisa en el campo de que ya existe"
+- takeScreenshot: 9.3-usuario-ocupado
+- tapOn:
+    text: "Volver"
+    label: "Salir sin guardar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿salir sin guardar\\?"
+    timeout: 5000
+    label: "Pregunta «¿Salir sin guardar?»"
+- takeScreenshot: 9.3-salir-sin-guardar
+- tapOn: "(?i)no guardar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)nombre de usuario"
+    timeout: 5000

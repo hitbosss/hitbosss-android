@@ -7,13 +7,20 @@
 Una fila por punto del checklist, numerado como en el documento (sección.orden: «2.4» = cuarto punto de la sección 2):
   ✅ el recorrido pasó · ❌ falló (con el paso y el error) · ⏭ hay recorrido pero no se lanzó (sus etiquetas no
   entraron) · 👤 no hay recorrido: lo prueba una persona.
-Las capturas se enlazan con rutas relativas al informe.
+Las capturas se enlazan con rutas relativas al informe. En ✅ el detalle es el «Alcance» del recorrido (línea
+`# Alcance: …` de su cabecera: lo que no comprueba) y en 👤 el motivo de `maestro/solo-persona.txt`.
+
+  checklist_report.py select --flows maestro/flows|<recorrido.yaml> --tags auto,s2
+
+Lista (una línea «id<TAB>ruta<TAB>etiquetas», por número de punto) los recorridos que entran con esas etiquetas: los que
+llevan alguna de ellas, sin `write` ni `partial` salvo que se pidan. Lo usa checklist-auto.sh para ordenar la pasada.
 """
 import argparse
 import glob
 import json
 import os
 import re
+import sys
 import xml.etree.ElementTree as ET
 
 SECTION = re.compile(r"^##\s+.*?(\d+)\.\s+(.+?)\s*$")
@@ -75,21 +82,74 @@ def flow_tags(path):
     return tags
 
 
+def flow_scope(path):
+    """La línea «# Alcance: …» de la cabecera del recorrido, si la tiene."""
+    for line in open(path, encoding="utf-8"):
+        s = line.strip()
+        if s == "---":
+            break
+        if s.startswith("# Alcance:"):
+            return s[len("# Alcance:"):].strip()
+    return None
+
+
+def point_key(pid):
+    return tuple(int(x) for x in pid.split("."))
+
+
+def flow_files(target):
+    if os.path.isfile(target):
+        return [target]
+    return sorted(glob.glob(os.path.join(target, "**", "*.yaml"), recursive=True))
+
+
 def flows(flows_dir):
-    """{id: (nombre del recorrido, etiquetas)}."""
+    """{id: (nombre del recorrido, etiquetas, alcance)}."""
     out = {}
-    for f in sorted(glob.glob(os.path.join(flows_dir, "**", "*.yaml"), recursive=True)):
+    for f in flow_files(flows_dir):
         name = os.path.splitext(os.path.basename(f))[0]
         m = FLOW_ID.match(name)
         if m:
-            out[m.group(1)] = (name, flow_tags(f))
+            out[m.group(1)] = (name, flow_tags(f), flow_scope(f))
     return out
 
 
-def junit(path):
-    """{nombre: (ok, mensaje)}."""
-    if not path or not os.path.exists(path):
-        return {}
+def select(target, wanted):
+    """[(id, ruta, etiquetas)] de los recorridos que entran con `wanted`, por número de punto."""
+    out = []
+    for f in flow_files(target):
+        m = FLOW_ID.match(os.path.basename(f))
+        if not m:
+            continue
+        tags = set(flow_tags(f))
+        if not tags & wanted or any(t in tags and t not in wanted for t in ("write", "partial")):
+            continue
+        out.append((m.group(1), os.path.abspath(f), sorted(tags)))
+    return sorted(out, key=lambda r: point_key(r[0]))
+
+
+def solo_reasons(path):
+    """{id: motivo} de solo-persona.txt."""
+    out = {}
+    if path and os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#") and ":" in line:
+                pid, why = line.split(":", 1)
+                out[pid.strip()] = why.strip()
+    return out
+
+
+def junit(paths):
+    """{nombre: (ok, mensaje)} de uno o varios junit.xml (la pasada principal y los recorridos aparte)."""
+    res = {}
+    for path in paths:
+        if os.path.exists(path):
+            res.update(_junit(path))
+    return res
+
+
+def _junit(path):
     res = {}
     for tc in ET.parse(path).getroot().iter("testcase"):
         fail = tc.find("failure")
@@ -149,10 +209,21 @@ def screenshots(debug_dir, name, ok):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "select":
+        sp = argparse.ArgumentParser(prog="checklist_report.py select")
+        sp.add_argument("--flows", required=True)
+        sp.add_argument("--tags", required=True)
+        a = sp.parse_args(sys.argv[2:])
+        wanted = {t.strip() for t in a.tags.split(",") if t.strip()}
+        for pid, path, tags in select(a.flows, wanted):
+            print(f"{pid}\t{path}\t{','.join(tags)}")
+        return 0
     ap = argparse.ArgumentParser()
     ap.add_argument("--checklist", required=True)
     ap.add_argument("--flows", required=True)
-    ap.add_argument("--junit", required=True)
+    ap.add_argument("--junit", nargs="*", default=[])
+    ap.add_argument("--omitted", default=None, help="recorridos que el script no lanzó a propósito: «nombre<TAB>motivo»")
+    ap.add_argument("--solo", default=None, help="motivos de los 👤 (por defecto, solo-persona.txt junto a flows/)")
     ap.add_argument("--debug", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--title", default="")
@@ -161,6 +232,13 @@ def main():
     points = checklist_points(a.checklist)
     known = flows(a.flows)
     results = junit(a.junit)
+    omitted = {}
+    if a.omitted and os.path.exists(a.omitted):
+        for line in open(a.omitted, encoding="utf-8"):
+            if "\t" in line:
+                name, why = line.rstrip("\n").split("\t", 1)
+                omitted[name] = why
+    reasons = solo_reasons(a.solo or os.path.join(os.path.dirname(os.path.abspath(a.flows)), "solo-persona.txt"))
     out_dir = os.path.dirname(os.path.abspath(a.out))
     rows, counts, section = [], {"✅": 0, "❌": 0, "⏭": 0, "👤": 0}, None
     for pid, title, text in points:
@@ -172,10 +250,13 @@ def main():
         flow = known.get(pid)
         detail, links = "", ""
         if flow is None:
-            mark, detail = "👤", "Sin recorrido: lo prueba una persona"
+            mark = "👤"
+            detail = short(reasons.get(pid, "Sin recorrido: lo prueba una persona"), 200)
         else:
-            name, tags = flow
-            if name not in results:
+            name, tags, scope = flow
+            if name in omitted:
+                mark, detail = "⏭", short(omitted[name], 200)
+            elif name not in results:
                 mark, detail = "⏭", f"No lanzado en esta pasada (etiquetas: {', '.join(tags) or '—'})"
             else:
                 ok, msg = results[name]
@@ -183,6 +264,8 @@ def main():
                 if not ok:
                     step = failed_step(a.debug, name)
                     detail = short(f"Paso: {step}. " if step else "", 200) + short(msg or "", 200)
+                elif scope:
+                    detail = short(f"Alcance: {scope}", 220)
                 shots = screenshots(a.debug, name, ok)
                 links = " ".join(
                     f"[{os.path.splitext(os.path.basename(s))[0]}](<{os.path.relpath(s, out_dir)}>)"

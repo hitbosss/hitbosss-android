@@ -1,0 +1,25 @@
+# Checklist 9.6: «Hits archivados (en Competir): aparecen los que archivaste y se pueden volver a mostrar en el perfil.»
+# Alcance: abre la pantalla y comprueba la lista (o el aviso de que no hay). Volver a mostrar un Hit escribe en PRE: lo prueba una persona (o F14.3).
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- assertVisible:
+    text: "(?i)competir"
+    label: "Sección Competir"
+- tapOn:
+    text: "Hits archivados"
+    label: "Ajustes › Hits archivados"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)hits archivados"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(no tienes hits archivados|solo tú los ves\\..*)"
+    timeout: 15000
+    label: "Carga: la lista con su nota, o el aviso de que no hay"
+- takeScreenshot: 9.6-archivados

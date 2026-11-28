@@ -1,0 +1,27 @@
+# Checklist 3.5: «Comprobar peso enseña el desglose de discos y barra.»
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn:
+    text: "Peso"
+    label: "Ver Hit › Peso"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)comprobar peso"
+    timeout: 5000
+- assertVisible:
+    text: "Peso discos: .+"
+- assertVisible:
+    text: "Peso barra: .+"
+- assertVisible:
+    text: "Peso total: .+"
+- takeScreenshot: 3.5-comprobar-peso
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)comprobar peso"
+    timeout: 5000

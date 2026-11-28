@@ -1,0 +1,30 @@
+# Checklist 9.10: «Invita a tus amigos: puedes compartir el enlace por WhatsApp y copiarlo.»
+# Alcance: la hoja tiene WhatsApp y el enlace, y «Copiar» lo copia (cambia el portapapeles del móvil); no se manda por WhatsApp.
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- scrollUntilVisible:
+    element: "Invita a tus amigos"
+- tapOn: "Invita a tus amigos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)compartir app"
+    timeout: 5000
+- assertVisible: "(?i)whatsapp"
+- assertVisible:
+    text: "Enlace de la app, .+"
+    label: "Se ve el enlace de la app"
+- tapOn:
+    text: "(?i)copiar"
+    label: "Copiar el enlace"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)enlace copiado"
+    timeout: 5000
+    label: "Avisa de que se ha copiado"
+- takeScreenshot: 9.10-invitar
+- tapOn: "(?i)cerrar"

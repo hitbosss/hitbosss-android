@@ -1,0 +1,37 @@
+# Checklist 5.5: «Compartir perfil crea una imagen tipo cromo y la puedes mandar por WhatsApp.»
+# Alcance: sale el cromo con WhatsApp entre las opciones y «Más» abre la hoja de compartir del móvil con el enlace del perfil; no se manda nada (se cierra con atrás) ni se guarda la imagen.
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- tapOn:
+    text: "Compartir perfil"
+    label: "Perfil › Compartir perfil"
+- extendedWaitUntil:
+    visible:
+      text: "Cromo de .+"
+    timeout: 10000
+    label: "Sale el cromo"
+- assertVisible: "(?i)whatsapp"
+- assertVisible: "(?i)copiar enlace"
+- takeScreenshot: 5.5-cromo
+- tapOn:
+    text: "(?i)más"
+    label: "Compartir › Más"
+- extendedWaitUntil:
+    visible:
+      text: "Mira mi perfil en HitBosss: .+"
+    timeout: 10000
+    label: "Se abre la hoja de compartir del móvil con el enlace"
+- back
+- extendedWaitUntil:
+    visible:
+      text: "(?i)compartir perfil"
+    timeout: 5000
+- tapOn: "(?i)cerrar"

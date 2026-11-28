@@ -1,0 +1,68 @@
+# Checklist 3.4: «Si esa persona tiene Hits en otros ejercicios, desliza a los lados para verlos. Los puntitos de debajo
+# dicen en cuál estás, y el vídeo del anterior se para.» Se abre el Hit de alguien del Sumatorio de PowerHIT (tiene
+# Hits en al menos tres ejercicios): «1 de N» pasa a «2 de N», cambia el ejercicio, y al volver el primero está en pausa.
+# Alcance: si el vídeo del primer Hit da error al cargar, no se puede ver que «el anterior se para» y esa comprobación se salta (el resto, sí).
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- tapOn: "(?i)ver todos"
+- tapOn:
+    text: "(?i)powerhit · sumatorio"
+    label: "Elegir el Sumatorio de PowerHIT"
+- extendedWaitUntil:
+    visible:
+      text: "Sumatorio, PowerHIT.*"
+    timeout: 10000
+- runFlow: ../../common/open-other-hit.yaml
+- extendedWaitUntil:
+    visible:
+      text: "1 de \\d+"
+    timeout: 10000
+    label: "Los puntitos dicen «1 de N»"
+- copyTextFrom:
+    text: "(?i)(sentadilla|press banca|peso muerto|peso muerto sumo)"
+- evalScript: ${output.first = maestro.copiedText}
+- takeScreenshot: 3.4-primero
+# Hacia la izquierda, por la mitad del vídeo (no desde el borde, que es «atrás»).
+- swipe:
+    start: 80%, 30%
+    end: 20%, 30%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      text: "2 de \\d+"
+    timeout: 10000
+    label: "Los puntitos pasan a «2 de N»"
+- copyTextFrom:
+    text: "(?i)(sentadilla|press banca|peso muerto|peso muerto sumo)"
+- assertTrue:
+    condition: ${maestro.copiedText != output.first}
+    label: "El segundo Hit es de otro ejercicio"
+- takeScreenshot: 3.4-segundo
+- swipe:
+    start: 20%, 30%
+    end: 80%, 30%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      text: "1 de \\d+"
+    timeout: 10000
+# Si el vídeo había cargado, al volver está en pausa (el botón Reproducir a la vista). Se da tiempo a que cargue o falle.
+- extendedWaitUntil:
+    visible:
+      text: "(Reproducir|(?i)ha ocurrido un problema.*)"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        text: "(?i)ha ocurrido un problema.*"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "Reproducir"
+          timeout: 5000
+          label: "El vídeo del primero se ha parado"

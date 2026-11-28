@@ -1,0 +1,21 @@
+# Checklist 3.1: «Toca a cualquier persona del ranking: se abre su Hit con el vídeo.» Se abre el Hit del primer puesto
+# que no es el tuyo y se espera a que el vídeo cargue (sin el aviso de error).
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- assertVisible:
+    text: "(?i)sentadilla"
+    label: "El Hit es de Sentadilla, el ejercicio del ranking"
+- assertVisible:
+    text: "#\\d+"
+    label: "Con su puesto"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)ha ocurrido un problema.*"
+    timeout: 10000
+    label: "El vídeo no da error"
+- takeScreenshot: 3.1-hit

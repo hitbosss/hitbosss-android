@@ -1,0 +1,36 @@
+# Checklist 5.2: «Pestañas Resumen, Hits y Progreso: las tres cargan.»
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- extendedWaitUntil:
+    visible:
+      text: "(?i)estadísticas"
+    timeout: 15000
+    label: "Resumen carga (Estadísticas)"
+- takeScreenshot: 5.2-resumen
+- tapOn:
+    text: "(?i)hits"
+    label: "Pestaña Hits"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(en ranking · \\d+ hits?|todavía no.*|.*sin hits.*)"
+    timeout: 15000
+    label: "Hits carga"
+- takeScreenshot: 5.2-hits
+- tapOn:
+    text: "(?i)progreso"
+    index: 0
+    label: "Pestaña Progreso (la del perfil, arriba)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(mejora total desde tu primer hit|.*sin .*)"
+    timeout: 15000
+    label: "Progreso carga"
+- takeScreenshot: 5.2-progreso

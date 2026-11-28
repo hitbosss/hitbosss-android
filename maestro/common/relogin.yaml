@@ -1,0 +1,16 @@
+# Después de cerrar la sesión, desde la bienvenida: vuelve a entrar por la interfaz si hay cómo (correo y contraseña,
+# o Google en un móvil) y comprueba que llega al Ranking. Con solo MAESTRO_HB_DEV_RELOGIN (emulador, build de
+# desarrollo) no hace nada: la sesión la devuelve checklist-auto.sh al acabar el recorrido.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      true: ${(typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '' && typeof MAESTRO_PASSWORD !== 'undefined' && MAESTRO_PASSWORD !== '') || (typeof MAESTRO_HB_GOOGLE !== 'undefined' && MAESTRO_HB_GOOGLE === '1')}
+    commands:
+      - runFlow: login.yaml
+      - runFlow: skip-intro.yaml
+      - extendedWaitUntil:
+          visible:
+            text: "Puesto 1,.*"
+          timeout: 30000
+          label: "Ha vuelto a entrar: se ve el Ranking"

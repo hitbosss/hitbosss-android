@@ -1,0 +1,57 @@
+# Checklist 5.3: «En Hits salen tus Hits que cuentan y los superados. Prueba los filtros de arriba.» Todos (En ranking y
+# Superados), En ranking, Superados y la hoja del filtro de disciplina (se cierra con «Cerrar», sin aplicar nada).
+# Alcance: el filtro de disciplina solo se abre (PowerHIT y CrossHIT a la vista); no se aplica.
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- tapOn: "(?i)hits"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)en ranking · \\d+ hits?"
+    timeout: 15000
+    label: "Salen tus Hits en ranking (si no tienes ninguno, no se puede comprobar)"
+- assertVisible:
+    text: ".*, En ranking"
+    label: "Una tarjeta de Hit en ranking"
+- takeScreenshot: 5.3-todos
+- tapOn:
+    text: "(?i)superados"
+    label: "Filtro Superados"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)superados · \\d+ hits?"
+    timeout: 10000
+- assertNotVisible:
+    text: "(?i)en ranking · \\d+ hits?"
+    label: "Solo los superados"
+- takeScreenshot: 5.3-superados
+- tapOn:
+    text: "(?i)en ranking"
+    label: "Filtro En ranking"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)en ranking · \\d+ hits?"
+    timeout: 10000
+- assertNotVisible:
+    text: "(?i)superados · \\d+ hits?"
+    label: "Solo los que cuentan"
+- tapOn:
+    text: "Filtrar por disciplina"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)filtrar por disciplina"
+    timeout: 5000
+- assertVisible: "(?i)powerhit"
+- assertVisible: "(?i)crosshit"
+- takeScreenshot: 5.3-disciplina
+- tapOn: "(?i)cerrar"
+- tapOn:
+    text: "(?i)todos"
+    label: "Filtro Todos"

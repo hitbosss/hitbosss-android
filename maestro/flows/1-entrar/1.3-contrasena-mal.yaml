@@ -1,0 +1,50 @@
+# Checklist 1.3: «Con una contraseña mal puesta sale un mensaje claro y no se queda cargando.» Siempre con un correo que
+# no existe (checklist.maestro@example.com: Firebase responde lo mismo y no crea nada). Nunca con una cuenta real:
+# varios intentos fallidos frenan esa cuenta en el Firebase que PRE comparte con PRO. Cierra la sesión y vuelve a
+# entrar (relogin.yaml; en el emulador, checklist-auto.sh).
+appId: com.hitbosss
+tags:
+  - auto
+  - s1
+  - adb-sesion
+---
+- runFlow: ../../common/can-relogin.yaml
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/logout.yaml
+- tapOn:
+    text: "(?i)iniciar sesión"
+    index: 0
+    label: "Bienvenida › Iniciar sesión"
+- extendedWaitUntil:
+    visible: "tucorreo@email.com"
+    timeout: 10000
+- tapOn: "tucorreo@email.com"
+- inputText:
+    text: "checklist.maestro@example.com"
+    label: "Escribir un correo que no existe"
+- tapOn: "Tu contraseña"
+- inputText:
+    text: "NoEsLaBuena-123"
+    label: "Escribir una contraseña que no es"
+- hideKeyboard
+- tapOn:
+    text: "(?i)iniciar sesión"
+    below:
+      text: "(?i)¿has olvidado tu contraseña\\?"
+    label: "Pulsar Iniciar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "El correo o la contraseña no son correctos\\."
+    timeout: 20000
+    label: "Sale el mensaje de credenciales incorrectas"
+- assertNotVisible:
+    text: "Entrando…"
+    label: "No se queda cargando"
+- takeScreenshot: 1.3-contrasena-mal
+# Vuelta a la bienvenida para volver a entrar.
+- tapOn: "Volver"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)crear cuenta"
+    timeout: 5000
+- runFlow: ../../common/relogin.yaml

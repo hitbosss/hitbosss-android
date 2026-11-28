@@ -1,0 +1,15 @@
+# Abre Ajustes desde la pestaña Perfil (el engranaje de arriba, «Ajustes» para TalkBack).
+appId: com.hitbosss
+---
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Perfil
+- tapOn:
+    text: "Ajustes"
+    label: "Perfil › Ajustes (engranaje)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)editar perfil"
+    timeout: 10000
+    label: "Se abre Ajustes"

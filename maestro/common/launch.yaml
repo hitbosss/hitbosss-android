@@ -1,0 +1,23 @@
+# Abre la app sin borrar sus datos y sin conceder permisos y, si está en Acceso, entra (login.yaml). No cierra
+# Novedades ni tutoriales: eso lo hace open-app.yaml (1.6 los necesita a la vista).
+appId: com.hitbosss
+---
+# Arranque: o la pantalla de acceso, o la app con sesión (pestañas abajo). En la primera pasada tras arrancar Maestro,
+# a veces no consigue leer la pantalla durante más de un minuto mientras el ranking carga: se reabre y se espera otra vez.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: true
+          # Sin `permissions`, Maestro concede todos (cámara, micro, ubicación, notificaciones). `unset` no concede
+          # nada (y revoca lo concedido); checklist-auto.sh devuelve al salir los permisos que tenía la app.
+          permissions:
+            all: unset
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)(iniciar sesión|ranking)"
+          timeout: 45000
+- runFlow:
+    when:
+      visible: "(?i)iniciar sesión"
+    file: login.yaml

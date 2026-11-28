@@ -1,0 +1,10 @@
+# Antes de cerrar la sesión: tiene que haber forma de volver a entrar. Si no, el recorrido falla aquí, sin cerrarla.
+#   - correo y contraseña (MAESTRO_EMAIL, MAESTRO_PASSWORD) o Google en un móvil (MAESTRO_HB_GOOGLE=1): vuelve a entrar
+#     el propio recorrido (relogin.yaml);
+#   - en el emulador con una build de desarrollo, checklist-auto.sh pone MAESTRO_HB_DEV_RELOGIN=1 y vuelve a abrir la
+#     sesión él al acabar el recorrido (dev-login.sh).
+appId: com.hitbosss
+---
+- assertTrue:
+    condition: ${(typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '' && typeof MAESTRO_PASSWORD !== 'undefined' && MAESTRO_PASSWORD !== '') || (typeof MAESTRO_HB_GOOGLE !== 'undefined' && MAESTRO_HB_GOOGLE === '1') || (typeof MAESTRO_HB_DEV_RELOGIN !== 'undefined' && MAESTRO_HB_DEV_RELOGIN === '1')}
+    label: "Hay forma de volver a entrar después de cerrar la sesión (si no, no se cierra)"

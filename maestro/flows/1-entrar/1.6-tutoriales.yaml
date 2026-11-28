@@ -1,0 +1,90 @@
+# Checklist 1.6: «Salen los tutoriales rápidos. Se pueden pasar y cerrar.» Cada tutorial sale una vez por móvil (Ranking,
+# Perfil y Ver Hit): solo se ven con la app recién instalada o tras `--clean`, y por eso es `partial`. Va el primero de
+# la pasada (checklist-auto.sh ordena por número). Ranking y Ver Hit se pasan con «Siguiente» hasta «Entendido»; el de
+# Perfil se cierra con «Saltar».
+appId: com.hitbosss
+tags:
+  - partial
+  - s1
+---
+- runFlow: ../../common/launch.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)saltar"
+    timeout: 20000
+    label: "Sale el tutorial del Ranking (si no, ya se vio en este móvil: lanza con --clean)"
+- takeScreenshot: 1.6-tutorial-ranking
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        text: "(?i)entendido"
+    commands:
+      - tapOn:
+          text: "(?i)(empezar|siguiente)"
+          label: "Tutorial › Siguiente"
+          waitToSettleTimeoutMs: 1500
+- tapOn:
+    text: "(?i)entendido"
+    label: "Tutorial › Entendido"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)saltar"
+    timeout: 5000
+    label: "Se cierra el tutorial del Ranking"
+# Perfil: se toca la pestaña sin go-tab.yaml (que cerraría el tutorial él solo).
+- tapOn:
+    text: "(?i)perfil"
+    label: "Ir a la pestaña Perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)saltar"
+    timeout: 20000
+    label: "Sale el tutorial de Perfil"
+- takeScreenshot: 1.6-tutorial-perfil
+- tapOn:
+    text: "(?i)saltar"
+    label: "Tutorial de Perfil › Saltar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)saltar"
+    timeout: 5000
+    label: "Se cierra el tutorial de Perfil"
+# Ver Hit: desde el Ranking, el Hit de alguien.
+- tapOn:
+    text: "(?i)ranking"
+    label: "Ir a la pestaña Ranking"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- tapOn:
+    text: "Puesto \\d+, (?!tú, ).*"
+    index: 0
+    label: "Abrir el Hit de alguien"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)saltar"
+    timeout: 20000
+    label: "Sale el tutorial de Ver Hit"
+- takeScreenshot: 1.6-tutorial-hit
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        text: "(?i)entendido"
+    commands:
+      - tapOn:
+          text: "(?i)(empezar|siguiente)"
+          label: "Tutorial › Siguiente"
+          waitToSettleTimeoutMs: 1500
+- tapOn:
+    text: "(?i)entendido"
+    label: "Tutorial de Ver Hit › Entendido"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)saltar"
+    timeout: 5000
+    label: "Se cierra el tutorial de Ver Hit"
+- assertVisible:
+    text: "(?i)ver perfil"

@@ -1,0 +1,31 @@
+# Checklist 1.2: «Iniciar sesión con tu correo y contraseña. Entras en el Ranking.» Necesita una cuenta de pruebas de
+# PRE con contraseña en MAESTRO_EMAIL y MAESTRO_PASSWORD (por eso es `partial`: no entra en la pasada por defecto).
+appId: com.hitbosss
+tags:
+  - partial
+  - s1
+  - adb-sesion
+---
+- assertTrue:
+    condition: ${typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '' && typeof MAESTRO_PASSWORD !== 'undefined' && MAESTRO_PASSWORD !== ''}
+    label: "Hacen falta MAESTRO_EMAIL y MAESTRO_PASSWORD de una cuenta de pruebas de PRE"
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/logout.yaml
+- tapOn:
+    text: "(?i)iniciar sesión"
+    index: 0
+    label: "Bienvenida › Iniciar sesión"
+- extendedWaitUntil:
+    visible: "tucorreo@email.com"
+    timeout: 10000
+- runFlow: ../../common/login-email.yaml
+- assertNotVisible:
+    text: "El correo o la contraseña no son correctos\\."
+    label: "No da error de credenciales"
+- runFlow: ../../common/skip-intro.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 30000
+    label: "Entra en el Ranking"
+- takeScreenshot: 1.2-ranking-tras-entrar

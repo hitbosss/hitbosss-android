@@ -1,0 +1,43 @@
+# Checklist 2.6: «Busca a un usuario por su nombre.» Se toma el nombre del segundo puesto de la lista, se busca y sale
+# su fila; la del primero ya no. (Los nombres de usuario solo llevan letras, números y guion bajo: van tal cual en la
+# expresión regular.)
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 2,.*"
+    timeout: 20000
+# «Puesto 2, nombre, país, …» (o «Puesto 2, tú, nombre, …» si eres tú).
+- copyTextFrom:
+    text: "Puesto 2,.*"
+- evalScript: "${var p = maestro.copiedText.split(', '); output.name = p[1] === 'tú' ? p[2] : p[1]}"
+- copyTextFrom:
+    text: "Puesto 1,.*"
+- evalScript: ${output.first = maestro.copiedText}
+- tapOn:
+    text: "Buscar competidor"
+    label: "Abrir la búsqueda"
+- inputText:
+    text: ${output.name}
+    label: "Escribir el nombre del segundo puesto"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: "Puesto \\d+, (tú, )?${output.name}, .*"
+    timeout: 15000
+    label: "Sale su fila"
+- assertNotVisible:
+    text: ${output.first.replace(/[.*+?^$()|[\]\\]/g, '\\$&')}
+    label: "La del primer puesto ya no"
+- takeScreenshot: 2.6-busqueda
+- tapOn:
+    text: "Cerrar búsqueda"
+    label: "Cerrar la búsqueda"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 10000

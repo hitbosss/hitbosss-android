@@ -1,0 +1,65 @@
+# Checklist 6.2: «Se ven sus datos, sus Hits y su progreso, pero no puedes editar nada suyo.» Sin «Editar perfil», sin
+# Ajustes y sin el menú de un Hit al mantenerlo pulsado.
+appId: com.hitbosss
+tags:
+  - auto
+  - s6
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn: "(?i)ver perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)resumen"
+    timeout: 15000
+- assertVisible:
+    text: "Peso: .+"
+- assertVisible:
+    text: "Altura: .+"
+- assertVisible:
+    text: "Edad: .+"
+- assertVisible:
+    text: "(?i)estadísticas"
+    label: "Su resumen"
+- assertNotVisible:
+    text: "Editar perfil"
+    label: "No hay Editar perfil"
+- assertNotVisible:
+    text: "Ajustes"
+    label: "No hay Ajustes"
+- takeScreenshot: 6.2-resumen
+- tapOn: "(?i)hits"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)en ranking · \\d+ hits?"
+    timeout: 15000
+    label: "Sus Hits"
+- longPressOn:
+    text: ".*, En ranking"
+    index: 0
+    label: "Mantener pulsado un Hit suyo"
+- assertNotVisible:
+    text: "Archivar"
+    label: "No sale el menú de editar, archivar ni eliminar"
+- assertNotVisible: "Eliminar"
+- takeScreenshot: 6.2-hits
+- back
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(ver perfil|resumen)"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "(?i)ver perfil"
+    commands:
+      - tapOn: "(?i)ver perfil"
+- tapOn:
+    text: "(?i)progreso"
+    index: 0
+    label: "Su pestaña Progreso"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(mejora total desde su primer hit|.*sin .*)"
+    timeout: 15000
+    label: "Su progreso"
+- takeScreenshot: 6.2-progreso

@@ -1,0 +1,24 @@
+# Checklist 3.3: «Se ven el peso, el puesto, los HitPoints y el nivel.»
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- assertVisible:
+    text: "Peso levantado: .+"
+    label: "El peso levantado"
+- assertVisible:
+    text: "#\\d+"
+    label: "El puesto"
+- assertVisible:
+    text: "HitPoints: .+"
+    label: "Los HitPoints"
+- assertVisible:
+    text: "(?i)(élite|avanzado|intermedio|novato|principiante)"
+    label: "El nivel"
+- assertVisible:
+    text: "(?i)(desde \\d+|\\d+–\\d+|hasta \\d+) (kg|lb)"
+    label: "Los kilos del nivel"
+- takeScreenshot: 3.3-datos

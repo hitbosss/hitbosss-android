@@ -1,0 +1,53 @@
+# Checklist 2.5: «Lugar › Cerca: pide permiso de ubicación y muestra gente cercana. Si dices que no, no se rompe nada.»
+# (En la app la opción se llama «Actual».) Se dice que no: la app avisa de que hace falta el permiso y la lista sigue.
+# Android deja de preguntar tras dos «No»: checklist-auto.sh (etiqueta adb-permisos) borra antes las marcas de «ya
+# respondido» del permiso de ubicación, como en un móvil donde aún no se ha preguntado, y al final devuelve los permisos
+# (y sus marcas) como estaban. Los textos del diálogo del sistema, en español o en inglés.
+# Alcance: solo el «No». Con el permiso dado, la app guarda tu ubicación en el perfil (escribe en PRE): esa mitad, la lista de gente cercana, es de F14.3 (con permiso) o de una persona.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+  - adb-permisos
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- swipe:
+    from:
+      text: "(?i)nivel"
+    direction: LEFT
+- tapOn:
+    text: "(?i)lugar"
+    label: "Filtro Lugar"
+- tapOn:
+    text: "(?i)actual"
+    label: "Lugar › Actual (cerca)"
+- extendedWaitUntil:
+    visible:
+      text: "(No permitir|Don.t allow)"
+    timeout: 10000
+    label: "Android pide el permiso de ubicación"
+- takeScreenshot: 2.5-permiso
+- tapOn:
+    text: "(No permitir|Don.t allow)"
+    label: "Permiso › No permitir"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)permiso de ubicación necesario"
+    timeout: 10000
+    label: "La app avisa de que hace falta el permiso"
+- takeScreenshot: 2.5-sin-permiso
+- tapOn:
+    text: "(?i)aceptar"
+    label: "Cerrar el aviso"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 10000
+    label: "La lista sigue ahí"
+- assertVisible:
+    text: "(?i)lugar"
+    label: "El filtro sigue en Lugar (Global)"

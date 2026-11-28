@@ -1,0 +1,26 @@
+# Ajustes › Cerrar sesión › confirmar. Acaba en la pantalla de bienvenida. Antes, can-relogin.yaml.
+appId: com.hitbosss
+---
+- runFlow: go-settings.yaml
+- scrollUntilVisible:
+    element:
+      text: "(?i)cerrar sesión"
+    label: "Bajar hasta Cerrar sesión"
+- tapOn:
+    text: "(?i)cerrar sesión"
+    label: "Ajustes › Cerrar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿quieres cerrar sesión\\?"
+    timeout: 5000
+    label: "Pide confirmación"
+- tapOn:
+    text: "(?i)cerrar sesión"
+    below:
+      text: "(?i)¿quieres cerrar sesión\\?"
+    label: "Confirmar Cerrar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)crear cuenta"
+    timeout: 15000
+    label: "Vuelve a la pantalla de bienvenida"

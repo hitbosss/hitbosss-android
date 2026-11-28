@@ -1,0 +1,37 @@
+# Checklist 8.1: «Se ven tus marcas por ejercicio y tu rival (la persona que tienes justo por delante en el ranking).»
+# Progreso › Fuerza en el primer ejercicio: datos competitivos y «Próximo rival a superar» (o, si eres el número 1, el
+# aviso de que no hay rival).
+appId: com.hitbosss
+tags:
+  - auto
+  - s8
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- tapOn:
+    text: "(?i)fuerza"
+    label: "Progreso › Fuerza"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)datos competitivos"
+    timeout: 15000
+- assertVisible:
+    text: "Mejora acumulada: .+"
+- assertVisible:
+    text: "Ritmo de progreso: .+"
+- takeScreenshot: 8.1-marcas
+- scrollUntilVisible:
+    element:
+      text: "(?i)(próximo rival a superar|no hay ningún rival por encima.*)"
+    label: "Bajar hasta el rival"
+- runFlow:
+    when:
+      visible: "(?i)próximo rival a superar"
+    commands:
+      - assertVisible:
+          text: "(?i)te saca una ventaja de .+"
+          label: "Cuánto te saca el rival"
+- takeScreenshot: 8.1-rival

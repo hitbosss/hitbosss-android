@@ -1,0 +1,26 @@
+# Checklist 3.6: «Compartir abre las apps del móvil (WhatsApp, Instagram…) con un vídeo o un enlace.» Ver Hit ›
+# Compartir: la app prepara el vídeo («Preparando el vídeo») y abre la hoja de compartir del sistema, que tapa Ver Hit.
+# Alcance: abre la hoja de compartir del móvil y sale con atrás; no manda nada ni comprueba qué apps salen (en la captura).
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn:
+    text: "Compartir"
+    label: "Ver Hit › Compartir"
+# Preparar el vídeo puede tardar: se espera a que ni el aviso ni Ver Hit estén a la vista (la hoja del sistema delante).
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)(preparando el vídeo|ver perfil)"
+    timeout: 90000
+    label: "Se abre la hoja de compartir del móvil"
+- takeScreenshot: 3.6-compartir
+- back
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ver perfil"
+    timeout: 10000
+    label: "Atrás vuelve a Ver Hit sin compartir"

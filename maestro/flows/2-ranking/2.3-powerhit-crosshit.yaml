@@ -1,0 +1,49 @@
+# Checklist 2.3: «Cambia entre PowerHIT y CrossHIT.» Desde «Ver todos» (Todos los ejercicios) a un ejercicio de
+# CrossHIT y vuelta a Sentadilla. CrossHIT puede no tener Hits aún: vale la lista o el aviso de vacío.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "PowerHIT, Sentadilla.*"
+    timeout: 20000
+- tapOn:
+    text: "(?i)ver todos"
+    label: "Ranking › Ver todos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)todos los ejercicios"
+    timeout: 5000
+- assertVisible: "(?i)powerhit"
+- assertVisible: "(?i)crosshit"
+- takeScreenshot: 2.3-todos-los-ejercicios
+- tapOn:
+    text: "(?i)snatch"
+    label: "Elegir Snatch (CrossHIT)"
+- extendedWaitUntil:
+    visible:
+      text: "CrossHIT, Snatch.*"
+    timeout: 10000
+    label: "El carrusel pasa a CrossHIT › Snatch"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)todavía no hay hits)"
+    timeout: 20000
+    label: "Carga la lista de Snatch (o el aviso de que no hay Hits)"
+- takeScreenshot: 2.3-crosshit
+- tapOn: "(?i)ver todos"
+- tapOn:
+    text: "(?i)sentadilla"
+    label: "Volver a Sentadilla (PowerHIT)"
+- extendedWaitUntil:
+    visible:
+      text: "PowerHIT, Sentadilla.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- takeScreenshot: 2.3-powerhit

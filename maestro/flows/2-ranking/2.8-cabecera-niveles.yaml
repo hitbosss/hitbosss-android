@@ -1,0 +1,65 @@
+# Checklist 2.8: «Al bajar por la lista, la cabecera se hace pequeña y se ven los niveles por franjas.» Al bajar, el
+# carrusel desaparece y arriba queda «Ranking · N competidores» con el ejercicio. Las franjas de nivel (Élite,
+# Avanzado…, con sus kilos) solo salen con un género elegido, porque los umbrales dependen de él: se elige Hombre.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "PowerHIT, Sentadilla.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- assertNotVisible:
+    text: "(?i)ranking · \\d+ competidores"
+    label: "Arriba del todo, la cabecera es la grande"
+- scroll
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ranking · \\d+ competidores"
+    timeout: 5000
+    label: "Al bajar, la cabecera pequeña dice «Ranking · N competidores»"
+- assertNotVisible:
+    text: "PowerHIT, Sentadilla.*"
+    label: "El carrusel ya no se ve"
+- assertVisible:
+    text: "(?i)sentadilla"
+    label: "La cabecera pequeña dice el ejercicio"
+- takeScreenshot: 2.8-cabecera-pequena
+- scrollUntilVisible:
+    element:
+      text: "PowerHIT, Sentadilla.*"
+    direction: UP
+- tapOn:
+    text: "(?i)género"
+- tapOn:
+    text: "(?i)hombre"
+    label: "Género › Hombre"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(élite|avanzado|intermedio|novato|principiante)"
+    timeout: 20000
+    label: "Sale una franja de nivel"
+- assertVisible:
+    text: "(?i)(desde \\d+|\\d+–\\d+|hasta \\d+) (kg|lb)"
+    label: "La franja dice sus kilos"
+- scroll
+- takeScreenshot: 2.8-franjas
+- scrollUntilVisible:
+    element:
+      text: "(?i)hombre"
+    direction: UP
+- tapOn:
+    text: "(?i)hombre"
+    index: 0
+- tapOn:
+    text: "(?i)ambos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)género"
+    timeout: 10000

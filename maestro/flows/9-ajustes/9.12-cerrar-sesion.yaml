@@ -1,0 +1,47 @@
+# Checklist 9.12: «Cerrar sesión: pide confirmación y te devuelve a la pantalla de bienvenida. Vuelve a entrar.»
+# Primero «Cancelar» (sigue dentro); luego se confirma y sale la bienvenida. Vuelve a entrar con Google (móvil) o con
+# MAESTRO_EMAIL/MAESTRO_PASSWORD; en el emulador con build de desarrollo, la sesión la devuelve checklist-auto.sh.
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+  - adb-sesion
+---
+- runFlow: ../../common/can-relogin.yaml
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- scrollUntilVisible:
+    element:
+      text: "(?i)cerrar sesión"
+- tapOn: "(?i)cerrar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿quieres cerrar sesión\\?"
+    timeout: 5000
+    label: "Pide confirmación"
+- takeScreenshot: 9.12-confirmacion
+- tapOn:
+    text: "(?i)cancelar"
+    label: "Cancelar"
+- assertVisible:
+    text: "(?i)cerrar sesión"
+    label: "Sigue en Ajustes, con la sesión"
+- tapOn: "(?i)cerrar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿quieres cerrar sesión\\?"
+    timeout: 5000
+- tapOn:
+    text: "(?i)cerrar sesión"
+    below:
+      text: "(?i)¿quieres cerrar sesión\\?"
+    label: "Confirmar Cerrar sesión"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)crear cuenta"
+    timeout: 15000
+    label: "Vuelve a la pantalla de bienvenida"
+- assertVisible:
+    text: "(?i)iniciar sesión"
+- takeScreenshot: 9.12-bienvenida
+- runFlow: ../../common/relogin.yaml

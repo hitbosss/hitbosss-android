@@ -1,0 +1,37 @@
+# Checklist 5.1: «Arriba se ven tu foto, tu nombre, el país, tus redes sociales y tu peso, altura y edad.»
+# Alcance: la foto y los iconos de redes (si tienes) se ven en la captura; se comprueban país, peso, altura y edad, y que está tu nombre (el de tu fila del ranking).
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    when:
+      visible: "Tu posición: puesto \\d+, .*"
+    commands:
+      - tapOn: "Ver tu puesto en la lista"
+      - copyTextFrom:
+          text: "Puesto \\d+, tú, .*"
+      - evalScript: ${output.name = maestro.copiedText.split(', ')[2]}
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- runFlow:
+    when:
+      true: ${output.name !== undefined}
+    commands:
+      - assertVisible:
+          text: "(?i)${output.name}"
+          label: "Tu nombre"
+- assertVisible:
+    text: "[A-Z]{2} · .*"
+    label: "País (código) y género"
+- assertVisible:
+    text: "Peso: .+"
+- assertVisible:
+    text: "Altura: .+"
+- assertVisible:
+    text: "Edad: .+"
+- takeScreenshot: 5.1-cabecera

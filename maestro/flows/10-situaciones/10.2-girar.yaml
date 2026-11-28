@@ -1,0 +1,99 @@
+# Checklist 10.2: «Gira el móvil en horizontal en varias pantallas: no se rompe nada.» Ranking, Ver Hit, Perfil,
+# Progreso y Ajustes: en horizontal se ve lo principal y, al volver a vertical, sigue en la misma pantalla y con lo
+# mismo. checklist-auto.sh (etiqueta adb-giro) devuelve al final el giro automático como estaba.
+# Alcance: «no se rompe» = no se cierra, no pierde la pantalla ni lo elegido; cómo queda la maqueta en horizontal, en las capturas.
+appId: com.hitbosss
+tags:
+  - auto
+  - s10
+  - adb-giro
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- runFlow: ../../common/open-app.yaml
+# Ranking, en Press banca (para ver que no vuelve a Sentadilla al girar).
+- tapOn: "(?i)ver todos"
+- tapOn: "(?i)press banca"
+- extendedWaitUntil:
+    visible:
+      text: "PowerHIT, Press banca.*"
+    timeout: 10000
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      text: "PowerHIT, Press banca.*"
+    timeout: 10000
+    label: "Ranking en horizontal: sigue en Press banca"
+- assertVisible: "(?i)perfil"
+- takeScreenshot: 10.2-ranking-horizontal
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 10000
+- assertVisible:
+    text: "PowerHIT, Press banca.*"
+    label: "De vuelta en vertical, sigue en Press banca"
+# Ver Hit.
+- runFlow: ../../common/open-other-hit.yaml
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(ver perfil|press banca)"
+    timeout: 10000
+    label: "Ver Hit en horizontal"
+- takeScreenshot: 10.2-hit-horizontal
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ver perfil"
+    timeout: 10000
+    label: "De vuelta en vertical, sigue en Ver Hit"
+- tapOn: "Volver"
+# Perfil.
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(resumen|perfil)"
+    timeout: 10000
+- takeScreenshot: 10.2-perfil-horizontal
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)resumen"
+    timeout: 10000
+    label: "De vuelta en vertical, sigue en Perfil"
+# Progreso.
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(físico|fuerza)"
+    timeout: 10000
+- takeScreenshot: 10.2-progreso-horizontal
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)físico"
+    timeout: 10000
+    label: "De vuelta en vertical, sigue en Progreso"
+# Ajustes.
+- runFlow: ../../common/go-settings.yaml
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(ajustes|editar perfil)"
+    timeout: 10000
+- takeScreenshot: 10.2-ajustes-horizontal
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Editar perfil"
+    timeout: 10000
+    label: "De vuelta en vertical, sigue en Ajustes"

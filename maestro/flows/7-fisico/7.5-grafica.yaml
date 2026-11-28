@@ -1,0 +1,49 @@
+# Checklist 7.5: «La gráfica de evolución se ve bien y se pueden tocar los puntos.» Evolución de peso por semana y por
+# mes, y «Más detalles» con sus periodos y la lista de registros.
+# Alcance: el toque en un punto de la gráfica no deja texto que Maestro pueda leer: se toca y se mira en la captura.
+appId: com.hitbosss
+tags:
+  - auto
+  - s7
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- tapOn: "(?i)físico"
+- scrollUntilVisible:
+    element:
+      text: "Peso de .+"
+    centerElement: true
+    label: "Bajar hasta la evolución de peso"
+- assertVisible: "(?i)evolución de peso"
+- tapOn:
+    text: "Peso de .+"
+    label: "Tocar la gráfica"
+- takeScreenshot: 7.5-semana
+- tapOn:
+    text: "(?i)mes"
+    index: 0
+    label: "Por mes"
+- extendedWaitUntil:
+    visible:
+      text: "Mes actual: .+"
+    timeout: 5000
+- takeScreenshot: 7.5-mes
+- tapOn:
+    text: "(?i)más detalles"
+    index: 0
+    label: "Más detalles"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)6 meses"
+    timeout: 10000
+- assertVisible: "(?i)año"
+- assertVisible:
+    text: "Peso de .+"
+    label: "La gráfica grande"
+- assertVisible:
+    text: "(?i)registros"
+    label: "La lista de registros"
+- takeScreenshot: 7.5-detalles

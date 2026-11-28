@@ -1,0 +1,26 @@
+# Checklist 2.9: «Desliza hacia abajo desde arriba del todo para recargar.»
+# Alcance: comprueba que tras tirar hacia abajo la lista sigue (o vuelve) y la cabecera está entera; el giro de carga
+# dura poco y no siempre se llega a ver en la captura.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- swipe:
+    start: 50%, 45%
+    end: 50%, 85%
+    duration: 600
+- takeScreenshot: 2.9-tirando
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+    label: "Tras recargar, la lista está"
+- assertVisible:
+    text: "PowerHIT, Sentadilla.*"
+    label: "Sigue arriba del todo, con el carrusel"

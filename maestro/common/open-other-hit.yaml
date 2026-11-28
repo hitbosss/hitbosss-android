@@ -1,0 +1,23 @@
+# Desde el Ranking recién abierto (open-app.yaml), abre el Hit del primer puesto que no sea el tuyo (tu fila dice
+# «Puesto N, tú, …») y cierra el tutorial de Ver Hit si sale. Deja Ver Hit a la vista.
+appId: com.hitbosss
+---
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- tapOn:
+    text: "Puesto \\d+, (?!tú, ).*"
+    index: 0
+    label: "Tocar el primer puesto que no es el tuyo"
+# La primera vez, el tutorial de Ver Hit tapa la pantalla (solo se lee él).
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(ver perfil|saltar)"
+    timeout: 20000
+- runFlow: skip-intro.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ver perfil"
+    timeout: 10000
+    label: "Se abre Ver Hit (con «Ver perfil» arriba)"

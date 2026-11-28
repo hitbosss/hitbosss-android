@@ -1,0 +1,43 @@
+# Checklist 2.7: «Tu posición aparece fija abajo ("Tu posición") y al tocarla te lleva a tu sitio en la lista.» Si no
+# tienes puesto en Sentadilla, se pasa el carrusel hasta un ejercicio donde lo tengas (si no lo tienes en ninguno,
+# falla diciéndolo). Al tocar «Ver tu puesto en la lista», tu fila («Puesto N, tú, …») queda a la vista con el mismo N.
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)todavía no hay hits)"
+    timeout: 20000
+- repeat:
+    times: 8
+    while:
+      notVisible:
+        text: "Tu posición: puesto \\d+, .*"
+    commands:
+      - swipe:
+          start: 90%, 22%
+          end: 10%, 22%
+          duration: 400
+      - extendedWaitUntil:
+          visible:
+            text: "(Puesto 1,.*|(?i)todavía no hay hits)"
+          timeout: 20000
+- assertVisible:
+    text: "Tu posición: puesto \\d+, .*"
+    label: "Sale «Tu posición» (tienes puesto en algún ejercicio)"
+- copyTextFrom:
+    text: "Tu posición: puesto \\d+, .*"
+- evalScript: ${output.rank = maestro.copiedText.match(/puesto (\d+)/)[1]}
+- takeScreenshot: 2.7-tu-posicion
+- tapOn:
+    text: "Ver tu puesto en la lista"
+    label: "Tocar «Ver tu puesto en la lista»"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto ${output.rank}, tú, .*"
+    timeout: 10000
+    label: "Tu fila queda a la vista, con tu puesto"
+- takeScreenshot: 2.7-tu-fila

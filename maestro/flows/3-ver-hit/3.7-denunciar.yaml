@@ -1,0 +1,33 @@
+# Checklist 3.7: «Denunciar un Hit: elige un motivo y envía.»
+# Alcance: abre Denunciar, enseña los motivos y deja elegir uno, pero NO envía la denuncia (sería escribir en PRE): enviar lo prueba una persona con un Hit de prueba.
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn:
+    text: "Denunciar"
+    label: "Ver Hit › Denunciar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)denunciar hit"
+    timeout: 5000
+- assertVisible: "(?i)contenido inapropiado"
+- assertVisible: "(?i)spam o engaño"
+- assertVisible: "(?i)acoso o lenguaje ofensivo"
+- assertVisible: "(?i)otro motivo"
+- tapOn:
+    text: "(?i)spam o engaño"
+    label: "Elegir un motivo (sin enviar)"
+- assertVisible:
+    text: "(?i)enviar denuncia"
+    label: "Está el botón de enviar (no se pulsa)"
+- takeScreenshot: 3.7-denunciar
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)denunciar hit"
+    timeout: 5000
+    label: "Se cierra sin enviar"

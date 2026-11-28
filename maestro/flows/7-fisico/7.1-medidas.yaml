@@ -1,0 +1,37 @@
+# Checklist 7.1: «Se ven tu peso, tu altura y tu composición corporal (grasa y músculo).» Progreso › Físico: la tarjeta
+# de Medidas corporales y, deslizándola, la de Composición corporal (los valores pueden ser «—» si no hay registros).
+appId: com.hitbosss
+tags:
+  - auto
+  - s7
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- tapOn:
+    text: "(?i)físico"
+    label: "Progreso › Físico"
+- extendedWaitUntil:
+    visible:
+      text: "Altura: .+"
+    timeout: 15000
+- assertVisible:
+    text: "Peso: .+"
+- takeScreenshot: 7.1-medidas
+# La tarjeta se arrastra desde su botón Editar (a la derecha): desde el centro, Maestro no la mueve lo bastante.
+- swipe:
+    from:
+      text: "Editar"
+      index: 0
+    direction: LEFT
+- extendedWaitUntil:
+    visible:
+      text: "Grasa corporal: .+"
+    timeout: 5000
+    label: "Composición corporal: grasa"
+- assertVisible:
+    text: "Masa muscular: .+"
+    label: "Composición corporal: músculo"
+- takeScreenshot: 7.1-composicion

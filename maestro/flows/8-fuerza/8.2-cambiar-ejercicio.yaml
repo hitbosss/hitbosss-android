@@ -1,0 +1,53 @@
+# Checklist 8.2: «Cambia de ejercicio (Sentadilla, Press banca…). Cada uno muestra sus datos.» Del selector de arriba,
+# Press banca y luego Peso muerto: el selector cambia y los datos se recargan.
+# Alcance: comprueba que cambia el ejercicio y que cargan sus datos; que los números sean los de cada ejercicio se mira en
+# las capturas (8.2-press-banca y 8.2-peso-muerto).
+appId: com.hitbosss
+tags:
+  - auto
+  - s8
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- tapOn: "(?i)fuerza"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)datos competitivos"
+    timeout: 15000
+- tapOn:
+    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+    index: 0
+    label: "Abrir el selector de ejercicio"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)elige el ejercicio"
+    timeout: 5000
+- tapOn:
+    text: "(?i)press banca"
+    label: "Elegir Press banca"
+- extendedWaitUntil:
+    visible: "Press banca"
+    timeout: 10000
+    label: "El selector dice Press banca"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(datos competitivos|.*sin .*)"
+    timeout: 15000
+- takeScreenshot: 8.2-press-banca
+- tapOn: "Press banca"
+- tapOn:
+    text: "(?i)peso muerto"
+    label: "Elegir Peso muerto"
+- extendedWaitUntil:
+    visible: "Peso muerto"
+    timeout: 10000
+    label: "El selector dice Peso muerto"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(datos competitivos|.*sin .*)"
+    timeout: 15000
+    label: "Cargan los datos de Peso muerto"
+- takeScreenshot: 8.2-peso-muerto

@@ -1,0 +1,28 @@
+# Checklist 3.8: «Desde el Hit se puede ir al perfil de esa persona.» El nombre del Hit es el del perfil que se abre.
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- copyTextFrom:
+    text: "Puesto \\d+, (?!tú, ).*"
+    index: 0
+- evalScript: ${output.name = maestro.copiedText.split(', ')[1]}
+- runFlow: ../../common/open-other-hit.yaml
+- assertVisible:
+    text: "(?i)${output.name}"
+    label: "El Hit es de esa persona"
+- tapOn:
+    text: "(?i)ver perfil"
+    label: "Ver Hit › Ver perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)resumen"
+    timeout: 15000
+    label: "Se abre su perfil"
+- assertVisible:
+    text: "(?i)${output.name}"
+    label: "Con su nombre"
+- assertVisible: "Opciones del perfil"
+- takeScreenshot: 3.8-perfil

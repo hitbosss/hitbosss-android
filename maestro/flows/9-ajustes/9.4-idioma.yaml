@@ -1,0 +1,79 @@
+# Checklist 9.4: «Idioma: cambia a inglés y vuelve a español. Los textos cambian.» Ajustes › Idioma › Continuar abre
+# el idioma de la app de Android (textos del sistema en el idioma del móvil; los nombres de idioma, en el suyo). Si el
+# sistema pide la región, Estados Unidos / España. checklist-auto.sh vuelve a poner la app en español al acabar (también
+# si el recorrido falla a medias).
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+  - adb-idioma
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- tapOn:
+    text: "Idioma"
+    label: "Ajustes › Idioma"
+- tapOn:
+    text: "(?i)continuar"
+    label: "Continuar a los ajustes de idioma de Android"
+- extendedWaitUntil:
+    visible: "English.*"
+    timeout: 10000
+    label: "Sale la lista de idiomas de Android"
+# «English (United States)» si está en la lista; si no, «English» y la región (solo si no ha vuelto ya a la app, donde
+# «English» es el valor de la fila Idioma).
+- runFlow:
+    when:
+      visible: "English \\((United States|Estados Unidos)\\)"
+    commands:
+      - tapOn: "English \\((United States|Estados Unidos)\\)"
+      - extendedWaitUntil:
+          visible: "(?i)settings"
+          timeout: 15000
+- runFlow:
+    when:
+      visible: "English"
+      notVisible: "(?i)settings"
+    commands:
+      - tapOn: "English"
+      - scrollUntilVisible:
+          element: "(United States|Estados Unidos)"
+      - tapOn: "(United States|Estados Unidos)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)settings"
+    timeout: 15000
+    label: "La app vuelve, en inglés (Settings)"
+- assertVisible: "Edit profile"
+- assertVisible: "Language"
+- takeScreenshot: 9.4-ingles
+- tapOn: "Language"
+- tapOn: "(?i)continue"
+- extendedWaitUntil:
+    visible: "Español.*"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Español \\((España|Spain)\\)"
+    commands:
+      - tapOn: "Español \\((España|Spain)\\)"
+      - extendedWaitUntil:
+          visible: "(?i)ajustes"
+          timeout: 15000
+- runFlow:
+    when:
+      visible: "Español"
+      notVisible: "(?i)ajustes"
+    commands:
+      - tapOn: "Español"
+      - scrollUntilVisible:
+          element: "(España|Spain)"
+      - tapOn: "(España|Spain)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ajustes"
+    timeout: 15000
+    label: "La app vuelve, en español (Ajustes)"
+- assertVisible: "Editar perfil"
+- assertVisible: "Idioma"
+- takeScreenshot: 9.4-espanol

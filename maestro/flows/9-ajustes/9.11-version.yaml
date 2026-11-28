@@ -1,0 +1,17 @@
+# Checklist 9.11: «Abajo del todo se ve la versión ("HitBosss · versión 4.0.0").» La versión tiene que ser la de la
+# app instalada (checklist-auto.sh la pasa en MAESTRO_HB_VERSION; si no, vale cualquiera).
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- scrollUntilVisible:
+    element:
+      text: "HitBosss · versión .+"
+    label: "Bajar hasta el final de Ajustes"
+- assertVisible:
+    text: "HitBosss · versión ${typeof MAESTRO_HB_VERSION !== 'undefined' && MAESTRO_HB_VERSION !== '' ? MAESTRO_HB_VERSION.replace(/\\./g, '\\\\.') : '.+'}"
+    label: "La versión es la instalada"
+- takeScreenshot: 9.11-version

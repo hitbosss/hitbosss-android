@@ -1,0 +1,27 @@
+# Checklist 9.8: «Privacidad y seguridad: se abren la política de privacidad y los términos.»
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- tapOn: "Privacidad y seguridad"
+- extendedWaitUntil:
+    visible: "Política de privacidad"
+    timeout: 5000
+- tapOn: "Política de privacidad"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)1\\. responsable del tratamiento de los datos"
+    timeout: 10000
+    label: "Se lee la política de privacidad"
+- takeScreenshot: 9.8-privacidad
+- tapOn: "Volver"
+- tapOn: "Términos y condiciones de uso"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)1\\. aceptación de los términos"
+    timeout: 10000
+    label: "Se leen los términos"
+- takeScreenshot: 9.8-terminos

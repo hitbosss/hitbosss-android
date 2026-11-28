@@ -1,0 +1,36 @@
+# Checklist 5.4: «Mantén pulsado uno de tus Hits: sale un menú con Editar inicio, Archivar y Eliminar. Archívalo…»
+# Alcance: solo el menú (Editar inicio, Archivar, Eliminar) y se cierra sin tocar nada. Archivar, Deshacer y volver a mostrarlo escriben en PRE: los prueba una persona (o F14.3, con permiso).
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- tapOn: "(?i)hits"
+- extendedWaitUntil:
+    visible:
+      text: ".*, En ranking"
+    timeout: 15000
+    label: "Tienes algún Hit en ranking"
+- longPressOn:
+    text: ".*, En ranking"
+    index: 0
+    label: "Mantener pulsado un Hit tuyo"
+- extendedWaitUntil:
+    visible: "Editar inicio"
+    timeout: 5000
+- assertVisible: "Archivar"
+- assertVisible: "Eliminar"
+- takeScreenshot: 5.4-menu
+# Atrás cierra el menú sin elegir nada.
+- back
+- extendedWaitUntil:
+    notVisible: "Archivar"
+    timeout: 5000
+    label: "El menú se cierra sin tocar nada"
+- assertVisible:
+    text: ".*, En ranking"

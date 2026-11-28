@@ -1,0 +1,23 @@
+# Checklist 6.1: «Se abre desde el ranking o desde un Hit.» Ranking › fila (abre su Hit) › «Ver perfil».
+# Alcance: en la 4.0 tocar una fila del ranking abre su Hit (y su foto, el visor de la foto); el perfil se abre desde el Hit, que es lo que se comprueba.
+appId: com.hitbosss
+tags:
+  - auto
+  - s6
+---
+- runFlow: ../../common/open-app.yaml
+- copyTextFrom:
+    text: "Puesto \\d+, (?!tú, ).*"
+    index: 0
+- evalScript: ${output.name = maestro.copiedText.split(', ')[1]}
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn:
+    text: "(?i)ver perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)resumen"
+    timeout: 15000
+    label: "Se abre su perfil"
+- assertVisible:
+    text: "(?i)${output.name}"
+- takeScreenshot: 6.1-perfil

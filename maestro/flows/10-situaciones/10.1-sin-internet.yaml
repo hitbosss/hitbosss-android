@@ -1,0 +1,43 @@
+# Checklist 10.1: «Sin internet al abrir la app: sale un mensaje claro, no una pantalla en blanco.» checklist-auto.sh
+# (etiqueta adb-sin-red) apaga el wifi y los datos del móvil antes y los devuelve como estaban después (también si se
+# corta). Con la sesión abierta, el Ranking dice «Sin conexión» y deja reintentar; Perfil y Progreso no se quedan en
+# blanco.
+appId: com.hitbosss
+tags:
+  - auto
+  - s10
+  - adb-sin-red
+---
+- launchApp:
+    stopApp: true
+    permissions:
+      all: unset
+- runFlow: ../../common/skip-intro.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(sin conexión|.*revisa tu (conexión|internet).*)"
+    timeout: 45000
+    label: "Sale el aviso de sin conexión"
+- assertVisible:
+    text: "(?i)(reintentar|.*revisa tu (conexión|internet).*)"
+- takeScreenshot: 10.1-ranking-sin-red
+- runFlow:
+    when:
+      visible: "(?i)perfil"
+    commands:
+      - runFlow:
+          file: ../../common/go-tab.yaml
+          env:
+            TAB: Perfil
+      - takeScreenshot: 10.1-perfil-sin-red
+      - assertVisible:
+          text: "(?i)(resumen|sin conexión|reintentar|.*conexión.*|.*internet.*)"
+          label: "Perfil no se queda en blanco"
+      - runFlow:
+          file: ../../common/go-tab.yaml
+          env:
+            TAB: Progreso
+      - takeScreenshot: 10.1-progreso-sin-red
+      - assertVisible:
+          text: "(?i)(físico|sin conexión|reintentar|.*conexión.*|.*internet.*)"
+          label: "Progreso no se queda en blanco"

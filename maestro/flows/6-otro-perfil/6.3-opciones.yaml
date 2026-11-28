@@ -1,0 +1,29 @@
+# Checklist 6.3: «Opciones (los tres puntos): denunciar perfil y compartir perfil.»
+# Alcance: la hoja tiene las dos opciones; no se denuncia ni se comparte (se cierra).
+appId: com.hitbosss
+tags:
+  - auto
+  - s6
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- tapOn: "(?i)ver perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)resumen"
+    timeout: 15000
+- tapOn:
+    text: "Opciones del perfil"
+    label: "Los tres puntos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)opciones del perfil"
+    timeout: 5000
+- assertVisible: "(?i)compartir perfil"
+- assertVisible: "(?i)denunciar perfil"
+- takeScreenshot: 6.3-opciones
+- tapOn: "(?i)cerrar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)denunciar perfil"
+    timeout: 5000

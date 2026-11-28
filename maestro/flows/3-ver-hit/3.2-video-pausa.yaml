@@ -1,0 +1,40 @@
+# Checklist 3.2: «El vídeo se reproduce y se puede pausar.» El vídeo empieza solo; al tocarlo se pausa y sale el botón
+# «Reproducir»; al tocar ese botón vuelve a reproducirse (y el botón se va).
+appId: com.hitbosss
+tags:
+  - auto
+  - s3
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/open-other-hit.yaml
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)ha ocurrido un problema.*"
+    timeout: 5000
+    label: "El vídeo no da error al cargar"
+- extendedWaitUntil:
+    notVisible:
+      text: "Reproducir"
+    timeout: 20000
+    label: "El vídeo se reproduce solo (no hay botón de Reproducir)"
+- assertNotVisible:
+    text: "(?i)ha ocurrido un problema.*"
+    label: "El vídeo no da error"
+# El puesto («#N») está dentro del vídeo: tocarlo es tocar el vídeo.
+- tapOn:
+    text: "#\\d+"
+    label: "Tocar el vídeo para pausarlo"
+- extendedWaitUntil:
+    visible:
+      text: "Reproducir"
+    timeout: 5000
+    label: "En pausa sale el botón Reproducir"
+- takeScreenshot: 3.2-pausa
+- tapOn:
+    text: "Reproducir"
+    label: "Reproducir"
+- extendedWaitUntil:
+    notVisible:
+      text: "Reproducir"
+    timeout: 5000
+    label: "Vuelve a reproducirse"

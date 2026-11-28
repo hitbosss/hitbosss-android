@@ -1,0 +1,31 @@
+# Checklist 5.6: «Al tocar un icono de red social se abre tu perfil en esa red (Instagram, TikTok…).» Necesita que tu
+# perfil tenga alguna red (si no, falla diciéndolo). Se toca la primera; tiene que salir otra app (la de la red o el
+# navegador) y luego se vuelve a HitBosss.
+# Alcance: comprueba que se sale a otra app, no que sea tu perfil exacto en esa red (eso, en la captura).
+appId: com.hitbosss
+tags:
+  - auto
+  - s5
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- extendedWaitUntil:
+    visible:
+      text: "(Instagram|TikTok|Facebook|X|YouTube|Strava|Threads|Snapchat|Telegram) de .+"
+    timeout: 10000
+    label: "Tu perfil tiene alguna red social (añádela en Editar perfil si no)"
+- tapOn:
+    text: "(Instagram|TikTok|Facebook|X|YouTube|Strava|Threads|Snapchat|Telegram) de .+"
+    index: 0
+    label: "Tocar tu primera red"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)resumen"
+    timeout: 15000
+    label: "Se abre otra app (la red o el navegador)"
+- takeScreenshot: 5.6-red
+- launchApp:
+    stopApp: false

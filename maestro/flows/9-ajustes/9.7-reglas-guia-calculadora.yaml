@@ -1,0 +1,54 @@
+# Checklist 9.7: «Reglas de HitBosss, Guía para grabar un Hit y Calculadora de HitPoints se abren y se leen bien.»
+# Reglas (las 7 normas), la guía de Sentadilla y la calculadora con un peso escrito (se calcula; no se guarda nada).
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- tapOn: "Reglas de HitBosss"
+- extendedWaitUntil:
+    visible: "Las 7 normas de la comunidad"
+    timeout: 5000
+- assertVisible: "Los 7 errores que no debes cometer"
+- assertVisible: "Los 7 consejos para crecer"
+- tapOn: "Las 7 normas de la comunidad"
+- extendedWaitUntil:
+    visible: "No mientas con los pesos"
+    timeout: 5000
+    label: "Se leen las normas"
+- takeScreenshot: 9.7-normas
+- tapOn: "Volver"
+- tapOn: "Volver"
+- tapOn: "Guía para grabar un Hit"
+- extendedWaitUntil:
+    visible: "Sentadilla"
+    timeout: 5000
+- tapOn: "Sentadilla"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)técnica del ejercicio \\(1rm\\)"
+    timeout: 5000
+    label: "Se lee la guía de Sentadilla"
+- assertVisible: "Criterios obligatorios"
+- takeScreenshot: 9.7-guia
+- tapOn: "Volver"
+- tapOn: "Volver"
+- tapOn: "Calculadora de HitPoints"
+- extendedWaitUntil:
+    visible:
+      text: "Tus HitPoints .+"
+    timeout: 5000
+- tapOn:
+    text: "Peso levantado"
+    label: "Campo Peso levantado"
+- eraseText: 10
+- inputText: "100"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: "Tus HitPoints (?!0$)[\\d.,]+"
+    timeout: 5000
+    label: "Calcula los HitPoints"
+- takeScreenshot: 9.7-calculadora
