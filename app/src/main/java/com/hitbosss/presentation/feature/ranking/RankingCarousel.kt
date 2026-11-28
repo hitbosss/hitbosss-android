@@ -32,14 +32,20 @@ object RankingCarousel {
 internal const val OFFICIAL_LIFTS = 3
 
 /**
- * Foto local del hero (ranking.md RNK-01.1: «Nombre y foto del hero: locales»). El Figma solo trae cuatro (H16,
- * GA-ASSETS); las demás páginas van sin foto (fondo `bg/canvas` oscuro del Hero) hasta tenerlas.
+ * Foto local del hero (ranking.md RNK-01.1: «Nombre y foto del hero: locales»; Figma «Hero · Los 12 ejercicios»: cada
+ * Hero lleva su foto, los sumatorios con la tarima vacía). Las de la página Imágenes del Figma, a 1170 × 600.
  */
 @DrawableRes
-internal fun RankingExercise.heroPhoto(): Int? = when (exercise) {
-    ExerciseId.Official -> R.drawable.im_hero_powerhit.takeIf { sport == Sport.Powerlifting }
+internal fun RankingExercise.heroPhoto(): Int = when (exercise) {
+    ExerciseId.Official -> when (sport) {
+        Sport.Powerlifting -> R.drawable.im_hero_powerhit
+        Sport.Crossfit -> R.drawable.im_hero_crosshit
+    }
     ExerciseId.Squat -> R.drawable.im_hero_squat
     ExerciseId.BenchPress -> R.drawable.im_hero_bench
     ExerciseId.Deadlift -> R.drawable.im_hero_deadlift
-    ExerciseId.SumoDeadlift, ExerciseId.Snatch, ExerciseId.Clean, ExerciseId.CleanAndJerk -> null
+    ExerciseId.SumoDeadlift -> R.drawable.im_hero_sumo_deadlift
+    ExerciseId.Snatch -> R.drawable.im_hero_snatch
+    ExerciseId.Clean -> R.drawable.im_hero_clean
+    ExerciseId.CleanAndJerk -> R.drawable.im_hero_clean_and_jerk
 }

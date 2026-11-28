@@ -102,7 +102,7 @@
 | F14.1 | Montaje del checklist con Maestro | tag `a4-f13-done` | done | Build de los testers (`staging -PpreAsPro`, contra PRE), sesión con Google en el móvil de José (o correo/contraseña por entorno), `maestro/` (subflujos, 1.7, 2.1, 2.2), `.claude/tools/checklist-auto.sh` + `checklist_report.py` (informe ✅/❌/⏭/👤 por punto del checklist), solo `auto` por defecto, `--flows` respeta etiquetas, permisos e idioma apuntados y devueltos en el trap, credenciales borradas de logs. 3/3 en emulador (debug + dev-login). Google sin probar (sin móvil). 2 vueltas |
 | F14.2 | Recorridos `auto` del checklist | F14.1 | todo | `tasks/F14.md` |
 | F14.3 | Recorridos `partial` y `write` | F14.2, José | todo | Redefinir contra PRE con José (qué se escribe y con qué cuenta) |
-| F15.1 | Imágenes del Figma nuevo a `res/` (9 heros y GA-ASSETS) | tag `a4-f13-done` | todo | `tasks/F15.md` |
+| F15.1 | Imágenes del Figma nuevo a `res/` (9 heros y GA-ASSETS) | tag `a4-f13-done` | done | 9 heros 1170×600 (5 nuevas; `heroPhoto()` no nulo), splash y cierre de Compartir con la foto del podio (escala 1,215 y −204 px contra el Figma), Acceso aplanado, textura de Perfil/Ficha, género en color, Hit publicado con el degradado del Figma Android, modal de bienvenida con filas. Calculadora, tutorial, discos, barra y miniaturas sin cambio (misma o peor imagen). APK +470 KB. 2 vueltas. 3156 tests, Figma OK |
 | F15.2 | `HbSocialButton` con los logos de las 10 redes | F15.1 | todo | `tasks/F15.md` |
 | F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | todo | `tasks/F15.md` |
 | F15.4 | Hits archivados (parte visual; D1 pendiente) | F15.3 | todo | `tasks/F15.md` |
@@ -153,6 +153,8 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 | GA-PRE | API 4.0 en PRE + subida real con permiso + release interna. Desde F5 (José): una subida real en PRE con `staging`; confirmar ahí atrás con teclado en Subir Hit, remux AAC reproducido en iOS, resplandor en API 26–27 y chip con recorte de cámara | cuando el API pase sus puertas |
 
 ## Para José: GA-ASSETS (lista de F1)
+
+**Estado tras F15.1 (2026-11-28)**: puestas las imágenes del Figma nuevo. Cubiertos los puntos 1 (los 9 heros, sin marcas), 2 (podio del splash y del cierre de Compartir), 3 (Acceso aplanado, `.claude/tools/flatten_access.py`) y 4 (textura de Perfil y Ficha), más el género en color, «Hit publicado» y el modal de bienvenida con sus filas (`flatten_welcome.sh`). Las notas de placeholder de F2.2, F3.1, F3.4a/b, F4.2b, F5.6 y F6.2a de abajo quedan superadas. Siguen abiertos: iconos (F15.2), insignias oficiales en español (7), música (8), banderas (10) y versiones más grandes de la textura (341 px), el podio (864 px) y la pareja de Acceso (768 px).
 
 **Lista para traer del Figma** (2026-11-26): [`assets-4.0/README.md`](../../../assets-4.0/README.md), con el nombre de fichero
 de cada asset. José los deja en `assets-4.0/` (las imágenes no van a git) y una tarea los pasa a `res/`.
@@ -632,6 +634,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.1 (menores): costura leve en Acceso en ventanas anchas (#090909 de la foto frente a `bg/canvas`); borde degradado de la tarjeta «Ficha · carnet» del Figma nuevo sin aplicar (tarea aparte); el splash en horizontal recorta casi todo el podio; `flatten_welcome.sh` usa la ruta absoluta del PDF.
 
 - F14.1 (menores): si el script muere sin trap (SIGKILL, USB fuera), la app se queda sin permisos de ejecución (vuelve a pedirlos; `pm revoke` no fija `USER_FIXED`) → guardar los permisos en `build/checklist-auto/.restaurar-<serial>` y devolverlos en la siguiente pasada; `partial` con `--flows` exige pedirlo y en carpeta no (igualar); el swipe de 2.2 va por coordenadas (90 % → 10 % al 22 % de alto: Maestro 2.13 no pasa de página anclado al hero) → revisar en el móvil de José.
 
@@ -1529,3 +1533,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | Figma nuevo (`.fig` del 2026-11-28) decodificado: 66 imágenes y 22 iconos sacados a `assets-4.0/`; comparado con la versión anterior → `design/figma-2026-11-28.md` y F15 (10 tareas, 10 decisiones D1–D10). F14 (Maestro) en marcha. |
 | 2026-11-28 | Decisiones de José sobre el Figma nuevo (D1–D10, `tasks/F15.md`): archivado no cuenta, sin WhatsApp, enlaces sin tocar, calculadora como iOS, Live Update, Compartir rediseñado en la 4.0.0, borrar fotos de progreso; API F6.15 (quitar foto) y F6.16 (mantenimiento) apuntadas en `../hitbosss-api` (sin commit allí). |
 | 2026-11-28 | F14.1 done: checklist automatizado con Maestro montado (build de testers contra PRE, Google en el móvil). 2 vueltas. Falta la primera pasada en el móvil de José. |
+| 2026-11-28 | F15.1 done: imágenes del Figma nuevo en la app (9 heros, splash, Acceso, perfil, ficha, género, Hit publicado, bienvenida, cierre de Compartir). 2 vueltas. 3156 tests. |

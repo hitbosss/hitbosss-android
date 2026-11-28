@@ -239,6 +239,26 @@ class RankingScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun deadliftDark() = capture(initial(ExerciseId.Deadlift))
 
+    // Hero · Los 12 ejercicios: las fotos que faltaban (Peso muerto sumo y CrossHIT).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun sumoDeadliftLight() = capture(initial(ExerciseId.SumoDeadlift))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun crosshitTotalLight() = capture(initial(ExerciseId.Official, Sport.Crossfit))
+
+    @Test @Config(qualifiers = DARK)
+    fun crosshitTotalDark() = capture(initial(ExerciseId.Official, Sport.Crossfit))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun snatchLight() = capture(initial(ExerciseId.Snatch, Sport.Crossfit))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun cleanLight() = capture(initial(ExerciseId.Clean, Sport.Crossfit))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun cleanAndJerkLight() = capture(initial(ExerciseId.CleanAndJerk, Sport.Crossfit))
+
     // 03.2
 
     @Test @Config(qualifiers = LIGHT)
@@ -488,13 +508,17 @@ class RankingScreenshotTest {
         )
 
         /** RNK-01.1 / RNK-02: las filas del Figma (sin foto PABLO_GIL y DANI_ROCA, como en Flujo 05). */
-        fun initial(exercise: ExerciseId = ExerciseId.Squat, rows: Int = 6): RankingUiState {
+        fun initial(
+            exercise: ExerciseId = ExerciseId.Squat,
+            sport: Sport = Sport.Powerlifting,
+            rows: Int = 6,
+        ): RankingUiState {
             val list = (FIGMA_ROWS + MORE_ROWS).take(rows).mapIndexed { i, (name, country, figures) ->
                 row(i + 1, name, country, figures.first, figures.second, photo = name != "PABLO_GIL" && name != "DANI_ROCA")
             }
             val window = RankingWindow(list, start = 0, end = 50, total = 1412, limit = 50, me = ME)
             return RankingUiState(
-                query = RankingQuery(Sport.Powerlifting, exercise),
+                query = RankingQuery(sport, exercise),
                 content = RankingContent.Rows(window),
                 competitorCounts = COUNTS,
             )

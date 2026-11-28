@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.auth
 
 import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -115,10 +118,9 @@ fun AccessScreen(state: AccessUiState, onAction: (AccessAction) -> Unit, modifie
  * centrado en una franja de 44 bajo la barra de estado (centro a 62); botones de 44 a 16 de los lados y 8 entre ellos;
  * nota (Body/S, 2 líneas) a 8 del segundo botón y a 16 de la zona de gestos.
  *
- * Foto de marca (dos atletas ante la «S» roja, de y 120 al fondo, fundida a negro por abajo): **placeholder** hasta que
- * llegue la composición aplanada (GA-ASSETS 3; ≥ 1170 de ancho, sin personas reales de prueba): el fondo `bg/canvas`
- * oscuro. Al llegar, una `Image` (Crop, arriba) entre el logo y el fondo, con un degradado a `bg/canvas` en su parte baja
- * para que se lean los botones.
+ * Foto de marca (dos atletas ante la «S» roja con brillo, fundida a negro arriba y abajo): la composición del Figma
+ * (fondo, isotipo con su resplandor, la foto en modo trama, la pareja recortada encima y los dos degradados) aplanada
+ * en una imagen de 390 × 844 a ×3. Cubre la pantalla entera desde arriba (Crop), como el marco del Figma.
  */
 @Composable
 private fun AccessContent(onAction: (AccessAction) -> Unit, modifier: Modifier = Modifier) {
@@ -128,6 +130,13 @@ private fun AccessContent(onAction: (AccessAction) -> Unit, modifier: Modifier =
         // Ventanas anchas (B32): los lados de la columna de 480, del mismo negro.
         HbWindowBackdrop(colors.bgCanvas)
         BoxWithConstraints(modifier.fillMaxSize().background(colors.bgCanvas)) {
+            Image(
+                painter = painterResource(R.drawable.im_access_photo),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+            )
             Column(
                 Modifier
                     .fillMaxWidth()

@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.auth
 
 import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -77,7 +80,8 @@ internal fun ProfileSetupWelcome(onContinue: () -> Unit, onBack: () -> Unit) {
 }
 
 /**
- * La tarjeta: 326 de ancho en 390, radio 24, `bg/surface`. Arriba la imagen a sangre (188 de alto; placeholder, GA-ASSETS);
+ * La tarjeta: 326 de ancho en 390, radio 24, `bg/surface`. Arriba la imagen a sangre (188 de alto: la cabecera del Figma
+ * aplanada, las filas de ranking de muestra detrás del brazo con polvo rojo; `.claude/tools/flatten_welcome.sh`);
  * debajo, con 24 a los lados, 20 arriba y 24 abajo: sobretítulo Label/M SemiBold `content/brand`, a 4 el titular en
  * Display/L (la segunda línea en `content/brand`) y a 16 el Button Primary a todo el ancho. Si no cabe (letra grande),
  * el texto se desplaza.
@@ -98,13 +102,15 @@ private fun ProfileSetupWelcomeCard(onContinue: () -> Unit, modifier: Modifier =
             .semantics { paneTitle = title }
             .verticalScroll(rememberScrollState()),
     ) {
-        // Placeholder de la imagen (filas de ranking sobre un brazo con polvo rojo): el negro de la foto.
         HbTheme(darkTheme = true) {
-            Box(
-                Modifier
+            Image(
+                painter = painterResource(R.drawable.im_profile_setup_welcome),
+                contentDescription = null,
+                modifier = Modifier
                     .fillMaxWidth()
                     .height(WELCOME_IMAGE_HEIGHT)
                     .background(HbTheme.colors.bgCanvas),
+                contentScale = ContentScale.Crop,
             )
         }
         Column(

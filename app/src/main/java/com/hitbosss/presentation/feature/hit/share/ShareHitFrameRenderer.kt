@@ -11,7 +11,6 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
@@ -98,6 +97,8 @@ class ShareHitArt(
     val wordmark: Bitmap,
     val appStore: Bitmap,
     val googlePlay: Bitmap,
+    /** Foto del podio del cierre (`splash-fondo`, 864 × 1536: el 9:16 del vídeo). */
+    val podium: Bitmap,
 ) {
     companion object {
         fun load(context: Context): ShareHitArt {
@@ -119,6 +120,7 @@ class ShareHitArt(
                 wordmark = vector(R.drawable.ic_brand_wordmark, ShareHitFrameRenderer.WORDMARK_HEIGHT.toInt(), tint = android.graphics.Color.WHITE),
                 appStore = BitmapFactory.decodeResource(context.resources, R.drawable.im_badge_app_store),
                 googlePlay = BitmapFactory.decodeResource(context.resources, R.drawable.im_badge_google_play),
+                podium = BitmapFactory.decodeResource(context.resources, R.drawable.im_splash_podium),
             )
         }
     }
@@ -416,47 +418,14 @@ class ShareHitFrameRenderer(
     }
 
     /**
-     * Fondo de podio oscuro con foco de luz desde arriba (provisional, dibujado: la imagen del Figma está pendiente de
-     * exportar con los assets, GA-DESIGN).
+     * Fondo del cierre: la foto del podio del Figma (la del Splash, en el mismo 9:16 del vídeo), ampliada y subida como
+     * en el cierre del Storyboard (`compartir-video-cierre`): el cajón central empieza bajo las insignias.
      */
     private fun drawPodium(canvas: Canvas) {
         canvas.drawColor(CLOSING_BG)
-        val p = paint.cleared()
-        // Foco: un único degradado radial desde arriba, estirado en vertical hasta el podio (sin bordes ni bandas).
-        canvas.save()
-        canvas.scale(1f, PODIUM_CENTER_TOP / SPOT_RADIUS, WIDTH / 2, 0f)
-        p.shader = RadialGradient(
-            WIDTH / 2, 0f, SPOT_RADIUS,
-            intArrayOf(withAlpha(WHITE, SPOT_ALPHA), withAlpha(WHITE, SPOT_ALPHA * 0.35f), 0),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(WIDTH / 2 - SPOT_RADIUS, 0f, WIDTH / 2 + SPOT_RADIUS, SPOT_RADIUS, p)
-        canvas.restore()
-        // Destellos rojos a los lados: líneas de luz finas y horizontales.
-        for ((y, side) in listOf(GLOW_Y1 to 0f, GLOW_Y1 to WIDTH, GLOW_Y2 to 0f, GLOW_Y2 to WIDTH)) {
-            canvas.save()
-            canvas.scale(1f, GLOW_FLATTEN, side, y)
-            p.shader = RadialGradient(side, y, GLOW_RADIUS, withAlpha(BRAND, GLOW_ALPHA), 0, Shader.TileMode.CLAMP)
-            canvas.drawRect(side - GLOW_RADIUS, y - GLOW_RADIUS, side + GLOW_RADIUS, y + GLOW_RADIUS, p)
-            canvas.restore()
-        }
-        // Suelo.
-        p.shader = LinearGradient(0f, PODIUM_BOTTOM, 0f, HEIGHT, PODIUM_FACE_TOP, CLOSING_BG, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, PODIUM_BOTTOM, WIDTH, HEIGHT, p)
-        // Tres cajones: el central más alto.
-        for ((left, right, top) in listOf(
-            Triple(PODIUM_LEFT, PODIUM_CENTER_LEFT, PODIUM_SIDE_TOP),
-            Triple(PODIUM_CENTER_RIGHT, PODIUM_RIGHT, PODIUM_THIRD_TOP),
-            Triple(PODIUM_CENTER_LEFT, PODIUM_CENTER_RIGHT, PODIUM_CENTER_TOP),
-        )) {
-            p.shader = LinearGradient(0f, top, 0f, PODIUM_BOTTOM, PODIUM_FACE_TOP, PODIUM_FACE_BOTTOM, Shader.TileMode.CLAMP)
-            canvas.drawRect(left, top, right, PODIUM_BOTTOM, p)
-            p.shader = null
-            p.color = PODIUM_EDGE
-            canvas.drawRect(left, top, right, top + PODIUM_EDGE_HEIGHT, p)
-        }
-        p.shader = null
+        val extra = (PODIUM_SCALE - 1f) * WIDTH / 2
+        val dst = RectF(-extra, PODIUM_OFFSET_Y, WIDTH + extra, PODIUM_OFFSET_Y + PODIUM_SCALE * HEIGHT)
+        canvas.drawBitmap(art.podium, null, dst, paint.cleared().apply { isFilterBitmap = true })
     }
 
     // --- Utilidades de dibujo ---
@@ -570,9 +539,10 @@ class ShareHitFrameRenderer(
         private val AVATAR_PLACEHOLDER = HbPalette.Black.toArgb()
         private val AVATAR_RING_COLOR = HbPalette.Bronze200.toArgb()
         private val CLOSING_BG = Color.Black.toArgb()
-        private val PODIUM_FACE_TOP = HbPalette.Grey800.toArgb()
-        private val PODIUM_FACE_BOTTOM = HbPalette.Black.toArgb()
-        private val PODIUM_EDGE = HbPalette.Grey500.toArgb()
+
+        /** Escala y desplazamiento de la foto del podio, ajustados contra `compartir-video-cierre` del Figma. */
+        private const val PODIUM_SCALE = 1.215f
+        private const val PODIUM_OFFSET_Y = -204f
 
         private fun withAlpha(argb: Int, alpha: Float): Int =
             (argb and 0x00FFFFFF) or ((alpha.coerceIn(0f, 1f) * android.graphics.Color.alpha(argb)).roundToInt() shl 24)
@@ -658,21 +628,5 @@ class ShareHitFrameRenderer(
         private const val STORE_TOP = 1335f
         private const val STORE_HEIGHT = 87f
         private const val STORE_GAP = 28f
-        private const val SPOT_RADIUS = 420f
-        private const val SPOT_ALPHA = 0.16f
-        private const val GLOW_Y1 = 1290f
-        private const val GLOW_Y2 = 1435f
-        private const val GLOW_RADIUS = 200f
-        private const val GLOW_ALPHA = 0.3f
-        private const val GLOW_FLATTEN = 0.15f
-        private const val PODIUM_LEFT = 75f
-        private const val PODIUM_CENTER_LEFT = 362f
-        private const val PODIUM_CENTER_RIGHT = 717f
-        private const val PODIUM_RIGHT = 1005f
-        private const val PODIUM_CENTER_TOP = 1500f
-        private const val PODIUM_SIDE_TOP = 1583f
-        private const val PODIUM_THIRD_TOP = 1620f
-        private const val PODIUM_BOTTOM = 1790f
-        private const val PODIUM_EDGE_HEIGHT = 4f
     }
 }

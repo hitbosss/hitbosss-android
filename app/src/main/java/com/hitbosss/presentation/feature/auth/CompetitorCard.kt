@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -97,8 +98,9 @@ internal data class CompetitorCardContent(
  *   (LOG-06.6 y 06.8 lo dibujan en gris).
  * - Compacta (LOG-06.8): 358 × 138, el avatar a 9 de arriba y 25 de abajo, sin las filas de arriba y de abajo.
  *
- * El fondo es un placeholder (GA-ASSETS 4, «textura oscura con tajo rojo»): `bg/surface` liso. Decorativa para TalkBack:
- * todo lo que enseña está en el formulario.
+ * El fondo es la textura oscura con el tajo rojo del Figma («Ficha · carnet»: el mismo recorte de `perfil-portadas` que
+ * la cabecera del Perfil, estirado a la tarjeta, con el negro al 40 % ya aplicado). Decorativa para TalkBack: todo lo
+ * que enseña está en el formulario.
  */
 @Composable
 internal fun CompetitorCard(content: CompetitorCardContent, modifier: Modifier = Modifier) {
@@ -109,7 +111,9 @@ internal fun CompetitorCard(content: CompetitorCardContent, modifier: Modifier =
             modifier
                 .fillMaxWidth()
                 .clearAndSetSemantics {}
-                .background(colors.bgSurface, shape)
+                .clip(shape)
+                .background(colors.bgSurface)
+                .paint(painterResource(R.drawable.im_profile_cover), contentScale = ContentScale.FillBounds)
                 .border(HbBorder.thin, colors.borderStrong, shape)
                 .padding(
                     top = if (content.compact) COMPACT_TOP else HbSpacing.sm,

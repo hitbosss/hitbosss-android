@@ -229,7 +229,7 @@ private fun PublishedCard(
             // Encima de la foto: el sello, al 180 % y girado, se sale de la franja (Storyboard 10).
             Box(Modifier.zIndex(1f)) { CardHeader(hit.personalBest, frame) }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                HeaderPhoto(Modifier.align(Alignment.TopCenter))
+                HeaderPhoto(Modifier.matchParentSize())
                 CardBody(hit, frame, onViewRanking, onShare, actionFocus, Modifier.align(Alignment.BottomStart))
             }
         }
@@ -270,26 +270,25 @@ private fun CardHeader(personalBest: Boolean, frame: HitPublishedFrame) {
 }
 
 /**
- * Foto de cabecera por disciplina (pesas: Powerhit y Crosshit, B3), fundida a la superficie hacia abajo (degradado
- * «Fundido»). Provisional: la del PDF del Flujo 09 (GA-ASSETS 9).
+ * Foto de fondo por disciplina (pesas: Powerhit y Crosshit, B3): `hit-publicado` del Figma con su recorte («Foto de
+ * fondo», de la franja del logo al fondo de la tarjeta), con el «Degradado para legibilidad» hacia la superficie.
  */
 @Composable
 private fun HeaderPhoto(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth()) {
+    val surface = HbTheme.colors.bgSurface
+    Box(modifier) {
         Image(
             painter = painterResource(R.drawable.im_upload_published_lifts),
             contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+            modifier = Modifier.matchParentSize(),
         )
         Box(
             Modifier
                 .matchParentSize()
                 .background(
-                    Brush.verticalGradient(
-                        PHOTO_FADE_START to Color.Transparent,
-                        1f to HbTheme.colors.bgSurface,
-                    ),
+                    Brush.verticalGradient(*PHOTO_FADE.map { (stop, alpha) -> stop to surface.copy(alpha = alpha) }.toTypedArray()),
                 ),
         )
     }
@@ -754,7 +753,8 @@ private const val FIT_STEPS = 8
 internal const val MIN_VALUE_SCALE = 0.6f
 private const val FIT_STEP = 0.97f
 private const val GLOW_RINGS = 6
-private const val PHOTO_FADE_START = 0.55f
+/** «Degradado para legibilidad» del Figma (Pantalla / Hit publicado): posición → opacidad de `bg/surface`. */
+private val PHOTO_FADE = listOf(0f to 0.05f, 0.3f to 0.2f, 0.55f to 0.8f, 0.72f to 0.97f, 1f to 0.97f)
 
 private val CARD_WIDTH = 340.dp
 private val CARD_HEIGHT = 666.dp

@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -129,9 +130,9 @@ internal fun SplashContent(
  * sangre): en cualquier tamaño empiezan fuera y la cuña final queda en la esquina inferior derecha. La marca, el lema y
  * la versión van a su tamaño, colocados respecto al centro y al borde inferior.
  *
- * Foto del podio: falta el recurso con calidad (GA-ASSETS 2); mientras, el fondo liso del negro de la foto (la
- * animación no depende de ella). Iconos claros en las barras del sistema y, en ventanas anchas (columna de 480, B32),
- * el mismo negro a los lados ([HbWindowBackdrop]).
+ * Foto del podio («Fondo · imagen» del Figma: a sangre, recortada al centro, al 90 % sobre el negro de sus bordes),
+ * quieta en todos los fotogramas y también sin animación. Iconos claros en las barras del sistema y, en ventanas anchas
+ * (columna de 480, B32), el mismo negro a los lados ([HbWindowBackdrop]).
  *
  * @param version `versionName` («Versión {versionName}»).
  */
@@ -154,6 +155,13 @@ fun SplashScreen(timeMs: () -> Float, motion: SplashMotion, version: String, mod
             // Sin animación (ya vista en este proceso): la composición final de la animación entera.
             val time: () -> Float = if (motion == SplashMotion.None) ({ motion.endMs }) else timeMs
             val full = motion != SplashMotion.Reduced
+            Image(
+                painter = painterResource(R.drawable.im_splash_podium),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = PODIUM_ALPHA,
+            )
             if (full) {
                 FigmaFrame(frameScale) {
                     Stripe(SplashTimeline.diagonal, colors.bgBrand, time)
@@ -375,6 +383,9 @@ internal fun View.performSplashImpact() {
         },
     )
 }
+
+/** Opacidad de la foto del podio en la animación (Storyboard · Splash, «Fondo · imagen»). */
+private const val PODIUM_ALPHA = 0.9f
 
 /** Marco de «Animaciones · Splash» y del storyboard. */
 private val FRAME_WIDTH = 390.dp

@@ -257,7 +257,7 @@ private fun RankingHeroCarousel(state: RankingUiState, onAction: (RankingAction)
             subtitle = subtitle,
             onSeeAll = { onAction(RankingAction.SeeAllExercises) },
             modifier = Modifier.focusProperties { canFocus = focusable },
-            photo = exercise.heroPhoto()?.let { painterResource(it) },
+            photo = painterResource(exercise.heroPhoto()),
             pageCount = pages.size,
             currentPage = page,
         )

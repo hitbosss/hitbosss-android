@@ -32,6 +32,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -115,7 +117,8 @@ sealed interface HbProfileHeaderContent {
  * Cabecera de la ficha (profile.md C1), siempre oscura (`HbTheme(darkTheme = true)`, como las piezas de B9) y a sangre
  * bajo la barra de estado (el inset va dentro del fondo; los iconos de la barra los pone la pantalla).
  *
- * - **Fondo**: la textura con el tajo rojo del Figma es GA-ASSETS 4; mientras, el `bg/canvas` oscuro liso (#111111).
+ * - **Fondo**: la textura con el tajo rojo del Figma («Cabecera perfil»: un recorte de `perfil-portadas` estirado a la
+ *   cabecera, con el negro al 40 % encima ya aplicado en [R.drawable.im_profile_cover]).
  * - **Fila superior** (48; con la barra de estado de 40 del Figma Android, centrada a 64 del borde como el marco): en
  *   la mía, «Perfil» (Title/L) a 16 (apilada, tras la flecha atrás de la de otro) y Compartir · Editar · Ajustes (botones Ghost de 48 con los centros a 116, 72 y 28
  *   del borde, 44 entre ellos, como el Header del DS); en la de otro, volver (centro a 28), la etiqueta del origen
@@ -145,6 +148,7 @@ fun HbProfileHeader(
             modifier
                 .fillMaxWidth()
                 .background(colors.bgCanvas)
+                .paint(painterResource(R.drawable.im_profile_cover), contentScale = ContentScale.FillBounds)
                 .windowInsetsPadding(windowInsets),
         ) {
             TopRow(actions)
