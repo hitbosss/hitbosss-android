@@ -94,6 +94,8 @@ import com.hitbosss.presentation.feature.hit.OwnHitAction
 import com.hitbosss.presentation.feature.hit.OwnHitActionsHost
 import com.hitbosss.presentation.feature.hit.OwnHitActionsViewModel
 import com.hitbosss.presentation.feature.hit.toOwnHitTarget
+import com.hitbosss.presentation.feature.link.LinkTarget
+import com.hitbosss.presentation.feature.link.LinkUnavailableScreen
 import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
 import com.hitbosss.presentation.feature.tutorial.TutorialStep
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
@@ -119,6 +121,8 @@ fun ProfileRoute(
     onBack: () -> Unit,
     onOpenHit: (Int) -> Unit,
     onEditHitStart: (Int) -> Unit,
+    onGoToRanking: () -> Unit = onBack,
+    onTabBarHidden: (Boolean) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
     ownHitActions: OwnHitActionsViewModel = hiltViewModel(),
     profileCard: ProfileCardViewModel = hiltViewModel(),
@@ -163,9 +167,14 @@ fun ProfileRoute(
         }
     }
     LaunchedEffect(viewModel) { viewModel.onAction(ProfileAction.Appear) }
+    // «Enlace no disponible» (F15.7) a pantalla entera: el shell quita la barra de pestañas mientras se ve.
+    val linkScreen = state.linkProblem != null
+    val currentOnTabBarHidden by rememberUpdatedState(onTabBarHidden)
+    LaunchedEffect(linkScreen) { currentOnTabBarHidden(linkScreen) }
     val edit by rememberUpdatedState(onEditProfile)
     val settings by rememberUpdatedState(onOpenSettings)
     val back by rememberUpdatedState(onBack)
+    val goToRanking by rememberUpdatedState(onGoToRanking)
     val openHit by rememberUpdatedState(onOpenHit)
     val tour by tutorial.state.collectAsStateWithLifecycle()
     val ownHitMenu by ownHitActions.state.collectAsStateWithLifecycle()
@@ -181,6 +190,7 @@ fun ProfileRoute(
             ProfileAction.EditProfile -> edit()
             ProfileAction.OpenSettings -> settings()
             ProfileAction.Back -> back()
+            ProfileAction.GoToRanking -> goToRanking()
             is ProfileAction.OpenHit -> openHit(action.hitId)
             is ProfileAction.OpenHitOptions ->
                 if (state.isOwn) ownHitActions.onAction(OwnHitAction.OpenMenu(action.hit.toOwnHitTarget(), action.anchor))
@@ -260,6 +270,9 @@ private fun ProfileTutorialEffects(
  * (06.3). Error sin datos: la cabecera con lo que trajo el origen (usuario, foto, país; «—» en las cifras, H13) y
  * «No se ha podido cargar» con «Reintentar» (06.4). `USER_NOT_FOUND`: solo volver y el Empty State «Este perfil ya no
  * existe» (no dibujado, Q30).
+ *
+ * Abierta por un enlace ([ProfileUiState.linkProblem], Perfil · Flujo 04): «Perfil no disponible» (04.2) o «Sin
+ * conexión» (04.7) a pantalla entera ([LinkUnavailableScreen]); su flecha atrás y «Ir al ranking» llevan al ranking.
  */
 @Composable
 fun ProfileScreen(
@@ -284,6 +297,16 @@ fun ProfileScreen(
             origin = state.origin?.let { stringResource(it.label()) },
             onMore = if (state.canOpenOptions) ({ onAction(ProfileAction.OpenOptions) }) else null,
         )
+    }
+    state.linkProblem?.let { problem ->
+        LinkUnavailableScreen(
+            target = LinkTarget.Profile,
+            problem = problem,
+            onGoToRanking = { onAction(ProfileAction.GoToRanking) },
+            onRetry = { onAction(ProfileAction.Retry) },
+            modifier = modifier,
+        )
+        return
     }
     val openPhoto = if (state.photoUrl != null) ({ onAction(ProfileAction.OpenPhoto) }) else null
     Box(modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) {

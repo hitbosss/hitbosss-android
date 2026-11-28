@@ -91,13 +91,15 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.hit.share.ShareHitHost
 import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
+import com.hitbosss.presentation.feature.link.LinkTarget
+import com.hitbosss.presentation.feature.link.LinkUnavailableScreen
 import com.hitbosss.presentation.feature.report.ReportReasonSheet
 import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 import com.hitbosss.presentation.feature.tutorial.TutorialViewModel
+import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.sign
-import kotlinx.coroutines.launch
 
 /**
  * Ver Hit conectado a su ViewModel: el Hit de la página visible a [onVisibleHit] (para los enlaces), los Toast de la denuncia (enviada, PRF-09.3; error), atrás tras «no existe» y «Ver
@@ -110,6 +112,7 @@ fun HitDetailRoute(
     onVisibleHit: (Int) -> Unit,
     onOpenProfile: (UserRef) -> Unit,
     onEditStart: (Int) -> Unit,
+    onGoToRanking: () -> Unit = onBack,
     viewModel: HitDetailViewModel = hiltViewModel(),
     ownActions: OwnHitActionsViewModel = hiltViewModel(),
     share: ShareHitViewModel = hiltViewModel(),
@@ -122,6 +125,7 @@ fun HitDetailRoute(
     val scope = rememberCoroutineScope()
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
+    val currentOnGoToRanking by rememberUpdatedState(onGoToRanking)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -146,6 +150,7 @@ fun HitDetailRoute(
                 }
                 // El vídeo de Compartir Hit (ANI-SH); el reproductor de la tarjeta sigue a lo suyo.
                 HitDetailAction.Share -> hit?.let(share::share)
+                HitDetailAction.GoToRanking -> currentOnGoToRanking()
                 else -> viewModel.onAction(action)
             }
         },
@@ -176,7 +181,9 @@ fun HitDetailRoute(
  * tiene reproductor (las vecinas, la tarjeta sin vídeo: no se descarga) y al deslizar se pausa y suelta el de la anterior. Con
  * [HitDetailUiState.sheet], Comprobar peso ([CheckWeightSheet]) o la denuncia ([ReportReasonSheet]) del Hit visible;
  * abrir una (o empezar TUT-03, [tutorialShowing]) pausa el vídeo de la tarjeta. Estados sin dibujo (B6): cargando
- * (skeleton de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás).
+ * (skeleton de la tarjeta), error (Empty State con «Reintentar») y `HIT_NOT_FOUND` (Dialog y atrás). Abierto por un
+ * enlace ([HitDetailUiState.linkProblem], Compartir · Flujo 18): «Hit no disponible» (18.2) o «Sin conexión» (18.4) a
+ * pantalla entera ([LinkUnavailableScreen]); su flecha atrás y «Ir al ranking» llevan al ranking.
  *
  * @param video crea el reproductor de un vídeo ([rememberHitPlayer]); las capturas ponen un fotograma fijo.
  */
@@ -191,6 +198,16 @@ fun HitDetailScreen(
         { url, start, loop -> rememberHitPlayer(url, start, loop) },
     tutorialShowing: Boolean = false,
 ) {
+    state.linkProblem?.let { problem ->
+        LinkUnavailableScreen(
+            target = LinkTarget.Hit,
+            problem = problem,
+            onGoToRanking = { onAction(HitDetailAction.GoToRanking) },
+            onRetry = { onAction(HitDetailAction.Retry) },
+            modifier = modifier,
+        )
+        return
+    }
     HbSystemBars(style = HbStatusBarStyle.Default)
     Column(
         modifier

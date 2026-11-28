@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Pantalla / Enlace no disponible» (Perfil · Flujo 04, Compartir · Flujo 18). Literales del Figma; las mayúsculas
+         las pone el estilo. El título sin conexión es ds_empty_offline_title y el botón, ds_empty_retry. -->
+    <string name="link_go_to_ranking">Ir al ranking</string>
+    <string name="link_offline_header">Enlace</string>
+    <string name="link_offline_message">No hemos podido abrir el enlace. Revisa tu internet.</string>
+</resources>

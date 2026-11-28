@@ -9,8 +9,8 @@ import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.RefreshReason
 import com.hitbosss.core.deeplink.AppLink
-import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.UiError
+import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.ExerciseProgress
 import com.hitbosss.domain.model.HitStatusFilter
@@ -25,6 +25,7 @@ import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ProfileRepository
+import com.hitbosss.presentation.feature.link.LinkProblem
 import com.hitbosss.presentation.feature.report.ReportFormState
 import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -148,6 +149,7 @@ sealed interface ProgressContent {
  * @param report la denuncia en curso (PRF-09.2).
  * @param linkCopied «Copiar enlace» ya tocado en la hoja abierta: el botón dice «Enlace copiado» (PRF-09.4).
  * @param photoOpen visor de la foto (PRF-08.1).
+ * @param fromLink abierta por un enlace (`Routes.UserProfile.fromLink`): «Enlace no disponible» ([linkProblem], F15.7).
  */
 data class ProfileUiState(
     val ownRoute: Boolean = true,
@@ -167,7 +169,20 @@ data class ProfileUiState(
     val report: ReportFormState = ReportFormState(),
     val linkCopied: Boolean = false,
     val photoOpen: Boolean = false,
+    val fromLink: Boolean = false,
 ) {
+    /**
+     * Abierta por un enlace (Perfil · Flujo 04): `USER_NOT_FOUND` → «Perfil no disponible» (04.2) y, sin la ficha y sin
+     * conexión, «Sin conexión» con «Reintentar» (04.7). Cualquier otro caso, y desde la app, `null`: la ficha de siempre.
+     */
+    val linkProblem: LinkProblem?
+        get() = when {
+            !fromLink -> null
+            content is ProfileContent.NotFound -> LinkProblem.Unavailable
+            (content as? ProfileContent.Error)?.error?.offline == true -> LinkProblem.Offline
+            else -> null
+        }
+
     /** Ficha propia: acciones Compartir · Editar · Ajustes y tabla «Mejores marcas». */
     val isOwn: Boolean get() = (content as? ProfileContent.Loaded)?.data?.user?.isOwn ?: ownRoute
 
@@ -263,6 +278,9 @@ sealed interface ProfileAction {
     data object EditProfile : ProfileAction
     data object OpenSettings : ProfileAction
     data object Back : ProfileAction
+
+    /** «Ir al ranking» o la flecha atrás de «Enlace no disponible» (F15.7). */
+    data object GoToRanking : ProfileAction
     data class OpenSocial(val url: String) : ProfileAction
 
     /** Ver Hit (F4.4) desde una miniatura. */
@@ -334,6 +352,7 @@ class ProfileViewModel @Inject constructor(
             origin = savedStateHandle.get<String>(Routes.UserProfile.ORIGIN)
                 ?.let { name -> ProfileOrigin.entries.firstOrNull { it.name == name } },
             stacked = profileRoute,
+            fromLink = savedStateHandle.get<Boolean>(Routes.UserProfile.FROM_LINK) == true,
             preview = if (profileRoute) {
                 UserRef(
                     id = routeUserId.orEmpty(),
@@ -430,6 +449,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.ChangeReportComment -> _state.update { it.copy(report = it.report.withComment(action.text)) }
             ProfileAction.SendReport -> sendReport()
             ProfileAction.Share, ProfileAction.EditProfile, ProfileAction.OpenSettings, ProfileAction.Back,
+            ProfileAction.GoToRanking,
             is ProfileAction.OpenSocial, is ProfileAction.OpenHit, is ProfileAction.OpenHitOptions -> Unit
         }
     }

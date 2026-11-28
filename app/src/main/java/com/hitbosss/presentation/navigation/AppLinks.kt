@@ -61,12 +61,12 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
  */
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
-        is AppLink.Hit -> openHit(link.hitId)
-        // Sin el modal (lo abre el shell, [AppLinksEffect]): Ver Hit.
-        is AppLink.PublishedHit -> openHit(link.hitId)
+        is AppLink.Hit -> openHit(link.hitId, fromLink = true)
+        // Sin el modal (lo abre el shell, [AppLinksEffect]): Ver Hit. No es un enlace compartido: es tu Hit recién publicado.
+        is AppLink.PublishedHit -> openHit(link.hitId, fromLink = false)
         is AppLink.Profile -> openProfile(link.username)
         AppLink.Ranking -> openRanking()
-        is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId))
+        is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId, fromLink = true))
         AppLink.PendingHits -> navigate(Routes.PendingHits) { launchSingleTop = true }
         is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
             popUpTo<Routes.NewPassword> { inclusive = true }
@@ -79,18 +79,32 @@ private fun NavController.openProfile(username: String) {
     val current = currentBackStackEntry
     val showing = current?.destination?.hasRoute(Routes.UserProfile::class) == true &&
         current.toRoute<Routes.UserProfile>().username == username
-    if (!showing) navigate(Routes.UserProfile(username = username))
+    if (!showing) navigate(Routes.UserProfile(username = username, fromLink = true))
 }
 
 /**
  * Ver Hit de [hitId] encima de lo que haya; si es el que ya se ve, nada. Con el carrusel (F13.2) cuenta el Hit de la
  * página visible ([VISIBLE_HIT_ID] en la entrada de la pila), no el que abrió la ruta.
  */
-private fun NavController.openHit(hitId: Int) {
+private fun NavController.openHit(hitId: Int, fromLink: Boolean) {
     val current = currentBackStackEntry
     val showing = current?.destination?.hasRoute(Routes.HitDetail::class) == true &&
         (current.savedStateHandle.get<Int>(VISIBLE_HIT_ID) ?: current.toRoute<Routes.HitDetail>().hitId) == hitId
-    if (!showing) navigate(Routes.HitDetail(hitId))
+    if (!showing) navigate(Routes.HitDetail(hitId, fromLink = fromLink))
+}
+
+/**
+ * «Ir al ranking» y la flecha atrás de «Enlace no disponible» (F15.7; Perfil · Flujo 04 y Compartir · Flujo 18): quita
+ * la pantalla del enlace y va a Ranking como un enlace desconocido ([openRanking]).
+ */
+internal fun NavController.leaveLinkToRanking() {
+    // Sin Ranking debajo (no debería pasar: la app siempre entra por Ranking), se abre la pestaña quitando la pila.
+    if (runCatching { getBackStackEntry<Routes.RankingHome>() }.isFailure) {
+        navigate(Routes.RankingTab) { popUpTo(graph.id) { inclusive = true } }
+        return
+    }
+    popBackStack()
+    openRanking()
 }
 
 /**

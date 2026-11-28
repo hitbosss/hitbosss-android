@@ -22,7 +22,9 @@ import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.feature.link.LinkProblem
 import com.hitbosss.presentation.feature.report.ReportFormState
+import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -52,7 +54,25 @@ data class HitDetailUiState(
     val report: ReportFormState = ReportFormState(),
     /** `HIT_NOT_FOUND` del HIT visible (borrado, ocultado o pendiente de otro): Dialog y, al cerrarlo, atrás. */
     val notFound: Boolean = false,
+    /** Abierto por un enlace (`Routes.HitDetail.fromLink`): «Enlace no disponible» ([linkProblem], F15.7). */
+    val fromLink: Boolean = false,
+    /** Por enlace, `HIT_NOT_FOUND` del HIT abierto antes de verlo: «Hit no disponible» en vez del Dialog. */
+    val linkUnavailable: Boolean = false,
+    /** El HIT abierto ya llegó alguna vez: desde entonces, nada de «Enlace no disponible» a pantalla entera. */
+    val seen: Boolean = false,
 ) {
+    /**
+     * Abierto por un enlace (Compartir · Flujo 18): el HIT no está → «Hit no disponible» (18.2) y, sin él y sin conexión,
+     * «Sin conexión» con «Reintentar» (18.4). Cualquier otro caso, y desde la app, `null`: Ver Hit de siempre.
+     */
+    val linkProblem: LinkProblem?
+        get() = when {
+            !fromLink -> null
+            linkUnavailable -> LinkProblem.Unavailable
+            !seen && (content as? HitDetailContent.Error)?.error?.offline == true -> LinkProblem.Offline
+            else -> null
+        }
+
     /** Lo de la página visible. */
     val content: HitDetailContent get() = pages.getOrNull(currentPage)?.content ?: HitDetailContent.Loading
 
@@ -106,6 +126,9 @@ sealed interface HitDetailAction {
     data object SendReport : HitDetailAction
     data object DismissNotFound : HitDetailAction
 
+    /** «Ir al ranking» o la flecha atrás de «Enlace no disponible» (F15.7; lo atiende la Route). */
+    data object GoToRanking : HitDetailAction
+
     /** El ⋯ de tu Hit publicado: «Menú · Hit» bajo [anchor] ([OwnHitActionsViewModel]; lo atiende la Route). */
     data class OpenOwnOptions(val anchor: IntRect? = null) : HitDetailAction
 
@@ -150,7 +173,12 @@ class HitDetailViewModel @Inject constructor(
 
     private val hitId: Int = checkNotNull(savedStateHandle.get<Int>(HIT_ID)) { "Ver Hit sin hitId" }
 
-    private val _state = MutableStateFlow(HitDetailUiState(pages = listOf(HitDetailPage(hitId))))
+    private val _state = MutableStateFlow(
+        HitDetailUiState(
+            pages = listOf(HitDetailPage(hitId)),
+            fromLink = savedStateHandle.get<Boolean>(Routes.HitDetail.FROM_LINK) == true,
+        ),
+    )
     val state: StateFlow<HitDetailUiState> = _state.asStateFlow()
 
     private val _events = Channel<HitDetailEvent>(Channel.BUFFERED)
@@ -203,7 +231,7 @@ class HitDetailViewModel @Inject constructor(
                 _state.update { it.copy(notFound = false) }
                 _events.trySend(HitDetailEvent.Close)
             }
-            is HitDetailAction.OpenOwnOptions, HitDetailAction.Share -> Unit
+            is HitDetailAction.OpenOwnOptions, HitDetailAction.Share, HitDetailAction.GoToRanking -> Unit
         }
     }
 
@@ -283,6 +311,7 @@ class HitDetailViewModel @Inject constructor(
      */
     private fun buildPages(opened: HitDetailContent.Loaded) {
         pagesBuilt = true
+        _state.update { it.copy(seen = true) }
         val ids = carouselIds(opened.hit)
         if (ids.size < 2) {
             setPage(hitId, opened)
@@ -302,14 +331,19 @@ class HitDetailViewModel @Inject constructor(
 
     /**
      * `HIT_NOT_FOUND` (borrado, ocultado por su dueño o pendiente de otro): la página sale del carrusel y se queda la
-     * siguiente (o la anterior, si era la última). Ver Hit solo avisa (Dialog y atrás) cuando no queda otra.
+     * siguiente (o la anterior, si era la última). Ver Hit solo avisa (Dialog y atrás) cuando no queda otra; abierto por
+     * un enlace y antes de verlo, «Hit no disponible» (F15.7).
      */
     private fun removePage(id: Int) {
         val current = _state.value
         val index = current.pages.indexOfFirst { it.hitId == id }
         if (index < 0) return
         if (current.pages.size == 1) {
-            _state.update { it.copy(notFound = true, sheet = null) }
+            if (current.fromLink && !pagesBuilt) {
+                _state.update { it.copy(linkUnavailable = true, sheet = null) }
+            } else {
+                _state.update { it.copy(notFound = true, sheet = null) }
+            }
             return
         }
         loadJobs.remove(id)?.cancel()

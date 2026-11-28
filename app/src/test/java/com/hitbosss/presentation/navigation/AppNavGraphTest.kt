@@ -405,6 +405,56 @@ class AppNavGraphTest {
     }
 
     @Test
+    fun `los enlaces marcan la ficha y Ver Hit como abiertos por enlace y la app no`() {
+        enterApp()
+        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().fromLink)
+        nav.openAppLink(AppLink.Hit(7))
+        assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().fromLink)
+        nav.openAppLink(AppLink.LegacyProfile("aB3dE9"))
+        assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().fromLink)
+        // «Ver Hit» de la notificación de publicado: tu Hit, no un enlace compartido.
+        nav.openAppLink(AppLink.PublishedHit(9, null))
+        assertFalse(nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().fromLink)
+        nav.navigate(Routes.HitDetail(10))
+        assertFalse(nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().fromLink)
+    }
+
+    @Test
+    fun `Ir al ranking desde un enlace no disponible quita su pantalla y abre Ranking`() {
+        // Desde otra pestaña: Ranking como al cambiar de pestaña; la otra conserva su pila sin la pantalla del enlace.
+        enterApp()
+        nav.navigateToTab(HbMainTab.Profile)
+        nav.navigate(Routes.Settings)
+        nav.openAppLink(AppLink.Profile("no_existe"))
+        nav.leaveLinkToRanking()
+        assertEquals(listOf("RankingHome"), screens())
+        nav.navigateToTab(HbMainTab.Profile)
+        assertEquals(listOf("RankingHome", "ProfileHome", "Settings"), screens())
+
+        // Ver Hit sobre Ranking: vuelve a Ranking.
+        setUp()
+        enterApp()
+        nav.openAppLink(AppLink.Hit(7))
+        nav.leaveLinkToRanking()
+        assertEquals(listOf("RankingHome"), screens())
+
+        // Con algo a medias encima de Ranking, no se pierde (como un enlace a Ranking).
+        setUp()
+        enterApp()
+        nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
+        nav.openAppLink(AppLink.Hit(7))
+        nav.leaveLinkToRanking()
+        assertEquals(listOf("RankingHome", "RecordHit"), screens())
+
+        // Sin Ranking debajo: abre su raíz sin nada más.
+        setUp()
+        nav.navigate(Routes.UserProfile(username = "no_existe", fromLink = true)) { popUpTo<Routes.Launch> { inclusive = true } }
+        nav.leaveLinkToRanking()
+        assertEquals(listOf("RankingHome"), screens())
+    }
+
+    @Test
     fun `los enlaces de la 3x abren el perfil por id y Hits pendientes sin repetirlos`() {
         enterApp()
 

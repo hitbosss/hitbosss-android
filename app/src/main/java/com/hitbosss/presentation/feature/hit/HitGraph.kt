@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import com.hitbosss.presentation.feature.profile.ProfileOrigin
 import com.hitbosss.presentation.feature.profile.openUserProfile
 import com.hitbosss.presentation.navigation.Routes
+import com.hitbosss.presentation.navigation.leaveLinkToRanking
 
 /** Ver Hit y Editar inicio de un Hit propio. */
 fun NavGraphBuilder.hitGraph(navController: NavController) {
@@ -18,6 +19,8 @@ fun NavGraphBuilder.hitGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
             onOpenProfile = { user -> navController.openUserProfile(user, ProfileOrigin.Hit) },
             onEditStart = { hitId -> navController.navigate(Routes.EditHitStart(hitId)) },
+            // Abierto por un enlace que no se puede mostrar (F15.7).
+            onGoToRanking = { navController.leaveLinkToRanking() },
         )
     }
 

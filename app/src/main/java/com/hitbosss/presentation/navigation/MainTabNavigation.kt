@@ -33,6 +33,13 @@ fun NavDestination.mainTab(): HbMainTab? = when {
     else -> null
 }
 
+/**
+ * Clave del `SavedStateHandle` de una entrada de la pila: `true` = esa pantalla va sin barra aunque se apile en una
+ * pestaña ([stacksInTab]). La pone la ficha abierta por un enlace mientras enseña «Enlace no disponible» (F15.7; el
+ * Figma, 04.2 y 04.7, la dibuja sin barra). La lee el shell ([AppShell]).
+ */
+const val HIDE_TAB_BAR = "hideTabBar"
+
 /** Pantallas que se apilan dentro de la pestaña de origen con su barra (profile.md PRF-06.1, PRF-07.1). */
 internal fun NavDestination.stacksInTab(): Boolean = hasRoute(Routes.UserProfile::class)
 

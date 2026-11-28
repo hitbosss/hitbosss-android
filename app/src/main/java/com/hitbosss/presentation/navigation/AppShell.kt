@@ -27,6 +27,7 @@ import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlin.math.sign
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * El `NavHost` de la app dentro de [MainScaffold]: la barra y su pestaña salen del destino actual y la pila ([tabOf]: la
@@ -55,8 +56,13 @@ internal fun AppShell(
     // splash se ha ido, no encima de él.
     val visibleEntries by navController.visibleEntries.collectAsState()
     val splashShown = visibleEntries.any { it.isLaunch() }
-    // La ficha apilada (`Routes.UserProfile`) lleva la barra con la pestaña de origen (la raíz de debajo).
-    val currentTab = currentEntry?.let { navController.tabOf(it.destination) }?.takeUnless { splashShown }
+    // La ficha apilada (`Routes.UserProfile`) lleva la barra con la pestaña de origen (la raíz de debajo), salvo que la
+    // propia pantalla pida ir sin ella ([HIDE_TAB_BAR]: «Enlace no disponible», F15.7).
+    val barHiddenFlow = remember(currentEntry) {
+        currentEntry?.savedStateHandle?.getStateFlow(HIDE_TAB_BAR, false) ?: MutableStateFlow(false)
+    }
+    val barHidden by barHiddenFlow.collectAsState()
+    val currentTab = currentEntry?.let { navController.tabOf(it.destination) }?.takeUnless { splashShown || barHidden }
     CompositionLocalProvider(LocalHbToastHostState provides toastHostState) {
         MainScaffold(
             selectedTab = currentTab,

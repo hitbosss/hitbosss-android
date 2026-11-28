@@ -76,6 +76,8 @@
     <string name="profile_other_error_message">This competitor\'s profile isn\'t responding right now. Try again in a few seconds.</string>
     <string name="profile_not_found_title">This profile no longer exists</string>
     <string name="profile_not_found_message">They may have changed their username or deleted their account.</string>
+    <string name="profile_link_unavailable_title">Profile unavailable</string>
+    <string name="profile_link_unavailable_message">We can\'t show this profile. Check the link or search for the competitor.</string>
     <string name="profile_options_title">Profile options</string>
     <string name="profile_options_share_note">Send the link to this profile</string>
     <string name="profile_options_report">Report profile</string>

@@ -48,4 +48,8 @@
     <string name="hit_share_video_of_total">de %1$s</string>
     <string name="hit_share_video_record_beaten">Superas tu récord · +%1$s</string>
     <string name="hit_share_video_new_record">Nuevo récord</string>
+    <!-- Compartir · Flujo 18 (18.2): Ver Hit abierto por un enlace y HIT_NOT_FOUND. -->
+    <string name="hit_link_header">Hit</string>
+    <string name="hit_link_unavailable_title">Hit no disponible</string>
+    <string name="hit_link_unavailable_message">No podemos mostrar este Hit. Comprueba el enlace o descubre otros Hits en el ranking.</string>
 </resources>

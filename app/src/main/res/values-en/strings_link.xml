@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_go_to_ranking">Go to ranking</string>
+    <string name="link_offline_header">Link</string>
+    <string name="link_offline_message">We couldn\'t open the link. Check your internet connection.</string>
+</resources>

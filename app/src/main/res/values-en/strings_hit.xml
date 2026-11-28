@@ -42,4 +42,7 @@
     <string name="hit_share_video_of_total">of %1$s</string>
     <string name="hit_share_video_record_beaten">You beat your record · +%1$s</string>
     <string name="hit_share_video_new_record">New record</string>
+    <string name="hit_link_header">Hit</string>
+    <string name="hit_link_unavailable_title">Hit unavailable</string>
+    <string name="hit_link_unavailable_message">We can\'t show this Hit. Check the link or discover other Hits in the ranking.</string>
 </resources>

@@ -1,6 +1,5 @@
 package com.hitbosss.presentation.feature.hit
 
-import com.hitbosss.presentation.feature.report.ReportFormState
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -30,6 +29,9 @@ import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.feature.link.LinkProblem
+import com.hitbosss.presentation.feature.report.ReportFormState
+import com.hitbosss.presentation.navigation.Routes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -237,6 +239,94 @@ class HitDetailViewModelTest {
             assertEquals(HitDetailEvent.Close, awaitItem())
             assertFalse(vm.state.value.notFound)
         }
+    }
+
+    // Abierto por un enlace (F15.7, Compartir · Flujo 18)
+
+    private val linkHandle get() = SavedStateHandle(mapOf("hitId" to 812, Routes.HitDetail.FROM_LINK to true))
+
+    @Test
+    fun `por enlace, HIT_NOT_FOUND es Hit no disponible, sin el aviso ni volver atras`() = runTest(dispatcher) {
+        val vm = carouselViewModel(FakeHits(Result.failure(httpError(404, "HIT_NOT_FOUND"))), handle = linkHandle)
+        vm.events.test {
+            assertNull(vm.state.value.linkProblem)
+            advanceUntilIdle()
+
+            assertEquals(LinkProblem.Unavailable, vm.state.value.linkProblem)
+            assertFalse(vm.state.value.notFound)
+            expectNoEvents()
+        }
+        // Desde la app, el de siempre.
+        val inApp = viewModel(FakeHits(Result.failure(httpError(404, "HIT_NOT_FOUND"))))
+        advanceUntilIdle()
+        assertTrue(inApp.state.value.notFound)
+        assertNull(inApp.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace y sin conexion, Sin conexion y Reintentar vuelve a cargar el Hit`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.failure(IOException("sin red")))
+        val vm = carouselViewModel(hits, handle = linkHandle)
+        advanceUntilIdle()
+        assertEquals(LinkProblem.Offline, vm.state.value.linkProblem)
+
+        hits.hit = Result.success(hit())
+        vm.onAction(HitDetailAction.Retry)
+        assertNull(vm.state.value.linkProblem)
+        advanceUntilIdle()
+        assertEquals(hit(), vm.loaded.hit)
+        assertNull(vm.state.value.linkProblem)
+        assertEquals(listOf(812, 812), hits.gets)
+    }
+
+    @Test
+    fun `por enlace, otro error es el de siempre y sin conexion desde la app tambien`() = runTest(dispatcher) {
+        val server = carouselViewModel(FakeHits(Result.failure(httpError(500, "INTERNAL_ERROR"))), handle = linkHandle)
+        val offlineInApp = viewModel(FakeHits(Result.failure(IOException("sin red"))))
+        advanceUntilIdle()
+
+        assertTrue(server.state.value.content is HitDetailContent.Error)
+        assertNull(server.state.value.linkProblem)
+        assertTrue((offlineInApp.state.value.content as HitDetailContent.Error).error.offline)
+        assertNull(offlineInApp.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace, un Hit ya visto nunca se tapa con Sin conexion a pantalla entera`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = carouselViewModel(hits, handle = linkHandle)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isCarousel)
+
+        hits.hit = Result.failure(IOException("sin red"))
+        vm.onAction(HitDetailAction.Retry)
+        advanceUntilIdle()
+        assertTrue((vm.state.value.content as HitDetailContent.Error).error.offline)
+        assertNull(vm.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace, ya abierto, un HIT que deja de existir avisa como siempre`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val vm = carouselViewModel(hits, handle = linkHandle)
+        advanceUntilIdle()
+
+        hits.hit = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        vm.onAction(HitDetailAction.Retry)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.notFound)
+        assertNull(vm.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace, una vecina que no existe sale del carrusel sin Hit no disponible`() = runTest(dispatcher) {
+        val hits = carouselHits()
+        hits.byId[805] = Result.failure(httpError(404, "HIT_NOT_FOUND"))
+        val vm = carouselViewModel(hits, handle = linkHandle)
+        advanceUntilIdle()
+
+        assertEquals(listOf(801, 812, 808, 809), vm.pageIds)
+        assertNull(vm.state.value.linkProblem)
     }
 
     @Test

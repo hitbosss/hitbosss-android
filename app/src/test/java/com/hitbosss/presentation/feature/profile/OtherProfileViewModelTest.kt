@@ -21,6 +21,7 @@ import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ProfileRepository
+import com.hitbosss.presentation.feature.link.LinkProblem
 import com.hitbosss.presentation.navigation.Routes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -150,6 +151,7 @@ class OtherProfileViewModelTest {
                 route.origin?.let { Routes.UserProfile.ORIGIN to it },
                 route.profilePic?.let { Routes.UserProfile.PROFILE_PIC to it },
                 route.countryCode?.let { Routes.UserProfile.COUNTRY_CODE to it },
+                (Routes.UserProfile.FROM_LINK to true).takeIf { route.fromLink },
             ).toMap(),
         ),
         profiles,
@@ -278,6 +280,75 @@ class OtherProfileViewModelTest {
         vm.onAction(ProfileAction.Retry)
         advanceUntilIdle()
         assertEquals(jorge, vm.loadedUser())
+    }
+
+    // Abierta por un enlace (F15.7, Perfil · Flujo 04)
+
+    private val fromLink = Routes.UserProfile(username = "Jorge_Ruiz", fromLink = true)
+
+    @Test
+    fun `por enlace, USER_NOT_FOUND es Perfil no disponible y desde la app sigue siendo ya no existe`() = runTest(dispatcher) {
+        val linked = viewModel(FakeProfiles(Result.failure(httpError(404, "USER_NOT_FOUND"))), fromLink)
+        val inApp = viewModel(FakeProfiles(Result.failure(httpError(404, "USER_NOT_FOUND"))), fromRanking)
+        assertNull(linked.state.value.linkProblem)
+        advanceUntilIdle()
+
+        assertEquals(LinkProblem.Unavailable, linked.state.value.linkProblem)
+        assertEquals(ProfileContent.NotFound, inApp.state.value.content)
+        assertNull(inApp.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace, USER_NOT_FOUND de sus Hits tambien es Perfil no disponible`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(Result.success(jorge), hits = Result.failure(httpError(404, "USER_NOT_FOUND")))
+        val vm = viewModel(profiles, fromLink)
+        advanceUntilIdle()
+        assertNull(vm.state.value.linkProblem)
+
+        vm.onAction(ProfileAction.SelectTab(ProfileTab.Hits))
+        advanceUntilIdle()
+        assertEquals(LinkProblem.Unavailable, vm.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace y sin conexion, Sin conexion y Reintentar vuelve a cargar el perfil`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(Result.failure(IOException("sin red")))
+        val vm = viewModel(profiles, fromLink)
+        advanceUntilIdle()
+        assertEquals(LinkProblem.Offline, vm.state.value.linkProblem)
+
+        profiles.user = Result.success(jorge)
+        vm.onAction(ProfileAction.Retry)
+        assertNull(vm.state.value.linkProblem)
+        advanceUntilIdle()
+        assertEquals(jorge, vm.loadedUser())
+        assertNull(vm.state.value.linkProblem)
+        assertEquals(listOf("Jorge_Ruiz", "Jorge_Ruiz"), profiles.usernameCalls)
+    }
+
+    @Test
+    fun `por enlace, otro error es el de siempre y sin conexion desde la app tambien`() = runTest(dispatcher) {
+        val server = viewModel(FakeProfiles(Result.failure(httpError(500, "INTERNAL_ERROR"))), fromLink)
+        val offlineInApp = viewModel(FakeProfiles(Result.failure(IOException("sin red"))), fromRanking)
+        advanceUntilIdle()
+
+        assertTrue(server.state.value.content is ProfileContent.Error)
+        assertNull(server.state.value.linkProblem)
+        assertTrue((offlineInApp.state.value.content as ProfileContent.Error).error.offline)
+        assertNull(offlineInApp.state.value.linkProblem)
+    }
+
+    @Test
+    fun `por enlace, sin conexion con el perfil ya a la vista no tapa nada`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(Result.success(jorge))
+        val vm = viewModel(profiles, fromLink)
+        advanceUntilIdle()
+
+        profiles.user = Result.failure(IOException("sin red"))
+        vm.onAction(ProfileAction.Refresh)
+        advanceUntilIdle()
+        assertEquals(jorge, vm.loadedUser())
+        assertNull(vm.state.value.linkProblem)
     }
 
     // Visor de la foto

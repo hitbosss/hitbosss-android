@@ -108,6 +108,9 @@
     <!-- USER_NOT_FOUND (nombre cambiado o cuenta borrada): no dibujado (Q30), «Para diseño». -->
     <string name="profile_not_found_title">Este perfil ya no existe</string>
     <string name="profile_not_found_message">Puede que haya cambiado su nombre de usuario o borrado su cuenta.</string>
+    <!-- Perfil · Flujo 04 (04.2): abierto por un enlace y USER_NOT_FOUND. Cabecera: profile_title. -->
+    <string name="profile_link_unavailable_title">Perfil no disponible</string>
+    <string name="profile_link_unavailable_message">No podemos mostrar este perfil. Comprueba el enlace o busca al competidor.</string>
     <!-- PRF-09.1 Opciones del perfil -->
     <string name="profile_options_title">Opciones del perfil</string>
     <string name="profile_options_share_note">Envía el enlace de este perfil</string>

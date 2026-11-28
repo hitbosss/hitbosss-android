@@ -81,7 +81,13 @@ class AppShellTest {
                     navigation<Routes.ProfileTab>(startDestination = Routes.ProfileHome) {
                         composable<Routes.ProfileHome> { Counter("perfil") }
                     }
-                    composable<Routes.UserProfile> { Text("pantalla ficha") }
+                    composable<Routes.UserProfile> { entry ->
+                        Column {
+                            Text("pantalla ficha")
+                            Button(onClick = { entry.savedStateHandle[HIDE_TAB_BAR] = true }) { Text("sin barra") }
+                            Button(onClick = { entry.savedStateHandle[HIDE_TAB_BAR] = false }) { Text("con barra") }
+                        }
+                    }
                     composable<Routes.Settings> {
                         val toasts = LocalHbToastHostState.current
                         Column {
@@ -206,6 +212,28 @@ class AppShellTest {
         tab("Ranking").performClick()
         compose.onNodeWithText("ranking: 2").assertExists()
         assertTrue(nav.currentDestination!!.hasRoute(Routes.RankingHome::class))
+        compose.onNodeWithContentDescription("Subir Hit").assertExists()
+    }
+
+    @Test
+    fun `la ficha que pide ir sin barra (Enlace no disponible) la quita y al volver a pedirla sale`() {
+        showShell()
+        compose.onNodeWithText("ficha").performClick()
+        tab("Ranking").assertIsSelected()
+
+        compose.onNodeWithText("sin barra").performClick()
+        compose.waitForIdle()
+        tab("Progreso").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Subir Hit").assertDoesNotExist()
+
+        compose.onNodeWithText("con barra").performClick()
+        compose.waitForIdle()
+        tab("Ranking").assertIsSelected()
+
+        // Lo pide esa entrada: al volver a la raíz, la barra sigue.
+        compose.onNodeWithText("sin barra").performClick()
+        back()
+        tab("Ranking").assertIsSelected()
         compose.onNodeWithContentDescription("Subir Hit").assertExists()
     }
 

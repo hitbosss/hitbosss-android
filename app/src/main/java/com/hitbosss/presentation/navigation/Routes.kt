@@ -83,8 +83,9 @@ object Routes {
      * Perfil de otro competidor (profile.md PRF-06), apilado en la pestaña de origen. Se abre por [userId] (ranking, Ver
      * Hit) o por [username] exacto (enlace `hitbosss.app/<usuario>`, H16). [origin]: la pantalla de la que se viene (el
      * `name` de `ProfileOrigin`, la etiqueta junto a la flecha, Q22). Con [userId], lo que el origen ya sabe del
-     * competidor ([username], [profilePic], [countryCode]) pinta la cabecera si la ficha no carga (H13). El ViewModel
-     * los lee por su nombre.
+     * competidor ([username], [profilePic], [countryCode]) pinta la cabecera si la ficha no carga (H13). [fromLink]:
+     * abierta por un enlace; si el perfil no está o no hay conexión, «Enlace no disponible» (F15.7). El ViewModel los lee
+     * por su nombre.
      */
     @Serializable data class UserProfile(
         val userId: String? = null,
@@ -92,8 +93,10 @@ object Routes {
         val origin: String? = null,
         val profilePic: String? = null,
         val countryCode: String? = null,
+        val fromLink: Boolean = false,
     ) {
         companion object {
+            const val FROM_LINK = "fromLink"
             const val USER_ID = "userId"
             const val USERNAME = "username"
             const val ORIGIN = "origin"
@@ -164,8 +167,15 @@ object Routes {
      */
     @Serializable data object PendingHits
 
-    /** Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss.app/hit/<id>` y los Hits de la 3.x. */
-    @Serializable data class HitDetail(val hitId: Int)
+    /**
+     * Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss.app/hit/<id>` y los Hits de la 3.x.
+     * [fromLink]: abierto por un enlace; si el Hit no está o no hay conexión, «Enlace no disponible» (F15.7).
+     */
+    @Serializable data class HitDetail(val hitId: Int, val fromLink: Boolean = false) {
+        companion object {
+            const val FROM_LINK = "fromLink"
+        }
+    }
 
     // Ajustes (feature/settings)
     @Serializable data object Settings

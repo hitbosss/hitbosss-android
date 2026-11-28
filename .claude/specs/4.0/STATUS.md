@@ -108,7 +108,7 @@
 | F15.4 | Hits archivados (D1: no cuentan en el ranking) | F15.3 | done | «Archivar» con Toast «Deshacer» (8 s, `UndoArchive`) en Perfil y Ver Hit; pantalla «Hits archivados» en Ajustes › Competir (cuadrícula de 3, vacío, paginación, menú del contexto Archivados reutilizando `OwnHitActions*`), fuera de Privacidad; copy propio D1 «…no cuentan en el ranking»; fuera «oculto(s)»; e2e F6/F8/F10 y checklist al día. Los `git mv` HiddenHits→ArchivedHits entraron por error en 473190b (contenido antiguo; compila). 1 vuelta. 3184 tests, Figma OK |
 | F15.5 | Sesión caducada del Flujo 10 | F15.4 | done | En la app: HbDialog «Tu sesión ha caducado» (sin Toast; atrás no lo cierra; aplazado mientras se graba); «Iniciar sesión» cierra la sesión y abre Iniciar sesión encima con HbAlert Info y el correo escrito (variante Google); misma cuenta → vuelve a la pantalla y recarga (`onSessionRestored`); otra cuenta, atrás o ficha → pila limpia; al abrir con la sesión caducada → Acceso + Iniciar sesión; ventana de 3 s contra 401 viejos; Hits en subida a Pendientes y reencolados al volver. Gancho DEV_HOOKS `dev_expire_session` (fuera de release). 2 vueltas. 3226 tests |
 | F15.6 | Actualización obligatoria con In-App Updates (dependencia nueva: José) | F15.5, José | todo | `tasks/F15.md` |
-| F15.7 | Pantalla «Enlace no disponible» (perfil, Hit, sin conexión) | F15.5 | todo | `tasks/F15.md` |
+| F15.7 | Pantalla «Enlace no disponible» (perfil, Hit, sin conexión) | F15.5 | done | `feature/link/LinkUnavailableScreen` (Perfil/Hit × no disponible/sin conexión; «Ir al ranking», flecha y atrás → Ranking con `leaveLinkToRanking`). Solo por enlace (`fromLink` en la ruta; D7: formato y parseo sin tocar); desde la app, igual. Sin barra de pestañas en 04.2/04.7 (`HIDE_TAB_BAR` en el `SavedStateHandle` de la entrada). Ver Hit: solo antes de verlo. 2 vueltas. 3252 tests |
 | F15.8 | Notificación de subida: Preparando, Varios Hits, Detenida y sonidos | F15.7 | todo | `tasks/F15.md` |
 | F15.9 | Editar perfil: contador «n de 4», aviso, permiso de cámara, error con Reintentar | F15.8 | todo | `tasks/F15.md` |
 | F15.10 | Specs de diseño al día con el Figma nuevo | F15.9 | todo | `tasks/F15.md` |
@@ -636,6 +636,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.7 (menores): la barra parpadea al abrir el enlace (se ve durante la carga) y en «Reintentar» que vuelve a fallar; ningún test une `ProfileRoute` con `onTabBarHidden` (solo e2e); botón «Ir al ranking» 19 dp más arriba (caja fija del Figma, aceptado); referencias reconstruidas del .fig (sin PDF de «Novedades»).
 
 - F15.5 (menores): el `BackHandler` de Iniciar sesión encima de la app no tiene test (solo e2e); Flujo 10 sin PDF: paridad revisada por textos del .fig; un Hit que quedó en Failed por el 401 no se reintenta solo (Reintentar en Pendientes); un formulario de Subir Hit sin publicar se pierde si se entra con otra cuenta; si se mata la app ya en Iniciar sesión, el arranque va a Acceso sin aviso.
 
@@ -1551,3 +1553,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | F15.4 done: Hits archivados (Deshacer, pantalla en Ajustes › Competir, D1). 1 vuelta. 3184 tests. Un test colgado (tearDown con runBlocking) arreglado. |
 | 2026-11-28 | F14.2 done: recorridos automáticos del checklist (42 ✅ en el emulador, sin escrituras). 2 vueltas. |
 | 2026-11-28 | F15.5 done: sesión caducada del Flujo 10 (diálogo, Iniciar sesión con aviso y vuelta a la pantalla). 2 vueltas. 3226 tests. |
+| 2026-11-28 | F15.7 done: pantalla «Enlace no disponible» para perfil y Hit, y «Sin conexión», sin tocar los enlaces. 2 vueltas. 3252 tests. |
