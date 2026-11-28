@@ -72,6 +72,7 @@ sealed interface SettingsAction {
     data object EditProfile : SettingsAction
     data object Privacy : SettingsAction
     data object PendingHits : SettingsAction
+    data object ArchivedHits : SettingsAction
     data object Rules : SettingsAction
     data object RecordGuide : SettingsAction
     data object Calculator : SettingsAction
@@ -228,7 +229,8 @@ class SettingsViewModel @Inject constructor(
             SettingsAction.InviteCopy -> _state.update { it.copy(inviteCopied = true) }
             // Navegación y salidas a otras apps: las hace la `Route`.
             SettingsAction.Back, SettingsAction.EditProfile, SettingsAction.Privacy, SettingsAction.PendingHits,
-            SettingsAction.Rules, SettingsAction.RecordGuide, SettingsAction.Calculator, SettingsAction.SupportWrite,
+            SettingsAction.ArchivedHits, SettingsAction.Rules, SettingsAction.RecordGuide, SettingsAction.Calculator,
+            SettingsAction.SupportWrite,
             SettingsAction.FeedbackMail, SettingsAction.FeedbackInstagram, is SettingsAction.InviteShare -> Unit
         }
     }

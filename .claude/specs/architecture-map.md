@@ -110,7 +110,7 @@ de perfil). Grasa solo en `domain/util/BodyFat` (B21). **Fuerza**: `StrengthRout
 `UploadScheduler.forgetAccount` + `TermsRepository.forget`), `SettingsHelpSheets` (Soporte, Feedback, Invitar),
 `EditProfile*` (+ `EditProfileSheets`; `SocialPlatform` = las 9 redes del API, máximo 4; foto vía `ProfilePhotoRepository`, nombre con `v2/usernames/{u}/availability`),
 `PrivacyScreen`, `RulesScreen`, `RecordGuideScreen`, `ExerciseGuide*` (guía por ejercicio, `Routes.ExerciseTutorial`, también
-desde Subir Hit), `Calculator*` (fórmula `WilksCalculator`, la misma del servidor), `HiddenHits*` (en Privacidad, v2).
+desde Subir Hit), `Calculator*` (fórmula `WilksCalculator`, la misma del servidor), `ArchivedHits*` (Hits archivados en Ajustes › Competir, v2 `GET /v2/hits/hidden`; menú y Toast de `OwnHitActions*`).
 `feature/legal/`: un solo documento legal (`LegalDocumentScreen`, `parseLegalMarkdown`) para Ajustes y Login
 (`LegalSheetHost`); textos generados desde iOS con `.claude/tools/legal_texts.py` (`--check`).
 

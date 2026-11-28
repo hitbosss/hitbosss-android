@@ -67,6 +67,9 @@ sealed interface OwnHitAction {
     /** «Archivar» o «Mostrar en el perfil», según [OwnHitTarget.hidden]. */
     data object ToggleVisibility : OwnHitAction
 
+    /** «Deshacer» del Toast «Hit archivado» (Perfil · 11.3): [hitId] vuelve al perfil, sin Toast de éxito. */
+    data class UndoArchive(val hitId: Int) : OwnHitAction
+
     /** «Editar inicio»: la revisión sobre el vídeo publicado (la abre quien la aloja). */
     data object EditStart : OwnHitAction
 
@@ -77,7 +80,7 @@ sealed interface OwnHitAction {
 }
 
 sealed interface OwnHitEvent {
-    /** Toast de éxito: «Hit archivado» ([hidden]) o «Hit visible en tu perfil». */
+    /** Toast de éxito: «Hit archivado» con «Deshacer» ([hidden]) o «Hit visible en tu perfil». */
     data class VisibilityChanged(val hitId: Int, val hidden: Boolean) : OwnHitEvent
 
     /** Toast «Hit eliminado»; Ver Hit se cierra. */
@@ -98,11 +101,12 @@ sealed interface OwnHitEvent {
 
 /**
  * Gestionar un HIT propio (Perfil · Flujos 11–13, «Menú · Hit»): el menú del ⋯ de Ver Hit y de la miniatura del perfil
- * con «Archivar»/«Mostrar en el perfil» (`PATCH /v2/hits/{id}/visibility`; un archivado no cuenta en el ranking, D1),
+ * con «Archivar»/«Mostrar en el perfil» (`PATCH /v2/hits/{id}/visibility`; un archivado no cuenta en el ranking, D1) y
+ * el «Deshacer» del Toast «Hit archivado» (`hidden=false`),
  * «Editar inicio» (lo abre quien aloja el menú: [OwnHitEvent.OpenEditStart]) y «Eliminar» (Dialog Destructive y
  * `DELETE /v2/hits/{id}`, D24). «Cambiar el vídeo» no está (el Figma no lo trae).
  *
- * Tras cada acción, [RefreshCoordinator]: ocultar o mostrar → [RefreshCoordinator.onHitChanged] (Ver Hit, ranking y
+ * Tras cada acción, [RefreshCoordinator]: archivar, mostrar o deshacer → [RefreshCoordinator.onHitChanged] (Ver Hit, ranking y
  * perfil recargan); borrar → [RefreshCoordinator.onHitDeleted]. `HIT_NOT_FOUND` también recarga ese HIT (Ver Hit pasa a
  * «no existe» y el perfil lo quita). Lo comparten Ver Hit y el perfil: cada uno tiene el suyo.
  */
@@ -126,6 +130,7 @@ class OwnHitActionsViewModel @Inject constructor(
             }
             OwnHitAction.CloseMenu -> _state.update { it.copy(menu = null, menuAnchor = null) }
             OwnHitAction.ToggleVisibility -> toggleVisibility()
+            is OwnHitAction.UndoArchive -> undoArchive(action.hitId)
             OwnHitAction.EditStart -> {
                 val target = _state.value.menu ?: return
                 _state.update { it.copy(menu = null, menuAnchor = null) }
@@ -153,6 +158,21 @@ class OwnHitActionsViewModel @Inject constructor(
                     _events.trySend(OwnHitEvent.VisibilityChanged(target.hitId, hidden))
                 },
                 onFailure = { failure -> fail(target.hitId, failure) },
+            )
+        }
+    }
+
+    /** Vuelve a mostrar en el perfil el Hit que se acaba de archivar; el perfil lo recoloca al recargar. */
+    private fun undoArchive(hitId: Int) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            profileRepository.setHitVisibility(hitId, hidden = false).fold(
+                onSuccess = {
+                    _state.update { it.copy(busy = false) }
+                    refreshCoordinator.onHitChanged(hitId)
+                },
+                onFailure = { failure -> fail(hitId, failure) },
             )
         }
     }

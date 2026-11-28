@@ -135,6 +135,61 @@ class OwnHitActionsViewModelTest {
     }
 
     @Test
+    fun `Deshacer del Toast pide hidden false, recarga el Hit, el ranking y el perfil y no avisa`() = runTest(dispatcher) {
+        val (vm, repo, log) = setUpVm()
+        vm.events.test {
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
+            vm.onAction(OwnHitAction.ToggleVisibility)
+            advanceUntilIdle()
+            assertEquals(OwnHitEvent.VisibilityChanged(812, hidden = true), awaitItem())
+
+            vm.onAction(OwnHitAction.UndoArchive(812))
+            assertTrue(vm.state.value.busy)
+            advanceUntilIdle()
+
+            assertEquals(listOf(812 to true, 812 to false), repo.visibilityCalls)
+            assertFalse(vm.state.value.busy)
+            expectNoEvents()
+        }
+        assertEquals(listOf(812, 812), log.hits)
+        assertEquals(2, log.rankings)
+        assertEquals(2, log.profiles)
+    }
+
+    @Test
+    fun `si Deshacer falla avisa con el error y si ya no existe lo recarga`() = runTest(dispatcher) {
+        val (vm, repo, log) = setUpVm()
+        vm.events.test {
+            repo.visibility = Result.failure(IOException("sin red"))
+            vm.onAction(OwnHitAction.UndoArchive(812))
+            advanceUntilIdle()
+            val event = awaitItem()
+            assertTrue(event is OwnHitEvent.ShowError && event.error.offline)
+            assertFalse(vm.state.value.busy)
+            assertTrue(log.hits.isEmpty())
+
+            repo.visibility = Result.failure(apiFailure(404, "HIT_NOT_FOUND"))
+            vm.onAction(OwnHitAction.UndoArchive(812))
+            advanceUntilIdle()
+            assertEquals(OwnHitEvent.NotFound, awaitItem())
+        }
+        assertEquals(listOf(812), log.hits)
+    }
+
+    @Test
+    fun `Deshacer no sale con otra accion en camino`() = runTest(dispatcher) {
+        val (vm, repo) = setUpVm()
+        repo.gate = CompletableDeferred()
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
+        vm.onAction(OwnHitAction.ToggleVisibility)
+        vm.onAction(OwnHitAction.UndoArchive(700))
+        repo.gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(812 to true), repo.visibilityCalls)
+    }
+
+    @Test
     fun `mostrar un oculto pide hidden false y avisa con lo que devuelve el servidor`() = runTest(dispatcher) {
         val (vm, repo) = setUpVm()
         vm.events.test {

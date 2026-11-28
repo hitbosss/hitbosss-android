@@ -210,8 +210,8 @@ Es lo más importante de la app: **ningún Hit grabado debería perderse nunca.*
   - [ ] 🤖 Android
   - [ ] 🍏 iOS
   - ❗ Si falla:
-- [ ] Toca uno de tus Hits: se abre. Prueba a **ocultarlo**, comprueba que desaparece del ranking y vuelve a mostrarlo
-      desde Ajustes › Hits ocultos.
+- [ ] Mantén pulsado uno de tus Hits: sale un menú con **Editar inicio, Archivar y Eliminar**. Archívalo: sale el aviso
+      «Hit archivado» con **Deshacer** y el Hit desaparece del ranking. Vuelve a mostrarlo desde Ajustes › Hits archivados.
   - [ ] 🤖 Android
   - [ ] 🍏 iOS
   - ❗ Si falla:
@@ -315,7 +315,7 @@ Es lo más importante de la app: **ningún Hit grabado debería perderse nunca.*
   - [ ] 🤖 Android
   - [ ] 🍏 iOS
   - ❗ Si falla:
-- [ ] **Hits ocultos**: aparecen los que ocultaste y se pueden volver a mostrar.
+- [ ] **Hits archivados** (en Competir): aparecen los que archivaste y se pueden volver a mostrar en el perfil.
   - [ ] 🤖 Android
   - [ ] 🍏 iOS
   - ❗ Si falla:

@@ -1,100 +1,94 @@
 package com.hitbosss.presentation.feature.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.network.UiError
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Hits ocultos pasiva (SET-14.1): qué manda cada toque, los dos Dialog, el vacío, el error y el bloqueo en una acción. */
+/**
+ * Hits archivados pasiva (Ajustes · 09.2, 09.5): recuento y explicación (D1), qué manda tocar y mantener pulsada una
+ * miniatura, el vacío, el error y la flecha.
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-class HiddenHitsScreenTest {
+class ArchivedHitsScreenTest {
 
     @get:Rule
     val compose = createComposeRule()
 
-    private val actions = mutableListOf<HiddenHitsAction>()
+    private val actions = mutableListOf<ArchivedHitsAction>()
 
-    private fun show(state: () -> HiddenHitsUiState) =
-        compose.setContent { HbTheme { HiddenHitsScreen(state = state(), onAction = { actions += it }) } }
+    private fun show(state: ArchivedHitsUiState) =
+        compose.setContent { HbTheme { ArchivedHitsScreen(state = state, onAction = { actions += it }) } }
 
-    private val loaded = HiddenHitsTestData.loaded
+    private val loaded = ArchivedHitsTestData.loaded
+
+    /** La miniatura se lee de una vez: «Sentadilla, 215 KG, 28 jul 2026, Superado». */
+    private fun thumbnail(start: String) = compose.onNodeWithContentDescription(start, substring = true)
 
     @Test
-    fun `la fila abre Ver Hit, Mostrar y la papelera piden su Dialog y la flecha vuelve`() {
-        show { loaded }
+    fun `recuento del servidor, explicacion propia y la etiqueta de cada Hit`() {
+        show(loaded.copy(total = 7))
 
-        compose.onNodeWithText("180 KG").assertExists()
-        compose.onNodeWithText("Peso muerto").assertExists()
-        compose.onAllNodesWithTag(HIDDEN_ROW_TAG).onFirst().performClick()
-        compose.onAllNodesWithTag(HIDDEN_SHOW_TAG).onFirst().performClick()
-        compose.onAllNodesWithTag(HIDDEN_DELETE_TAG).onFirst().performClick()
+        compose.onNodeWithText("7 Hits archivados").assertExists()
+        compose.onNodeWithText("Solo tú los ves. Mientras estén archivados, no cuentan en el ranking.").assertExists()
+        // D1: ninguno cuenta en el ranking (el API los da `beaten`): todos «Superado».
+        thumbnail("Sentadilla, 215 KG").assertExists()
+        compose.onAllNodesWithContentDescription("Superado", substring = true).assertCountEquals(6)
+        compose.onAllNodesWithContentDescription("En ranking", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `un solo Hit archivado en singular`() {
+        show(loaded.copy(hits = loaded.hits.take(1), total = 1))
+
+        compose.onNodeWithText("1 Hit archivado").assertExists()
+    }
+
+    @Test
+    fun `tocar abre Ver Hit, mantener pulsado abre el menu sobre la miniatura y la flecha vuelve`() {
+        show(loaded)
+
+        thumbnail("Sentadilla, 215 KG").performClick()
+        thumbnail("Press banca, 147,5 KG").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Volver").performClick()
 
-        assertEquals(
-            listOf(
-                HiddenHitsAction.OpenHit(790),
-                HiddenHitsAction.AskRestore(790),
-                HiddenHitsAction.AskDelete(790),
-                HiddenHitsAction.Back,
-            ),
-            actions,
-        )
+        assertEquals(ArchivedHitsAction.OpenHit(812), actions[0])
+        val menu = actions[1] as ArchivedHitsAction.OpenMenu
+        assertEquals(806, menu.hit.hitId)
+        assertNotNull(menu.anchor)
+        assertEquals(ArchivedHitsAction.Back, actions[2])
     }
 
     @Test
-    fun `cada Dialog confirma y Cancelar lo cierra`() {
-        var state by mutableStateOf(loaded.copy(dialog = HiddenHitsDialog.Restore(790)))
-        show { state }
+    fun `sin Hits archivados ensena el vacio del Figma`() {
+        show(ArchivedHitsUiState(loading = false))
 
-        compose.onNodeWithText("MOSTRAR HIT").assertExists()
-        compose.onNode(hasText("MOSTRAR") and hasAnyAncestor(isDialog())).performClick()
-        state = loaded.copy(dialog = HiddenHitsDialog.Delete(790))
-        compose.waitForIdle()
-        compose.onNodeWithText("ELIMINAR HIT OCULTO").assertExists()
-        compose.onNodeWithText("CANCELAR").performClick()
-
-        assertEquals(listOf(HiddenHitsAction.Confirm, HiddenHitsAction.Dismiss), actions)
-    }
-
-    @Test
-    fun `sin Hits ocultos enseña el vacio`() {
-        show { HiddenHitsUiState(loading = false) }
-
-        compose.onNodeWithText("NO TIENES HITS OCULTOS").assertExists()
+        compose.onNodeWithText("NO TIENES HITS ARCHIVADOS").assertExists()
+        compose.onNodeWithText("Cuando archives un Hit desde tu perfil, aparecerá aquí. Solo tú los verás.").assertExists()
+        assertTrue(actions.isEmpty())
     }
 
     @Test
     fun `si no carga, Reintentar lo pide de nuevo`() {
-        show { HiddenHitsUiState(loading = false, error = UiError("Sin conexión", "Revisa tu red", offline = true)) }
+        show(ArchivedHitsUiState(loading = false, error = UiError("Sin conexión", "Revisa tu red", offline = true)))
 
         compose.onNodeWithText("REINTENTAR").performClick()
 
-        assertEquals(listOf<HiddenHitsAction>(HiddenHitsAction.Retry), actions)
-    }
-
-    @Test
-    fun `con una accion en camino los botones no responden`() {
-        show { loaded.copy(busy = true) }
-
-        compose.onAllNodesWithTag(HIDDEN_SHOW_TAG).onFirst().assertIsNotEnabled()
-        compose.onAllNodesWithTag(HIDDEN_DELETE_TAG).onFirst().assertIsNotEnabled()
+        assertEquals(listOf<ArchivedHitsAction>(ArchivedHitsAction.Retry), actions)
     }
 }

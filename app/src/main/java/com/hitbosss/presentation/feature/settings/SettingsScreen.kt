@@ -80,6 +80,7 @@ fun SettingsRoute(
     onEditProfile: () -> Unit,
     onPrivacy: () -> Unit,
     onPendingHits: () -> Unit,
+    onArchivedHits: () -> Unit,
     onRules: () -> Unit,
     onRecordGuide: () -> Unit,
     onCalculator: () -> Unit,
@@ -139,6 +140,7 @@ fun SettingsRoute(
                 SettingsAction.EditProfile -> onEditProfile()
                 SettingsAction.Privacy -> onPrivacy()
                 SettingsAction.PendingHits -> onPendingHits()
+                SettingsAction.ArchivedHits -> onArchivedHits()
                 SettingsAction.Rules -> onRules()
                 SettingsAction.RecordGuide -> onRecordGuide()
                 SettingsAction.Calculator -> onCalculator()
@@ -253,6 +255,12 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
                         null
                     },
                     onClick = { onAction(SettingsAction.PendingHits) },
+                ),
+                // Ajustes · 09.1: siempre, justo bajo Hits pendientes.
+                settingsRow(
+                    label = stringResource(R.string.settings_archived_hits),
+                    icon = HbIcons.ArchiveFill,
+                    onClick = { onAction(SettingsAction.ArchivedHits) },
                 ),
                 settingsRow(
                     label = stringResource(R.string.settings_rules),

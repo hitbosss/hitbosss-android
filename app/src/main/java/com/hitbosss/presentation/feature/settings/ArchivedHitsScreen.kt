@@ -1,13 +1,9 @@
 package com.hitbosss.presentation.feature.settings
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,13 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -35,21 +28,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,127 +42,99 @@ import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
-import com.hitbosss.presentation.designsystem.components.HbButton
-import com.hitbosss.presentation.designsystem.components.HbButtonSize
-import com.hitbosss.presentation.designsystem.components.HbButtonType
-import com.hitbosss.presentation.designsystem.components.HbDialog
-import com.hitbosss.presentation.designsystem.components.HbDialogType
-import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
-import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSpinner
-import com.hitbosss.presentation.designsystem.components.HbToastType
-import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
-import com.hitbosss.presentation.designsystem.components.showHbToast
-import com.hitbosss.presentation.designsystem.icons.HbIcons
-import com.hitbosss.presentation.designsystem.theme.HbBorder
-import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
-import com.hitbosss.presentation.feature.profile.HbHitVideoFrame
-import com.hitbosss.presentation.feature.profile.exerciseName
-import com.hitbosss.presentation.feature.profile.hitDate
-import com.hitbosss.presentation.feature.profile.hitWeightLabel
+import com.hitbosss.presentation.feature.hit.OwnHitAction
+import com.hitbosss.presentation.feature.hit.OwnHitActionsHost
+import com.hitbosss.presentation.feature.hit.OwnHitActionsViewModel
+import com.hitbosss.presentation.feature.hit.toOwnHitTarget
+import com.hitbosss.presentation.feature.profile.HitCell
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
- * Hits ocultos conectado a su ViewModel: la navegación (atrás; tocar una fila abre Ver Hit), los Toast de resultado y de
- * error en la cola global y la recarga al volver a la pantalla (desde Ver Hit se puede mostrar o borrar el Hit).
+ * Hits archivados conectado a sus ViewModels: la navegación (atrás; tocar una miniatura abre Ver Hit), el «Menú · Hit»
+ * del contexto Archivados con su Dialog de eliminar y sus Toast ([OwnHitActionsHost]: «Hit visible en tu perfil», «Hit
+ * eliminado»), el Toast de error de la página siguiente y la recarga al volver a la pantalla (desde Ver Hit se puede
+ * mostrar o eliminar el Hit).
  */
 @Composable
-fun HiddenHitsRoute(
+fun ArchivedHitsRoute(
     onBack: () -> Unit,
     onOpenHit: (hitId: Int) -> Unit,
-    viewModel: HiddenHitsViewModel = hiltViewModel(),
+    viewModel: ArchivedHitsViewModel = hiltViewModel(),
+    actionsViewModel: OwnHitActionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val toasts = LocalHbToastHostState.current
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
-    val shownMessage = stringResource(R.string.hit_own_shown)
-    val deletedMessage = stringResource(R.string.hit_own_deleted)
-    val notFoundMessage = stringResource(R.string.hit_own_not_found)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                HiddenHitsEvent.Restored -> scope.launch { toasts.showHbToast(HbToastType.Success, shownMessage) }
-                HiddenHitsEvent.Deleted -> scope.launch { toasts.showHbToast(HbToastType.Success, deletedMessage) }
-                HiddenHitsEvent.NotFound -> scope.launch { toasts.showHbToast(HbToastType.Error, notFoundMessage) }
-                is HiddenHitsEvent.ShowError -> scope.launch { errors.show(event.error) }
+                is ArchivedHitsEvent.ShowError -> scope.launch { errors.show(event.error) }
             }
         }
     }
     LifecycleResumeEffect(viewModel) {
-        viewModel.onAction(HiddenHitsAction.Resumed)
+        viewModel.onAction(ArchivedHitsAction.Resumed)
         onPauseOrDispose { }
     }
     val back by rememberUpdatedState(onBack)
     val openHit by rememberUpdatedState(onOpenHit)
-    HiddenHitsScreen(state = state, onAction = { action ->
+    ArchivedHitsScreen(state = state, onAction = { action ->
         when (action) {
-            HiddenHitsAction.Back -> back()
-            is HiddenHitsAction.OpenHit -> openHit(action.hitId)
+            ArchivedHitsAction.Back -> back()
+            is ArchivedHitsAction.OpenHit -> openHit(action.hitId)
+            is ArchivedHitsAction.OpenMenu ->
+                actionsViewModel.onAction(OwnHitAction.OpenMenu(action.hit.toOwnHitTarget(), action.anchor))
             else -> viewModel.onAction(action)
         }
     })
+    // Un archivado solo ofrece Mostrar en el perfil y Eliminar: «Editar inicio» no llega aquí.
+    OwnHitActionsHost(
+        viewModel = actionsViewModel,
+        onEditStart = {},
+        onDeleted = { hitId -> viewModel.onAction(ArchivedHitsAction.Deleted(hitId)) },
+    )
 }
 
 /**
- * Hits ocultos (settings.md SET-14.1, **propuesta sin Figma**, B5, GA-DESIGN), pasiva. Header Nav «Hits ocultos» y,
- * sobre el gris de Ajustes, una tarjeta de filas con el patrón de Hits pendientes (SET-05.1): miniatura del vídeo
- * (fotograma al 50 %, C5), «180 KG» y el ejercicio, la fecha de publicación, «Mostrar» (Button Secondary S) y la
- * papelera. Tocar la fila abre Ver Hit. Cargando: Spinner; error: Empty State de error con «Reintentar»; sin Hits: Empty
- * State Vacío. «Mostrar» abre el Dialog Default y la papelera el Destructive (textos de la 3.x). Al acercarse al final
- * se pide la página siguiente (pie con Spinner).
+ * Hits archivados (Ajustes · Flujo 09, 09.2 y 09.5), pasiva. Header Nav «Hits archivados» y, sobre el gris de Ajustes,
+ * el recuento («6 Hits archivados») y la explicación en Body/S `content/secondary`, y la cuadrícula de 3 de
+ * [HbHitThumbnail][com.hitbosss.presentation.feature.profile.HbHitThumbnail] del perfil (8 entre columnas, 16 entre
+ * filas) con su Tag de estado. Tocar una miniatura abre Ver Hit; mantenerla pulsada, «Menú · Hit» (Mostrar en el
+ * perfil · Eliminar). Cargando: Spinner; error: Empty State de error con «Reintentar»; sin Hits: Empty State Vacío
+ * (09.5). Al acercarse al final se pide la página siguiente (pie con Spinner).
  */
 @Composable
-fun HiddenHitsScreen(
-    state: HiddenHitsUiState,
-    onAction: (HiddenHitsAction) -> Unit,
+fun ArchivedHitsScreen(
+    state: ArchivedHitsUiState,
+    onAction: (ArchivedHitsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SettingsFrame(
-        title = stringResource(R.string.settings_hidden_hits),
-        onBack = { onAction(HiddenHitsAction.Back) },
+        title = stringResource(R.string.settings_archived_hits),
+        onBack = { onAction(ArchivedHitsAction.Back) },
         modifier = modifier,
     ) {
         val error = state.error
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { HbSpinner() }
-            error != null -> HbErrorState(error, onRetry = { onAction(HiddenHitsAction.Retry) })
-            state.hits.isEmpty() -> EmptyHidden()
-            else -> HiddenList(state, onAction)
+            error != null -> HbErrorState(error, onRetry = { onAction(ArchivedHitsAction.Retry) })
+            state.hits.isEmpty() -> EmptyArchived()
+            else -> ArchivedGrid(state, onAction)
         }
-    }
-    when (state.dialog) {
-        is HiddenHitsDialog.Restore -> HbDialog(
-            type = HbDialogType.Default,
-            title = stringResource(R.string.settings_hidden_restore_title),
-            message = stringResource(R.string.settings_hidden_restore_message),
-            confirmText = stringResource(R.string.settings_hidden_show),
-            onConfirm = { onAction(HiddenHitsAction.Confirm) },
-            onDismissRequest = { onAction(HiddenHitsAction.Dismiss) },
-        )
-        is HiddenHitsDialog.Delete -> HbDialog(
-            type = HbDialogType.Destructive,
-            title = stringResource(R.string.settings_hidden_delete_title),
-            message = stringResource(R.string.settings_hidden_delete_message),
-            confirmText = stringResource(R.string.common_delete),
-            onConfirm = { onAction(HiddenHitsAction.Confirm) },
-            onDismissRequest = { onAction(HiddenHitsAction.Dismiss) },
-        )
-        null -> Unit
     }
 }
 
 @Composable
-private fun HiddenList(state: HiddenHitsUiState, onAction: (HiddenHitsAction) -> Unit) {
+private fun ArchivedGrid(state: ArchivedHitsUiState, onAction: (ArchivedHitsAction) -> Unit) {
     val listState = rememberLazyListState()
     LoadMoreEffect(listState, state, onAction)
     val navigation = WindowInsets.navigationBars.asPaddingValues()
@@ -188,35 +142,62 @@ private fun HiddenList(state: HiddenHitsUiState, onAction: (HiddenHitsAction) ->
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .testTag(HIDDEN_LIST_TAG),
+            .testTag(ARCHIVED_LIST_TAG),
         contentPadding = PaddingValues(
             start = HbSpacing.screenHorizontal,
             end = HbSpacing.screenHorizontal,
             top = HbSpacing.md,
-            bottom = HbSpacing.xl + navigation.calculateBottomPadding(),
+            bottom = HbSpacing.xl3 + navigation.calculateBottomPadding(),
         ),
+        verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
     ) {
-        val last = state.hits.lastIndex
-        itemsIndexed(state.hits, key = { _, hit -> hit.hitId }) { index, hit ->
-            val colors = HbTheme.colors
-            Column(Modifier.cardSegment(index == 0, index == last, colors.bgSurface, colors.borderDefault)) {
-                HiddenHitRow(hit, enabled = !state.busy, onAction = onAction)
-                if (index != last) HbDivider()
+        item(key = HEADER_KEY) { ArchivedHeader(state.total) }
+        items(state.hits.chunked(GRID_COLUMNS), key = { row -> row.first().hitId }, contentType = { "hitRow" }) { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(ARCHIVED_ROW_TAG),
+                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+            ) {
+                row.forEach { hit ->
+                    HitCell(
+                        hit = hit,
+                        modifier = Modifier.weight(1f),
+                        onLongClick = { anchor -> onAction(ArchivedHitsAction.OpenMenu(hit, anchor)) },
+                    ) { onAction(ArchivedHitsAction.OpenHit(hit.hitId)) }
+                }
+                repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         if (state.loadingMore) {
             item(key = LOAD_MORE_KEY) {
-                Box(Modifier.fillMaxWidth().padding(vertical = HbSpacing.md), contentAlignment = Alignment.Center) {
-                    HbSpinner()
-                }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { HbSpinner() }
             }
         }
     }
 }
 
+/** «6 Hits archivados» y, 16 por debajo, la explicación (D1: no cuentan en el ranking). */
+@Composable
+private fun ArchivedHeader(total: Int) {
+    val colors = HbTheme.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(HbSpacing.md)) {
+        HbText(
+            text = pluralStringResource(R.plurals.settings_archived_count, total, total),
+            style = HbTheme.type.bodyS,
+            color = colors.contentSecondary,
+        )
+        HbText(
+            text = stringResource(R.string.settings_archived_note),
+            style = HbTheme.type.bodyS,
+            color = colors.contentSecondary,
+        )
+    }
+}
+
 /** Pide la página siguiente al llegar cerca del final (una vez por llegada: tras un fallo, al volver a llegar). */
 @Composable
-private fun LoadMoreEffect(listState: LazyListState, state: HiddenHitsUiState, onAction: (HiddenHitsAction) -> Unit) {
+private fun LoadMoreEffect(listState: LazyListState, state: ArchivedHitsUiState, onAction: (ArchivedHitsAction) -> Unit) {
     val action by rememberUpdatedState(onAction)
     val nearEnd by remember(listState) {
         derivedStateOf {
@@ -227,146 +208,50 @@ private fun LoadMoreEffect(listState: LazyListState, state: HiddenHitsUiState, o
     }
     LaunchedEffect(listState, state.canLoadMore, state.hits.size) {
         if (!state.canLoadMore) return@LaunchedEffect
-        snapshotFlow { nearEnd }.filter { it }.collect { action(HiddenHitsAction.LoadMore) }
+        snapshotFlow { nearEnd }.filter { it }.collect { action(ArchivedHitsAction.LoadMore) }
     }
 }
 
-/** «180 KG  Peso muerto» / fecha de publicación, con la miniatura delante y «Mostrar» y la papelera detrás. */
-@OptIn(ExperimentalLayoutApi::class)
+/** 09.5: el Empty State Vacío con el fantasma de filas, arriba como en Hits pendientes (UPL-14.5). */
 @Composable
-private fun HiddenHitRow(hit: HitSummary, enabled: Boolean, onAction: (HiddenHitsAction) -> Unit) {
-    val colors = HbTheme.colors
-    val locale = hbResourceLocale()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.hit_detail_play)) {
-                onAction(HiddenHitsAction.OpenHit(hit.hitId))
-            }
-            .padding(start = HbSpacing.sm, end = HbSpacing.xs, top = HbSpacing.sm, bottom = HbSpacing.sm)
-            .testTag(HIDDEN_ROW_TAG),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Sobre el vídeo, los colores del tema claro en los dos temas (como la miniatura del perfil, C5).
-        HbTheme(darkTheme = false) {
-            Box(
-                Modifier
-                    .size(THUMB_WIDTH, THUMB_HEIGHT)
-                    .clip(RoundedCornerShape(HbRadius.xs))
-                    .background(HbTheme.colors.bgInverse),
-            ) {
-                hit.videoUrl?.let { HbHitVideoFrame(it, Modifier.fillMaxSize()) }
-            }
-        }
-        Spacer(Modifier.width(HbSpacing.sm))
-        Column(Modifier.weight(1f)) {
-            // Con letra grande, el ejercicio baja a la línea siguiente si no cabe junto al peso (F9.2).
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
-                // Centrados en su línea (esta versión de FlowRow no tiene `itemVerticalAlignment`).
-                val centered = Modifier.align(Alignment.CenterVertically)
-                HbText(hitWeightLabel(hit.total, locale), HbTheme.type.bodyMBold, centered, maxLines = 1)
-                HbText(stringResource(hit.exercise.exerciseName()), HbTheme.type.bodyM, centered, maxLines = 1)
-            }
-            Spacer(Modifier.height(HbSpacing.xs3))
-            HbText(hitDate(hit.publishedAt, locale), HbTheme.type.bodyS, color = colors.contentSecondary, maxLines = 1)
-        }
-        Spacer(Modifier.width(HbSpacing.xs))
-        HbButton(
-            text = stringResource(R.string.settings_hidden_show),
-            onClick = { onAction(HiddenHitsAction.AskRestore(hit.hitId)) },
-            type = HbButtonType.Secondary,
-            size = HbButtonSize.S,
-            enabled = enabled,
-            modifier = Modifier.testTag(HIDDEN_SHOW_TAG),
-        )
-        HbIconButton(
-            icon = painterResource(HbIcons.DeleteFill),
-            contentDescription = stringResource(R.string.settings_hidden_delete),
-            onClick = { onAction(HiddenHitsAction.AskDelete(hit.hitId)) },
-            enabled = enabled,
-            modifier = Modifier.testTag(HIDDEN_DELETE_TAG),
-        )
-    }
-}
-
-/** Sin Hits ocultos: el Empty State Vacío con el fantasma de filas, arriba como en Hits pendientes (UPL-14.5). */
-@Composable
-private fun EmptyHidden() {
+private fun EmptyArchived() {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(HbSpacing.xl5))
         HbEmptyState(
             type = HbEmptyStateType.Empty,
-            title = stringResource(R.string.settings_hidden_empty_title),
-            message = stringResource(R.string.settings_hidden_empty_message),
+            title = stringResource(R.string.settings_archived_empty_title),
+            message = stringResource(R.string.settings_archived_empty_message),
         )
     }
 }
 
-/**
- * Un tramo de la tarjeta de filas (fondo `bg/surface` y borde fino `border/default`, radio 12, como Flat) partida en
- * elementos de una lista perezosa: cada fila pinta su trozo del contorno (la primera, las esquinas de arriba; la última,
- * las de abajo; las del medio, solo los lados).
- */
-private fun Modifier.cardSegment(
-    first: Boolean,
-    last: Boolean,
-    fill: Color,
-    line: Color,
-    radius: Dp = HbRadius.sm,
-    stroke: Dp = HbBorder.thin,
-): Modifier {
-    val shape = RoundedCornerShape(
-        topStart = if (first) radius else 0.dp,
-        topEnd = if (first) radius else 0.dp,
-        bottomStart = if (last) radius else 0.dp,
-        bottomEnd = if (last) radius else 0.dp,
-    )
-    return background(fill, shape).drawBehind {
-        val width = stroke.toPx()
-        val r = radius.toPx()
-        // El contorno entero, alargado por fuera de este tramo donde sigue la tarjeta, y recortado al tramo.
-        val top = if (first) 0f else -2 * r
-        val bottom = if (last) size.height else size.height + 2 * r
-        clipRect {
-            drawRoundRect(
-                color = line,
-                topLeft = Offset(width / 2, top + width / 2),
-                size = Size(size.width - width, bottom - top - width),
-                cornerRadius = CornerRadius(r - width / 2),
-                style = Stroke(width),
-            )
-        }
-    }
-}
+private const val GRID_COLUMNS = 3
 
-/** Miniatura de la fila: 9:16 (C5) a 36 de ancho. */
-private val THUMB_WIDTH = 36.dp
-private val THUMB_HEIGHT = 64.dp
+/** Filas de la cuadrícula que faltan por ver cuando se pide la página siguiente (unos 15 Hits). */
 private const val LOAD_MORE_THRESHOLD = 5
+private const val HEADER_KEY = "header"
 private const val LOAD_MORE_KEY = "load_more"
 
-internal const val HIDDEN_LIST_TAG = "hidden_hits_list"
-internal const val HIDDEN_ROW_TAG = "hidden_hits_row"
-internal const val HIDDEN_SHOW_TAG = "hidden_hits_show"
-internal const val HIDDEN_DELETE_TAG = "hidden_hits_delete"
+internal const val ARCHIVED_LIST_TAG = "archived_hits_list"
+internal const val ARCHIVED_ROW_TAG = "archived_hits_row"
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 844)
 @Preview(name = "Oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun HiddenHitsScreenPreview() {
+private fun ArchivedHitsScreenPreview() {
     HbTheme {
-        HiddenHitsScreen(
-            state = HiddenHitsUiState(
+        ArchivedHitsScreen(
+            state = ArchivedHitsUiState(
                 loading = false,
                 total = 2,
                 hits = listOf(
                     HitSummary(
-                        790, Sport.Powerlifting, ExerciseId.Deadlift, Weight(180.0, WeightUnit.Kg), 120.06, null,
-                        1_696_000_500, 1_696_000_500, HitRankStatus.Beaten, null, isHidden = true,
+                        790, Sport.Powerlifting, ExerciseId.Squat, Weight(215.0, WeightUnit.Kg), 120.06, null,
+                        1_785_196_800, 1_785_196_800, HitRankStatus.Beaten, null, isHidden = true,
                     ),
                     HitSummary(
-                        412, Sport.Powerlifting, ExerciseId.Squat, Weight(150.0, WeightUnit.Kg), 98.4, null,
-                        1_690_000_000, 1_690_000_000, HitRankStatus.Beaten, null, isHidden = true,
+                        412, Sport.Powerlifting, ExerciseId.BenchPress, Weight(147.5, WeightUnit.Kg), 98.4, null,
+                        1_785_801_600, 1_785_801_600, HitRankStatus.Beaten, null, isHidden = true,
                     ),
                 ),
             ),

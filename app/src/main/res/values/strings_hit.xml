@@ -31,6 +31,8 @@
     <string name="hit_own_delete_message">Se borrará el vídeo de tu %1$s de %2$s y dejará de contar en tus métricas. No se puede deshacer.</string>
     <string name="hit_own_delete_message_ranked">Se borrará el vídeo de tu %1$s de %2$s y dejará de contar en tus métricas. Saldrás del ranking de %1$s o contará tu siguiente mejor Hit. No se puede deshacer.</string>
     <string name="hit_own_archived">Hit archivado</string>
+    <!-- Acción del Toast «Hit archivado» (11.3): lo vuelve a mostrar en el perfil. -->
+    <string name="hit_own_undo">Deshacer</string>
     <string name="hit_own_shown">Hit visible en tu perfil</string>
     <string name="hit_own_deleted">Hit eliminado</string>
     <string name="hit_own_not_found">Este Hit ya no existe.</string>

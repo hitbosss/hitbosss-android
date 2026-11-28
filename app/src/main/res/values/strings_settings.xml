@@ -15,7 +15,7 @@
     <string name="settings_measurement_metric">Métrico</string>
     <string name="settings_measurement_imperial">Imperial</string>
     <string name="settings_privacy">Privacidad y seguridad</string>
-    <string name="settings_hidden_hits">Hits ocultos</string>
+    <string name="settings_archived_hits">Hits archivados</string>
     <string name="settings_rules">Reglas de HitBosss</string>
     <string name="settings_record_guide">Guía para grabar un Hit</string>
     <string name="settings_calculator">Calculadora de HitPoints</string>
@@ -59,15 +59,16 @@
     <string name="settings_invite_mail_mark" translatable="false">@</string>
     <string name="settings_invite_link_label">Enlace de la app</string>
 
-    <!-- SET-14.1 Hits ocultos (propuesta sin Figma, B5: textos propios) -->
-    <string name="settings_hidden_empty_title">No tienes Hits ocultos</string>
-    <string name="settings_hidden_empty_message">Los Hits que ocultes desde tu perfil aparecerán aquí para que puedas mostrarlos de nuevo.</string>
-    <string name="settings_hidden_show">Mostrar</string>
-    <string name="settings_hidden_delete">Eliminar Hit</string>
-    <string name="settings_hidden_restore_title">Mostrar Hit</string>
-    <string name="settings_hidden_restore_message">¿Seguro que quieres mostrar este Hit?\nVolverá a aparecer en tu perfil y recuperará su visibilidad.</string>
-    <string name="settings_hidden_delete_title">Eliminar Hit oculto</string>
-    <string name="settings_hidden_delete_message">¿Seguro que quieres eliminar este Hit oculto?\nEsta acción es permanente y no podrás recuperarlo.</string>
+    <!-- Ajustes · Flujo 09 «Hits archivados» (09.2–09.5). El menú, el diálogo de eliminar y los Toast son los de hit_own_*. -->
+    <plurals name="settings_archived_count">
+        <item quantity="one">%1$d Hit archivado</item>
+        <item quantity="many">%1$d Hits archivados</item>
+        <item quantity="other">%1$d Hits archivados</item>
+    </plurals>
+    <!-- Copy propio (D1: un archivado no cuenta en el ranking). El Figma dice «Si alguno es tu mejor marca, sigue en el ranking.». -->
+    <string name="settings_archived_note">Solo tú los ves. Mientras estén archivados, no cuentan en el ranking.</string>
+    <string name="settings_archived_empty_title">No tienes Hits archivados</string>
+    <string name="settings_archived_empty_message">Cuando archives un Hit desde tu perfil, aparecerá aquí. Solo tú los verás.</string>
 
     <!-- SET-03.1 -->
     <string name="settings_language_title">Cambia el idioma</string>

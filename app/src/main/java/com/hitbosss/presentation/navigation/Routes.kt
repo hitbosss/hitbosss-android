@@ -160,7 +160,9 @@ object Routes {
     @Serializable data object Settings
     @Serializable data object EditProfile
     @Serializable data object Calculator
-    @Serializable data object HiddenHits
+
+    /** Hits archivados (Ajustes · Flujo 09): desde Ajustes › Competir, bajo Hits pendientes. */
+    @Serializable data object ArchivedHits
 
     /** Reglas de HitBosss (settings.md SET-06.1) y uno de sus bloques (SET-06.2–06.4; `block` = nombre de `RulesBlock`). */
     @Serializable data object Rules

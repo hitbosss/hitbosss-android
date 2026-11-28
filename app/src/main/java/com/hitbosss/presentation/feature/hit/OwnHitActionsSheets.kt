@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,9 +63,9 @@ import com.hitbosss.presentation.feature.profile.exerciseName
 import kotlinx.coroutines.launch
 
 /**
- * El menú de un HIT propio, su Dialog de borrar y sus avisos, conectados a [viewModel]: Toast de éxito («Hit archivado»,
- * «Hit visible en tu perfil», «Hit eliminado»), de error y «Este Hit ya no existe» ([notFoundToast]; Ver Hit no lo
- * enseña: ya sale su Dialog al recargar). [onEditStart] abre Revisar Hit en modo edición; [onDeleted], lo que haga quien
+ * El menú de un HIT propio, su Dialog de borrar y sus avisos, conectados a [viewModel]: Toast de éxito («Hit archivado»
+ * con «Deshacer», «Hit visible en tu perfil», «Hit eliminado»), de error y «Este Hit ya no existe» ([notFoundToast];
+ * Ver Hit no lo enseña: ya sale su Dialog al recargar). [onEditStart] abre Revisar Hit en modo edición; [onDeleted], lo que haga quien
  * lo aloja (Ver Hit se cierra).
  */
 @Composable
@@ -79,6 +80,7 @@ fun OwnHitActionsHost(
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
     val archivedMessage = stringResource(R.string.hit_own_archived)
+    val undoLabel = stringResource(R.string.hit_own_undo)
     val shownMessage = stringResource(R.string.hit_own_shown)
     val deletedMessage = stringResource(R.string.hit_own_deleted)
     val notFoundMessage = stringResource(R.string.hit_own_not_found)
@@ -88,7 +90,13 @@ fun OwnHitActionsHost(
         viewModel.events.collect { event ->
             when (event) {
                 is OwnHitEvent.VisibilityChanged -> scope.launch {
-                    toasts.showHbToast(HbToastType.Success, if (event.hidden) archivedMessage else shownMessage)
+                    if (!event.hidden) {
+                        toasts.showHbToast(HbToastType.Success, shownMessage)
+                        return@launch
+                    }
+                    // 11.3: «Deshacer» lo vuelve a mostrar en el perfil.
+                    val result = toasts.showHbToast(HbToastType.Success, archivedMessage, undoLabel)
+                    if (result == SnackbarResult.ActionPerformed) viewModel.onAction(OwnHitAction.UndoArchive(event.hitId))
                 }
                 is OwnHitEvent.Deleted -> {
                     scope.launch { toasts.showHbToast(HbToastType.Success, deletedMessage) }

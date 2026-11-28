@@ -768,6 +768,13 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
 
 ## SET-14.1 — Hits ocultos (propuesta: no está en el Figma)
 
+> **Sustituida (F15.4)** por **Ajustes · Flujo 09 «Hits archivados»** del Figma del 2026-11-28 (`figma-2026-11-28.md`
+> §3d): fila «Hits archivados» en Competir bajo «Hits pendientes» (icono `archive`), cuadrícula de `HbHitThumbnail` con
+> «N Hits archivados» y la explicación, «Menú · Hit» Mostrar en el perfil / Eliminar (los de Perfil · Flujos 11–13) y
+> vacío «No tienes Hits archivados». D1: un archivado no cuenta en el ranking, así que la explicación es copy propio
+> («Solo tú los ves. Mientras estén archivados, no cuentan en el ranking.») y la etiqueta siempre sale «Superado» (el
+> API los da `beaten`). Código: `feature/settings/ArchivedHits*`. Lo de abajo queda como histórico.
+
 P18 manda conservar «Hits ocultos» en Ajustes, pero el Figma no lo dibuja. Hasta que diseño lo resuelva, propuesta
 mínima con componentes del DS (para no bloquear; **confirmar antes de programar**):
 

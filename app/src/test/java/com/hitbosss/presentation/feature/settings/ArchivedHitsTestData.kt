@@ -7,11 +7,15 @@ import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 
-/** Hits ocultos de ejemplo (el primero, el del ejemplo del OpenAPI `listHiddenHits`), sin vídeo: la miniatura va vacía. */
-internal object HiddenHitsTestData {
-    private fun hit(id: Int, sport: Sport, exercise: ExerciseId, kg: Double, at: Long) = HitSummary(
+/**
+ * Los 6 Hits archivados de Ajustes · 09.2 (pesos, ejercicios y fechas del Figma), sin vídeo: la miniatura va vacía.
+ * Todos llegan como `beaten` (así los da `GET /v2/hits/hidden`; D1: un archivado no cuenta en el ranking), y el Figma
+ * pinta los tres primeros «En ranking».
+ */
+internal object ArchivedHitsTestData {
+    private fun hit(id: Int, exercise: ExerciseId, kg: Double, at: Long) = HitSummary(
         hitId = id,
-        sport = sport,
+        sport = Sport.Powerlifting,
         exercise = exercise,
         total = Weight(kg, WeightUnit.Kg),
         hitPoints = null,
@@ -24,11 +28,13 @@ internal object HiddenHitsTestData {
     )
 
     val hits = listOf(
-        hit(790, Sport.Powerlifting, ExerciseId.Deadlift, 180.0, 1_785_398_400),
-        hit(764, Sport.Powerlifting, ExerciseId.Squat, 147.5, 1_784_102_400),
-        hit(731, Sport.Powerlifting, ExerciseId.BenchPress, 100.0, 1_782_806_400),
-        hit(702, Sport.Crossfit, ExerciseId.Snatch, 72.5, 1_781_510_400),
+        hit(812, ExerciseId.Squat, 215.0, 1_785_240_000),
+        hit(806, ExerciseId.BenchPress, 147.5, 1_785_844_800),
+        hit(799, ExerciseId.Deadlift, 262.5, 1_786_536_000),
+        hit(790, ExerciseId.Squat, 205.0, 1_780_401_600),
+        hit(764, ExerciseId.BenchPress, 140.0, 1_779_105_600),
+        hit(731, ExerciseId.Deadlift, 250.0, 1_778_500_800),
     )
 
-    val loaded = HiddenHitsUiState(loading = false, hits = hits, total = hits.size)
+    val loaded = ArchivedHitsUiState(loading = false, hits = hits, total = hits.size)
 }

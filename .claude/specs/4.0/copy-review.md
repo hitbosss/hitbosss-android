@@ -59,7 +59,7 @@ DS = `strings_ds`.
 6. **Denuncias**: `report_reason_*` (motivos, notas en inglés propias), `report_hit_title` «Report Hit» (no dibujado,
    Q18) y `report_comment_*` (Q28).
 7. **Sin diseño, textos propios en los dos idiomas**: gestionar un Hit propio (`hit_own_*`, `hit_edit_start_*`, B5),
-   Hits ocultos (`settings_hidden_*`, B5), «Preparando el vídeo» (`hit_share_preparing_*`), actualización obligatoria
+   Hits archivados (`settings_archived_*`, F15.4: ya en el Figma salvo `settings_archived_note`, D1), «Preparando el vídeo» (`hit_share_preparing_*`), actualización obligatoria
    (`launch_update_*`, textos de la 3.x), avisos de recuperar contraseña (`auth_recover_sent_*`, `auth_link_expired_*`,
    `auth_password_changed_other_account_message`).
 8. **`auth_profile_username_hint`** «Letters, numbers and underscores»: literal del Figma que no menciona el «.» que
@@ -253,25 +253,19 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `hit_check_weight_bar` — es: «Peso barra» — en: «Bar weight»
 - `hit_check_weight_total` — es: «Peso total» — en: «Total weight»
 - `hit_check_weight_note` — es: «Primeros segundos del mismo vídeo: los discos en la barra antes del levantamiento. Así cualquiera puede comprobar el peso.» — en: «The first seconds of the same video: the plates on the bar before the lift. This way anyone can check the weight.»
-- ⚠ `hit_own_menu_title` — es: «Opciones del Hit» — en: «Hit options» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_hide` — es: «Ocultar Hit» — en: «Hide Hit» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_hide_note` — es: «Sale del ranking y de tu perfil. Puedes volver a mostrarlo.» — en: «It leaves the ranking and your profile. You can show it again.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_show` — es: «Mostrar Hit» — en: «Show Hit» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_show_note` — es: «Vuelve al ranking y a tu perfil.» — en: «It goes back to the ranking and your profile.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_edit_start` — es: «Editar inicio» — en: «Edit start» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_edit_start_note` — es: «Cambia dónde empieza el levantamiento.» — en: «Change where the lift starts.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_delete` — es: «Eliminar Hit» — en: «Delete Hit» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_delete_note` — es: «Se borra para siempre.» — en: «It is deleted for good.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_delete_title` — es: «¿Eliminar este Hit?» — en: «Delete this Hit?» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_delete_message` — es: «Se borran el vídeo y sus datos, y sale del ranking. No se puede deshacer.» — en: «The video and its data are deleted and it leaves the ranking. This can't be undone.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_delete_confirm` — es: «Eliminar» — en: «Delete» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_hidden` — es: «Hit oculto. Ya no sale en el ranking ni en tu perfil.» — en: «Hit hidden. It no longer shows in the ranking or on your profile.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_shown` — es: «Hit visible de nuevo.» — en: «Hit visible again.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_deleted` — es: «Hit eliminado.» — en: «Hit deleted.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_own_not_found` — es: «Este Hit ya no existe.» — en: «This Hit no longer exists.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_edit_start_title` — es: «Editar inicio» — en: «Edit start» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_edit_start_save` — es: «Guardar inicio» — en: «Save start» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
-- ⚠ `hit_edit_start_saved` — es: «Inicio guardado.» — en: «Start saved.» — ⚠ sin diseño en el Figma (B5): textos propios en los dos idiomas
+- ⚠ `hit_own_menu_title` — es: «Opciones del Hit» — en: «Hit options» — ⚠ solo TalkBack (no dibujado)
+- `hit_own_edit_start` — es: «Editar inicio» — en: «Edit start»
+- `hit_own_archive` — es: «Archivar» — en: «Archive»
+- `hit_own_unarchive` — es: «Mostrar en el perfil» — en: «Show on profile»
+- `hit_own_delete_title` — es: «¿Eliminar este Hit?» — en: «Delete this Hit?»
+- `hit_own_delete_message` — es: «Se borrará el vídeo de tu %1$s de %2$s y dejará de contar en tus métricas. No se puede deshacer.» — en: «The video of your %2$s %1$s will be deleted and it will no longer count in your metrics. This can't be undone.»
+- `hit_own_delete_message_ranked` — es: «Se borrará el vídeo de tu %1$s de %2$s y dejará de contar en tus métricas. Saldrás del ranking de %1$s o contará tu siguiente mejor Hit. No se puede deshacer.» — en: «The video of your %2$s %1$s will be deleted and it will no longer count in your metrics. You'll leave the %1$s ranking or your next best Hit will count. This can't be undone.»
+- `hit_own_archived` — es: «Hit archivado» — en: «Hit archived»
+- `hit_own_undo` — es: «Deshacer» — en: «Undo»
+- `hit_own_shown` — es: «Hit visible en tu perfil» — en: «Hit visible on your profile»
+- `hit_own_deleted` — es: «Hit eliminado» — en: «Hit deleted»
+- ⚠ `hit_own_not_found` — es: «Este Hit ya no existe.» — en: «This Hit no longer exists.» — ⚠ no dibujado
+- `hit_edit_start_saved` — es: «Inicio del Hit guardado» — en: «Hit start saved»
 - `hit_detail_action_share` — es: «Compartir» — en: «Share»
 - ⚠ `hit_share_preparing_title` — es: «Preparando el vídeo» — en: «Preparing the video» — ⚠ hoja «Preparando el vídeo» no dibujada (B6/Q38)
 - ⚠ `hit_share_preparing_message` — es: «Montamos tu Hit con sus datos para que lo compartas.» — en: «We're putting your Hit together with its stats so you can share it.» — ⚠ hoja «Preparando el vídeo» no dibujada (B6/Q38)
@@ -675,7 +669,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_measurement` — es: «Sistema de medida» — en: «Measurement system»
 - `settings_measurement_metric` — es: «Métrico» — en: «Metric»
 - `settings_measurement_imperial` — es: «Imperial» — en: «Imperial»
-- `settings_hidden_hits` — es: «Hits ocultos» — en: «Hidden Hits» — *cambiada; antes es: «HITs ocultos» / en: «Hidden HITs»*
+- `settings_archived_hits` — es: «Hits archivados» — en: «Archived Hits» — *F15.4: sustituye a `settings_hidden_hits` («Hits ocultos» / «Hidden Hits»)*
 - `settings_rules` — es: «Reglas de HitBosss» — en: «HitBosss rules»
 - `settings_record_guide` — es: «Guía para grabar un Hit» — en: «How to record a Hit»
 - `settings_calculator` — es: «Calculadora de HitPoints» — en: «HitPoints calculator»
@@ -694,14 +688,10 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_invite_mail` — es: «Correo» — en: «Email»
 - `settings_invite_copy` — es: «Copiar» — en: «Copy»
 - `settings_invite_link_label` — es: «Enlace de la app» — en: «App link»
-- ⚠ `settings_hidden_empty_title` — es: «No tienes Hits ocultos» — en: «You have no hidden Hits» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_empty_message` — es: «Los Hits que ocultes desde tu perfil aparecerán aquí para que puedas mostrarlos de nuevo.» — en: «Hits you hide from your profile will show up here so you can show them again.» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_show` — es: «Mostrar» — en: «Show» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_delete` — es: «Eliminar Hit» — en: «Delete Hit» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_restore_title` — es: «Mostrar Hit» — en: «Show Hit» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_restore_message` — es: «¿Seguro que quieres mostrar este Hit? / Volverá a aparecer en tu perfil y recuperará su visibilidad.» — en: «Are you sure you want to show this Hit? / It will reappear on your profile and regain its visibility.» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_delete_title` — es: «Eliminar Hit oculto» — en: «Delete hidden Hit» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
-- ⚠ `settings_hidden_delete_message` — es: «¿Seguro que quieres eliminar este Hit oculto? / Esta acción es permanente y no podrás recuperarlo.» — en: «Are you sure you want to delete this hidden Hit? / This action is permanent and you cannot recover it.» — ⚠ Hits ocultos: propuesta sin Figma (B5), textos propios
+- ⚠ `settings_archived_count` (plural) — es: «[one] %1$d Hit archivado · [many] %1$d Hits archivados · [other] %1$d Hits archivados» — en: «[one] %1$d archived Hit · [other] %1$d archived Hits» — ⚠ plural: el singular no está dibujado
+- ⚠ `settings_archived_note` — es: «Solo tú los ves. Mientras estén archivados, no cuentan en el ranking.» — en: «Only you can see them. While archived, they don't count in the ranking.» — ⚠ copy propio por D1 (un archivado no cuenta en el ranking); el Figma dice «Solo tú los ves. Si alguno es tu mejor marca, sigue en el ranking.»
+- `settings_archived_empty_title` — es: «No tienes Hits archivados» — en: «You have no archived Hits»
+- `settings_archived_empty_message` — es: «Cuando archives un Hit desde tu perfil, aparecerá aquí. Solo tú los verás.» — en: «When you archive a Hit from your profile, it will show up here. Only you will see them.»
 - `settings_language_title` — es: «Cambia el idioma» — en: «Change the language» — *cambiada; antes es: «Cambia el idioma» / en: «Change language»*
 - `settings_language_message` — es: «Elige el idioma de HitBosss en la siguiente pantalla y vuelve a competir.» — en: «Choose the HitBosss language on the next screen and get back to competing.» — *cambiada; antes es: «Configura el idioma de HitBosss en la siguiente pantalla y sigue compitiendo sin distracciones.» / en: «Change the app's language on the next screen and carry on competing without any distractions.»*
 - `settings_measurement_sheet_title` — es: «Elige sistema de medida» — en: «Choose measurement system»

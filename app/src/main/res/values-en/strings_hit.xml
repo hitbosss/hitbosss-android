@@ -26,6 +26,7 @@
     <string name="hit_own_delete_message">The video of your %2$s %1$s will be deleted and it will no longer count in your metrics. This can\'t be undone.</string>
     <string name="hit_own_delete_message_ranked">The video of your %2$s %1$s will be deleted and it will no longer count in your metrics. You\'ll leave the %1$s ranking or your next best Hit will count. This can\'t be undone.</string>
     <string name="hit_own_archived">Hit archived</string>
+    <string name="hit_own_undo">Undo</string>
     <string name="hit_own_shown">Hit visible on your profile</string>
     <string name="hit_own_deleted">Hit deleted</string>
     <string name="hit_own_not_found">This Hit no longer exists.</string>

@@ -79,7 +79,7 @@ class ProfileScreenshotTest {
     private var own by mutableStateOf<OwnHitActionsUiState?>(null)
 
     /**
-     * @param toast Toast de éxito abierto (11.3, 12.4, 13.3).
+     * @param toast Toast de éxito abierto (11.3, 12.4, 13.3), con la acción [toastAction] si la tiene («Deshacer», 11.3).
      * @param menuOn descripción de la miniatura que se mantiene pulsada: [ownState] recibe sus límites en la ventana.
      */
     private fun capture(
@@ -87,6 +87,7 @@ class ProfileScreenshotTest {
         sheet: Boolean = false,
         tab: HbMainTab = HbMainTab.Profile,
         @StringRes toast: Int? = null,
+        @StringRes toastAction: Int? = null,
         menuOn: String? = null,
         ownState: ((IntRect?) -> OwnHitActionsUiState)? = null,
     ) {
@@ -97,8 +98,11 @@ class ProfileScreenshotTest {
                     val host = remember { SnackbarHostState() }
                     if (toast != null) {
                         val message = stringResource(toast)
+                        val action = toastAction?.let { stringResource(it) }
                         LaunchedEffect(Unit) {
-                            host.showSnackbar(HbToastVisuals(HbToastType.Success, message, duration = SnackbarDuration.Indefinite))
+                            host.showSnackbar(
+                                HbToastVisuals(HbToastType.Success, message, action, duration = SnackbarDuration.Indefinite),
+                            )
                         }
                     }
                     MainScaffold(
@@ -341,7 +345,11 @@ class ProfileScreenshotTest {
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-    fun hitArchivado() = capture(beaten, toast = R.string.hit_own_archived)
+    fun hitArchivado() = capture(beaten, toast = R.string.hit_own_archived, toastAction = R.string.hit_own_undo)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun hitArchivadoOscuro() = capture(beaten, toast = R.string.hit_own_archived, toastAction = R.string.hit_own_undo)
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")

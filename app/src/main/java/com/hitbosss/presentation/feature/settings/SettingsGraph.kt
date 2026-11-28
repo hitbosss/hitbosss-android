@@ -11,8 +11,8 @@ import com.hitbosss.presentation.navigation.leaveMainTo
 
 /**
  * Ajustes (4.0, SET-00.1), Editar perfil (4.0, SET-01.1), Privacidad y seguridad con sus documentos (4.0, SET-02.1–02.3),
- * Hits ocultos (4.0, SET-14.1, desde Privacidad y seguridad), Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit (4.0,
- * SET-07.1–07.2) y Calculadora de HitPoints (4.0, SET-08.1). Las hojas de Soporte, Feedback y Compartir app van sobre
+ * Hits archivados (Ajustes · Flujo 09, desde Ajustes › Competir), Reglas (4.0, SET-06.1–06.4), Guía para grabar un Hit
+ * (4.0, SET-07.1–07.2) y Calculadora de HitPoints (4.0, SET-08.1). Las hojas de Soporte, Feedback y Compartir app van sobre
  * Ajustes, sin ruta. Hits pendientes es del grafo de la subida ([Routes.PendingHits]).
  */
 fun NavGraphBuilder.settingsGraph(navController: NavController) {
@@ -22,6 +22,7 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onEditProfile = { navController.navigate(Routes.EditProfile) },
             onPrivacy = { navController.navigate(Routes.Privacy) },
             onPendingHits = { navController.navigate(Routes.PendingHits) },
+            onArchivedHits = { navController.navigate(Routes.ArchivedHits) },
             onRules = { navController.navigate(Routes.Rules) },
             onRecordGuide = { navController.navigate(Routes.RecordGuide) },
             onCalculator = { navController.navigate(Routes.Calculator) },
@@ -51,8 +52,8 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
         RulesBlockScreen(block, onBack = { navController.popBackStack() })
     }
 
-    composable<Routes.HiddenHits> {
-        HiddenHitsRoute(
+    composable<Routes.ArchivedHits> {
+        ArchivedHitsRoute(
             onBack = { navController.popBackStack() },
             onOpenHit = { hitId -> navController.navigate(Routes.HitDetail(hitId)) },
         )
@@ -75,7 +76,6 @@ fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
             onPrivacyPolicy = { navController.navigate(Routes.PrivacyPolicy) },
             onTerms = { navController.navigate(Routes.Terms) },
-            onHiddenHits = { navController.navigate(Routes.HiddenHits) },
         )
     }
 

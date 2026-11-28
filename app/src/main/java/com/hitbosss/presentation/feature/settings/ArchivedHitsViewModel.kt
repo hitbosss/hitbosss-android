@@ -2,11 +2,11 @@ package com.hitbosss.presentation.feature.settings
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
-import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.repository.ProfileRepository
@@ -24,114 +24,90 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Confirmación abierta sobre un Hit oculto. */
-sealed interface HiddenHitsDialog {
-    val hitId: Int
-
-    /** «Mostrar»: Dialog Default. */
-    data class Restore(override val hitId: Int) : HiddenHitsDialog
-
-    /** Papelera: Dialog Destructive. */
-    data class Delete(override val hitId: Int) : HiddenHitsDialog
-}
-
 /**
  * @param loading primera carga (o «Reintentar» tras un error) sin nada que enseñar.
  * @param error la primera carga falló: Empty State de error con «Reintentar».
- * @param hits los Hits ocultos cargados, más reciente primero.
- * @param total los que hay en el servidor (para saber si quedan páginas).
+ * @param hits los Hits archivados cargados, más reciente primero.
+ * @param total los que hay en el servidor («6 Hits archivados» y si quedan páginas).
  * @param loadingMore pidiendo la página siguiente.
- * @param busy mostrando o borrando uno: no se lanza otra acción.
  */
-data class HiddenHitsUiState(
+data class ArchivedHitsUiState(
     val loading: Boolean = true,
     val error: UiError? = null,
     val hits: List<HitSummary> = emptyList(),
     val total: Int = 0,
     val loadingMore: Boolean = false,
-    val busy: Boolean = false,
-    val dialog: HiddenHitsDialog? = null,
 ) {
     val canLoadMore: Boolean get() = error == null && !loading && hits.size < total
 }
 
-sealed interface HiddenHitsAction {
-    data object Back : HiddenHitsAction
-    data class OpenHit(val hitId: Int) : HiddenHitsAction
+sealed interface ArchivedHitsAction {
+    data object Back : ArchivedHitsAction
+    data class OpenHit(val hitId: Int) : ArchivedHitsAction
+
+    /** Mantener pulsada una miniatura: «Menú · Hit» (contexto Archivados) anclado a [anchor]; lo lleva la `Route`. */
+    data class OpenMenu(val hit: HitSummary, val anchor: IntRect?) : ArchivedHitsAction
 
     /** «Reintentar» del Empty State de error. */
-    data object Retry : HiddenHitsAction
+    data object Retry : ArchivedHitsAction
 
     /** La pantalla vuelve a verse (p. ej. desde Ver Hit, donde se pudo mostrar o borrar): recarga sin borrar la lista. */
-    data object Resumed : HiddenHitsAction
+    data object Resumed : ArchivedHitsAction
 
-    /** La lista llega cerca del final: la página siguiente, si queda. */
-    data object LoadMore : HiddenHitsAction
+    /** La cuadrícula llega cerca del final: la página siguiente, si queda. */
+    data object LoadMore : ArchivedHitsAction
 
-    data class AskRestore(val hitId: Int) : HiddenHitsAction
-    data class AskDelete(val hitId: Int) : HiddenHitsAction
-    data object Confirm : HiddenHitsAction
-    data object Dismiss : HiddenHitsAction
+    /** El menú lo ha eliminado: sale de la cuadrícula sin recargarla. */
+    data class Deleted(val hitId: Int) : ArchivedHitsAction
 }
 
-sealed interface HiddenHitsEvent {
-    /** Toast «Hit visible de nuevo». */
-    data object Restored : HiddenHitsEvent
-
-    /** Toast «Hit eliminado». */
-    data object Deleted : HiddenHitsEvent
-
-    /** `HIT_NOT_FOUND`: ya no existe (se quita de la lista). */
-    data object NotFound : HiddenHitsEvent
-
-    /** Toast de error (una acción o la página siguiente); la lista sigue como estaba. */
-    data class ShowError(val error: UiError) : HiddenHitsEvent
+sealed interface ArchivedHitsEvent {
+    /** Toast de error de la página siguiente; la cuadrícula sigue como estaba. */
+    data class ShowError(val error: UiError) : ArchivedHitsEvent
 }
 
 /**
- * Hits ocultos (settings.md SET-14.1, propuesta sin Figma, B5): `GET /v2/hits/hidden` de 50 en 50 (A21, más reciente
- * primero), «Mostrar» (`PATCH /v2/hits/{id}/visibility` con `hidden=false`) y borrar (`DELETE /v2/hits/{id}`), los dos
- * tras su Dialog. Usa las mismas llamadas de `ProfileRepository` que el menú de un Hit propio (F6.4,
- * [OwnHitActionsViewModel]) y avisa igual al [RefreshCoordinator]: mostrar → `onHitChanged` (Ver Hit, ranking y perfil
- * recargan); borrar → `onHitDeleted`. Tras cada acción el Hit sale de la lista sin recargarla.
+ * Hits archivados (Ajustes · Flujo 09): `GET /v2/hits/hidden` de 50 en 50 (A21, más reciente primero). Las acciones
+ * (Mostrar en el perfil, Eliminar) son las del menú de un Hit propio ([OwnHitActionsViewModel], que la `Route` aloja al
+ * lado); aquí solo se refleja su resultado sin recargar la lista: un Hit que el [RefreshCoordinator] da por cambiado
+ * (mostrado aquí o en Ver Hit, o que ya no existe) sale de la cuadrícula, y uno eliminado llega con
+ * [ArchivedHitsAction.Deleted]. Un archivado no cuenta en el ranking (D1).
  */
 @HiltViewModel
-class HiddenHitsViewModel @Inject constructor(
+class ArchivedHitsViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
-    private val refreshCoordinator: RefreshCoordinator,
+    refreshCoordinator: RefreshCoordinator,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(HiddenHitsUiState())
-    val state: StateFlow<HiddenHitsUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(ArchivedHitsUiState())
+    val state: StateFlow<ArchivedHitsUiState> = _state.asStateFlow()
 
-    private val _events = Channel<HiddenHitsEvent>(Channel.BUFFERED)
-    val events: Flow<HiddenHitsEvent> = _events.receiveAsFlow()
+    private val _events = Channel<ArchivedHitsEvent>(Channel.BUFFERED)
+    val events: Flow<ArchivedHitsEvent> = _events.receiveAsFlow()
 
     private var loadJob: Job? = null
     private var moreJob: Job? = null
 
     init {
+        viewModelScope.launch { refreshCoordinator.hit.collect(::remove) }
         loadFirstPage(silent = false)
     }
 
-    fun onAction(action: HiddenHitsAction) {
+    fun onAction(action: ArchivedHitsAction) {
         when (action) {
-            HiddenHitsAction.Retry -> loadFirstPage(silent = false)
-            HiddenHitsAction.Resumed -> if (!_state.value.loading) loadFirstPage(silent = _state.value.error == null)
-            HiddenHitsAction.LoadMore -> loadMore()
-            is HiddenHitsAction.AskRestore -> openDialog(HiddenHitsDialog.Restore(action.hitId))
-            is HiddenHitsAction.AskDelete -> openDialog(HiddenHitsDialog.Delete(action.hitId))
-            HiddenHitsAction.Dismiss -> _state.update { it.copy(dialog = null) }
-            HiddenHitsAction.Confirm -> confirm()
-            // Navegación: la hace la `Route`.
-            HiddenHitsAction.Back, is HiddenHitsAction.OpenHit -> Unit
+            ArchivedHitsAction.Retry -> loadFirstPage(silent = false)
+            ArchivedHitsAction.Resumed -> if (!_state.value.loading) loadFirstPage(silent = _state.value.error == null)
+            ArchivedHitsAction.LoadMore -> loadMore()
+            is ArchivedHitsAction.Deleted -> remove(action.hitId)
+            // Navegación y menú: los lleva la `Route`.
+            ArchivedHitsAction.Back, is ArchivedHitsAction.OpenHit, is ArchivedHitsAction.OpenMenu -> Unit
         }
     }
 
     /**
-     * La primera página. [silent] = con la lista a la vista (al volver a la pantalla): se sustituye al llegar y, si
-     * falla, se queda la que había sin avisar.
+     * La primera página. [silent] = con la cuadrícula a la vista (al volver a la pantalla): se sustituye al llegar y,
+     * si falla, se queda la que había sin avisar.
      */
     private fun loadFirstPage(silent: Boolean) {
         loadJob?.cancel()
@@ -144,7 +120,7 @@ class HiddenHitsViewModel @Inject constructor(
                     _state.update { it.copy(loading = false, error = null, hits = page.items, total = page.total) }
                 },
                 onFailure = { failure ->
-                    Log.w(TAG, "No se pudieron cargar los Hits ocultos: ${failure.javaClass.simpleName}")
+                    Log.w(TAG, "No se pudieron cargar los Hits archivados: ${failure.javaClass.simpleName}")
                     if (!silent) _state.update { it.copy(loading = false, error = failure.toUiError(context)) }
                 },
             )
@@ -170,68 +146,19 @@ class HiddenHitsViewModel @Inject constructor(
                 onFailure = { failure ->
                     // Sin reintento automático: se vuelve a pedir al volver a llegar al final.
                     _state.update { it.copy(loadingMore = false) }
-                    _events.trySend(HiddenHitsEvent.ShowError(failure.toUiError(context)))
+                    _events.trySend(ArchivedHitsEvent.ShowError(failure.toUiError(context)))
                 },
             )
         }
     }
 
-    private fun openDialog(dialog: HiddenHitsDialog) {
-        if (_state.value.busy || _state.value.hits.none { it.hitId == dialog.hitId }) return
-        _state.update { it.copy(dialog = dialog) }
-    }
-
-    private fun confirm() {
-        val dialog = _state.value.dialog ?: return
-        if (_state.value.busy) return
-        _state.update { it.copy(dialog = null, busy = true) }
-        viewModelScope.launch {
-            val result = when (dialog) {
-                is HiddenHitsDialog.Restore -> profileRepository.setHitVisibility(dialog.hitId, hidden = false).map { }
-                is HiddenHitsDialog.Delete -> profileRepository.deleteHit(dialog.hitId)
-            }
-            result.fold(
-                onSuccess = {
-                    remove(dialog.hitId)
-                    when (dialog) {
-                        is HiddenHitsDialog.Restore -> {
-                            refreshCoordinator.onHitChanged(dialog.hitId)
-                            _events.trySend(HiddenHitsEvent.Restored)
-                        }
-                        is HiddenHitsDialog.Delete -> {
-                            refreshCoordinator.onHitDeleted()
-                            _events.trySend(HiddenHitsEvent.Deleted)
-                        }
-                    }
-                },
-                onFailure = { failure -> fail(dialog.hitId, failure) },
-            )
-        }
-    }
-
-    /** El fallo leído una sola vez (`errorBody`): `HIT_NOT_FOUND` lo quita de la lista; el resto, Toast de error. */
-    private fun fail(hitId: Int, failure: Throwable) {
-        val apiError = failure.toApiError()
-        if (apiError?.errorCode == OwnHitActionsViewModel.HIT_NOT_FOUND) {
-            remove(hitId)
-            refreshCoordinator.onHitChanged(hitId)
-            _events.trySend(HiddenHitsEvent.NotFound)
-        } else {
-            _state.update { it.copy(busy = false) }
-            _events.trySend(HiddenHitsEvent.ShowError(failure.toUiError(context, apiError)))
-        }
-    }
-
+    /** Quita [hitId] de la cuadrícula (si estaba) y lo descuenta del total. */
     private fun remove(hitId: Int) = _state.update { s ->
-        val removed = s.hits.any { it.hitId == hitId }
-        s.copy(
-            hits = s.hits.filterNot { it.hitId == hitId },
-            total = if (removed) (s.total - 1).coerceAtLeast(0) else s.total,
-            busy = false,
-        )
+        if (s.hits.none { it.hitId == hitId }) return@update s
+        s.copy(hits = s.hits.filterNot { it.hitId == hitId }, total = (s.total - 1).coerceAtLeast(0))
     }
 
     private companion object {
-        const val TAG = "HiddenHits"
+        const val TAG = "ArchivedHits"
     }
 }

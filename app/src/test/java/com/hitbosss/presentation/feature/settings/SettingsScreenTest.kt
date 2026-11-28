@@ -58,6 +58,7 @@ class SettingsScreenTest {
         tap("Sistema de medida")
         tap("Privacidad y seguridad")
         tap("Hits pendientes")
+        tap("Hits archivados")
         tap("Reglas de HitBosss")
         tap("Guía para grabar un Hit")
         tap("Calculadora de HitPoints")
@@ -71,7 +72,7 @@ class SettingsScreenTest {
         assertEquals(
             listOf(
                 SettingsAction.EditProfile, SettingsAction.OpenLanguage, SettingsAction.OpenMeasureSheet,
-                SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.Rules,
+                SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.ArchivedHits, SettingsAction.Rules,
                 SettingsAction.RecordGuide, SettingsAction.Calculator, SettingsAction.Feedback, SettingsAction.Support,
                 SettingsAction.Invite, SettingsAction.OpenLogout, SettingsAction.OpenDeleteAccount, SettingsAction.Back,
             ),

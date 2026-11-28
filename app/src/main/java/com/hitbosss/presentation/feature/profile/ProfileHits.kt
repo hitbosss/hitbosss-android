@@ -254,9 +254,12 @@ private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, own: 
     }
 }
 
-/** Una miniatura con sus textos ya resueltos; la pulsación larga da sus límites en la ventana (donde va el menú). */
+/**
+ * Una miniatura con sus textos ya resueltos; la pulsación larga da sus límites en la ventana (donde va el menú). También
+ * la usan los Hits archivados de Ajustes (Flujo 09).
+ */
 @Composable
-private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: ((IntRect?) -> Unit)?, onClick: () -> Unit) {
+internal fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: ((IntRect?) -> Unit)?, onClick: () -> Unit) {
     val locale = hbResourceLocale()
     var bounds by remember { mutableStateOf<IntRect?>(null) }
     val ranked = hit.status == HitRankStatus.Ranked
@@ -513,7 +516,7 @@ internal fun ProfileFilterSheet(state: ProfileUiState, onAction: (ProfileAction)
 /**
  * El fotograma de un Hit publicado al 50 % de su vídeo (C5, B36: generado en el dispositivo con Coil y
  * `VideoFrameDecoder`, con la caché de disco del cargador de la app), recortado para llenar [modifier]. Lo usan la
- * miniatura del perfil y las filas de Hits ocultos (SET-14.1).
+ * miniatura del perfil y la de los Hits archivados (Ajustes · Flujo 09).
  */
 @Composable
 internal fun HbHitVideoFrame(videoUrl: String, modifier: Modifier = Modifier) {

@@ -14,20 +14,18 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 /** Etiquetas de las filas de Privacidad y seguridad (tests). */
 const val PRIVACY_POLICY_ROW_TAG = "privacy_policy_row"
 const val PRIVACY_TERMS_ROW_TAG = "privacy_terms_row"
-const val PRIVACY_HIDDEN_HITS_ROW_TAG = "privacy_hidden_hits_row"
 
 /**
  * Privacidad y seguridad (settings.md SET-02.1), pasiva y sin datos: Header Nav, la introducción en Body/M
  * `content/secondary` y la tarjeta de Ajustes con «Política de privacidad» y «Términos y condiciones de uso», sin
- * icono. Cada fila abre su documento (SET-02.2/02.3). Tercera fila, «Hits ocultos» (SET-14.1, B5: propuesta sin Figma;
- * el dibujo de SET-02.1 no la tiene, manda la decisión B5, A20), que abre su lista.
+ * icono. Cada fila abre su documento (SET-02.2/02.3). Los Hits archivados ya no están aquí: van en Ajustes › Competir
+ * (Ajustes · Flujo 09).
  */
 @Composable
 fun PrivacyScreen(
     onBack: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTerms: () -> Unit,
-    onHiddenHits: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rows = listOf(
@@ -42,12 +40,6 @@ fun PrivacyScreen(
             icon = null,
             tag = PRIVACY_TERMS_ROW_TAG,
             onClick = onTerms,
-        ),
-        settingsRow(
-            label = stringResource(R.string.settings_hidden_hits),
-            icon = null,
-            tag = PRIVACY_HIDDEN_HITS_ROW_TAG,
-            onClick = onHiddenHits,
         ),
     )
     SettingsSubpage(title = stringResource(R.string.settings_privacy), onBack = onBack, modifier = modifier) {
@@ -64,5 +56,5 @@ fun PrivacyScreen(
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
 private fun PrivacyScreenPreview() {
-    HbTheme { PrivacyScreen(onBack = {}, onPrivacyPolicy = {}, onTerms = {}, onHiddenHits = {}) }
+    HbTheme { PrivacyScreen(onBack = {}, onPrivacyPolicy = {}, onTerms = {}) }
 }
