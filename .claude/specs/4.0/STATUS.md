@@ -99,6 +99,9 @@
 | F12.fix-1 | Arreglos de la revisión de fase | F12.2 | done | «Actual» olvida las páginas de ranking cacheadas tras guardar la ubicación; `MemoryCache` con reloj monotónico (`MonotonicClock`, `SystemClock.elapsedRealtime`; `java.time.Clock` se queda para EditProfile y UploadStatus); entrenamiento que ya no existe → `onTrainingsChanged`; comentario de `SessionViewModel`. 3108 tests |
 | F13.fix-1 | Arreglos de la revisión de fase F13 | F13.2 | done | Enlaces y notificaciones comparan con el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila); reproductor por `settledPage`; vecinas sin fotograma (sin descargar su vídeo; `HitCardEmpty` cargando/error; José 2026-11-26: «de momento sin imágenes»); `HIT_NOT_FOUND` quita la página (Dialog solo sin otras); Hit abierto fuera de `ownerBests` en la página de su ejercicio (OpenAPI); Ver Hit recarga las páginas cargadas con `Units`. 3144 tests, Figma OK |
 | F5.fix-6 | Un doble toque en «Empezar grabación» salta el paso de discos | F5.4 | done | Encontrado por José en su móvil. «Pasar al levantamiento» no cuenta hasta llevar `MIN_PLATES_SECONDS` = 2 grabados (cubre también «la cámara aún no graba»); antes quedaba `liftStart` = 0 y segmentos 0/0/0. Sin cambio visual (sin Disabled en el DS, P11). 3148 tests. Responde a la pregunta de F10.3 («Inicio» en 0:00) |
+| F14.1 | Montaje del checklist con Maestro | tag `a4-f13-done` | done | Build de los testers (`staging -PpreAsPro`, contra PRE), sesión con Google en el móvil de José (o correo/contraseña por entorno), `maestro/` (subflujos, 1.7, 2.1, 2.2), `.claude/tools/checklist-auto.sh` + `checklist_report.py` (informe ✅/❌/⏭/👤 por punto del checklist), solo `auto` por defecto, `--flows` respeta etiquetas, permisos e idioma apuntados y devueltos en el trap, credenciales borradas de logs. 3/3 en emulador (debug + dev-login). Google sin probar (sin móvil). 2 vueltas |
+| F14.2 | Recorridos `auto` del checklist | F14.1 | todo | `tasks/F14.md` |
+| F14.3 | Recorridos `partial` y `write` | F14.2, José | todo | Redefinir contra PRE con José (qué se escribe y con qué cuenta) |
 | F15.1 | Imágenes del Figma nuevo a `res/` (9 heros y GA-ASSETS) | tag `a4-f13-done` | todo | `tasks/F15.md` |
 | F15.2 | `HbSocialButton` con los logos de las 10 redes | F15.1 | todo | `tasks/F15.md` |
 | F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | todo | `tasks/F15.md` |
@@ -629,6 +632,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F14.1 (menores): si el script muere sin trap (SIGKILL, USB fuera), la app se queda sin permisos de ejecución (vuelve a pedirlos; `pm revoke` no fija `USER_FIXED`) → guardar los permisos en `build/checklist-auto/.restaurar-<serial>` y devolverlos en la siguiente pasada; `partial` con `--flows` exige pedirlo y en carpeta no (igualar); el swipe de 2.2 va por coordenadas (90 % → 10 % al 22 % de alto: Maestro 2.13 no pasa de página anclado al hero) → revisar en el móvil de José.
 
 - F5.fix-6: un toque antes de los 2 s no da respuesta visible ni háptica (el botón no tiene Disabled, P11); si confunde, estado Disabled en el DS o vibración (con Figma). Queda 1 borrador local de la prueba en el emulador.
 
@@ -1523,3 +1528,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-26 | F5.fix-6 done: un doble toque ya no salta el paso de discos (mínimo de 2 s de pesaje). 1 vuelta. 3148 tests. Fallo del API de `user_metric` apuntado como F6.14 en `../hitbosss-api` (sin commit allí). |
 | 2026-11-28 | Figma nuevo (`.fig` del 2026-11-28) decodificado: 66 imágenes y 22 iconos sacados a `assets-4.0/`; comparado con la versión anterior → `design/figma-2026-11-28.md` y F15 (10 tareas, 10 decisiones D1–D10). F14 (Maestro) en marcha. |
 | 2026-11-28 | Decisiones de José sobre el Figma nuevo (D1–D10, `tasks/F15.md`): archivado no cuenta, sin WhatsApp, enlaces sin tocar, calculadora como iOS, Live Update, Compartir rediseñado en la 4.0.0, borrar fotos de progreso; API F6.15 (quitar foto) y F6.16 (mantenimiento) apuntadas en `../hitbosss-api` (sin commit allí). |
+| 2026-11-28 | F14.1 done: checklist automatizado con Maestro montado (build de testers contra PRE, Google en el móvil). 2 vueltas. Falta la primera pasada en el móvil de José. |

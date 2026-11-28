@@ -1,0 +1,6 @@
+# Recorridos del checklist (docs/checklist-pruebas-4.0.md). Se lanzan con .claude/tools/checklist-auto.sh, que elige
+# las etiquetas: por defecto solo `auto` (lectura). `write` escribe en PRE y solo va con --include-tags write y permiso.
+flows:
+  - "flows/**"
+executionOrder:
+  continueOnFailure: true

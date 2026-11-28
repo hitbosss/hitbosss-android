@@ -1,0 +1,17 @@
+# Iniciar sesión › correo y contraseña (MAESTRO_EMAIL, MAESTRO_PASSWORD). checklist-auto.sh borra su valor de los logs.
+appId: com.hitbosss
+---
+- tapOn: "tucorreo@email.com"
+- inputText:
+    text: ${MAESTRO_EMAIL}
+    label: "Escribir el correo de la cuenta de pruebas"
+- tapOn: "Tu contraseña"
+- inputText:
+    text: ${MAESTRO_PASSWORD}
+    label: "Escribir la contraseña"
+- hideKeyboard
+- tapOn:
+    text: "(?i)iniciar sesión"
+    below:
+      text: "(?i)¿has olvidado tu contraseña\\?"
+    label: "Pulsar Iniciar sesión"

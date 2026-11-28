@@ -1,0 +1,14 @@
+# Cierra lo que sale encima del Ranking la primera vez: Novedades («Aceptar») y los tutoriales («Saltar», «Entendido»).
+# Si no hay nada, no hace nada.
+appId: com.hitbosss
+---
+- repeat:
+    times: 6
+    while:
+      visible:
+        text: "(?i)(aceptar|saltar|entendido)"
+    commands:
+      - tapOn:
+          text: "(?i)(aceptar|saltar|entendido)"
+          optional: true
+          waitToSettleTimeoutMs: 1500

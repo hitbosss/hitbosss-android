@@ -1,0 +1,30 @@
+# Va a una pestaña de abajo. Uso: runFlow con env TAB = Ranking | Progreso | Perfil.
+# Sin testTags (la build de los testers no los lleva) se busca por texto, y el título de la pantalla o una pestaña
+# interna pueden repetir el nombre: si sale dos veces, se toca la de más abajo (la barra); si una, esa.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      visible:
+        text: "(?i)${TAB}"
+        below:
+          text: "(?i)${TAB}"
+    commands:
+      - tapOn:
+          text: "(?i)${TAB}"
+          below:
+            text: "(?i)${TAB}"
+          label: "Ir a la pestaña ${TAB} (la de abajo)"
+          waitToSettleTimeoutMs: 2000
+- runFlow:
+    when:
+      notVisible:
+        text: "(?i)${TAB}"
+        below:
+          text: "(?i)${TAB}"
+    commands:
+      - tapOn:
+          text: "(?i)${TAB}"
+          label: "Ir a la pestaña ${TAB}"
+          waitToSettleTimeoutMs: 2000
+- runFlow: skip-intro.yaml

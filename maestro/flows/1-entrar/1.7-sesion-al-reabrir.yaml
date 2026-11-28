@@ -1,0 +1,24 @@
+# Checklist 1.7: «Cierra la app del todo y vuelve a abrirla: sigues dentro y no tienes que volver a entrar.»
+appId: com.hitbosss
+tags:
+  - auto
+  - s1
+---
+- runFlow: ../../common/open-app.yaml
+- stopApp
+- launchApp:
+    stopApp: true
+    # Sin conceder permisos (ver common/open-app.yaml).
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible:
+      text: "(?i)perfil"
+    timeout: 30000
+    label: "Tras reabrir se ven las pestañas"
+- assertNotVisible:
+    text: "tucorreo@email.com"
+- assertNotVisible:
+    text: "(?i)crear cuenta"
+    label: "No vuelve a la pantalla de acceso"
+- takeScreenshot: 1.7-sesion-al-reabrir

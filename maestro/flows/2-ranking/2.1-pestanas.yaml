@@ -1,0 +1,46 @@
+# Checklist 2.1: «Abajo hay tres pestañas: Ranking · Progreso · Perfil.» (y se puede ir a cada una)
+appId: com.hitbosss
+tags:
+  - auto
+  - s2
+---
+- runFlow: ../../common/open-app.yaml
+# La barra: las tres a la misma altura, debajo del botón «Subir Hit» del Ranking.
+- assertVisible:
+    text: "(?i)ranking"
+    below: "Subir Hit"
+- assertVisible:
+    text: "(?i)progreso"
+    below: "Subir Hit"
+- assertVisible:
+    text: "(?i)perfil"
+    below: "Subir Hit"
+- takeScreenshot: 2.1-pestanas-ranking
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- assertNotVisible:
+    text: "Puesto 1,.*"
+    label: "Ya no se ve la lista del ranking"
+- assertVisible:
+    text: "(?i)(físico|fuerza)"
+    label: "Progreso enseña Físico y Fuerza"
+- takeScreenshot: 2.1-pestanas-progreso
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- assertVisible:
+    text: "(?i)resumen"
+    label: "Perfil enseña sus pestañas (Resumen)"
+- takeScreenshot: 2.1-pestanas-perfil
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Ranking
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+    label: "De vuelta en Ranking, con la lista"

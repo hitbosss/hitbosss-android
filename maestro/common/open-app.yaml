@@ -1,0 +1,29 @@
+# Abre la app (sin borrar sus datos), entra si hace falta y deja la pestaña Ranking a la vista, sin Novedades ni
+# tutoriales encima. Lo usan todos los recorridos que necesitan sesión.
+appId: com.hitbosss
+---
+# Arranque: o la pantalla de acceso, o la app con sesión (pestañas abajo). En la primera pasada tras arrancar Maestro,
+# a veces no consigue leer la pantalla durante más de un minuto mientras el ranking carga: se reabre y se espera otra vez.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: true
+          # Sin `permissions`, Maestro concede todos (cámara, micro, ubicación, notificaciones). `unset` no concede
+          # nada (y revoca lo concedido); checklist-auto.sh devuelve al salir los permisos que tenía la app.
+          permissions:
+            all: unset
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)(iniciar sesión|ranking)"
+          timeout: 45000
+- runFlow:
+    when:
+      visible: "(?i)iniciar sesión"
+    file: login.yaml
+- runFlow: skip-intro.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)perfil"
+    timeout: 30000
+- runFlow: skip-intro.yaml

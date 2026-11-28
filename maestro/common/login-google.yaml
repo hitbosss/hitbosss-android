@@ -1,0 +1,33 @@
+# Iniciar sesión › «Continuar con Google» y, en la hoja del sistema, la cuenta MAESTRO_GOOGLE_ACCOUNT o la primera.
+# Solo en un móvil cuya cuenta de Google ya existe en Firebase y en PRE (si no, la app pediría completar la ficha).
+appId: com.hitbosss
+---
+- tapOn:
+    text: "(?i)continuar con google"
+    label: "Pulsar Continuar con Google"
+# Una cuenta de la hoja: un texto con @ que no sea el ejemplo «tucorreo@email.com» del campo de Iniciar sesión, que
+# sigue en pantalla debajo de la hoja.
+- extendedWaitUntil:
+    visible:
+      text: "(?!tucorreo@email\\.com$).*@.*"
+    timeout: 15000
+    label: "Sale la hoja de cuentas de Google"
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_GOOGLE_ACCOUNT !== 'undefined' && MAESTRO_GOOGLE_ACCOUNT !== ''}
+    commands:
+      - tapOn:
+          text: ${MAESTRO_GOOGLE_ACCOUNT}
+          label: "Elegir la cuenta de MAESTRO_GOOGLE_ACCOUNT"
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_GOOGLE_ACCOUNT === 'undefined' || MAESTRO_GOOGLE_ACCOUNT === ''}
+    commands:
+      - tapOn:
+          text: "(?!tucorreo@email\\.com$).*@.*"
+          index: 0
+          label: "Elegir la primera cuenta de la lista"
+# La hoja nueva de Android (Credential Manager) pide confirmar con «Continuar».
+- tapOn:
+    text: "(?i)(continuar|continue)"
+    optional: true

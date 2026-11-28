@@ -1,0 +1,31 @@
+# Abre sesión por la interfaz cuando la app está en Acceso. Dos caminos, por este orden:
+#   1. Correo y contraseña de una cuenta de pruebas: MAESTRO_EMAIL y MAESTRO_PASSWORD.
+#   2. Google (solo en un móvil con la cuenta ya dada de alta en Firebase y en PRE): checklist-auto.sh pone
+#      MAESTRO_HB_GOOGLE=1 solo en móviles físicos; MAESTRO_GOOGLE_ACCOUNT elige la cuenta (si no, la primera).
+# Maestro lee solo las variables MAESTRO_* del entorno: nunca van en el repo ni en la línea de comando.
+# Nunca toca «Crear cuenta» ni «Registrarse con Google». En el emulador no hay camino: la sesión se abre a mano antes.
+appId: com.hitbosss
+---
+- assertTrue:
+    condition: ${(typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '' && typeof MAESTRO_PASSWORD !== 'undefined' && MAESTRO_PASSWORD !== '') || (typeof MAESTRO_HB_GOOGLE !== 'undefined' && MAESTRO_HB_GOOGLE === '1')}
+    label: "Sin sesión abierta y sin forma de abrirla (en el emulador, entra a mano; en el móvil, Google o MAESTRO_EMAIL/MAESTRO_PASSWORD)"
+# De Acceso a Iniciar sesión (en Acceso solo hay un «Iniciar sesión»).
+- tapOn:
+    text: "(?i)iniciar sesión"
+    index: 0
+    label: "Acceso › Iniciar sesión"
+- extendedWaitUntil:
+    visible: "tucorreo@email.com"
+    timeout: 10000
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '' && typeof MAESTRO_PASSWORD !== 'undefined' && MAESTRO_PASSWORD !== ''}
+    file: login-email.yaml
+- runFlow:
+    when:
+      true: ${!(typeof MAESTRO_EMAIL !== 'undefined' && MAESTRO_EMAIL !== '') && typeof MAESTRO_HB_GOOGLE !== 'undefined' && MAESTRO_HB_GOOGLE === '1'}
+    file: login-google.yaml
+- extendedWaitUntil:
+    notVisible: "tucorreo@email.com"
+    timeout: 30000
+    label: "Sale de Iniciar sesión"
