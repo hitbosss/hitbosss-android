@@ -109,6 +109,12 @@
 | F15.8 | Notificación de subida: Preparando, Varios Hits, Detenida y sonidos | F15.7 | todo | `tasks/F15.md` |
 | F15.9 | Editar perfil: contador «n de 4», aviso, permiso de cámara, error con Reintentar | F15.8 | todo | `tasks/F15.md` |
 | F15.10 | Specs de diseño al día con el Figma nuevo | F15.9 | todo | `tasks/F15.md` |
+| F15.11 | Calculadora con selector de ejercicio y nivel (como iOS) | F15.10 | todo | `tasks/F15.md` |
+| F15.12 | Live Update de la subida en Android 16 | F15.11 | todo | `tasks/F15.md` |
+| F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | todo | `tasks/F15.md` |
+| F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
+| F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
+| F15.16 | Pantalla de mantenimiento | API F6.16 | blocked | `tasks/F15.md` |
 
 ## Dudas para el equipo
 
@@ -1516,3 +1522,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-26 | Cierre F13 (F13.1–F13.2, F13.fix-1): 3144 tests con `--rerun-tasks`, Roborazzi OK, lint 0 errores, assemble OK; revisor de fase → F13.fix-1 aprobado; `e2e/F13.md`. Tag `a4-f13-done`. |
 | 2026-11-26 | F5.fix-6 done: un doble toque ya no salta el paso de discos (mínimo de 2 s de pesaje). 1 vuelta. 3148 tests. Fallo del API de `user_metric` apuntado como F6.14 en `../hitbosss-api` (sin commit allí). |
 | 2026-11-28 | Figma nuevo (`.fig` del 2026-11-28) decodificado: 66 imágenes y 22 iconos sacados a `assets-4.0/`; comparado con la versión anterior → `design/figma-2026-11-28.md` y F15 (10 tareas, 10 decisiones D1–D10). F14 (Maestro) en marcha. |
+| 2026-11-28 | Decisiones de José sobre el Figma nuevo (D1–D10, `tasks/F15.md`): archivado no cuenta, sin WhatsApp, enlaces sin tocar, calculadora como iOS, Live Update, Compartir rediseñado en la 4.0.0, borrar fotos de progreso; API F6.15 (quitar foto) y F6.16 (mantenimiento) apuntadas en `../hitbosss-api` (sin commit allí). |
