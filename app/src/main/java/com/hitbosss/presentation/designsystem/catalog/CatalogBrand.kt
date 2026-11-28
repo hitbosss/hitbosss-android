@@ -92,6 +92,7 @@ private val catalogIcons: List<Pair<String, Int>> = listOf(
     "Star" to HbIcons.Star, "StarFill" to HbIcons.StarFill, "Stars" to HbIcons.Stars,
     "SettingsFill" to HbIcons.SettingsFill, "ShareFill" to HbIcons.ShareFill, "Favorite" to HbIcons.Favorite,
     "Clap" to HbIcons.Clap, "EditFill" to HbIcons.EditFill, "DeleteFill" to HbIcons.DeleteFill,
+    "ArchiveFill" to HbIcons.ArchiveFill, "UnarchiveFill" to HbIcons.UnarchiveFill,
     "Menu" to HbIcons.Menu, "VideocamFill" to HbIcons.VideocamFill, "Cameraswitch" to HbIcons.Cameraswitch,
     "PlayArrow" to HbIcons.PlayArrow, "PlayArrowFill" to HbIcons.PlayArrowFill,
     "WeightCheck" to HbIcons.WeightCheck, "Upload" to HbIcons.Upload, "Groups" to HbIcons.Groups,

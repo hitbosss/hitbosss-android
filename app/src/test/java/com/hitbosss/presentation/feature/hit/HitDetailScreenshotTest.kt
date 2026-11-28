@@ -1,11 +1,15 @@
 package com.hitbosss.presentation.feature.hit
 
-import com.hitbosss.presentation.feature.report.ReportFormState
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -22,11 +26,12 @@ import com.hitbosss.domain.model.Segments
 import com.hitbosss.presentation.designsystem.hbTestImageLoader
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.hit.share.ShareHitPreparingSheet
+import com.hitbosss.presentation.feature.report.ReportFormState
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
-import com.hitbosss.presentation.feature.hit.share.ShareHitPreparingSheet
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -53,6 +58,8 @@ class HitDetailScreenshotTest {
     @After
     fun resetCoil() = Coil.reset()
 
+    private var ownState by mutableStateOf<OwnHitActionsUiState?>(null)
+
     private fun capture(
         state: HitDetailUiState,
         own: OwnHitActionsUiState? = null,
@@ -77,7 +84,7 @@ class HitDetailScreenshotTest {
                             onBack = {},
                             video = { _, start, _ -> remember(start) { video() } },
                         )
-                        own?.let { OwnHitActionsSheets(state = it, onAction = {}) }
+                        ownState?.let { OwnHitActionsSheets(state = it, onAction = {}) }
                         sharing?.let { ShareHitPreparingSheet(progress = { it }, onCancel = {}) }
                     }
                 }
@@ -94,6 +101,13 @@ class HitDetailScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
+        if (own != null) {
+            // El menú, bajo el ⋯ real (como al tocarlo).
+            val anchor = own.menu?.let { compose.onNodeWithTag(OWN_HIT_MENU_TAG).fetchSemanticsNode().boundsInWindow.roundToIntRect() }
+            ownState = own.copy(menuAnchor = anchor)
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+        }
         if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
@@ -155,25 +169,26 @@ class HitDetailScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun ownHitDark() = capture(loaded(figmaHit(isOwn = true)))
 
-    // F6.4 (B5, sin dibujo): menú ⋯ de tu Hit (visible y oculto) y el Dialog Destructive de eliminar
+    // Perfil · Flujos 11–13 desde el ⋯ de Ver Hit: «Menú · Hit» (en el perfil y archivado) y el Dialog Destructive de
+    // eliminar (el Hit del Figma de Ver Hit es el que cuenta en el ranking: con la frase del ranking).
 
     @Test @Config(qualifiers = LIGHT)
-    fun ownMenuLight() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, false)))
+    fun ownMenuLight() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = ownTarget(812, hidden = false)))
 
     @Test @Config(qualifiers = DARK)
-    fun ownMenuDark() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, false)))
+    fun ownMenuDark() = capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = ownTarget(812, hidden = false)))
 
     @Test @Config(qualifiers = LIGHT)
     fun ownMenuHiddenLight() =
-        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = OwnHitTarget(812, hidden = true)))
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(menu = ownTarget(812, hidden = true)))
 
     @Test @Config(qualifiers = LIGHT)
     fun ownDeleteLight() =
-        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = OwnHitTarget(812, false)))
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = figmaHit(isOwn = true).toOwnHitTarget()))
 
     @Test @Config(qualifiers = DARK)
     fun ownDeleteDark() =
-        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = OwnHitTarget(812, false)))
+        capture(loaded(figmaHit(isOwn = true)), own = OwnHitActionsUiState(confirmDelete = figmaHit(isOwn = true).toOwnHitTarget()))
 
     // 07.2
 

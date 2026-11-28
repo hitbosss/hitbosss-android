@@ -49,6 +49,10 @@ object HbIcons {
     @DrawableRes val Clap = R.drawable.ic_hb_clap
     @DrawableRes val EditFill = R.drawable.ic_ms_edit_fill
     @DrawableRes val DeleteFill = R.drawable.ic_ms_delete_fill
+
+    /** «Archivar» y «Mostrar en el perfil» del menú de un Hit propio (Perfil · Flujo 11, rellenos como en el Figma). */
+    @DrawableRes val ArchiveFill = R.drawable.ic_ms_archive_fill
+    @DrawableRes val UnarchiveFill = R.drawable.ic_ms_unarchive_fill
     @DrawableRes val Menu = R.drawable.ic_ms_menu_o48
     @DrawableRes val VideocamFill = R.drawable.ic_ms_videocam_fill
     @DrawableRes val Cameraswitch = R.drawable.ic_ms_cameraswitch

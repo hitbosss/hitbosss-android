@@ -28,13 +28,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -44,7 +49,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.util.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -134,8 +141,8 @@ fun HitDetailRoute(
         onAction = { action ->
             val hit = (state.content as? HitDetailContent.Loaded)?.hit
             when (action) {
-                HitDetailAction.OpenOwnOptions -> hit?.takeIf { it.canManage }?.let {
-                    ownActions.onAction(OwnHitAction.OpenMenu(it.hitId, it.isHidden))
+                is HitDetailAction.OpenOwnOptions -> hit?.takeIf { it.canManage }?.let {
+                    ownActions.onAction(OwnHitAction.OpenMenu(it.toOwnHitTarget(), action.anchor))
                 }
                 // El vídeo de Compartir Hit (ANI-SH); el reproductor de la tarjeta sigue a lo suyo.
                 HitDetailAction.Share -> hit?.let(share::share)
@@ -196,7 +203,7 @@ fun HitDetailScreen(
             user = state.owner,
             onBack = onBack,
             onOpenProfile = { onAction(HitDetailAction.OpenProfile) },
-            onOpenOptions = if (loaded?.hit?.canManage == true) ({ onAction(HitDetailAction.OpenOwnOptions) }) else null,
+            onOpenOptions = if (loaded?.hit?.canManage == true) ({ anchor -> onAction(HitDetailAction.OpenOwnOptions(anchor)) }) else null,
         )
         if (state.isCarousel) {
             HitCarousel(state, onAction, video, tutorialShowing)
@@ -404,16 +411,18 @@ private fun NeighborPage(content: HitDetailContent) {
 /**
  * Barra de Ver Hit (RNK-07.1, 56 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
  * (Title/M) y «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el dibujo mide Label/S) y «Ver perfil» (Button S Tertiary) a 16 del borde
- * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado; no dibujado, B5) el ⋯
- * del DS (Icon Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde.
+ * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado) el ⋯ del DS (Icon
+ * Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde: abre «Menú · Hit» bajo él
+ * (le da sus límites en la ventana).
  */
 @Composable
 private fun HitDetailTopBar(
     user: HitUser?,
     onBack: () -> Unit,
     onOpenProfile: () -> Unit,
-    onOpenOptions: (() -> Unit)?,
+    onOpenOptions: ((IntRect?) -> Unit)?,
 ) {
+    var optionsBounds by remember { mutableStateOf<IntRect?>(null) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -463,11 +472,16 @@ private fun HitDetailTopBar(
             modifier = Modifier.testTag("hit_view_profile"),
         )
         if (onOpenOptions != null) {
-            Box(Modifier.size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(TOUCH_SIZE)
+                    .onGloballyPositioned { optionsBounds = it.boundsInWindow().roundToIntRect() },
+                contentAlignment = Alignment.Center,
+            ) {
                 HbIconButton(
                     icon = painterResource(HbIcons.MoreVert),
                     contentDescription = stringResource(R.string.hit_own_menu_title),
-                    onClick = onOpenOptions,
+                    onClick = { onOpenOptions(optionsBounds) },
                     modifier = Modifier.testTag(OWN_HIT_MENU_TAG),
                 )
             }

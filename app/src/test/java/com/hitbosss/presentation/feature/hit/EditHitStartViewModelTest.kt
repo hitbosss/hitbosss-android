@@ -49,7 +49,7 @@ import java.io.IOException
 
 /**
  * Editar inicio de un Hit propio publicado (B5, API·D12): baja el vídeo publicado, abre la revisión con el «Inicio»
- * guardado (en medio en los antiguos sin segmentos, B50), no deja recortar, «Guardar inicio» manda solo `segments`
+ * guardado (en medio en los antiguos sin segmentos, B50), no deja recortar, «Guardar cambios» manda solo `segments`
  * (`weighInStart = 0`, `weighInEnd = liftStart`, B55) y recarga el Hit; errores al abrir y al guardar (`HIT_NOT_FOUND`).
  */
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -38,7 +38,7 @@ import java.io.File
 import javax.inject.Inject
 
 sealed interface EditHitStartEvent {
-    /** Guardado: Toast «Inicio guardado» y atrás. */
+    /** Guardado: Toast «Inicio del Hit guardado» y atrás. */
     data object Saved : EditHitStartEvent
 
     /** Atrás sin guardar. */
@@ -61,7 +61,7 @@ sealed interface EditHitStartEvent {
  * si el vídeo da 403 (URL firmada caducada), relee el HIT y lo intenta una vez más. El vídeo publicado no cambia: no
  * hay recorte (las asas no se mueven) y «Cambiar el vídeo» no existe.
  *
- * «Guardar inicio» manda `PATCH /v2/hits/{id}` con `segments` (`weighInStart = 0`, `weighInEnd = liftStart`, B55) y,
+ * «Guardar cambios» manda `PATCH /v2/hits/{id}` con `segments` (`weighInStart = 0`, `weighInEnd = liftStart`, B55) y,
  * bien, [RefreshCoordinator.onHitChanged] (Ver Hit, ranking y perfil recargan). La copia del vídeo se borra al salir.
  */
 @HiltViewModel

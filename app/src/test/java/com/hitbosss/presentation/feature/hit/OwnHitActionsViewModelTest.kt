@@ -1,11 +1,18 @@
 package com.hitbosss.presentation.feature.hit
 
 import android.content.Context
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.HitRankStatus
+import com.hitbosss.domain.model.HitSummary
+import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +37,9 @@ import org.junit.runner.RunWith
 import java.io.IOException
 
 /**
- * Gestionar un Hit propio (B5): menú ⋯, ocultar y mostrar (`visibility` con el contrario de lo que hay), «Editar inicio»
- * (lo abre quien aloja el menú), borrar solo tras el Dialog, una acción a la vez, `RefreshCoordinator` tras cada una y
- * los errores (`HIT_NOT_FOUND` recarga ese Hit; el resto, Toast con su texto).
+ * Gestionar un Hit propio (Perfil · Flujos 11–13): menú (con dónde se abrió), archivar y mostrar (`visibility` con el
+ * contrario de lo que hay), «Editar inicio» (lo abre quien aloja el menú), borrar solo tras el Dialog, una acción a la
+ * vez, `RefreshCoordinator` tras cada una y los errores (`HIT_NOT_FOUND` recarga ese Hit; el resto, Toast con su texto).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -62,18 +69,57 @@ class OwnHitActionsViewModelTest {
     @Test
     fun `el menu se abre sobre el Hit con su visibilidad y se cierra`() = runTest(dispatcher) {
         val (vm) = setUpVm()
-        vm.onAction(OwnHitAction.OpenMenu(812, hidden = true))
-        assertEquals(OwnHitTarget(812, hidden = true), vm.state.value.menu)
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = true)))
+        assertEquals(ownTarget(812, hidden = true), vm.state.value.menu)
 
         vm.onAction(OwnHitAction.CloseMenu)
         assertNull(vm.state.value.menu)
     }
 
     @Test
+    fun `el menu recuerda donde se abrio y lo olvida al cerrarse o al elegir`() = runTest(dispatcher) {
+        val (vm) = setUpVm()
+        val thumbnail = IntRect(414, 1443, 756, 2052)
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(), thumbnail))
+        assertEquals(thumbnail, vm.state.value.menuAnchor)
+
+        vm.onAction(OwnHitAction.CloseMenu)
+        assertNull(vm.state.value.menuAnchor)
+
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(), thumbnail))
+        vm.onAction(OwnHitAction.AskDelete)
+        assertNull(vm.state.value.menuAnchor)
+        assertEquals(ownTarget(), vm.state.value.confirmDelete)
+    }
+
+    @Test
+    fun `la miniatura y Ver Hit dan el ejercicio, el peso y si cuenta en el ranking`() {
+        val summary = HitSummary(
+            hitId = 5, sport = Sport.Powerlifting, exercise = ExerciseId.Deadlift, total = Weight(250.0, WeightUnit.Kg),
+            hitPoints = null, videoUrl = null, performedAt = 0, publishedAt = 0, status = HitRankStatus.Beaten,
+            position = null, isHidden = false,
+        )
+        assertEquals(
+            OwnHitTarget(5, hidden = false, exercise = ExerciseId.Deadlift, total = Weight(250.0, WeightUnit.Kg), ranked = false),
+            summary.toOwnHitTarget(),
+        )
+        assertTrue(summary.copy(status = HitRankStatus.Ranked).toOwnHitTarget().ranked)
+
+        val detail = figmaHit(isOwn = true)
+        assertEquals(
+            OwnHitTarget(812, hidden = false, exercise = ExerciseId.Squat, total = Weight(152.5, WeightUnit.Kg), ranked = true),
+            detail.toOwnHitTarget(),
+        )
+        // Sin puesto (superado): no es el que cuenta.
+        assertFalse(detail.copy(position = null).toOwnHitTarget().ranked)
+        assertTrue(detail.copy(isHidden = true).toOwnHitTarget().hidden)
+    }
+
+    @Test
     fun `ocultar pide hidden true, cierra el menu, avisa y recarga el Hit, el ranking y el perfil`() = runTest(dispatcher) {
         val (vm, repo, log) = setUpVm()
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.ToggleVisibility)
             assertNull(vm.state.value.menu)
             assertTrue(vm.state.value.busy)
@@ -92,7 +138,7 @@ class OwnHitActionsViewModelTest {
     fun `mostrar un oculto pide hidden false y avisa con lo que devuelve el servidor`() = runTest(dispatcher) {
         val (vm, repo) = setUpVm()
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(77, hidden = true))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(77, hidden = true)))
             vm.onAction(OwnHitAction.ToggleVisibility)
             advanceUntilIdle()
 
@@ -105,7 +151,7 @@ class OwnHitActionsViewModelTest {
     fun `editar inicio cierra el menu y pide abrir la revision de ese Hit sin llamar al API`() = runTest(dispatcher) {
         val (vm, repo) = setUpVm()
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.EditStart)
 
             assertEquals(OwnHitEvent.OpenEditStart(812), awaitItem())
@@ -118,10 +164,10 @@ class OwnHitActionsViewModelTest {
     fun `eliminar pasa por el Dialog y solo borra al confirmar`() = runTest(dispatcher) {
         val (vm, repo, log) = setUpVm()
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.AskDelete)
             assertNull(vm.state.value.menu)
-            assertEquals(OwnHitTarget(812, hidden = false), vm.state.value.confirmDelete)
+            assertEquals(ownTarget(812, hidden = false), vm.state.value.confirmDelete)
             advanceUntilIdle()
             assertTrue(repo.deleteCalls.isEmpty())
 
@@ -141,7 +187,7 @@ class OwnHitActionsViewModelTest {
     @Test
     fun `cancelar el Dialog no borra`() = runTest(dispatcher) {
         val (vm, repo) = setUpVm()
-        vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
         vm.onAction(OwnHitAction.AskDelete)
         vm.onAction(OwnHitAction.DismissDelete)
         vm.onAction(OwnHitAction.ConfirmDelete)
@@ -155,11 +201,11 @@ class OwnHitActionsViewModelTest {
     fun `con una accion en camino no se abre el menu ni se lanza otra`() = runTest(dispatcher) {
         val repo = FakeOwnHits().apply { gate = CompletableDeferred() }
         val (vm) = setUpVm(repo)
-        vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
         vm.onAction(OwnHitAction.ToggleVisibility)
         runCurrent()
 
-        vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+        vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
         assertNull(vm.state.value.menu)
 
         repo.gate!!.complete(Unit)
@@ -173,7 +219,7 @@ class OwnHitActionsViewModelTest {
         val repo = FakeOwnHits().apply { visibility = Result.failure(apiFailure(404, "HIT_NOT_FOUND")) }
         val (vm, _, log) = setUpVm(repo)
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.ToggleVisibility)
             advanceUntilIdle()
 
@@ -189,7 +235,7 @@ class OwnHitActionsViewModelTest {
         val repo = FakeOwnHits().apply { delete = Result.failure(apiFailure(404, "HIT_NOT_FOUND")) }
         val (vm, _, log) = setUpVm(repo)
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.AskDelete)
             vm.onAction(OwnHitAction.ConfirmDelete)
             advanceUntilIdle()
@@ -207,13 +253,13 @@ class OwnHitActionsViewModelTest {
         }
         val (vm, _, log) = setUpVm(repo)
         vm.events.test {
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.ToggleVisibility)
             advanceUntilIdle()
             val offline = awaitItem() as OwnHitEvent.ShowError
             assertTrue(offline.error.offline)
 
-            vm.onAction(OwnHitAction.OpenMenu(812, hidden = false))
+            vm.onAction(OwnHitAction.OpenMenu(ownTarget(812, hidden = false)))
             vm.onAction(OwnHitAction.AskDelete)
             vm.onAction(OwnHitAction.ConfirmDelete)
             advanceUntilIdle()

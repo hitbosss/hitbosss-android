@@ -27,6 +27,7 @@ import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -96,7 +97,9 @@ class HitDetailScreenTest {
 
         set(loaded(figmaHit(isOwn = true)))
         compose.onNodeWithContentDescription("Opciones del Hit").performClick()
-        assertEquals(listOf<HitDetailAction>(HitDetailAction.OpenOwnOptions), actions)
+        // Con los límites del ⋯ (el menú se abre bajo él).
+        val open = actions.single() as HitDetailAction.OpenOwnOptions
+        assertNotNull(open.anchor)
     }
 
     @Test

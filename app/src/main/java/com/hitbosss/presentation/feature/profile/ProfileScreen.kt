@@ -93,6 +93,7 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.hit.OwnHitAction
 import com.hitbosss.presentation.feature.hit.OwnHitActionsHost
 import com.hitbosss.presentation.feature.hit.OwnHitActionsViewModel
+import com.hitbosss.presentation.feature.hit.toOwnHitTarget
 import com.hitbosss.presentation.feature.tutorial.TutorialOverlay
 import com.hitbosss.presentation.feature.tutorial.TutorialStep
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
@@ -105,8 +106,8 @@ import kotlinx.coroutines.launch
 /**
  * Conecta [ProfileViewModel] con [ProfileScreen]: la navegación de la cabecera va a los callbacks del grafo, abrir una
  * red va al navegador y los fallos de un refresco o de la denuncia salen en el Toast de error del DS. Al volver a verse,
- * recarga si los datos son viejos. En la mía, mantener pulsada una miniatura abre el menú ⋯ del Hit
- * ([OwnHitActionsViewModel], B5; «Editar inicio» → [onEditHitStart]) y el icono Compartir abre la hoja del cromo
+ * recarga si los datos son viejos. En la mía, mantener pulsada una miniatura abre «Menú · Hit»
+ * ([OwnHitActionsViewModel]; «Editar inicio» → [onEditHitStart]) y el icono Compartir abre la hoja del cromo
  * ([ProfileCardHost], PRF-03). Perfil de otro: «Denuncia enviada» (PRF-09.3), compartir el enlace con la hoja del
  * sistema (`ACTION_SEND`) y copiarlo con háptica de éxito y el Toast «Enlace copiado» (PRF-09.4; en Android 13+ ya
  * avisa el sistema al copiar, así que el Toast solo sale hasta Android 12, Q20).
@@ -182,13 +183,13 @@ fun ProfileRoute(
             ProfileAction.Back -> back()
             is ProfileAction.OpenHit -> openHit(action.hitId)
             is ProfileAction.OpenHitOptions ->
-                if (state.isOwn) ownHitActions.onAction(OwnHitAction.OpenMenu(action.hitId, action.hidden))
+                if (state.isOwn) ownHitActions.onAction(OwnHitAction.OpenMenu(action.hit.toOwnHitTarget(), action.anchor))
             // Un enlace mal formado o sin navegador no tumba la app.
             is ProfileAction.OpenSocial -> runCatching { uriHandler.openUri(action.url) }
             else -> viewModel.onAction(action)
         }
     })
-    // Menú ⋯ de tus Hits (B5): la ficha se recarga sola tras cada acción (RefreshCoordinator).
+    // «Menú · Hit» de tus Hits: la ficha se recarga sola tras cada acción (RefreshCoordinator).
     OwnHitActionsHost(ownHitActions, onEditStart = onEditHitStart)
     // Compartir tu perfil con el cromo (PRF-03): con los datos de la ficha que se ve.
     val loaded = (state.content as? ProfileContent.Loaded)?.data?.takeIf { state.isOwn }

@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.hit
 
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.ExerciseProgress
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatusFilter
@@ -11,6 +12,8 @@ import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.ProfileRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -87,3 +90,7 @@ internal class RefreshLog(scope: CoroutineScope, refresh: RefreshCoordinator) {
 internal fun apiFailure(code: Int, errorCode: String): HttpException = HttpException(
     Response.error<Any>(code, """{"error":"x","errorCode":"$errorCode"}""".toResponseBody("application/json".toMediaType())),
 )
+
+/** El Hit del Figma (Perfil · Flujo 13): tu Sentadilla de 205 kg, la que cuenta en el ranking. */
+internal fun ownTarget(hitId: Int = 812, hidden: Boolean = false, ranked: Boolean = true) =
+    OwnHitTarget(hitId, hidden = hidden, exercise = ExerciseId.Squat, total = Weight(205.0, WeightUnit.Kg), ranked = ranked)

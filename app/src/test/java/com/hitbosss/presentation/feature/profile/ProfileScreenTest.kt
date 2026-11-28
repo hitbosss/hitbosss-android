@@ -192,7 +192,11 @@ class ProfileScreenTest {
             SemanticsActions.OnLongClick in it.config && it.config[SemanticsActions.OnLongClick].label == "Opciones del Hit"
         })
         thumb.performSemanticsAction(SemanticsActions.OnLongClick)
-        assertEquals(listOf<ProfileAction>(ProfileAction.OpenHitOptions(1, hidden = false)), actions)
+        // Con el Hit (ejercicio, peso, si cuenta) y los límites de la miniatura, donde se abre el menú.
+        val open = actions.single() as ProfileAction.OpenHitOptions
+        assertEquals(1, open.hit.hitId)
+        val anchor = checkNotNull(open.anchor)
+        assertEquals(Math.round(thumb.fetchSemanticsNode().boundsInWindow.left), anchor.left)
     }
 
     @Test

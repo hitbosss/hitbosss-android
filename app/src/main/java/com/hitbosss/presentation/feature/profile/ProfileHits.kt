@@ -22,12 +22,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -41,7 +47,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
@@ -222,7 +230,7 @@ internal fun NoHitsState(state: ProfileUiState, ghost: HbGhostContent, modifier:
 
 /**
  * Filas de 3 miniaturas (rejilla del Figma: 114 de ancho, 8 entre columnas y 12 entre filas). En la ficha propia
- * ([own]), mantener pulsada una abre el menú ⋯ de ese Hit (B5, el gesto de la 3.x).
+ * ([own]), mantener pulsada una abre «Menú · Hit» sobre ella (Perfil · Flujos 11–13).
  */
 private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, own: Boolean, onAction: (ProfileAction) -> Unit) {
     items(hits.chunked(GRID_COLUMNS), key = { row -> "$section-${row.first().hitId}" }, contentType = { "hitRow" }) { row ->
@@ -238,7 +246,7 @@ private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, own: 
                 HitCell(
                     hit = hit,
                     modifier = Modifier.weight(1f),
-                    onLongClick = if (own) ({ onAction(ProfileAction.OpenHitOptions(hit.hitId, hit.isHidden)) }) else null,
+                    onLongClick = if (own) ({ anchor -> onAction(ProfileAction.OpenHitOptions(hit, anchor)) }) else null,
                 ) { onAction(ProfileAction.OpenHit(hit.hitId)) }
             }
             repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -246,10 +254,11 @@ private fun LazyListScope.hitRows(section: String, hits: List<HitSummary>, own: 
     }
 }
 
-/** Una miniatura con sus textos ya resueltos. */
+/** Una miniatura con sus textos ya resueltos; la pulsación larga da sus límites en la ventana (donde va el menú). */
 @Composable
-private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: (() -> Unit)?, onClick: () -> Unit) {
+private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: ((IntRect?) -> Unit)?, onClick: () -> Unit) {
     val locale = hbResourceLocale()
+    var bounds by remember { mutableStateOf<IntRect?>(null) }
     val ranked = hit.status == HitRankStatus.Ranked
     HbHitThumbnail(
         videoUrl = hit.videoUrl,
@@ -266,8 +275,8 @@ private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: (() -> Uni
             stringResource(if (ranked) R.string.profile_hits_tag_ranked else R.string.profile_hits_tag_beaten),
         ),
         onClick = onClick,
-        modifier = modifier,
-        onLongClick = onLongClick,
+        modifier = modifier.onGloballyPositioned { bounds = it.boundsInWindow().roundToIntRect() },
+        onLongClick = onLongClick?.let { open -> { open(bounds) } },
     )
 }
 
@@ -279,8 +288,8 @@ private fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: (() -> Uni
  * los del tema claro en los dos temas (el vídeo siempre es oscuro); sin vídeo o mientras carga, fondo `bg/inverse`.
  * Se toca entera (abre Ver Hit) y TalkBack la lee de una vez con [description].
  *
- * @param onLongClick mantener pulsada (con su háptica; TalkBack: acción «Opciones del Hit»): el menú ⋯ de un Hit
- *   propio (B5, no dibujado). `null` = sin pulsación larga.
+ * @param onLongClick mantener pulsada (con su háptica; TalkBack: acción «Opciones del Hit»): «Menú · Hit» de un Hit
+ *   propio. `null` = sin pulsación larga.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

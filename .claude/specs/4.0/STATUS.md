@@ -104,7 +104,7 @@
 | F14.3 | Recorridos `partial` y `write` | F14.2, José | todo | Redefinir contra PRE con José (qué se escribe y con qué cuenta) |
 | F15.1 | Imágenes del Figma nuevo a `res/` (9 heros y GA-ASSETS) | tag `a4-f13-done` | done | 9 heros 1170×600 (5 nuevas; `heroPhoto()` no nulo), splash y cierre de Compartir con la foto del podio (escala 1,215 y −204 px contra el Figma), Acceso aplanado, textura de Perfil/Ficha, género en color, Hit publicado con el degradado del Figma Android, modal de bienvenida con filas. Calculadora, tutorial, discos, barra y miniaturas sin cambio (misma o peor imagen). APK +470 KB. 2 vueltas. 3156 tests, Figma OK |
 | F15.2 | `HbSocialNetworkButton` con los logos de las 10 redes | F15.1 | done | Componente del DS «Botón red social» (S/M/L, Blanco/Según tema; `HbSocialButton` ya era el de Google) y 10 VectorDrawables `ic_social_*`; en la cabecera de Perfil (S Blanco, 16 %) y en Compartir app (M Según tema; correo = «@» de texto como el Figma). No en Editar perfil ni Compartir perfil: el Figma nuevo no lo usa ahí. TalkBack «Instagram de <cuenta>». Fuera `ic_social_link`. 1 vuelta. 3165 tests, Figma OK |
-| F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | todo | `tasks/F15.md` |
+| F15.3 | Menú del Hit como el Figma (menú flotante, textos nuevos) | F15.2 | done | «Menú · Hit» flotante anclado a la miniatura o al ⋯ (`OwnHitMenuPosition`, `IntRect` en la acción): Editar inicio · Archivar · Eliminar (rojo); archivado: Mostrar en el perfil · Eliminar. Diálogo con ejercicio y peso (+ frase del ranking si cuenta), toasts nuevos, edición «Revisar Hit»/«Guardar cambios», iconos `archive`/`unarchive`. Fuera los textos «Ocultar». 1 vuelta + 3 menores. 3180 tests, Figma OK |
 | F15.4 | Hits archivados (parte visual; D1 pendiente) | F15.3 | todo | `tasks/F15.md` |
 | F15.5 | Sesión caducada del Flujo 10 | F15.4 | todo | `tasks/F15.md` |
 | F15.6 | Actualización obligatoria con In-App Updates (dependencia nueva: José) | F15.5, José | todo | `tasks/F15.md` |
@@ -634,6 +634,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.3: los guiones e2e `F6.md` (pasos 19, 22, 23) y `F8.md` (22) siguen con «Opciones del Hit»/«Ocultar Hit» → al día en F15.4/F15.10. «Hits ocultos» de Ajustes hasta F15.4. Glifo del menú algo mayor que el Figma (HbListItem pinta 24 en caja de 20, decisión del DS). Pulsación larga ≈400 ms del sistema (Figma ≈500).
 
 - F15.2 (menores): los datos de prueba del Perfil tienen 2 redes y el Figma dibuja 4 (añadir Facebook y YouTube con F15.9); una red con nombre desconocido ya no se pinta.
 
@@ -1537,3 +1539,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | F14.1 done: checklist automatizado con Maestro montado (build de testers contra PRE, Google en el móvil). 2 vueltas. Falta la primera pasada en el móvil de José. |
 | 2026-11-28 | F15.1 done: imágenes del Figma nuevo en la app (9 heros, splash, Acceso, perfil, ficha, género, Hit publicado, bienvenida, cierre de Compartir). 2 vueltas. 3156 tests. |
 | 2026-11-28 | F15.2 done: botón de red social del DS con los logos reales en Perfil y Compartir app. 1 vuelta. 3165 tests. |
+| 2026-11-28 | F15.3 done: menú flotante de tus Hits con Archivar y textos nuevos de editar inicio y eliminar. 1 vuelta. 3180 tests. |

@@ -120,7 +120,7 @@ fun ReviewHitRoute(
 
 /**
  * Para qué se abre la revisión: publicar un borrador (UPL-09.6) o cambiar el «Inicio» de un Hit ya publicado
- * (`EditHitStartViewModel`, B5, provisional: sin dibujo; misma pantalla con otro título y otro botón).
+ * (`EditHitStartViewModel`, Perfil · Flujo 12: la misma pantalla con «Guardar cambios»).
  */
 enum class ReviewHitMode { Publish, EditStart }
 
@@ -131,8 +131,8 @@ enum class ReviewHitMode { Publish, EditStart }
  * «Inicio» · «+1s»; la línea de tiempo ([HbTrimTimeline]) y «Publicar Hit». «Peso» abre Comprobar peso con el vídeo
  * local entero dentro del recorte (H11). Mover el «Inicio» lleva la previsualización a ese fotograma.
  *
- * Con [mode] [ReviewHitMode.EditStart]: «Editar inicio» y «Guardar inicio»; mientras se baja el vídeo publicado, el
- * Spinner en la previsualización (B6).
+ * Con [mode] [ReviewHitMode.EditStart] (Perfil · Flujo 12): el mismo título y «Guardar cambios»; mientras se baja el
+ * vídeo publicado, el Spinner en la previsualización (B6).
  *
  * @param video crea el reproductor del recorte ([rememberReviewPlayer]); las capturas ponen un fotograma fijo.
  */
@@ -168,7 +168,7 @@ fun ReviewHitScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HbHeader(
-            title = stringResource(if (mode == ReviewHitMode.EditStart) R.string.hit_edit_start_title else R.string.upload_review_title),
+            title = stringResource(R.string.upload_review_title),
             type = HbHeaderType.Nav,
             onBack = { onAction(ReviewHitAction.Back) },
         )
@@ -211,7 +211,7 @@ fun ReviewHitScreen(
         }
         Spacer(Modifier.height(BUTTON_GAP))
         HbButton(
-            text = stringResource(if (mode == ReviewHitMode.EditStart) R.string.hit_edit_start_save else R.string.upload_review_publish),
+            text = stringResource(if (mode == ReviewHitMode.EditStart) R.string.common_save_changes else R.string.upload_review_publish),
             onClick = { onAction(ReviewHitAction.Publish) },
             enabled = timeline != null,
             loading = state.publishing,

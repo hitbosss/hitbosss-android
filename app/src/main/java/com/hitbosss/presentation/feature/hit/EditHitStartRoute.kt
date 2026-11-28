@@ -20,9 +20,9 @@ import com.hitbosss.presentation.feature.upload.ReviewHitScreen
 import kotlinx.coroutines.launch
 
 /**
- * Editar inicio (B5, provisional) conectado a [EditHitStartViewModel]: la pantalla de Revisar Hit en modo
- * [ReviewHitMode.EditStart]. Guardado → Toast «Inicio guardado» y [onClose]; no se puede abrir o ya no existe → Toast
- * y [onClose]; no se pudo guardar → Toast de error y se sigue aquí. Atrás sale sin guardar. La pone el grafo.
+ * Editar inicio (Perfil · Flujo 12) conectado a [EditHitStartViewModel]: la pantalla de Revisar Hit en modo
+ * [ReviewHitMode.EditStart]. Guardado → Toast «Inicio del Hit guardado» y [onClose]; no se puede abrir o ya no existe →
+ * Toast y [onClose]; no se pudo guardar → Toast de error y se sigue aquí. Atrás sale sin guardar. La pone el grafo.
  */
 @Composable
 fun EditHitStartRoute(

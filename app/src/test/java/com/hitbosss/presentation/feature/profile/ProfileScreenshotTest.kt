@@ -1,10 +1,20 @@
 package com.hitbosss.presentation.feature.profile
 
 import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -14,13 +24,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.hitbosss.domain.model.Sport
+import com.hitbosss.R
 import com.hitbosss.core.network.UiError
+import com.hitbosss.domain.model.Sport
 import com.hitbosss.presentation.designsystem.HbTestImages
 import com.hitbosss.presentation.designsystem.components.HbMainTab
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.HbToastVisuals
 import com.hitbosss.presentation.designsystem.hbTestImageLoader
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.hit.OwnHitActionsSheets
+import com.hitbosss.presentation.feature.hit.OwnHitActionsUiState
+import com.hitbosss.presentation.feature.hit.toOwnHitTarget
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.After
 import org.junit.Before
@@ -59,19 +75,41 @@ class ProfileScreenshotTest {
     private val loaded = ProfileUiState(content = ProfileContent.Loaded(ProfileFixtures.data(user)))
     private val error = UiError(title = "Algo ha fallado", message = "Inténtalo de nuevo en unos segundos.")
 
-    private fun capture(state: ProfileUiState, sheet: Boolean = false, tab: HbMainTab = HbMainTab.Profile) {
+    /** «Menú · Hit» y su Dialog (Perfil · Flujos 11–13), encima de la ficha; el menú, sobre la miniatura real. */
+    private var own by mutableStateOf<OwnHitActionsUiState?>(null)
+
+    /**
+     * @param toast Toast de éxito abierto (11.3, 12.4, 13.3).
+     * @param menuOn descripción de la miniatura que se mantiene pulsada: [ownState] recibe sus límites en la ventana.
+     */
+    private fun capture(
+        state: ProfileUiState,
+        sheet: Boolean = false,
+        tab: HbMainTab = HbMainTab.Profile,
+        @StringRes toast: Int? = null,
+        menuOn: String? = null,
+        ownState: ((IntRect?) -> OwnHitActionsUiState)? = null,
+    ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
                 HbWindow {
+                    val host = remember { SnackbarHostState() }
+                    if (toast != null) {
+                        val message = stringResource(toast)
+                        LaunchedEffect(Unit) {
+                            host.showSnackbar(HbToastVisuals(HbToastType.Success, message, duration = SnackbarDuration.Indefinite))
+                        }
+                    }
                     MainScaffold(
                         selectedTab = tab,
                         onSelectTab = {},
                         showUploadHit = false,
                         onUploadHit = {},
-                        toastHostState = remember { SnackbarHostState() },
+                        toastHostState = host,
                     ) {
                         ProfileScreen(state = state, onAction = {})
+                        own?.let { OwnHitActionsSheets(state = it, onAction = {}) }
                     }
                 }
             }
@@ -87,7 +125,13 @@ class ProfileScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
-        if (sheet) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
+        if (ownState != null) {
+            val anchor = menuOn?.let { compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInWindow.roundToIntRect() }
+            own = ownState(anchor)
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+        }
+        if (sheet || ownState != null) captureScreenRoboImage() else compose.onRoot().captureRoboImage()
     }
 
     // 01.1 apilada (sin dibujo; F6.fix-1): mi ficha abierta desde el ranking, con flecha atrás y la barra en Ranking
@@ -250,6 +294,66 @@ class ProfileScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun hitsSuperadosOscuro() = capture(hits.copy(hitsChip = HitsChip.Beaten))
+
+    // Perfil · Flujos 11–13 (Mis Hits): «Menú · Hit» sobre «Press banca» en Superados (11.2, 12.1, 13.1), el Dialog de
+    // eliminar (13.2: tu Sentadilla de 205 kg, superada; y la que cuenta en el ranking) y los Toast (11.3, 12.4, 13.3).
+
+    private val beaten = hits.copy(hitsChip = HitsChip.Beaten)
+    private val bench = "Press banca, 140 KG, 18 may 2026, Superado"
+    private fun menuOn(hitId: Int, hidden: Boolean = false): (IntRect?) -> OwnHitActionsUiState = { anchor ->
+        val hit = ProfileFixtures.beatenHits().first { it.hitId == hitId }.copy(isHidden = hidden)
+        OwnHitActionsUiState(menu = hit.toOwnHitTarget(), menuAnchor = anchor)
+    }
+    private fun deleting(ranked: Boolean): (IntRect?) -> OwnHitActionsUiState = {
+        OwnHitActionsUiState(confirmDelete = ProfileFixtures.beatenHits().first().toOwnHitTarget().copy(ranked = ranked))
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuHit() = capture(beaten, menuOn = bench, ownState = menuOn(12))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun menuHitOscuro() = capture(beaten, menuOn = bench, ownState = menuOn(12))
+
+    /** Un archivado (contexto Archivados de la ficha; aquí, sobre la misma miniatura). */
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuHitArchivado() = capture(beaten, menuOn = bench, ownState = menuOn(12, hidden = true))
+
+    /** La tercera columna: el menú se pega al margen derecho. */
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuHitTerceraColumna() =
+        capture(beaten, menuOn = "Peso muerto, 250 KG, 11 may 2026, Superado", ownState = menuOn(13))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun eliminarHit() = capture(beaten, ownState = deleting(ranked = false))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun eliminarHitOscuro() = capture(beaten, ownState = deleting(ranked = false))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun eliminarHitEnRanking() = capture(beaten, ownState = deleting(ranked = true))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun hitArchivado() = capture(beaten, toast = R.string.hit_own_archived)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun inicioGuardado() = capture(beaten, toast = R.string.hit_edit_start_saved)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun hitEliminado() = capture(beaten, toast = R.string.hit_own_deleted)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun hitEliminadoOscuro() = capture(beaten, toast = R.string.hit_own_deleted)
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")

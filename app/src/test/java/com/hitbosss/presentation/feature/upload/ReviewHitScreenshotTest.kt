@@ -91,7 +91,7 @@ class ReviewHitScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun checkWeightDark() = capture({ figmaReview(frames = stillFrames(it), checkWeight = true) }, screen = true)
 
-    // F6.4 (B5, sin dibujo): Editar inicio de un Hit publicado, sin recorte (el vídeo entero de 0:34), y bajando el vídeo.
+    // Perfil · Flujo 12.2: Editar inicio de un Hit publicado («Guardar cambios»), sin recorte (el vídeo entero de 0:34), y bajando el vídeo.
 
     @Test @Config(qualifiers = LIGHT)
     fun editStartLight() = capture({ editStart(stillFrames(it)) }, mode = ReviewHitMode.EditStart)

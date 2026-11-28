@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.hit
 
 import android.content.Context
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -105,8 +106,8 @@ sealed interface HitDetailAction {
     data object SendReport : HitDetailAction
     data object DismissNotFound : HitDetailAction
 
-    /** El ⋯ de tu Hit publicado ([OwnHitActionsViewModel]; lo atiende la Route). */
-    data object OpenOwnOptions : HitDetailAction
+    /** El ⋯ de tu Hit publicado: «Menú · Hit» bajo [anchor] ([OwnHitActionsViewModel]; lo atiende la Route). */
+    data class OpenOwnOptions(val anchor: IntRect? = null) : HitDetailAction
 
     /** «Compartir»: el vídeo de Compartir Hit (ShareHitViewModel; lo atiende la Route). */
     data object Share : HitDetailAction
@@ -202,7 +203,7 @@ class HitDetailViewModel @Inject constructor(
                 _state.update { it.copy(notFound = false) }
                 _events.trySend(HitDetailEvent.Close)
             }
-            HitDetailAction.OpenOwnOptions, HitDetailAction.Share -> Unit
+            is HitDetailAction.OpenOwnOptions, HitDetailAction.Share -> Unit
         }
     }
 

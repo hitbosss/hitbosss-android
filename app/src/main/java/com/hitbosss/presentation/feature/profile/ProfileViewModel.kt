@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.profile
 
 import android.content.Context
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -267,8 +268,8 @@ sealed interface ProfileAction {
     /** Ver Hit (F4.4) desde una miniatura. */
     data class OpenHit(val hitId: Int) : ProfileAction
 
-    /** Mantener pulsada una miniatura de tu ficha: el menú ⋯ del Hit (B5; lo atiende la Route). */
-    data class OpenHitOptions(val hitId: Int, val hidden: Boolean) : ProfileAction
+    /** Mantener pulsada una miniatura de tu ficha: «Menú · Hit» sobre [anchor] (sus límites; lo atiende la Route). */
+    data class OpenHitOptions(val hit: HitSummary, val anchor: IntRect? = null) : ProfileAction
 }
 
 sealed interface ProfileEvent {
