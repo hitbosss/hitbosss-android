@@ -173,10 +173,16 @@ class HitDetailViewModel @Inject constructor(
 
     private val hitId: Int = checkNotNull(savedStateHandle.get<Int>(HIT_ID)) { "Ver Hit sin hitId" }
 
+    private val fromLink = savedStateHandle.get<Boolean>(Routes.HitDetail.FROM_LINK) == true
+
+    /** Enlace con un id que no vale (`hitbosss://hit/abc`, F15.18): «Enlace no disponible» sin pedir nada. */
+    private val invalidLink = fromLink && hitId == Routes.HitDetail.INVALID_HIT_ID
+
     private val _state = MutableStateFlow(
         HitDetailUiState(
             pages = listOf(HitDetailPage(hitId)),
-            fromLink = savedStateHandle.get<Boolean>(Routes.HitDetail.FROM_LINK) == true,
+            fromLink = fromLink,
+            linkUnavailable = invalidLink,
         ),
     )
     val state: StateFlow<HitDetailUiState> = _state.asStateFlow()
@@ -198,7 +204,7 @@ class HitDetailViewModel @Inject constructor(
     private var genderJob: Job? = null
 
     init {
-        load(hitId)
+        if (!invalidLink) load(hitId)
         viewModelScope.launch {
             refreshCoordinator.hit.collect { changed ->
                 if (pageOf(changed)?.content is HitDetailContent.Loaded) load(changed, silent = true)
@@ -216,7 +222,8 @@ class HitDetailViewModel @Inject constructor(
 
     fun onAction(action: HitDetailAction) {
         when (action) {
-            HitDetailAction.Retry -> _state.value.pages.getOrNull(_state.value.currentPage)?.let { load(it.hitId) }
+            HitDetailAction.Retry ->
+                if (!invalidLink) _state.value.pages.getOrNull(_state.value.currentPage)?.let { load(it.hitId) }
             is HitDetailAction.PageChanged -> changePage(action.index)
             HitDetailAction.OpenProfile -> loadedHit()?.let { _events.trySend(HitDetailEvent.OpenProfile(it.user.ref)) }
             HitDetailAction.OpenCheckWeight -> if (loadedHit() != null) _state.update { it.copy(sheet = HitDetailSheet.CheckWeight) }

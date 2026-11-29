@@ -85,7 +85,7 @@ provisional (B*) y queda `done`; lo que decida José entra después como `F<n>.f
 | GA-G2 | Decidir con backend los huecos de `05-api-gaps.md` (y las «revisables» del API: D4, D10–D13, D16, D24) | Las tareas marcadas `gate GA-G2` (usan el comportamiento provisional hasta entonces) |
 | GA-DESIGN | Revisar lo que se construye sin pantalla en el Figma (lista «Para diseño» de STATUS: Hits ocultos y gestionar Hits propios, estados no dibujados, iconos de la barra, launcher, música) | Que lo provisional pase a definitivo (si cambia, tareas `F<n>.fix`) |
 | GA-COPY | Revisar el inglés nuevo (lista en STATUS) y los textos finales que el Figma no trae (errores, motivos de denuncia) | Cierre de F9 |
-| GA-LINKS | Publicar `https://hitbosss.app/.well-known/assetlinks.json` con la huella de la clave de firma de Google Play | Que los enlaces abran la app sin elegir |
+| ~~GA-LINKS~~ | **Sin objeto (F15.18, 2026-11-29)**: `hitbosss.app` no existe; los enlaces son los del API y abren la app por el esquema `hitbosss://` | — |
 | GA-ANALYTICS | Decidir si entra Firebase Analytics (A16) | F9.4 |
 | GA-ADAPTIVE | Decidir si la 4.0.0 lleva plegables/tablets (A15) | F11 |
 | GA-PRE | Con el API 4.0 en PRE (puertas G0/G1/G4 del API): permiso para una subida real desde la app de test, prueba completa y release interna en Play | Publicar |

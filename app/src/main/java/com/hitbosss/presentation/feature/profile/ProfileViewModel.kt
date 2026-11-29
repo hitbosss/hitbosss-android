@@ -88,15 +88,14 @@ sealed interface ProfileContent {
 
 /**
  * Lo cargado de la pestaña Hits con el filtro de disciplina aplicado (los chips no piden nada: las dos secciones se
- * cargan siempre). Sin los ocultos del dueño (B35), ni en las listas ni en las cuentas.
+ * cargan siempre). Sin los ocultos del dueño (B35): `GET /v2/users/{id}/hits` ya no los trae (F6.19).
  *
  * @param ranked «En ranking» (`status=ranked`, ≤ uno por ejercicio: una página), en orden de catálogo (como el Figma).
  * @param rankedCount su contador («En ranking · 9 Hits»): el `total` del servidor.
  * @param beaten «Superados» (`status=beaten`), los más recientes primero, página a página.
- * @param beatenCount su contador: el `total` del servidor menos los ocultos de esa disciplina.
- * @param beatenNextOffset `offset` de la siguiente página para el servidor (cuenta también los ocultos que se quitaron).
- * @param beatenServerTotal `total` del servidor de Superados (con ocultos): hay más mientras `nextOffset < total`.
- * @param sportCounts Hits de cada disciplina sin ocultos (hoja de filtro, «8 Hits», H6): sin filtro de chip.
+ * @param beatenCount su contador: el `total` del servidor; hay más páginas mientras `beatenNextOffset < beatenCount`.
+ * @param beatenNextOffset `offset` de la siguiente página para el servidor.
+ * @param sportCounts Hits de cada disciplina (hoja de filtro, «8 Hits», H6): sin filtro de chip.
  * @param loadingMore página siguiente de Superados en camino.
  */
 data class HitsData(
@@ -105,13 +104,12 @@ data class HitsData(
     val beaten: List<HitSummary>,
     val beatenCount: Int,
     val beatenNextOffset: Int,
-    val beatenServerTotal: Int,
     val sportCounts: Map<Sport, Int>,
     val loadingMore: Boolean = false,
 ) {
     /** Todos los Hits visibles del usuario, sin filtros (0 = usuario nuevo, PRF-01.8). */
     val totalCount: Int get() = sportCounts.values.sum()
-    val canLoadMore: Boolean get() = beatenNextOffset < beatenServerTotal
+    val canLoadMore: Boolean get() = beatenNextOffset < beatenCount
 }
 
 sealed interface HitsContent {
@@ -206,8 +204,11 @@ data class ProfileUiState(
         get() = !isOwn && content !is ProfileContent.NotFound &&
             shownUser?.let { it.id.isNotBlank() && it.username.isNotBlank() } == true
 
-    /** Enlace del perfil que se comparte o copia (PRF-09.4). */
-    val profileLink: String? get() = shownUser?.username?.takeIf { it.isNotBlank() }?.let(AppLink::profileUrl)
+    /** Enlace del perfil que se comparte o copia (PRF-09.4): el del API por id (F15.18). */
+    val profileLink: String? get() = shownUser?.id?.takeIf { it.isNotBlank() }?.let { AppLink.profileUrl(it) }
+
+    /** El enlace como lo enseña el campo de la hoja: sin el esquema (se copia y se comparte con él, Q20). */
+    val profileLinkDisplay: String? get() = profileLink?.substringAfter("://")
 
     /** Foto del competidor para el visor (PRF-08.1); `null` = sin foto, tocar no abre nada (B8). */
     val photoUrl: String? get() = shownUser?.profilePic?.takeIf { it.isNotBlank() }
@@ -314,21 +315,19 @@ sealed interface ProfileEvent {
 }
 
 /**
- * Mi ficha (profile.md PRF-01.1, 01.2) y la de otro competidor (PRF-06, 07, 08, 09; `Routes.UserProfile` por `userId` o
- * por `username` exacto, el enlace `hitbosss.app/<usuario>`). Carga `GET /v2/users/{id}` o
- * `GET /v2/users/by-username/{username}` (unidad del usuario, la decide el servidor; con el nombre, el id para Hits y
- * Progreso sale de la respuesta) y, en la propia, a la vez el RK de cada disciplina
- * (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al volver a la pestaña si han
- * pasado [STALE_MS] y, solo la propia, cuando [RefreshCoordinator] invalida el perfil, según el motivo (F12.1): Hits →
- * todo (ficha, RK y pestañas abiertas); sistema de medida → la ficha y las pestañas abiertas (el RK no depende de la
- * unidad); peso, altura o datos de la ficha → solo la ficha; entrenamientos → solo la pestaña Progreso. Un motivo que
- * llega con la ficha cargándose no se pierde: al acabar se recarga con el más amplio de los que llegaron (Hits >
+ * Mi ficha (profile.md PRF-01.1, 01.2) y la de otro competidor (PRF-06, 07, 08, 09; `Routes.UserProfile` por `userId`).
+ * Carga `GET /v2/users/{id}` (unidad del usuario, la decide el servidor) y, en la propia, a la vez el RK de cada
+ * disciplina (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al volver a la pestaña
+ * si han pasado [STALE_MS] y, solo la propia, cuando [RefreshCoordinator] invalida el perfil, según el motivo (F12.1):
+ * Hits → todo (ficha, RK y pestañas abiertas); sistema de medida → la ficha y las pestañas abiertas (el RK no depende
+ * de la unidad); peso, altura o datos de la ficha → solo la ficha; entrenamientos → solo la pestaña Progreso. Un motivo
+ * que llega con la ficha cargándose no se pierde: al acabar se recarga con el más amplio de los que llegaron (Hits >
  * unidad > ficha). La ficha sale de la caché corta del repositorio (F12.2), que la señal ya ha vaciado; tirar la salta.
  *
  * Las pestañas Hits (PRF-01.3–01.9) y Progreso (PRF-02.1) se cargan la primera vez que se abren y se recargan con la
  * ficha (tirar, al publicar, datos viejos) si ya estaban cargadas. Hits: «En ranking» (una página) y «Superados»
- * (paginado, A21) con el deporte del filtro (H7), los contadores de cada disciplina (`limit=1`, H6) y, en la propia, los
- * ocultos (todas las páginas de `GET /v2/hits/hidden`) para quitarlos de las listas y las cuentas (B35).
+ * (paginado, A21) con el deporte del filtro (H7) y los contadores de cada disciplina (`limit=1`, H6). Los ocultos
+ * (archivados) no cuentan (B35): `GET /v2/users/{id}/hits` ya no los trae, tampoco al dueño (F6.19).
  *
  * Perfil de otro: `USER_NOT_FOUND` de la ficha, sus Hits o su progreso (H17) → [ProfileContent.NotFound]. Los tres
  * puntos abren Opciones (Compartir el enlace, Denunciar con motivo y, con «Otro motivo», comentario: Q28); la denuncia
@@ -343,17 +342,13 @@ class ProfileViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    /** `userId` o `username` de `Routes.UserProfile`; sin ninguno, la pestaña Perfil (el usuario de la sesión). */
+    /** `userId` de `Routes.UserProfile`; sin él, la pestaña Perfil (el usuario de la sesión). */
     private val routeUserId: String? = savedStateHandle.get<String>(Routes.UserProfile.USER_ID)?.takeIf { it.isNotBlank() }
-    private val routeUsername: String? = savedStateHandle.get<String>(Routes.UserProfile.USERNAME)?.takeIf { it.isNotBlank() }
-    private val profileRoute: Boolean = routeUserId != null || routeUsername != null
+    private val profileRoute: Boolean = routeUserId != null
     private val sessionUid: String? = authRepository.currentUser()?.uid
 
-    /** Id de la ficha: el de la ruta, el de la sesión o, abierta por nombre, el que trae la primera carga. */
-    private var userId: String? = routeUserId ?: if (profileRoute) null else sessionUid
-
-    /** Los ocultos solo son del usuario de la sesión: en la ficha de otro no se descuentan. */
-    private val ownHits: Boolean get() = !profileRoute || (userId != null && userId == sessionUid)
+    /** Id de la ficha: el de la ruta o el de la sesión. */
+    private val userId: String? = routeUserId ?: sessionUid
 
     private val _state = MutableStateFlow(
         ProfileUiState(
@@ -365,7 +360,7 @@ class ProfileViewModel @Inject constructor(
             preview = if (profileRoute) {
                 UserRef(
                     id = routeUserId.orEmpty(),
-                    username = routeUsername.orEmpty(),
+                    username = savedStateHandle.get<String>(Routes.UserProfile.USERNAME).orEmpty(),
                     profilePic = savedStateHandle.get<String>(Routes.UserProfile.PROFILE_PIC)?.takeIf { it.isNotBlank() },
                     countryCode = savedStateHandle.get<String>(Routes.UserProfile.COUNTRY_CODE)?.takeIf { it.isNotBlank() },
                 )
@@ -394,9 +389,6 @@ class ProfileViewModel @Inject constructor(
     private var pendingReason: RefreshReason? = null
     private var hitsJob: Job? = null
     private var progressJob: Job? = null
-
-    /** Ocultos del dueño (todas las páginas) y contadores por disciplina de la última carga completa de Hits. */
-    private var hidden: List<HitSummary> = emptyList()
 
     /** `offset` de Superados cuya página falló: no se repite sin una acción del usuario (ver [loadMoreHits]). */
     private var failedBeatenOffset: Int? = null
@@ -575,7 +567,7 @@ class ProfileViewModel @Inject constructor(
             loadJob?.cancel()
         }
         val uid = userId
-        if (uid.isNullOrBlank() && routeUsername == null) {
+        if (uid.isNullOrBlank()) {
             val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(R.string.err_no_session))
             _state.update { it.copy(content = ProfileContent.Error(error)) }
             return
@@ -597,15 +589,6 @@ class ProfileViewModel @Inject constructor(
             ensureActive()
             result.onSuccess { data ->
                 _state.update { it.copy(content = ProfileContent.Loaded(data), refreshing = false) }
-                if (userId == null) {
-                    // Abierta por nombre: con el id ya se puede cargar la pestaña que estuviera abierta.
-                    userId = data.user.ref.id
-                    when (_state.value.tab) {
-                        ProfileTab.Hits -> if (_state.value.hits == null) loadHits(Reload.Full)
-                        ProfileTab.Progress -> if (_state.value.progress == null) loadProgress(Reload.Full)
-                        ProfileTab.Summary -> Unit
-                    }
-                }
             }.onFailure { failure ->
                 val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
                 val hasData = _state.value.content is ProfileContent.Loaded
@@ -622,17 +605,12 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Perfil (por [uid] o, sin él, por el nombre de la ruta) y, en la propia, los RK a la vez ([knownPositions] si ya
-     * se saben); un RK que falla queda `null` (no tumba la ficha).
+     * Perfil de [uid] y, en la propia, los RK a la vez ([knownPositions] si ya se saben); un RK que falla queda `null`
+     * (no tumba la ficha).
      */
-    private suspend fun fetch(uid: String?, knownPositions: Map<Sport, Int?>?): Result<ProfileData> = coroutineScope {
+    private suspend fun fetch(uid: String, knownPositions: Map<Sport, Int?>?): Result<ProfileData> = coroutineScope {
         val early = if (!profileRoute && knownPositions == null) positionsAsync() else null
-        val result = if (uid.isNullOrBlank()) {
-            profileRepository.getUserByUsername(checkNotNull(routeUsername))
-        } else {
-            profileRepository.getUser(uid)
-        }
-        result.map { user ->
+        profileRepository.getUser(uid).map { user ->
             val positions = when {
                 !user.isOwn -> emptyMap()
                 knownPositions != null -> knownPositions
@@ -645,8 +623,8 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Carga completa de la pestaña Hits: ocultos (solo la propia), contadores por disciplina y las dos secciones con el
-     * filtro aplicado. [Reload.Full] enseña el Skeleton; [Reload.Silent] deja lo que hay y, si falla, no avisa.
+     * Carga completa de la pestaña Hits: contadores por disciplina y las dos secciones con el filtro aplicado.
+     * [Reload.Full] enseña el Skeleton; [Reload.Silent] deja lo que hay y, si falla, no avisa.
      */
     private fun loadHits(reload: Reload) {
         val uid = userId?.takeIf { it.isNotBlank() } ?: return
@@ -659,21 +637,16 @@ class ProfileViewModel @Inject constructor(
         hitsJob = viewModelScope.launch {
             val result = runCatching {
                 coroutineScope {
-                    val hiddenAsync = async { if (ownHits) allHidden().getOrThrow() else emptyList() }
                     val countsAsync = Sport.entries.map { sport ->
                         async { sport to profileRepository.countUserHits(uid, sport, HitStatusFilter.All).getOrThrow() }
                     }
                     val pages = async { sectionPages(uid, filter.toSportParam()) }
-                    val newHidden = hiddenAsync.await()
-                    val counts = countsAsync.awaitAll().associate { (sport, total) ->
-                        sport to ProfileStats.visibleCount(total, ProfileStats.hiddenCount(newHidden, sport))
-                    }
-                    newHidden to hitsData(pages.await(), filter.toSportParam(), newHidden, counts)
+                    val counts = countsAsync.awaitAll().toMap()
+                    hitsData(pages.await(), counts)
                 }
             }
             ensureActive()
-            result.onSuccess { (newHidden, data) ->
-                hidden = newHidden
+            result.onSuccess { data ->
                 _state.update { it.copy(hits = HitsContent.Loaded(data)) }
             }.onFailure { failure ->
                 val error = failure.uiErrorOrNotFound() ?: return@onFailure showNotFound()
@@ -695,21 +668,9 @@ class ProfileViewModel @Inject constructor(
         SectionPages(ranked.await(), beaten.await())
     }
 
-    /** Todas las páginas de los ocultos (`GET /v2/hits/hidden` no filtra por deporte; B35). */
-    private suspend fun allHidden(): Result<List<HitSummary>> = runCatching {
-        val all = mutableListOf<HitSummary>()
-        var offset = 0
-        do {
-            val page: Page<HitSummary> = profileRepository.listHiddenHits(offset = offset).getOrThrow()
-            all += page.items
-            offset += page.items.size
-        } while (page.items.isNotEmpty() && offset < page.total)
-        all
-    }
-
     /**
      * Aplica el filtro de disciplina de la hoja (y la cierra): si cambia el deporte de la petición, recarga las secciones
-     * con los ocultos y los contadores que ya hay (Skeleton mientras); si no (p. ej. de nada a las dos), no pide nada.
+     * con los contadores que ya hay (Skeleton mientras); si no (p. ej. de nada a las dos), no pide nada.
      */
     private fun applyFilter(filter: Set<Sport>) {
         failedBeatenOffset = null
@@ -726,7 +687,7 @@ class ProfileViewModel @Inject constructor(
         hitsJob?.cancel()
         _state.update { it.copy(hits = HitsContent.Loading) }
         hitsJob = viewModelScope.launch {
-            val result = runCatching { hitsData(sectionPages(uid, sport), sport, hidden, loaded.sportCounts) }
+            val result = runCatching { hitsData(sectionPages(uid, sport), loaded.sportCounts) }
             ensureActive()
             result.onSuccess { data -> _state.update { it.copy(hits = HitsContent.Loaded(data)) } }
                 .onFailure { failure ->
@@ -737,9 +698,8 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Siguiente página de «Superados» (A21). Si una página solo trae ocultos, pide la siguiente hasta que haya algo que
-     * enseñar o se acaben (la lista no crecería y el scroll no volvería a pedir). Un Hit repetido (se publicó otro entre
-     * páginas y se corrieron los `offset`) no se pinta dos veces.
+     * Siguiente página de «Superados» (A21). Un Hit repetido (se publicó otro entre páginas y se corrieron los
+     * `offset`) no se pinta dos veces.
      *
      * Si falla, su `offset` queda en [failedBeatenOffset] y ningún [ProfileAction.LoadMoreHits] (llegar al final sin que
      * el usuario mueva la lista, p. ej. porque un elemento aparece o desaparece) lo vuelve a pedir: así no hay bucle de
@@ -758,20 +718,12 @@ class ProfileViewModel @Inject constructor(
         _state.update { it.copy(hits = HitsContent.Loaded(data.copy(loadingMore = true))) }
         hitsJob = viewModelScope.launch {
             val result = runCatching {
-                var offset = data.beatenNextOffset
-                var total = data.beatenServerTotal
-                val added = mutableListOf<HitSummary>()
-                while (offset < total && added.isEmpty()) {
-                    val page = profileRepository.listUserHits(uid, sport, HitStatusFilter.Beaten, offset = offset).getOrThrow()
-                    if (page.items.isEmpty()) {
-                        total = offset
-                        break
-                    }
-                    offset += page.items.size
-                    total = page.total
-                    added += ProfileStats.withoutHidden(page.items)
-                }
-                Triple(added, offset, total)
+                val offset = data.beatenNextOffset
+                val page = profileRepository.listUserHits(uid, sport, HitStatusFilter.Beaten, offset = offset)
+                    .getOrThrow()
+                // Una página vacía antes del total: no hay más (el scroll no volvería a pedir).
+                val total = if (page.items.isEmpty()) offset else page.total
+                Triple(page.items, offset + page.items.size, total)
             }
             ensureActive()
             val current = (_state.value.hits as? HitsContent.Loaded)?.data ?: return@launch
@@ -780,7 +732,7 @@ class ProfileViewModel @Inject constructor(
                 val next = current.copy(
                     beaten = beaten,
                     beatenNextOffset = offset,
-                    beatenServerTotal = total,
+                    beatenCount = total,
                     loadingMore = false,
                 )
                 _state.update { it.copy(hits = HitsContent.Loaded(next)) }
@@ -812,7 +764,9 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun kotlinx.coroutines.CoroutineScope.positionsAsync(): Map<Sport, Deferred<Int?>> =
-        Sport.entries.associateWith { sport -> async { profileRepository.getOwnOfficialPosition(sport).getOrNull() } }
+        Sport.entries.associateWith { sport ->
+            async { profileRepository.getOwnOfficialPosition(sport).getOrNull() }
+        }
 
     companion object {
         private const val USER_NOT_FOUND = "USER_NOT_FOUND"
@@ -825,17 +779,13 @@ class ProfileViewModel @Inject constructor(
 /** Primera página de cada sección de la pestaña Hits. */
 private class SectionPages(val ranked: Page<HitSummary>, val beaten: Page<HitSummary>)
 
-/**
- * Las secciones sin los ocultos (B35): fuera de las listas y, en «Superados» (llegan como `beaten`), de la cuenta, con los
- * ocultos de [sport] (todos si es `null`). «En ranking» en orden de catálogo.
- */
-private fun hitsData(pages: SectionPages, sport: Sport?, hidden: List<HitSummary>, counts: Map<Sport, Int>) = HitsData(
-    ranked = ProfileStats.withoutHidden(pages.ranked.items).sortedBy { it.exercise.ordinal },
+/** Las secciones tal como llegan (sin ocultos desde F6.19, B35); «En ranking» en orden de catálogo. */
+private fun hitsData(pages: SectionPages, counts: Map<Sport, Int>) = HitsData(
+    ranked = pages.ranked.items.sortedBy { it.exercise.ordinal },
     rankedCount = pages.ranked.total,
-    beaten = ProfileStats.withoutHidden(pages.beaten.items),
-    beatenCount = ProfileStats.visibleCount(pages.beaten.total, ProfileStats.hiddenCount(hidden, sport)),
+    beaten = pages.beaten.items,
+    beatenCount = pages.beaten.total,
     beatenNextOffset = pages.beaten.offset + pages.beaten.items.size,
-    beatenServerTotal = pages.beaten.total,
     sportCounts = counts,
 )
 

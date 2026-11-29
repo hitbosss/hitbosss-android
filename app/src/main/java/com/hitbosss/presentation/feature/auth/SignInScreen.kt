@@ -42,8 +42,6 @@ import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
-import com.hitbosss.presentation.designsystem.components.HbDialog
-import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSocialButton
@@ -189,17 +187,6 @@ fun SignInScreen(state: SignInUiState, onAction: (SignInAction) -> Unit, modifie
             onOpenLegal = { onAction(SignInAction.OpenLegal(it)) },
             onContinue = { onAction(SignInAction.TermsContinue) },
             onDismiss = { onAction(SignInAction.TermsClose) },
-        )
-    }
-    if (state.passwordChanged) {
-        HbDialog(
-            type = HbDialogType.Default,
-            title = stringResource(R.string.auth_password_changed_title),
-            message = stringResource(R.string.auth_password_changed_message),
-            confirmText = stringResource(R.string.common_accept),
-            onConfirm = { onAction(SignInAction.DismissPasswordChanged) },
-            onDismissRequest = { onAction(SignInAction.DismissPasswordChanged) },
-            dismissText = null,
         )
     }
 }

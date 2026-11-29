@@ -279,8 +279,6 @@ internal class FakeSession(private val uid: String?) : AuthRepository {
     override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
     override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
     override suspend fun sendPasswordReset(email: String) = error("no usado")
-    override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-    override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
     override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
     override fun signOut() = Unit
 }

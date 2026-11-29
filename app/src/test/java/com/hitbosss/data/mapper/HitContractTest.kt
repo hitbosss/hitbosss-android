@@ -68,9 +68,21 @@ class HitContractTest {
                 isOwn = true,
                 isHidden = false,
                 ownerBests = LASER_BESTS,
+                improvementHitPoints = 4.65,
             ),
             hit("getHit.200.published.json"),
         )
+    }
+
+    /** F6.19: `improvementHitPoints` tal cual (puede ser ≤ 0) y `null` si no viene (HITs de antes de la `0014`). */
+    @Test
+    fun `improvementHitPoints tal cual, negativo y sin la clave`() {
+        val body = OpenApiFixtures.read("getHit.200.published.json")
+        fun with(value: String) = hitJson(body.replace("\"improvementHitPoints\": 4.65", value)).improvementHitPoints
+        assertEquals(4.65, hit("getHit.200.published.json").improvementHitPoints)
+        assertEquals(-1.2, with("\"improvementHitPoints\": -1.2"))
+        assertNull(with("\"improvementHitPoints\": null"))
+        assertNull(with("\"_\": 0"))
     }
 
     @Test
@@ -81,6 +93,7 @@ class HitContractTest {
         assertEquals(ExerciseId.BenchPress, pending.exercise)
         assertNull(pending.position)
         assertNull(pending.improvement)
+        assertNull(pending.improvementHitPoints)
         assertNull(pending.hitPoints)
         assertNull(pending.levelWeight)
         assertNull(pending.levelHitPoints)

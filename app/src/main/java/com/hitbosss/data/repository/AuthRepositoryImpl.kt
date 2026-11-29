@@ -56,19 +56,6 @@ class AuthRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun verifyPasswordResetCode(code: String): Result<String> =
-        withContext(Dispatchers.IO) {
-            runCatching { auth.verifyPasswordResetCode(code).awaitOrThrowCause() }
-        }
-
-    override suspend fun confirmPasswordReset(code: String, newPassword: String): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                auth.confirmPasswordReset(code, newPassword).awaitOrThrowCause()
-                Unit
-            }
-        }
-
     override suspend fun signInWithGoogle(googleIdToken: String): Result<AuthUser> =
         withContext(Dispatchers.IO) {
             runCatching {

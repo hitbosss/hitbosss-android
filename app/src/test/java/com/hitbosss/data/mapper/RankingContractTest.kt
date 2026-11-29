@@ -137,7 +137,8 @@ class RankingContractTest {
         val names = OpenApiFixtures.names().filter {
             (it.startsWith("getRanking.") || it.startsWith("getRankingSummary.")) && !it.contains(".200")
         }
-        assertEquals(13, names.size)
+        // Con los 503 MAINTENANCE de F6.16.
+        assertEquals(15, names.size)
         for (name in names) {
             val (status, errorCode) = name.removeSuffix(".json").split('.').let { it[1].toInt() to it[2] }
             val error = parseApiError(status, OpenApiFixtures.read(name))

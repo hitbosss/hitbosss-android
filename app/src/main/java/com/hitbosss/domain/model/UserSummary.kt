@@ -1,7 +1,7 @@
 package com.hitbosss.domain.model
 
 /**
- * Resumen del perfil de un usuario (`GET /v2/users/{id}` o `by-username`): sin fecha de nacimiento (solo la edad) ni
+ * Resumen del perfil de un usuario (`GET /v2/users/{id}`): sin fecha de nacimiento (solo la edad) ni
  * portada. Pesos y altura en la unidad pedida.
  *
  * @param gender `null` si no tiene o no es uno que la app conozca (el servidor clasifica entonces con los umbrales de

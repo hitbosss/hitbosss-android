@@ -81,19 +81,6 @@ object ProfileStats {
         )
     }
 
-    /** Hits de una lista sin los ocultos (B35: no cuentan en el perfil hasta que el API tenga un parámetro, GA-G2). */
-    fun withoutHidden(hits: List<HitSummary>): List<HitSummary> = hits.filterNot { it.isHidden }
-
-    /** Ocultos de [hidden] (la lista de `GET /v2/hits/hidden`) en [sport], o en todos si es `null`. */
-    fun hiddenCount(hidden: List<HitSummary>, sport: Sport? = null): Int =
-        hidden.count { it.isHidden && (sport == null || it.sport == sport) }
-
-    /**
-     * Contador sin ocultos (B35): [total] de `GET /v2/users/{id}/hits` (con `limit=1`, H6), que al dueño le incluye sus
-     * ocultos, menos los [hidden] del mismo ámbito. Los ocultos llegan como `beaten`: «En ranking» no se toca.
-     */
-    fun visibleCount(total: Int, hidden: Int): Int = (total - hidden).coerceAtLeast(0)
-
     /** Los bests de una disciplina que suman (ya en orden de catálogo). */
     private fun counted(bests: List<UserBest>): List<UserBest> {
         val deadlifts = bests.filter { it.exercise in DEADLIFTS }

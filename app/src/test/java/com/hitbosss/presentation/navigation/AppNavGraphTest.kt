@@ -13,13 +13,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.deeplink.AppLink
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.feature.auth.AccessViewModel
-import com.hitbosss.presentation.feature.auth.NewPasswordViewModel
 import com.hitbosss.presentation.feature.auth.RecoverPasswordViewModel
 import com.hitbosss.presentation.feature.auth.SignInNavigation
 import com.hitbosss.presentation.feature.auth.SignInViewModel
 import com.hitbosss.presentation.feature.auth.signInNavigation
-import com.hitbosss.presentation.feature.auth.openRecoverPasswordForNewLink
-import com.hitbosss.presentation.feature.auth.openSignInAfterPasswordChange
 import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
 import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
 import com.hitbosss.presentation.feature.auth.openSignUpLeavingApp
@@ -169,7 +166,7 @@ class AppNavGraphTest {
 
     @Test
     fun `una ficha abierta en frio sin pestaña debajo lleva Ranking`() {
-        nav.navigate(Routes.UserProfile(username = "Marcos_82")) { popUpTo<Routes.Launch> { inclusive = true } }
+        nav.navigate(Routes.UserProfile("u1")) { popUpTo<Routes.Launch> { inclusive = true } }
         assertEquals(listOf("UserProfile"), screens())
         assertEquals(HbMainTab.Ranking, shownTab())
 
@@ -288,36 +285,22 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `un enlace desconocido lleva a Ranking y la otra pestaña conserva su pila`() {
+    fun `un enlace de perfil apila su ficha por id encima de lo que haya, sin repetir la misma`() {
         enterApp()
         nav.navigateToTab(HbMainTab.Profile)
         nav.navigate(Routes.Settings)
 
-        nav.openAppLink(AppLink.Ranking)
-
-        assertEquals(listOf("RankingHome"), screens())
-        nav.navigateToTab(HbMainTab.Profile)
-        assertEquals(listOf("RankingHome", "ProfileHome", "Settings"), screens())
-    }
-
-    @Test
-    fun `un enlace de perfil apila su ficha por nombre encima de lo que haya, sin repetir la misma`() {
-        enterApp()
-        nav.navigateToTab(HbMainTab.Profile)
-        nav.navigate(Routes.Settings)
-
-        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        nav.openAppLink(AppLink.Profile("aB3dE9"))
         assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile"), screens())
         val route = nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>()
-        // Con sus mayúsculas (by-username es exacto, H16) y sin id ni origen.
-        assertEquals("Marcos_82", route.username)
-        assertNull(route.userId)
+        assertEquals("aB3dE9", route.userId)
+        assertNull(route.username)
         assertNull(route.origin)
         assertNull(nav.currentDestination!!.mainTab())
 
-        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        nav.openAppLink(AppLink.Profile("aB3dE9"))
         assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile"), screens())
-        nav.openAppLink(AppLink.Profile("marcos_82"))
+        nav.openAppLink(AppLink.Profile("zZ9"))
         assertEquals(listOf("RankingHome", "ProfileHome", "Settings", "UserProfile", "UserProfile"), screens())
 
         nav.popBackStack()
@@ -326,32 +309,16 @@ class AppNavGraphTest {
     }
 
     @Test
-    fun `un enlace a Ranking estando en Ranking no apila nada`() {
-        enterApp()
-
-        nav.openAppLink(AppLink.Ranking)
-
-        assertEquals(listOf("RankingHome"), screens())
-    }
-
-    @Test
-    fun `un enlace a Ranking con una pantalla apilada sobre Ranking deja la pila igual`() {
-        // Ranking restaura su propia pila: no se pierde lo que haya a medias encima (grabar un Hit, revisar el vídeo).
+    fun `un enlace de perfil con algo a medias sobre Ranking se apila sin sacarlo`() {
         enterApp()
         nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
         nav.navigate(Routes.ReviewHit("c-1"))
-
         val review = nav.currentBackStackEntry
-        nav.openAppLink(AppLink.Ranking)
-        assertEquals(listOf("RankingHome", "RecordHit", "ReviewHit"), screens())
-        assertEquals("c-1", nav.currentBackStackEntry!!.toRoute<Routes.ReviewHit>().clientHitId)
-        // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
-        assertSame(review, nav.currentBackStackEntry)
 
-        // Un perfil se apila encima, sin sacar lo que había a medias.
         nav.openAppLink(AppLink.Profile("tester"))
         assertEquals(listOf("RankingHome", "RecordHit", "ReviewHit", "UserProfile"), screens())
         nav.popBackStack()
+        // La misma entrada, no una restaurada: las pantallas no se recrean (cámara, reproductor).
         assertSame(review, nav.currentBackStackEntry)
     }
 
@@ -407,12 +374,19 @@ class AppNavGraphTest {
     @Test
     fun `los enlaces marcan la ficha y Ver Hit como abiertos por enlace y la app no`() {
         enterApp()
-        nav.openAppLink(AppLink.Profile("Marcos_82"))
+        nav.openAppLink(AppLink.Profile("aB3dE9"))
         assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().fromLink)
         nav.openAppLink(AppLink.Hit(7))
         assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().fromLink)
-        nav.openAppLink(AppLink.LegacyProfile("aB3dE9"))
-        assertTrue(nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().fromLink)
+        // Un id que no vale: Ver Hit por enlace con el id inválido («Enlace no disponible» sin pedir nada).
+        nav.openAppLink(AppLink.UnavailableHit)
+        val invalid = nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>()
+        assertEquals(Routes.HitDetail.INVALID_HIT_ID, invalid.hitId)
+        assertTrue(invalid.fromLink)
+        // Otro enlace inválido con esa pantalla a la vista no la apila otra vez.
+        val depth = screens().size
+        nav.openAppLink(AppLink.UnavailableHit)
+        assertEquals(depth, screens().size)
         // «Ver Hit» de la notificación de publicado: tu Hit, no un enlace compartido.
         nav.openAppLink(AppLink.PublishedHit(9, null))
         assertFalse(nav.currentBackStackEntry!!.toRoute<Routes.HitDetail>().fromLink)
@@ -439,7 +413,7 @@ class AppNavGraphTest {
         nav.leaveLinkToRanking()
         assertEquals(listOf("RankingHome"), screens())
 
-        // Con algo a medias encima de Ranking, no se pierde (como un enlace a Ranking).
+        // Con algo a medias encima de Ranking, no se pierde.
         setUp()
         enterApp()
         nav.navigate(Routes.RecordHit("squat", "kg", 20.0, 80.0))
@@ -449,16 +423,16 @@ class AppNavGraphTest {
 
         // Sin Ranking debajo: abre su raíz sin nada más.
         setUp()
-        nav.navigate(Routes.UserProfile(username = "no_existe", fromLink = true)) { popUpTo<Routes.Launch> { inclusive = true } }
+        nav.navigate(Routes.UserProfile("no_existe", fromLink = true)) { popUpTo<Routes.Launch> { inclusive = true } }
         nav.leaveLinkToRanking()
         assertEquals(listOf("RankingHome"), screens())
     }
 
     @Test
-    fun `los enlaces de la 3x abren el perfil por id y Hits pendientes sin repetirlos`() {
+    fun `savedhits abre Hits pendientes sin repetirlos`() {
         enterApp()
 
-        nav.openAppLink(AppLink.LegacyProfile("aB3dE9"))
+        nav.openAppLink(AppLink.Profile("aB3dE9"))
         assertEquals("aB3dE9", nav.currentBackStackEntry!!.toRoute<Routes.UserProfile>().userId)
 
         nav.openAppLink(AppLink.PendingHits)
@@ -470,7 +444,7 @@ class AppNavGraphTest {
     fun `los enlaces solo se abren en la app, no en el splash, Acceso, la ficha ni la actualizacion`() {
         assertFalse(nav.currentDestination.opensAppLinks()) // Launch
         listOf(
-            Routes.Access(), Routes.SignIn(), Routes.SignUp, Routes.RecoverPassword(), Routes.NewPassword("codigo"),
+            Routes.Access(), Routes.SignIn(), Routes.SignUp, Routes.RecoverPassword(),
             Routes.CompleteProfile, Routes.ForceUpdate,
         )
             .forEach { route ->
@@ -520,63 +494,6 @@ class AppNavGraphTest {
         assertEquals("correodeprueba@gmail.com", entry.arguments!!.getString(RecoverPasswordViewModel.EMAIL_ARG))
         assertEquals(SessionArea.Access, entry.destination.sessionArea())
         assertEquals(listOf("Access", "SignIn", "RecoverPassword"), screens())
-    }
-
-    @Test
-    fun `el enlace del correo abre crea una nueva contrasena en Acceso y uno nuevo la sustituye`() {
-        toAccess()
-        nav.navigate(Routes.SignIn())
-
-        nav.openAppLink(AppLink.ResetPassword("c0d3"))
-        val entry = nav.currentBackStackEntry!!
-        assertEquals("c0d3", entry.arguments!!.getString(NewPasswordViewModel.OOB_CODE_ARG))
-        assertEquals(SessionArea.Access, entry.destination.sessionArea())
-        assertEquals(listOf("Access", "SignIn", "NewPassword"), screens())
-
-        nav.openAppLink(AppLink.ResetPassword("otro"))
-        assertEquals(listOf("Access", "SignIn", "NewPassword"), screens())
-        val route = nav.currentBackStackEntry!!.toRoute<Routes.NewPassword>()
-        assertEquals("otro", route.oobCode)
-        assertEquals("el código no sale al imprimir la ruta", "NewPassword", route.toString())
-
-        nav.popBackStack()
-        assertCurrent(Routes.SignIn::class)
-    }
-
-    @Test
-    fun `cambiada la contrasena queda iniciar sesion con el aviso y Acceso debajo, tambien desde la app`() {
-        toAccess()
-        nav.navigate(Routes.SignIn())
-        nav.openAppLink(AppLink.ResetPassword("c0d3"))
-
-        nav.openSignInAfterPasswordChange("correodeprueba@gmail.com")
-
-        assertEquals(listOf("Access", "SignIn"), screens())
-        val signIn = nav.currentBackStackEntry!!.arguments!!
-        assertTrue(signIn.getBoolean(SignInViewModel.PASSWORD_CHANGED_ARG))
-        assertEquals("correodeprueba@gmail.com", signIn.getString(SignInViewModel.EMAIL_ARG))
-
-        setUp()
-        enterApp()
-        nav.navigateToTab(HbMainTab.Profile)
-        nav.openAppLink(AppLink.ResetPassword("c0d3"))
-        assertEquals(listOf("RankingHome", "ProfileHome", "NewPassword"), screens())
-
-        nav.openSignInAfterPasswordChange("correodeprueba@gmail.com")
-
-        assertEquals(listOf("Access", "SignIn"), screens())
-        assertEquals(SessionArea.Access, nav.currentDestination.sessionArea())
-    }
-
-    @Test
-    fun `pedir otro enlace cambia crea una nueva contrasena por confirma tu correo`() {
-        toAccess()
-        nav.openAppLink(AppLink.ResetPassword("c0d3"))
-
-        nav.openRecoverPasswordForNewLink()
-
-        assertEquals(listOf("Access", "RecoverPassword"), screens())
-        assertEquals("", nav.currentBackStackEntry!!.toRoute<Routes.RecoverPassword>().email)
     }
 
     @Test

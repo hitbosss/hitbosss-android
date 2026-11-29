@@ -75,7 +75,7 @@ class ProfileCardHostTest {
         compose.setContent {
             HbTheme { ProfileCardHost(vm, profileCardContent(user, ProfileStats.totals(user.bests, WeightUnit.Kg))) }
         }
-        compose.runOnUiThread { vm.onAction(ProfileCardAction.Open("Marcos_Vidal")) }
+        compose.runOnUiThread { vm.onAction(ProfileCardAction.Open("Marcos_Vidal", "uid-marcos")) }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
     }
@@ -114,6 +114,9 @@ class ProfileCardHostTest {
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         @Suppress("DEPRECATION")
         val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
-        assertEquals("Mira mi perfil en HitBosss: https://hitbosss.app/Marcos_Vidal", send.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(
+            "Mira mi perfil en HitBosss: http://10.0.2.2:3001/api/deeplink/profile/uid-marcos",
+            send.getStringExtra(Intent.EXTRA_TEXT),
+        )
     }
 }

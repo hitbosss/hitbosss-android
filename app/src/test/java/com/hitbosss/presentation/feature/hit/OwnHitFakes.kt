@@ -55,7 +55,6 @@ internal class FakeOwnHits : ProfileRepository {
     }
 
     override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
-    override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
     override suspend fun listUserHits(
         userId: String,
         sport: Sport?,

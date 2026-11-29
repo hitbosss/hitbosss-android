@@ -119,7 +119,6 @@
     <!-- PRF-09.4 Compartir perfil de otro (solo enlace). El campo enseña el enlace sin https:// (se copia con él, Q20).
          Texto del mensaje: Q29 (el dibujado, «Mira mi perfil…», es el del propio). -->
     <string name="profile_share_other_message">Comparte el enlace de este perfil para que otros competidores vean sus Hits y su posición en el ranking.</string>
-    <string name="profile_share_link_display" translatable="false">hitbosss.app/%1$s</string>
     <string name="profile_share_link_label">Enlace del perfil</string>
     <string name="profile_share_link">Compartir enlace</string>
     <string name="profile_share_copy">Copiar enlace</string>

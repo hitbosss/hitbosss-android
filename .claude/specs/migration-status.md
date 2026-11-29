@@ -25,7 +25,7 @@ versión vive en `app/build.gradle.kts` (local, ignorado; en la rama 4.0: 4.0.0 
 | Tutoriales | ✅ onboarding del Ranking | ✅ F9 (coach-marks de Ranking, Mi perfil y Ver Hit) |
 | Design System | ✅ `Hit*` solo claro | ✅ `Hb*` claro y oscuro (ADR-007); el 3.x borrado en F10.1 |
 | i18n (es base + values-en) | ✅ (ADR-005) | ✅; inglés nuevo pendiente de revisión (GA-COPY) |
-| Enlaces | ✅ `hitbosss://` | ✅ `https://hitbosss.app/…` + `hitbosss://` |
+| Enlaces | ✅ `hitbosss://` | ✅ enlaces del API (`<api>/deeplink/hit\|profile/<id>`) → `hitbosss://hit\|profile/<id>` (F15.18; sin App Links) |
 | Analítica | — | ⛔ F9.4 bloqueada (GA-ANALYTICS) |
 
 ## Ramas
@@ -48,7 +48,7 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   oscuro; 201 banderas; catálogo de depuración (`DEV_HOOKS`). Las pantallas siguen en la 3.x hasta F2–F8.
 - **F2 Shell** (`a4-f2-done`): rutas tipadas y un grafo por área, barra de 3 pestañas (Ranking · Progreso · Perfil) con
   FAB «Subir Hit», `HbWindow` (480 centrado en ≥ 600 dp), splash con animación y arranque con topes, actualización
-  obligatoria con el DS, sesión caducada → Acceso, conectividad y errores comunes, enlaces `hitbosss.app` (`singleTop`).
+  obligatoria con el DS, sesión caducada → Acceso, conectividad y errores comunes, enlaces (`singleTop`; hoy `hitbosss://` por los enlaces del API, F15.18).
   Las pantallas de cada área siguen en la 3.x (en `LegacyScreen`) hasta F3–F8.
 - **F3 Acceso y ficha** (`a4-f3-done`): Acceso (siempre oscura) y «Sin conexión» de la primera apertura, Iniciar sesión
   con correo y Google (errores de Firebase con su texto; `/login` fallido nunca manda a la ficha), Crear cuenta con las
@@ -71,7 +71,7 @@ Rediseño del Figma + API v2, por fases con tag local `a4-f<n>-done`. Estado viv
   `HitUploadManager`/`HitUploadService`, `RecordHit`, `EditVideo` nuevo, «HITS guardados». Pendiente: GA-PRE (subida real
   en PRE), huérfanos sin meta, P33, editar el peso de un pendiente.
 - **F6 Perfil** (`a4-f6-done`): mi ficha sobre el API v2 (cabecera, Resumen KG/HP con la regla Official, Mejores marcas,
-  Hits con filtro y paginación, Progreso), perfil de otro competidor (desde Ranking, Ver Hit o enlace `hitbosss.app/<usuario>`,
+  Hits con filtro y paginación, Progreso), perfil de otro competidor (desde Ranking, Ver Hit o enlace de perfil (hoy `hitbosss://profile/<id>`, F15.18),
   visor de foto, compartir enlace, denunciar, «ya no existe»), gestionar mis Hits (ocultar/mostrar, editar inicio, eliminar;
   provisional sin Figma), compartir perfil con el cromo (galería, Stories/WhatsApp/Más) y vídeo de Compartir Hit (Media3, sin
   música). Fuera de la 3.x: perfil viejo (grupos/eventos, TOP %), `EditVideo`, `HitActions`/`HitVideoBranding/Effects`, acciones

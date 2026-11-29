@@ -25,12 +25,9 @@ interface ProfileRepository {
     /** Olvida las fichas cacheadas: lo que se pida después va al servidor (tirar para recargar). */
     fun forgetCachedUsers() = Unit
 
-    /** Perfil por nombre exacto, sensible a mayúsculas (`GET /v2/users/by-username/{username}`, H16). */
-    suspend fun getUserByUsername(username: String, unit: MeasureSystem? = null): Result<UserSummary>
-
     /**
      * Una página de Hits del usuario (`GET /v2/users/{id}/hits`), los publicados más recientes primero. [sport] `null` =
-     * todas las disciplinas (H7). Al dueño le llegan también sus ocultos: se quitan con `ProfileStats` (B35).
+     * todas las disciplinas (H7). Sin los ocultos, tampoco al dueño (F6.19, B35): están en [listHiddenHits].
      */
     suspend fun listUserHits(
         userId: String,
@@ -42,8 +39,7 @@ interface ProfileRepository {
     ): Result<Page<HitSummary>>
 
     /**
-     * Número de Hits del usuario con ese filtro: el `total` de `listUserHits` con `limit=1` (H6). Al dueño le cuenta
-     * los ocultos: se descuentan con `ProfileStats.visibleCount` (B35).
+     * Número de Hits del usuario con ese filtro: el `total` de `listUserHits` con `limit=1` (H6), sin ocultos (F6.19).
      */
     suspend fun countUserHits(
         userId: String,

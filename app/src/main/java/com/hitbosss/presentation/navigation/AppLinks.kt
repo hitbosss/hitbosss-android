@@ -32,9 +32,8 @@ internal fun AppLinksEffect(
     val area = destination.sessionArea()
     val splashGone = visibleEntries.none { it.isLaunch() }
     val inApp = destination.opensAppLinks() && splashGone
-    val inAccess = area == SessionArea.Access && splashGone
     // En cada composición, para que el paso por la app no se pierda aunque dure un frame (salir de la sesión).
-    SideEffect { links.onLocationChanged(area, inApp, inAccess) }
+    SideEffect { links.onLocationChanged(area, inApp) }
 
     val link by links.toOpen.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(link) {
@@ -54,32 +53,26 @@ internal fun NavDestination?.opensAppLinks(): Boolean =
 
 /**
  * Lleva a [link]. El Hit abre Ver Hit apilado encima de lo que haya, sin sacar nada (si ya está abierto ese mismo Hit,
- * no se repite; el formato del enlace de Hit está por confirmar, [AppLink.Hit]). El perfil por nombre abre su ficha
- * apilada encima de lo que haya (`GET /v2/users/by-username/{username}`; si ya se ve esa misma, nada). Un enlace
- * desconocido va a Ranking. El de recuperar contraseña abre «Crea una nueva contraseña» encima de lo que haya; un enlace
- * nuevo sustituye a la que ya estuviera abierta.
+ * no se repite); con un id que no vale, «Enlace no disponible» del Hit ([Routes.HitDetail.INVALID_HIT_ID]; si ya se
+ * ve, nada). El perfil abre su ficha apilada encima de lo que haya (`GET /v2/users/{id}`; si ya se ve esa misma, nada).
  */
 internal fun NavController.openAppLink(link: AppLink) {
     when (link) {
         is AppLink.Hit -> openHit(link.hitId, fromLink = true)
+        AppLink.UnavailableHit -> openHit(Routes.HitDetail.INVALID_HIT_ID, fromLink = true)
         // Sin el modal (lo abre el shell, [AppLinksEffect]): Ver Hit. No es un enlace compartido: es tu Hit recién publicado.
         is AppLink.PublishedHit -> openHit(link.hitId, fromLink = false)
-        is AppLink.Profile -> openProfile(link.username)
-        AppLink.Ranking -> openRanking()
-        is AppLink.LegacyProfile -> navigate(Routes.UserProfile(link.userId, fromLink = true))
+        is AppLink.Profile -> openProfile(link.userId)
         AppLink.PendingHits -> navigate(Routes.PendingHits) { launchSingleTop = true }
-        is AppLink.ResetPassword -> navigate(Routes.NewPassword(link.oobCode)) {
-            popUpTo<Routes.NewPassword> { inclusive = true }
-        }
     }
 }
 
-/** La ficha de [username] encima de lo que haya; si es la que ya se ve (abierta por ese nombre), nada. */
-private fun NavController.openProfile(username: String) {
+/** La ficha de [userId] encima de lo que haya; si es la que ya se ve (abierta por ese id), nada. */
+private fun NavController.openProfile(userId: String) {
     val current = currentBackStackEntry
     val showing = current?.destination?.hasRoute(Routes.UserProfile::class) == true &&
-        current.toRoute<Routes.UserProfile>().username == username
-    if (!showing) navigate(Routes.UserProfile(username = username, fromLink = true))
+        current.toRoute<Routes.UserProfile>().userId == userId
+    if (!showing) navigate(Routes.UserProfile(userId, fromLink = true))
 }
 
 /**

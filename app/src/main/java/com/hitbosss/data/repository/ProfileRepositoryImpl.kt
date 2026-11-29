@@ -32,9 +32,6 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override fun forgetCachedUsers() = users.clear()
 
-    override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> =
-        runCatching { api.getUserByUsername(username, unit?.apiName).toDomain() }
-
     override suspend fun listUserHits(
         userId: String,
         sport: Sport?,

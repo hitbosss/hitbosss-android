@@ -24,10 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -146,15 +144,14 @@ fun RecoverPasswordScreen(
 }
 
 /**
- * Lo común de Recuperar contraseña (login.md LOG-08; medido en Login/Flujo 08 x1030 y x4090): Header Nav «Recuperar
- * contraseña», el título (Title/L) a 24 de la cabecera, el texto (Body/M, `content/secondary`) a 8 y los campos ([content])
- * a 24 del texto; y, anclado abajo (encima del teclado), el botón principal (768–812 en el Figma), con los Toast de la app
- * 30 por encima, como en Iniciar sesión (LOG-02.B). El botón gira mientras se envía o se comprueba ([submitting], Button
- * del DS en carga). [detail]: una línea más bajo el texto, a 8 (sin dibujo); con [reserveDetail] y sin [detail], su
- * hueco (una línea) queda guardado.
+ * Maqueta de «Confirma tu correo» (login.md LOG-08; medido en Login/Flujo 08 x1030): Header Nav «Recuperar
+ * contraseña», el título (Title/L) a 24 de la cabecera, el texto (Body/M, `content/secondary`) a 8 y los campos
+ * ([content]) a 24 del texto; y, anclado abajo (encima del teclado), el botón principal (768–812 en el Figma), con los
+ * Toast de la app 30 por encima, como en Iniciar sesión (LOG-02.B). El botón gira mientras se envía ([submitting],
+ * Button del DS en carga).
  */
 @Composable
-internal fun RecoverPasswordLayout(
+private fun RecoverPasswordLayout(
     title: String,
     message: String,
     submitText: String,
@@ -163,8 +160,6 @@ internal fun RecoverPasswordLayout(
     onSubmit: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    detail: AnnotatedString? = null,
-    reserveDetail: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     HbSystemBars()
@@ -187,17 +182,6 @@ internal fun RecoverPasswordLayout(
             HbText(title, HbTheme.type.titleL)
             Spacer(Modifier.height(HbSpacing.xs))
             HbText(message, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary)
-            if (detail != null || reserveDetail) {
-                Spacer(Modifier.height(HbSpacing.xs))
-                // Sin la línea todavía, un texto vacío del mismo estilo guarda su alto (una línea). Sin semántica: en Compose
-                // 1.7 un texto vacío es un nodo que TalkBack enfoca en silencio.
-                HbText(
-                    detail ?: AnnotatedString(""),
-                    HbTheme.type.bodyM,
-                    modifier = if (detail == null) Modifier.clearAndSetSemantics {} else Modifier,
-                    color = HbTheme.colors.contentSecondary,
-                )
-            }
             Spacer(Modifier.height(HbSpacing.xl))
             content()
         }
@@ -223,8 +207,6 @@ internal fun RecoverPasswordLayout(
 /** `testTag` de los campos (pruebas y `emu.py --id` en las builds con `DEV_HOOKS`). */
 internal object RecoverPasswordTags {
     const val EMAIL = "recover_password_email"
-    const val NEW_PASSWORD = "new_password"
-    const val CONFIRMATION = "new_password_confirmation"
 }
 
 /** Como en Iniciar sesión (LOG-02.B): el Toast queda a 30 del botón, 20 más que los 10 que deja el host. */

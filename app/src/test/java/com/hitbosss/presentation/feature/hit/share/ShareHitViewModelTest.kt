@@ -572,7 +572,7 @@ class ShareHitViewModelTest {
         vm.share(figmaHit())
         vm.events.test {
             vm.onAction(ShareHitAction.CopyLink)
-            assertEquals(ShareHitEvent.CopyLink("https://hitbosss.app/hit/812"), awaitItem())
+            assertEquals(ShareHitEvent.CopyLink("http://10.0.2.2:3001/api/deeplink/hit/812"), awaitItem())
         }
         assertTrue(vm.state.value.sheet != null)
     }
@@ -583,7 +583,7 @@ class ShareHitViewModelTest {
         vm.events.test {
             vm.share(812)
             vm.onAction(ShareHitAction.CopyLink)
-            assertEquals(ShareHitEvent.CopyLink("https://hitbosss.app/hit/812"), awaitItem())
+            assertEquals(ShareHitEvent.CopyLink("http://10.0.2.2:3001/api/deeplink/hit/812"), awaitItem())
         }
     }
 

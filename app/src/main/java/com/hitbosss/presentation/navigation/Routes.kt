@@ -23,8 +23,7 @@ object Routes {
     @Serializable data class Access(val offline: Boolean = false)
 
     /**
-     * Iniciar sesión (LOG-02). [passwordChanged]: llega de cambiar la contraseña, con el aviso de LOG-08.10 encima y
-     * [email], el de la cuenta, ya escrito.
+     * Iniciar sesión (LOG-02).
      *
      * Sesión caducada (Login/Flujo 10.4): [sessionExpired] enciende el aviso en línea «Tu sesión ha caducado» (con
      * [expiredWithGoogle], la variante de Google) con [email] escrito. [returnUid]: se abrió encima de la app (10.3) con
@@ -32,7 +31,6 @@ object Routes {
      * arranque, con Acceso debajo.
      */
     @Serializable data class SignIn(
-        val passwordChanged: Boolean = false,
         val email: String = "",
         val sessionExpired: Boolean = false,
         val expiredWithGoogle: Boolean = false,
@@ -42,12 +40,6 @@ object Routes {
 
     /** «Confirma tu correo» (LOG-08.2), con el correo que se había escrito en Iniciar sesión. */
     @Serializable data class RecoverPassword(val email: String = "")
-
-    /** «Crea una nueva contraseña» (LOG-08.8): se abre con el enlace del correo de Firebase ([oobCode]; GA-LINKS). */
-    @Serializable data class NewPassword(val oobCode: String) {
-        /** Sin el código: cambia la contraseña de la cuenta y no debe acabar en ningún log. */
-        override fun toString() = "NewPassword"
-    }
     @Serializable data object CompleteProfile
 
     // Pestañas (B1): un grafo anidado por pestaña con su pantalla raíz. Cambiar de pestaña guarda la pila de la que se
@@ -81,14 +73,13 @@ object Routes {
 
     /**
      * Perfil de otro competidor (profile.md PRF-06), apilado en la pestaña de origen. Se abre por [userId] (ranking, Ver
-     * Hit) o por [username] exacto (enlace `hitbosss.app/<usuario>`, H16). [origin]: la pantalla de la que se viene (el
-     * `name` de `ProfileOrigin`, la etiqueta junto a la flecha, Q22). Con [userId], lo que el origen ya sabe del
-     * competidor ([username], [profilePic], [countryCode]) pinta la cabecera si la ficha no carga (H13). [fromLink]:
-     * abierta por un enlace; si el perfil no está o no hay conexión, «Enlace no disponible» (F15.7). El ViewModel los lee
-     * por su nombre.
+     * Hit, Métricas, el enlace `hitbosss://profile/<id>`). [origin]: la pantalla de la que se viene (el `name` de
+     * `ProfileOrigin`, la etiqueta junto a la flecha, Q22). Lo que el origen ya sabe del competidor ([username],
+     * [profilePic], [countryCode]) pinta la cabecera si la ficha no carga (H13). [fromLink]: abierta por un enlace;
+     * si el perfil no está o no hay conexión, «Enlace no disponible» (F15.7). El ViewModel los lee por su nombre.
      */
     @Serializable data class UserProfile(
-        val userId: String? = null,
+        val userId: String,
         val username: String? = null,
         val origin: String? = null,
         val profilePic: String? = null,
@@ -168,12 +159,14 @@ object Routes {
     @Serializable data object PendingHits
 
     /**
-     * Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss.app/hit/<id>` y los Hits de la 3.x.
-     * [fromLink]: abierto por un enlace; si el Hit no está o no hay conexión, «Enlace no disponible» (F15.7).
+     * Ver Hit (ranking.md RNK-07.1): desde una fila del ranking, el enlace `hitbosss://hit/<id>` y los Hits de la 3.x.
+     * [fromLink]: abierto por un enlace; si el Hit no está o no hay conexión, «Enlace no disponible» (F15.7). Un enlace
+     * con un id que no vale llega con [INVALID_HIT_ID]: «Enlace no disponible» sin pedir nada (F15.18).
      */
     @Serializable data class HitDetail(val hitId: Int, val fromLink: Boolean = false) {
         companion object {
             const val FROM_LINK = "fromLink"
+            const val INVALID_HIT_ID = 0
         }
     }
 

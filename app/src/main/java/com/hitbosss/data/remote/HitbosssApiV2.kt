@@ -159,16 +159,10 @@ interface HitbosssApiV2 {
     suspend fun getUser(@Path("id") userId: String, @Query("unit") unit: String? = null): UserProfileDto
 
     /**
-     * GET users/by-username/{username} → el mismo perfil que `getUser` (enlace `hitbosss.app/<usuario>`). Sensible a
-     * mayúsculas (H16): el nombre va tal cual. Errores: `USER_NOT_FOUND` (404), `UNIT_INVALID` (400).
-     */
-    @GET("users/by-username/{username}")
-    suspend fun getUserByUsername(@Path("username") username: String, @Query("unit") unit: String? = null): UserProfileDto
-
-    /**
      * GET users/{id}/hits → página de Hits publicados globales del usuario, los publicados más recientes primero.
-     * `sport` `null` = todos; `status` `all` | `ranked` | `beaten`. Al dueño le llegan también sus ocultos (`beaten`,
-     * `isHidden`, H5). Errores: `VALIDATION_ERROR` (400, `details.field`), `UNIT_INVALID` (400), `USER_NOT_FOUND` (404).
+     * `sport` `null` = todos; `status` `all` | `ranked` | `beaten`. Los ocultos no salen nunca, tampoco al dueño
+     * (F6.19: están en `hits/hidden`). Errores: `VALIDATION_ERROR` (400, `details.field`), `UNIT_INVALID` (400),
+     * `USER_NOT_FOUND` (404).
      */
     @GET("users/{id}/hits")
     suspend fun listUserHits(

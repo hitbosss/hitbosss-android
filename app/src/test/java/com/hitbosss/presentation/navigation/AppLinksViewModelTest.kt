@@ -93,60 +93,6 @@ class AppLinksViewModelTest {
         assertEquals(AppLink.Hit(7), bus.pending.value)
     }
 
-    /** F3.5: quien ha olvidado la contraseña no tiene sesión; el enlace del correo se abre en Acceso. */
-    @Test
-    fun `el enlace de recuperar contrasena se abre en Acceso y los demas esperan`() = runTest {
-        val reset = AppLink.ResetPassword("c0d3")
-        vm.toOpen.test {
-            assertNull(awaitItem())
-            bus.post(profile)
-            vm.onLocationChanged(SessionArea.Access, inApp = false, inAccess = true)
-            expectNoEvents()
-
-            bus.post(reset)
-            assertEquals(reset, awaitItem())
-        }
-    }
-
-    @Test
-    fun `el enlace de recuperar contrasena espera a que acabe el fundido del splash`() = runTest {
-        val reset = AppLink.ResetPassword("c0d3")
-        bus.post(reset)
-        vm.toOpen.test {
-            assertNull(awaitItem())
-            vm.onLocationChanged(SessionArea.Launch, inApp = false)
-            vm.onLocationChanged(SessionArea.Access, inApp = false, inAccess = false) // fundido del splash
-            expectNoEvents()
-
-            vm.onLocationChanged(SessionArea.Access, inApp = false, inAccess = true)
-            assertEquals(reset, awaitItem())
-        }
-    }
-
-    /** No es de ninguna sesión: p. ej. llega en la ficha de competición, se cancela la ficha y se abre en Acceso. */
-    @Test
-    fun `al salir de la sesion el enlace de recuperar contrasena se conserva y se abre en Acceso`() = runTest {
-        val reset = AppLink.ResetPassword("c0d3")
-        vm.onLocationChanged(SessionArea.Session, inApp = false) // ficha de competición
-        bus.post(reset)
-
-        vm.onLocationChanged(SessionArea.Access, inApp = false, inAccess = true)
-
-        assertEquals(reset, bus.pending.value)
-        vm.toOpen.test { assertEquals(reset, awaitItem()) }
-    }
-
-    @Test
-    fun `con sesion el enlace de recuperar contrasena se abre en la app`() = runTest {
-        val reset = AppLink.ResetPassword("c0d3")
-        vm.onLocationChanged(SessionArea.Session, inApp = true)
-        vm.toOpen.test {
-            assertNull(awaitItem())
-            bus.post(reset)
-            assertEquals(reset, awaitItem())
-        }
-    }
-
     @Test
     fun `publicar sin enlace no borra el pendiente`() {
         bus.post(profile)

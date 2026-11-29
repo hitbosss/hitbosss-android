@@ -213,19 +213,6 @@ class SignInScreenTest {
         assertEquals(emptyList<SignInAction>(), actions)
     }
 
-    /** LOG-08.10: al llegar de cambiar la contraseña, el aviso con un solo botón; «Aceptar» lo cierra. */
-    @Test
-    fun `el aviso de contrasena cambiada sale encima y aceptar lo cierra`() {
-        show(SignInUiState(passwordChanged = true))
-
-        compose.onNodeWithText("CONTRASEÑA CAMBIADA").assertExists()
-        compose.onNodeWithText("¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.").assertExists()
-        compose.onNodeWithText("CANCELAR").assertDoesNotExist()
-        compose.onNodeWithText("ACEPTAR").performClick()
-
-        assertEquals(listOf(SignInAction.DismissPasswordChanged), actions)
-    }
-
     /** Lo escrito se ve en el campo, y con los dos campos escritos el botón se activa. */
     @Test
     fun `lo escrito se ve en el campo y activa el boton`() {

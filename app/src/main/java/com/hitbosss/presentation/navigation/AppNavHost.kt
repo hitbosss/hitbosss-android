@@ -34,9 +34,9 @@ import com.hitbosss.presentation.feature.upload.uploadGraph
 /**
  * Grafo de la app: el shell ([AppShell]: barra, FAB, Toast) con un grafo por área (A6). Arranca en Launch, que decide
  * el destino. Si caduca la sesión, el diálogo «Tu sesión ha caducado» lleva a Iniciar sesión ([SessionExpiryEffect]).
- * Los enlaces (`hitbosss.app` y los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]). La
- * subida en segundo plano se ve encima del shell ([UploadStatusHost]) y, con el API en mantenimiento, la pantalla de
- * mantenimiento encima de todo ([MaintenanceHost]).
+ * Los enlaces (`hitbosss://`) se abren con el usuario en la app ([AppLinksEffect]). La subida en segundo plano se ve
+ * encima del shell ([UploadStatusHost]) y, con el API en mantenimiento, la pantalla de mantenimiento encima de todo
+ * ([MaintenanceHost]).
  */
 @Composable
 fun AppNavHost(

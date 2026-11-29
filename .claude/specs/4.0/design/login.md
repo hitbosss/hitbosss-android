@@ -120,9 +120,9 @@ y «Qué ocurre») de la columna indicada.
 | LOG-08.5 | Escribe el código · incompleto | Flujo 08 · x2560 · r0c2–c3/r1c3 | Happy path |
 | LOG-08.6 | Escribe el código · incorrecto | Flujo 08 · x3070 · r0c3/r1c3 | Validación |
 | LOG-08.7 | Escribe el código · correcto | Flujo 08 · x3580 · r0c4/r1c4 | Happy path |
-| LOG-08.8 | Nueva contraseña · vacía | Flujo 08 · x4090 · r0c4/r1c4 | Happy path |
-| LOG-08.9 | Nueva contraseña · escrita | Flujo 08 · x4600 · r0c5/r1c5 | Happy path |
-| LOG-08.10 | «Contraseña cambiada» sobre Iniciar sesión | Flujo 08 · x5110 · r0c5–c6/r1c5 | Happy path |
+| LOG-08.8 | Nueva contraseña · vacía (no se hace, F15.18) | Flujo 08 · x4090 · r0c4/r1c4 | Happy path |
+| LOG-08.9 | Nueva contraseña · escrita (no se hace, F15.18) | Flujo 08 · x4600 · r0c5/r1c5 | Happy path |
+| LOG-08.10 | «Contraseña cambiada» sobre Iniciar sesión (no se hace, F15.18) | Flujo 08 · x5110 · r0c5–c6/r1c5 | Happy path |
 | LOG-09.1 | Novedades «Descubre «Progreso»» | Flujo 09 · x520 · r0c0/r1c0 | Happy path |
 | LOG-10.1 | Actualización obligatoria | Figma 2026-11-28 · Login · Flujo 10 (Novedades, sin PDF) | Bloqueo |
 | LOG-10.2 | Mantenimiento | Flujo 10 | Bloqueo |
@@ -861,6 +861,8 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 
 ### 08.8 / 08.9 — Crea una nueva contraseña
 
+> No se hace (F15.18): `hitbosss.app` no existe; el enlace del correo abre la página de Firebase, como en la 3.x.
+
 - **Estructura**: título «Crea una nueva contraseña»; texto; «Nueva contraseña» + campo; «Confirmar nueva
   contraseña» + campo (foco en 08.9); Button Primary «Cambiar contraseña».
 - **Textos**: «Crea una nueva contraseña» · «Asegúrate de que sea diferente a las anteriores por seguridad.» ·
@@ -871,6 +873,8 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
   para confirmarla y «Restaurar contraseña» la cambia.»
 
 ### 08.10 — Contraseña cambiada
+
+> No se hace (F15.18): `hitbosss.app` no existe; el enlace del correo abre la página de Firebase, como en la 3.x.
 
 - **Estructura**: LOG-02.2 (vacía) bajo scrim + DS `Dialog`: título «Contraseña cambiada», mensaje, «Aceptar».
 - **Textos**: «Contraseña cambiada» · «¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.»
@@ -887,6 +891,8 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
   dibujada) → el enlace del correo (`mode=resetPassword&oobCode=…`) abre la app por **App Link** (el
   `assetlinks.json` entra en la 4.0, P17) → 08.8 → `confirmPasswordReset(oobCode, nueva)` → 08.10. Las pantallas
   de código (08.4–08.7) quedan para cuando exista backend.
+- **F15.18**: 08.8–08.10 no se hacen: `hitbosss.app` no existe; el enlace del correo abre la página de Firebase,
+  como en la 3.x. La app solo hace 08.2/08.3 y el aviso «Revisa tu correo».
 
 ---
 
@@ -1077,7 +1083,8 @@ Textos comunes: «Saltar», «Siguiente», «Entendido».
 
 1. **Código de 5 dígitos** (LOG-08.4–08.7): no hay endpoint; Firebase solo envía enlaces. `sources.md` lo deja
    para «Después» y P18 dice «Login sin cambios de API». Propuesta 4.0: enlace de Firebase + App Link
-   (`assetlinks.json`, P17) + `confirmPasswordReset` en 08.8. Tampoco se puede cumplir «diferente a las
+   (`assetlinks.json`, P17) + `confirmPasswordReset` en 08.8. **No se hace (F15.18)**: `hitbosss.app` no existe; el
+   enlace del correo abre la página de Firebase, como en la 3.x. Tampoco se puede cumplir «diferente a las
    anteriores» (Firebase no guarda historial).
 2. **Formato del nombre**: el Figma dice 25 caracteres y «Letras, números y guion bajo»; D14 y el OpenAPI dicen
    3–16 y también «.» (sin empezar/acabar ni repetir). El error `USERNAME_INVALID` tiene copy en el contrato pero

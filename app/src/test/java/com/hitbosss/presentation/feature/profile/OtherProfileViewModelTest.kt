@@ -76,7 +76,6 @@ class OtherProfileViewModelTest {
         var report: Result<Unit> = Result.success(Unit),
     ) : ProfileRepository {
         val userCalls = mutableListOf<String>()
-        val usernameCalls = mutableListOf<String>()
         val hitsUserIds = mutableListOf<String>()
         val progressUserIds = mutableListOf<String>()
         val reports = mutableListOf<Triple<String, ReportReason, String?>>()
@@ -85,11 +84,6 @@ class OtherProfileViewModelTest {
 
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
             userCalls += userId
-            return user
-        }
-
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> {
-            usernameCalls += username
             return user
         }
 
@@ -136,17 +130,15 @@ class OtherProfileViewModelTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() = Unit
     }
 
-    /** La ruta como la monta `openUserProfile` (ranking, Ver Hit) o el enlace (solo el nombre). */
+    /** La ruta como la monta `openUserProfile` (ranking, Ver Hit) o el enlace (solo el id). */
     private fun viewModel(profiles: FakeProfiles, route: Routes.UserProfile) = ProfileViewModel(
         SavedStateHandle(
             listOfNotNull(
-                route.userId?.let { Routes.UserProfile.USER_ID to it },
+                Routes.UserProfile.USER_ID to route.userId,
                 route.username?.let { Routes.UserProfile.USERNAME to it },
                 route.origin?.let { Routes.UserProfile.ORIGIN to it },
                 route.profilePic?.let { Routes.UserProfile.PROFILE_PIC to it },
@@ -190,43 +182,15 @@ class OtherProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("uid-jorge"), profiles.userCalls)
-        assertTrue(profiles.usernameCalls.isEmpty())
         assertTrue(profiles.positionCalls.isEmpty())
         assertEquals(jorge, vm.loadedUser())
-        assertEquals("https://hitbosss.app/Jorge_Ruiz", vm.state.value.profileLink)
+        assertEquals("http://10.0.2.2:3001/api/deeplink/profile/uid-jorge", vm.state.value.profileLink)
     }
 
     @Test
-    fun `por nombre pide by-username tal cual y sus pestañas usan el id de la respuesta`() = runTest(dispatcher) {
-        val profiles = FakeProfiles(Result.success(jorge))
-        val vm = viewModel(profiles, Routes.UserProfile(username = "Jorge_Ruiz"))
-        // Sin id todavía: ni los tres puntos (no se podría denunciar) ni petición de Hits.
-        assertFalse(vm.state.value.canOpenOptions)
-        assertNull(vm.state.value.origin)
-        vm.onAction(ProfileAction.SelectTab(ProfileTab.Progress))
-        advanceUntilIdle()
-
-        assertEquals(listOf("Jorge_Ruiz"), profiles.usernameCalls)
-        assertTrue(profiles.userCalls.isEmpty())
-        assertEquals(listOf("uid-jorge"), profiles.progressUserIds)
-        assertTrue(vm.state.value.progress is ProgressContent.Loaded)
-        assertTrue(vm.state.value.canOpenOptions)
-
-        vm.onAction(ProfileAction.SelectTab(ProfileTab.Hits))
-        advanceUntilIdle()
-        assertTrue(profiles.hitsUserIds.isNotEmpty())
-        assertTrue(profiles.hitsUserIds.all { it == "uid-jorge" })
-
-        // Recargar vuelve a pedir por id.
-        vm.onAction(ProfileAction.Refresh)
-        advanceUntilIdle()
-        assertEquals(listOf("uid-jorge"), profiles.userCalls)
-    }
-
-    @Test
-    fun `mi ficha abierta por nombre es la mía, sin tres puntos y con RK`() = runTest(dispatcher) {
+    fun `mi ficha abierta por enlace es la mía, sin tres puntos y con RK`() = runTest(dispatcher) {
         val profiles = FakeProfiles(Result.success(ProfileFixtures.user()))
-        val vm = viewModel(profiles, Routes.UserProfile(username = "marcos_vidal"))
+        val vm = viewModel(profiles, Routes.UserProfile("uid-marcos", fromLink = true))
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isOwn)
@@ -236,7 +200,7 @@ class OtherProfileViewModelTest {
 
     @Test
     fun `USER_NOT_FOUND de la ficha deja el estado ya no existe, sin tres puntos`() = runTest(dispatcher) {
-        listOf(fromRanking, Routes.UserProfile(username = "Jorge_Ruiz")).forEach { route ->
+        listOf(fromRanking, Routes.UserProfile("uid-jorge")).forEach { route ->
             val vm = viewModel(FakeProfiles(Result.failure(httpError(404, "USER_NOT_FOUND"))), route)
             advanceUntilIdle()
 
@@ -284,7 +248,7 @@ class OtherProfileViewModelTest {
 
     // Abierta por un enlace (F15.7, Perfil · Flujo 04)
 
-    private val fromLink = Routes.UserProfile(username = "Jorge_Ruiz", fromLink = true)
+    private val fromLink = Routes.UserProfile("uid-jorge", fromLink = true)
 
     @Test
     fun `por enlace, USER_NOT_FOUND es Perfil no disponible y desde la app sigue siendo ya no existe`() = runTest(dispatcher) {
@@ -323,7 +287,7 @@ class OtherProfileViewModelTest {
         advanceUntilIdle()
         assertEquals(jorge, vm.loadedUser())
         assertNull(vm.state.value.linkProblem)
-        assertEquals(listOf("Jorge_Ruiz", "Jorge_Ruiz"), profiles.usernameCalls)
+        assertEquals(listOf("uid-jorge", "uid-jorge"), profiles.userCalls)
     }
 
     @Test
@@ -401,9 +365,12 @@ class OtherProfileViewModelTest {
 
         vm.events.test {
             vm.onAction(ProfileAction.ShareLink)
-            assertEquals(ProfileEvent.ShareLink("Jorge_Ruiz", "https://hitbosss.app/Jorge_Ruiz"), awaitItem())
+            assertEquals(
+                ProfileEvent.ShareLink("Jorge_Ruiz", "http://10.0.2.2:3001/api/deeplink/profile/uid-jorge"),
+                awaitItem(),
+            )
             vm.onAction(ProfileAction.CopyLink)
-            assertEquals(ProfileEvent.CopyLink("https://hitbosss.app/Jorge_Ruiz"), awaitItem())
+            assertEquals(ProfileEvent.CopyLink("http://10.0.2.2:3001/api/deeplink/profile/uid-jorge"), awaitItem())
         }
         assertTrue(vm.state.value.linkCopied)
         assertEquals(ProfileSheet.Share, vm.state.value.sheet)

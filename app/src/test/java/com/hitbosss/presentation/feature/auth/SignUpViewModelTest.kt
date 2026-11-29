@@ -86,8 +86,6 @@ class SignUpViewModelTest {
         }
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
     }
 
     /** `GET /login`: las respuestas en orden (la última se repite). */

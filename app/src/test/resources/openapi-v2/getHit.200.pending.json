@@ -13,6 +13,7 @@
   "position": null,
   "previousPosition": null,
   "improvement": null,
+  "improvementHitPoints": null,
   "total": {
     "value": 107.5,
     "unit": "kg"

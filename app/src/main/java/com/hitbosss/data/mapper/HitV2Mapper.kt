@@ -46,6 +46,7 @@ fun HitDetailDto.toDomain(): HitDetail = HitDetail(
     isOwn = isOwn,
     isHidden = isHidden,
     ownerBests = ownerBests.mapNotNull { it.toDomain() },
+    improvementHitPoints = improvementHitPoints,
 )
 
 /** Un HIT de `ownerBests`, o `null` (se quita) si la app no sabe pintar su deporte o su ejercicio. */

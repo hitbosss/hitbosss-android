@@ -153,40 +153,4 @@ class ProfileStatsTest {
         assertEquals(0.3, totals.hitPoints, 0.0)
     }
 
-    // Ocultos (B35)
-
-    private fun hit(id: Int, sport: Sport, hidden: Boolean, status: HitRankStatus = HitRankStatus.Beaten) = HitSummary(
-        hitId = id,
-        sport = sport,
-        exercise = ExerciseId.forSport(sport).first(),
-        total = Weight(100.0, kg),
-        hitPoints = 70.0,
-        videoUrl = null,
-        performedAt = 1_700_000_000,
-        publishedAt = 1_700_000_100,
-        status = status,
-        position = null,
-        isHidden = hidden,
-    )
-
-    @Test
-    fun `los ocultos salen de la lista y se descuentan de los contadores`() {
-        val list = listOf(
-            hit(1, Sport.Powerlifting, hidden = false, status = HitRankStatus.Ranked),
-            hit(2, Sport.Powerlifting, hidden = true),
-            hit(3, Sport.Crossfit, hidden = false),
-        )
-        assertEquals(listOf(1, 3), ProfileStats.withoutHidden(list).map { it.hitId })
-
-        val hidden = listOf(hit(2, Sport.Powerlifting, true), hit(4, Sport.Powerlifting, true), hit(5, Sport.Crossfit, true))
-        assertEquals(3, ProfileStats.hiddenCount(hidden))
-        assertEquals(2, ProfileStats.hiddenCount(hidden, Sport.Powerlifting))
-        assertEquals(1, ProfileStats.hiddenCount(hidden, Sport.Crossfit))
-        // Lo que no viene marcado como oculto no se cuenta.
-        assertEquals(0, ProfileStats.hiddenCount(listOf(hit(6, Sport.Crossfit, hidden = false))))
-
-        // «Superados · N Hits» y «{n} Hits» de la hoja: `total` del servidor menos los ocultos, nunca negativo.
-        assertEquals(6, ProfileStats.visibleCount(total = 8, hidden = 2))
-        assertEquals(0, ProfileStats.visibleCount(total = 1, hidden = 3))
-    }
 }

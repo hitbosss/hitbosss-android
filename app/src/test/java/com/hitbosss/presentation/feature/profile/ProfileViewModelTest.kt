@@ -79,7 +79,6 @@ class ProfileViewModelTest {
             return positions.getValue(sport)
         }
 
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun listUserHits(
             userId: String,
             sport: Sport?,
@@ -104,8 +103,6 @@ class ProfileViewModelTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() = Unit
     }

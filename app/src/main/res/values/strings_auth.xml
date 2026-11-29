@@ -33,7 +33,7 @@
     <string name="auth_sign_up_google">Registrarse con Google</string>
     <string name="auth_sign_up_have_account">¿Ya tienes cuenta?</string>
 
-    <!-- Reglas de una contraseña nueva (LOG-05.4; también en «Crea una nueva contraseña»). met/unmet: estado de cada
+    <!-- Reglas de una contraseña nueva (LOG-05.4). met/unmet: estado de cada
          requisito para TalkBack (sin dibujo). -->
     <string name="auth_password_rules_hint">Mínimo 8 caracteres, con mayúscula, número y carácter especial</string>
     <string name="auth_password_rules_error">La contraseña no cumple los requisitos.</string>
@@ -52,30 +52,16 @@
     <string name="auth_accept_terms"><![CDATA[Acepto los <a href="terms">Términos y condiciones de uso</a>]]></string>
     <string name="auth_terms_sheet_message">Para continuar, acepta nuestra Política de privacidad y nuestros Términos y condiciones de uso.</string>
 
-    <!-- Recuperar contraseña (LOG-08.2/08.3, 08.8/08.9, 08.10). Etiqueta del correo: auth_email; errores:
-         err_invalid_email (strings.xml), las reglas de la contraseña (auth_password_rules_*) y auth_passwords_no_match.
-         El Figma dice «un código» (08.4–08.7, que no se hacen, B13): se envía un enlace. El botón es «Restaurar
-         contraseña» como en las notas (A20.3). El aviso de enlace enviado y el de enlace caducado no están dibujados (B6). «Cuenta: {correo}» y el aviso con la sesión
-         de otra cuenta (auth_password_changed_other_account_message) tampoco (provisionales). -->
+    <!-- Recuperar contraseña (LOG-08.2/08.3). Etiqueta del correo: auth_email; error: err_invalid_email (strings.xml).
+         El Figma dice «un código» (08.4–08.7, que no se hacen, B13): se envía un enlace, que abre la página de Firebase
+         («Crea una nueva contraseña», 08.8–08.10, no está en la app: F15.18). El botón es «Restaurar contraseña» como
+         en las notas (A20.3). El aviso de enlace enviado no está dibujado (B6). -->
     <string name="auth_recover_title">Recuperar contraseña</string>
     <string name="auth_recover_email_title">Confirma tu correo</string>
     <string name="auth_recover_email_message">Escribe tu correo y te enviaremos un enlace para cambiar tu contraseña.</string>
     <string name="auth_recover_submit">Restaurar contraseña</string>
     <string name="auth_recover_sent_title">Revisa tu correo</string>
     <string name="auth_recover_sent_message">Si hay una cuenta con %1$s, te hemos enviado un enlace para cambiar tu contraseña.</string>
-    <string name="auth_new_password_title">Crea una nueva contraseña</string>
-    <string name="auth_new_password_message">Asegúrate de que sea diferente a las anteriores por seguridad.</string>
-    <string name="auth_new_password_account">Cuenta: %1$s</string>
-    <string name="auth_new_password">Nueva contraseña</string>
-    <string name="auth_new_password_placeholder">Escribe la nueva contraseña</string>
-    <string name="auth_new_password_confirm">Confirmar nueva contraseña</string>
-    <string name="auth_new_password_confirm_placeholder">Repite la nueva contraseña</string>
-    <string name="auth_link_expired_title">Enlace caducado</string>
-    <string name="auth_link_expired_message">El enlace para cambiar la contraseña ha caducado o ya se ha usado. Pide uno nuevo.</string>
-    <string name="auth_link_expired_action">Pedir otro enlace</string>
-    <string name="auth_password_changed_title">Contraseña cambiada</string>
-    <string name="auth_password_changed_message">¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.</string>
-    <string name="auth_password_changed_other_account_message">¡Listo! Ya has cambiado la contraseña de %1$s. La sesión abierta en este móvil no cambia.</string>
 
     <!-- Ficha de competición (LOG-06). Cabecera, tarjeta (LOG-06 «Esqueleto común») y paso del nombre (06.2–06.4). La
          tarjeta pinta «—» donde falta un dato y «{país} · {género}» con ds_ranking_values. El contador «{n}/16» (B11; el

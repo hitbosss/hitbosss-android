@@ -16,7 +16,7 @@
 
 El Perfil es la **ficha del competidor**. La misma ficha sirve para el perfil propio (pestaña Perfil del Tab Bar) y el
 de otro competidor (se abre desde el Ranking, desde «Ver perfil» del visor de un Hit o desde un enlace
-`hitbosss.app/<usuario>`). Cambian las acciones de la cabecera y el contenido de Resumen (propio: Mejores marcas;
+`hitbosss://profile/<id>`, el que redirige el enlace del API; F15.18). Cambian las acciones de la cabecera y el contenido de Resumen (propio: Mejores marcas;
 ajeno: Cara a cara). Nota DISEÑO del Figma (Flujo 06): «Mi perfil y el de otro competidor usan la misma ficha;
 cambian las acciones y aparece el cara a cara».
 
@@ -59,7 +59,7 @@ flowchart LR
   RG -->|fila| HV[Ver Hit · carrusel del competidor]
   HV -->|Ver perfil| O[PRF-06 Perfil de otro]
   R[Ranking · ranking.md] -->|fila| O
-  LNK[hitbosss.app/usuario] --> O
+  LNK[enlace del API · hitbosss://profile/id] --> O
   O -->|foto| F[PRF-08 Visor de foto]
   O -->|tres puntos| OP[PRF-09.1 Opciones del perfil]
   OP --> SH[PRF-09.4 Compartir perfil · solo enlace]
@@ -179,7 +179,7 @@ salen de medir el PDF y no de una ficha del DS.
 - **Comportamiento al hacer scroll**: no dibujado. El DS (Header) tiene la variante **Compact** «versión colapsada al
   hacer scroll, con fondo oscuro fijo» (Q7).
 
-Datos (`GET /v2/users/{id}` o `/by-username/{username}` → `UserProfile`):
+Datos (`GET /v2/users/{id}` → `UserProfile`; `by-username` ya no se usa, F15.18):
 
 | Elemento | Campo | Regla |
 |---|---|---|
@@ -548,7 +548,8 @@ perfil», «Inicio del Hit guardado», «Hit eliminado».
 - **Referencia**: Flujo 03 · carril «COPIAR EL ENLACE DE TU PERFIL», r2c0–r2c1, r3c1 (marco x 1030–1420). Subtítulo:
   «Con «Copiar enlace» se copia el enlace del perfil, no el cromo. El botón confirma que se ha copiado.»
 - **Estructura**: el botón pasa a «ENLACE COPIADO» con icono check verde; Toast «Enlace copiado».
-- **Interacción**: copia `hitbosss.app/<username>` al portapapeles; háptica de éxito; la hoja no se cierra.
+- **Interacción**: copia el enlace de tu perfil al portapapeles (el del API por id, F15.18: ver «Enlaces del perfil y del
+  Hit»); háptica de éxito; la hoja no se cierra.
 - **Notas del Figma**: QUÉ OCURRE «Hoja abierta desde Compartir (carril anterior). Debajo del cromo está el botón
   «Copiar enlace».» QUÉ OCURRE «Se copia hitbosss.app/username al portapapeles. El botón pasa a «Enlace copiado» con un
   check y aparece un aviso; la hoja sigue abierta. El flujo termina aquí: el usuario pega el enlace donde quiera.»
@@ -764,7 +765,8 @@ perfil», «Inicio del Hit guardado», «Hit eliminado».
 - **Referencia**: Flujo 09 · r0c2–r0c3, r1c3 (estado «Alternativa»); Flujo 03 carril azul «AL VISITAR EL PERFIL DE
   OTRA PERSONA · SOLO ENLACE · SIN CROMO», r6c1–r6c4 y r7c1–r7c4.
 - **Estructura**: hoja: Sheet Header «COMPARTIR PERFIL» + «CERRAR»; texto; campo de solo lectura (Text Field con borde,
-  radio ≈8) con «hitbosss.app/jorge_ruiz» e icono share a la derecha; Button primario rojo «COMPARTIR ENLACE»; Button
+  radio ≈8) con «hitbosss.app/jorge_ruiz» (en la app, el enlace del API sin el esquema, F15.18) e icono share a la
+  derecha; Button primario rojo «COMPARTIR ENLACE»; Button
   negro «COPIAR ENLACE».
 - **Textos**: «Compartir perfil», «Cerrar», «Comparte el enlace de este perfil para que otros competidores vean sus
   Hits y su posición en el ranking.» (versión del Flujo 09; el Flujo 03 dice «… de tu perfil … tus Hits y tu
@@ -787,17 +789,21 @@ perfil», «Inicio del Hit guardado», «Hit eliminado».
   persona; el botón pasa a «Enlace copiado» y aparece un aviso. La hoja no se cierra. Aquí termina el flujo.» DISEÑO
   «Háptica de éxito al copiar.»
 
-## Enlaces `hitbosss.app/<usuario>` (deeplink del perfil)
+## Enlaces del perfil y del Hit (F15.18)
 
-- El enlace que se comparte y copia es `hitbosss.app/<username>` (Figma). Al abrirlo: `GET
-  /v2/users/by-username/{username}` (coincidencia **exacta y sensible a mayúsculas**: el enlace debe llevar el
-  `username` tal cual, no en minúsculas). `isOwn` → tu ficha; si no, la ficha ajena apilada. `USER_NOT_FOUND`
-  (nombre cambiado o cuenta borrada) y abrir sin sesión (P3: todo pide sesión) **no están dibujados** (Q30).
-  → **Dibujados en el Figma del 2026-11-28**: PRF-N04 (hecho en F15.7). D7: el formato del enlace y el parseo **no
-  se tocan** (lo que el Figma pinta como `hitbosss.com/…` se ignora).
-- Android App Links: `intent-filter` con `autoVerify` para `https://hitbosss.app/*` + `assetlinks.json` con la huella
-  de la firma de Google Play (P17, C10). En el portapapeles conviene `https://hitbosss.app/<username>` aunque la UI
-  muestre «hitbosss.app/…» (Q20).
+> **F15.18 (2026-11-29)**: el dominio `hitbosss.app` no existe ni está previsto. Lo que el Figma pinta como
+> `hitbosss.app/<usuario>` (y `hitbosss.com/…`) se sustituye por los enlaces del API.
+
+- Perfil: se comparte y se copia `<base del API>/api/deeplink/profile/<userId>` (por id, no por nombre: cambiar de
+  nombre ya no rompe el enlace). El API responde 302 a `hitbosss://profile/<userId>`; la app abre la ficha
+  (`GET /v2/users/{id}`; si no existe, «Enlace no disponible», PRF-N04). El campo de PRF-09.4 lo enseña sin el esquema;
+  se copia y se comparte con él (Q20).
+- Hit: «Copiar enlace» de Compartir Hit copia `<base del API>/api/deeplink/hit/<hitId>` → 302 a `hitbosss://hit/<hitId>`
+  → Ver Hit (`GET /v2/hits/{id}`, carrusel por `ownerBests`; `HIT_NOT_FOUND` → «Hit no disponible»). Un id que no es un
+  entero positivo (`hitbosss://hit/abc`) → «Hit no disponible» sin pedir nada.
+- `hitbosss://group|event/<id>` (Comunidad, fuera de la 4.0) y los desconocidos abren la app sin destino.
+- Sin App Links ni `autoVerify` (el manifest solo declara el esquema `hitbosss`). La vista previa Open Graph del Figma
+  (tarjeta de WhatsApp) no existe: el enlace del API no tiene página.
 
 ## PRF-N04 — Abrir un enlace de perfil (Figma 2026-11-28 · Perfil · Flujo 04; F15.7)
 
@@ -1051,7 +1057,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | H13 | Error de la ficha ajena «Se mantiene la cabecera» con peso/altura/edad: si falla `GET /v2/users/{id}` no hay esos datos | Cabecera con lo que trae el origen (`UserRef`: usuario, foto, país) y «—» en el resto, o caché (Q26) |
 | H14 | Denuncia: el API admite `comment` (≤1000) y el Figma no dibuja campo | Q28 |
 | H15 | Progreso propio incluye entrenamientos sin vídeo (D13, P14) pero el texto dice «desde tu primer Hit» | Aceptar o cambiar el texto (Q39) |
-| H16 | `by-username` es sensible a mayúsculas | El enlace siempre con `username` exacto; nunca pasarlo a minúsculas |
+| H16 | `by-username` es sensible a mayúsculas | (Histórico, F15.18: el enlace va por id y `by-username` no se usa.) El enlace siempre con `username` exacto; nunca pasarlo a minúsculas |
 | H17 | `GET /users/{id}/hits` y `/progress` con `{id}` inexistente: pendiente en el contrato (`USER_NOT_FOUND` o vacío) | Tratar ambos como «no encontrado» |
 | H18 | «N Hits subidos» no está en el perfil (solo en el visor, `HitDetail.user.hitsCount`) | Nada: el perfil no lo pinta. Tampoco hay **nivel global** en la cabecera (no se pinta) |
 
@@ -1088,7 +1094,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | Q27 | Tocar **tu** foto en tu perfil: ¿abre el visor? | DS Visor («desde el ranking o desde el perfil»); no dibujado | Sí, mismo visor |
 | Q28 | Denuncia: ¿selección inicial?, ¿botón deshabilitado sin motivo?, ¿campo de comentario (sobre todo en «Otro motivo»)?, ¿enviando y error? | Flujo 09 r0c1–r1c2 | Sin selección + botón deshabilitado; campo opcional al elegir «Otro motivo»; error con Toast |
 | Q29 | Mensaje al compartir el perfil de **otro**: el dibujado es «Mira mi perfil en HitBosss» | Flujo 03 r6c3 | «Mira el perfil de {username} en HitBosss» |
-| Q30 | Abrir `hitbosss.app/<usuario>` sin sesión o con un usuario que ya no existe. **Resuelta** (PRF-N04, F15.7) | No dibujado (hasta el Figma del 2026-11-28) | Login y volver al perfil; Empty State «no encontrado» |
+| Q30 | Abrir un enlace de perfil (`hitbosss://profile/<id>`, F15.18; antes `hitbosss.app/<usuario>`) sin sesión o con un usuario que ya no existe. **Resuelta** (PRF-N04, F15.7) | No dibujado (hasta el Figma del 2026-11-28) | Login y volver al perfil; Empty State «no encontrado» |
 | Q31 | Valor inicial de los contadores del vídeo (HitPoints, puesto) | Storyboard r2c0 (07, 08) | HP desde 0; puesto desde N |
 | Q32 | Fondo de la fase 2: ¿último fotograma congelado o el vídeo sigue? | Storyboard r1c1–r2c2 | Último fotograma congelado (la duración total no incluye más vídeo) |
 | Q33 | Compartir un Hit que ya no cuenta (`position: null`): ¿fila Ranking global sin puesto? | Documentación r2c0 | Ocultar la fila |
@@ -1106,7 +1112,7 @@ Rutas bajo `app/src/main/java/com/hitbosss/`.
 
 | Fichero | Qué hace hoy | 4.0 |
 |---|---|---|
-| `presentation/feature/profile/ProfileScreen.kt` (1115 l.) | Perfil v1: cabecera, pestañas Marcas/HITS, segmento Ranking/Grupos/Eventos, tarjetas de grupo y evento, `SportMarksCard` con TOP %, rejilla de HITs con Subidos/En ranking y píldoras de deporte, `HitThumb`, menú ⋮ (Compartir/Denunciar/Cancelar), `ReportDialog` con comentario libre, `shareProfile` con `deeplink/profile/{userId}` | **Se rehace** con C1–C9. Se **borra**: todo lo de grupos y eventos (`RecordTab`, `ProfileGroupCard`, `ProfileEventCard`, `StatExerciseRow`/`StatTotalRow`), TOP %, `HitSubSegment`, píldoras `SportFilter`, `ProfileMenuSheet` y `ReportDialog` (pasan a PRF-09.1/09.2), `shareProfile` (pasa a `hitbosss.app/<username>`). Se **aprovecha**: la idea de `HitThumb` (Coil `VideoFrameDecoder` + `videoFrameMillis`, cambiando el segundo, H4) y `rememberExerciseTitleResolver` |
+| `presentation/feature/profile/ProfileScreen.kt` (1115 l.) | Perfil v1: cabecera, pestañas Marcas/HITS, segmento Ranking/Grupos/Eventos, tarjetas de grupo y evento, `SportMarksCard` con TOP %, rejilla de HITs con Subidos/En ranking y píldoras de deporte, `HitThumb`, menú ⋮ (Compartir/Denunciar/Cancelar), `ReportDialog` con comentario libre, `shareProfile` con `deeplink/profile/{userId}` | **Se rehace** con C1–C9. Se **borra**: todo lo de grupos y eventos (`RecordTab`, `ProfileGroupCard`, `ProfileEventCard`, `StatExerciseRow`/`StatTotalRow`), TOP %, `HitSubSegment`, píldoras `SportFilter`, `ProfileMenuSheet` y `ReportDialog` (pasan a PRF-09.1/09.2), `shareProfile` (pasa al enlace del API por id, F15.18). Se **aprovecha**: la idea de `HitThumb` (Coil `VideoFrameDecoder` + `videoFrameMillis`, cambiando el segundo, H4) y `rememberExerciseTitleResolver` |
 | `presentation/feature/profile/ProfileViewModel.kt` | Carga `GET users/profile/:id` + dos `GET ranking/:sport` para TOP %; borrar/ocultar/editar HIT; denunciar usuario; `RefreshCoordinator` + refresco por antigüedad | **Se adapta**: v2 (`/users/{id}`, `/users/{id}/hits`, `/progress`, `/users/{id}/report`), sin rankings v1. Se conservan el patrón de recarga (RefreshCoordinator, pull-to-refresh, guarda de concurrencia) y, si Q4 lo confirma, las acciones de Hit sobre v2 |
 | `presentation/feature/profile/HiddenHitsScreen.kt` / `HiddenHitsViewModel.kt` | Ajustes → HITs ocultos (v1 `GET ranking/hits/hidden`, restaurar, borrar) | **Se adapta** a `GET /v2/hits/hidden`, `PATCH …/visibility`, `DELETE`; la UI la define `settings.md` (Q5). **Hoy**: `feature/settings/ArchivedHits*` (F15.4) |
 | (4.0) `presentation/feature/hit/OwnHitActions*`, `EditHitStartRoute/ViewModel` | — | «Menú · Hit», Archivar con Deshacer, Eliminar y Editar inicio (C10, PRF-N11–N13; F15.3/F15.4) |
@@ -1115,7 +1121,7 @@ Rutas bajo `app/src/main/java/com/hitbosss/`.
 | `presentation/feature/hit/HitActions.kt` | `HitActionsViewModel`: denunciar HIT; exportar con Media3 (720×1280, `LAYOUT_SCALE_TO_FIT`, overlay de cabecera, outro 3 s con zoom y glitch, reintento sin efectos, compartir el crudo si falla) y compartir por `FileProvider` | **Se rehace el export** según ANI-SH (1080×1920, 30 fps, fases, overlays animados, audio del cierre). Se **aprovecha**: `runTransform` (Transformer → corrutina), descarga a caché, `shareFile`, la estrategia de reintento. Denunciar HIT pasa a `POST /v2/hits/{id}/report` con motivo (`ranking.md`) |
 | `presentation/feature/hit/HitVideoBranding.kt` | Dibuja con Canvas la tarjeta blanca semitransparente (nivel, rank, ejercicio, peso, fecha, points) y el outro (manAndWoman + logo + «DEMUESTRA \| COMPITE \| MEJORA» + badges) | **Se rehace**: cabecera de fase 1, tarjeta de fase 2 y cierre de fase 3 del Figma. Se reutiliza el enfoque (Canvas → bitmap/overlay) y `decode`/`drawCover` |
 | `presentation/feature/hit/HitVideoEffects.kt` | `slowZoom` (MatrixTransformation) y `GlitchEffect` (shader GLSL) para el outro | **Se borra** (el Figma no tiene zoom ni glitch); el patrón `GlEffect`/`BaseGlShaderProgram` sirve de base si hace falta un efecto propio (flash, desaturado) |
-| `core/deeplink/DeepLinkBus.kt` + `AndroidManifest.xml` (`hitbosss://`) | Cola del deeplink `hitbosss://group\|event/{id}` | **Se adapta**: quitar grupo/evento (P2); App Links `https://hitbosss.app/<username>` con `autoVerify` + `assetlinks.json` (P17, C10); resolver con `by-username`. Revisar `core/network/Environment.deeplinkBaseUrl` (`<api>/deeplink/`) y el redirect de `hitbosss-api/src/routes/api/deeplink.js` |
+| `core/deeplink/DeepLinkBus.kt` + `AndroidManifest.xml` (`hitbosss://`) | Cola del deeplink `hitbosss://group\|event/{id}` | **Hecho (F15.18)**: sin grupo/evento; sin App Links (`hitbosss.app` no existe): se comparten los enlaces del API (`Environment.deeplinkBaseUrl`, `<api>/deeplink/hit\|profile/<id>`) que redirigen a `hitbosss://hit\|profile/<id>` (`hitbosss-api/src/routes/api/deeplink.js`); el perfil se abre por id |
 | `data/remote/HitbosssApi.kt` | v1: `users/profile/{id}`, `users/{id}/report`, `ranking/{sport}`, `ranking/hit/{hitId}` (DELETE/PATCH), `…/visibility`, `ranking/hits/hidden` | Se sustituyen por v2 en esta área. Siguen en v1 lo que no es del perfil (Métricas, `personal-info`, `config`). Si Q12 = objetivo de Métricas: `metrics/strength/{exercise}/goal` (v1) |
 | `designsystem/components/HitPopup.kt`, `ErrorConnectionView.kt` | Popups y error de conexión v1 | Se sustituyen por los componentes del DS 4.0 (Dialog, Toast, Empty State) |
 | `res/drawable` `im_outro_bg`, `im_badge_*`, `im_logo_color_white`, `im_empty_group`, `im_empty_event` | Assets del outro y vacíos de comunidad | Outro: sustituir por los del Figma; vacíos de comunidad: borrar |

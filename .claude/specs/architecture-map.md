@@ -38,7 +38,7 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `core/dev/` | Solo con `BuildConfig.DEV_HOOKS` (R8 lo quita en release): `DevLogin` (extra `dev_custom_token`), `DevTestTags` (testTags como resource-id), `FakeS3Interceptor` (S3 falso, A25), `DevShareHitSample` |
 | `core/upload/` | Subida de Hits 4.0 (ADR-006): `PendingHitStore`, `UploadPipeline`, `UploadWorker` + `UploadScheduler` (WorkManager), `UploadNotifications` (detalle en F5, abajo) |
 | `core/video/`, `core/media/` | Exportar/recortar/remux (Media3), descarga del vídeo publicado; `ImageExporter` (cromo a la galería) |
-| `core/deeplink/` | `AppLink` (parseo de `https://hitbosss.app/…` y `hitbosss://`) + `DeepLinkBus` |
+| `core/deeplink/` | `AppLink` (parseo de `hitbosss://hit\|profile/<id>` y `savedhits`; genera los enlaces del API `<api>/deeplink/hit\|profile/<id>` que se comparten, F15.18) + `DeepLinkBus` |
 | `data/remote/` | `HitbosssApi.kt` (v1: solo lo que no migra, 26 endpoints = `02-api-client.md` §3), `HitbosssApiV2.kt` (v2, `/api/v2/`, 18), `dto/` y `dto/v2/` (`@Serializable`) |
 | `data/mapper/` | `toDomain()` DTO→modelo |
 | `data/repository/` | `XRepositoryImpl` — `runCatching { api...toDomain() }` → `Result` |
@@ -56,7 +56,7 @@ Features (`presentation/feature/`): `auth`, `forceupdate`, `hit`, `launch`, `leg
 `ranking`, `report`, `settings`, `tutorial`, `upload`, `whatsnew`.
 
 4.0 (F3) en `feature/auth/`: `Access*` (Acceso y «Sin conexión» de la primera apertura), `SignIn*`, `SignUp*` +
-`TermsSheet` (casillas por uid en `TermsRepository`), `RecoverPassword*` y `NewPassword*` (enlace de Firebase),
+`TermsSheet` (casillas por uid en `TermsRepository`), `RecoverPassword*` (el enlace del correo abre la página de Firebase),
 `ProfileSetup*` (la ficha: bienvenida, nombre con `UsernameRepository` v2, foto con `ProfilePhotoRepository`, país,
 género, fecha, altura y peso con `ProfileSetupWheel`, `CompetitorCard`; guardado `POST /users` + `PATCH personal-info`,
 «¡Ficha completa!»), piezas comunes `AuthFormParts`/`AuthValidation`/`PasswordRulesField`. `feature/whatsnew/`:
@@ -142,12 +142,12 @@ región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.
   ViewModels `@HiltViewModel` reciben repos/use cases por constructor. Nada de singletons manuales.
 - **Navegación** (4.0, F2): un solo `NavHost` dentro del `Scaffold` del shell; cada pestaña es un grafo anidado con su
   pila guardada (`navigateToTab`); salir de la sesión = `leaveMainTo(ruta)`. `MainActivity` es `singleTop` y los enlaces
-  (`https://hitbosss.app/…`, `hitbosss://` de la 3.x) pasan por `AppLink` → `DeepLinkBus` → `AppLinksEffect`. Arranque:
+  (`hitbosss://hit|profile/<id>`, a los que redirigen los enlaces del API que se comparten, F15.18) pasan por `AppLink`
+  → `DeepLinkBus` → `AppLinksEffect`. Arranque:
   splash de Compose (`feature/launch/`) sobre `core-splashscreen`; `LaunchViewModel` decide (config → sesión → `/login`,
   topes 4 + 6 s; si `/login` falla → a la app). Arranque → (actualización obligatoria | Acceso → Iniciar sesión |
   Crear cuenta (→ hoja de términos con Google) | Recuperar contraseña → ficha (`Routes.CompleteProfile` =
-  `ProfileSetupRoute`)) → shell con Ranking · Progreso · Perfil; el enlace de cambiar la contraseña
-  (`?mode=resetPassword&oobCode=`) abre `Routes.NewPassword` también sin sesión. Subir Hit, Hits pendientes, Ajustes,
+  `ProfileSetupRoute`)) → shell con Ranking · Progreso · Perfil. Subir Hit, Hits pendientes, Ajustes,
   Editar perfil, etc. cuelgan de las pestañas. **La navegación se cablea SOLO aquí**, no dentro de las pantallas.
 - **Recarga de datos**: `RefreshCoordinator` (`core/`) — invalidación **por acción** (p.ej. al publicarse un Hit o
   cambiar el sistema de medida se recargan ranking/perfil/progreso). Guarda de concurrencia, sin polling.

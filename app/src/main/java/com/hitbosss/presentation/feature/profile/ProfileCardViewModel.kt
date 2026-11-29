@@ -34,24 +34,26 @@ sealed interface CardExport {
  * La hoja Compartir perfil con el cromo (PRF-03.1–03.8).
  *
  * @param username el de tu ficha con la hoja abierta; `null` = cerrada.
+ * @param userId tu id: el del enlace que se comparte (F15.18).
  * @param linkCopied «Copiar enlace» ya tocado: el botón dice «Enlace copiado» hasta cerrar la hoja (PRF-03.5).
  * @param sharing el cromo va camino de Stories o WhatsApp: otro toque no lo repite.
  */
 data class ProfileCardUiState(
     val username: String? = null,
+    val userId: String? = null,
     val save: CardSaveState = CardSaveState.Idle,
     val linkCopied: Boolean = false,
     val sharing: Boolean = false,
 ) {
     val isOpen: Boolean get() = username != null
 
-    /** `https://hitbosss.app/<username>` exacto, con sus mayúsculas. */
-    val link: String? get() = username?.let(AppLink::profileUrl)
+    /** El enlace del API de tu perfil (`<api>/deeplink/profile/<userId>`, F15.18). */
+    val link: String? get() = userId?.takeIf { isOpen && it.isNotBlank() }?.let { AppLink.profileUrl(it) }
 }
 
 sealed interface ProfileCardAction {
     /** El icono Compartir de tu ficha (PRF-03.1). */
-    data class Open(val username: String) : ProfileCardAction
+    data class Open(val username: String, val userId: String) : ProfileCardAction
     data object Close : ProfileCardAction
 
     /** «Guardar» (PRF-03.2): se ignora mientras guarda o ya guardado. */
@@ -98,7 +100,7 @@ sealed interface ProfileCardEvent {
  * Compartir tu perfil con el cromo (profile.md PRF-03, C8; B26). El cromo lo dibuja la pantalla (Compose → PNG de
  * 1080 × 1920) cuando se le pide con [ProfileCardEvent.Render]; aquí se guarda en la galería como
  * `hitbosss-cromo-<username>.png` ([profileCardFileName]) o se deja en la caché para mandarlo a Stories o WhatsApp.
- * «Más» y «Copiar enlace» van con el enlace `https://hitbosss.app/<username>`, nunca con el cromo.
+ * «Más» y «Copiar enlace» van con el enlace de tu perfil ([ProfileCardUiState.link]), nunca con el cromo.
  */
 @HiltViewModel
 class ProfileCardViewModel @Inject constructor(
@@ -124,7 +126,8 @@ class ProfileCardViewModel @Inject constructor(
     fun onAction(action: ProfileCardAction) {
         val state = _state.value
         when (action) {
-            is ProfileCardAction.Open -> newSession(ProfileCardUiState(username = action.username))
+            is ProfileCardAction.Open ->
+                newSession(ProfileCardUiState(username = action.username, userId = action.userId))
             ProfileCardAction.Close -> newSession(ProfileCardUiState())
             ProfileCardAction.Save -> {
                 if (!state.isOpen || state.save != CardSaveState.Idle) return
@@ -142,7 +145,8 @@ class ProfileCardViewModel @Inject constructor(
             }
             ProfileCardAction.More -> {
                 val username = state.username ?: return
-                _events.trySend(ProfileCardEvent.ShareLink(username, AppLink.profileUrl(username)))
+                val url = state.link ?: return
+                _events.trySend(ProfileCardEvent.ShareLink(username, url))
             }
             ProfileCardAction.CopyLink -> {
                 val url = state.link ?: return
@@ -191,6 +195,7 @@ class ProfileCardViewModel @Inject constructor(
     /** Deja el cromo en la caché y lo manda a [app]; a WhatsApp, con el enlace. */
     private fun share(app: CardShareApp, image: PngImage?) {
         val username = _state.value.username ?: return
+        val link = _state.value.link
         if (!_state.value.sharing || shareJob?.isActive == true) return
         if (image == null) return shareFailed()
         val mine = session
@@ -200,8 +205,7 @@ class ProfileCardViewModel @Inject constructor(
             result.fold(
                 onSuccess = { uri ->
                     _state.update { it.copy(sharing = false) }
-                    val link = if (app == CardShareApp.WhatsApp) AppLink.profileUrl(username) else null
-                    _events.trySend(ProfileCardEvent.ShareImage(app, uri, link))
+                    _events.trySend(ProfileCardEvent.ShareImage(app, uri, link.takeIf { app == CardShareApp.WhatsApp }))
                 },
                 onFailure = { shareFailed() },
             )

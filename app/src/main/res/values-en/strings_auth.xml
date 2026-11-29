@@ -29,7 +29,7 @@
     <string name="auth_sign_up_google">Sign up with Google</string>
     <string name="auth_sign_up_have_account">Already have an account?</string>
 
-    <!-- New password rules (LOG-05.4; also in «Create a new password»). -->
+    <!-- New password rules (LOG-05.4). -->
     <string name="auth_password_rules_hint">At least 8 characters, with an uppercase letter, a number and a special character</string>
     <string name="auth_password_rules_error">The password doesn\'t meet the requirements.</string>
     <string name="auth_password_rules_title">It must contain:</string>
@@ -45,26 +45,13 @@
     <string name="auth_accept_terms"><![CDATA[I accept the <a href="terms">Terms and Conditions of Use</a>]]></string>
     <string name="auth_terms_sheet_message">To continue, accept our Privacy Policy and our Terms and Conditions of Use.</string>
 
-    <!-- Reset password (LOG-08.2/08.3, 08.8/08.9, 08.10). -->
+    <!-- Reset password (LOG-08.2/08.3). -->
     <string name="auth_recover_title">Recover password</string>
     <string name="auth_recover_email_title">Confirm your email</string>
     <string name="auth_recover_email_message">Enter your email and we\'ll send you a link to change your password.</string>
     <string name="auth_recover_submit">Reset password</string>
     <string name="auth_recover_sent_title">Check your email</string>
     <string name="auth_recover_sent_message">If there\'s an account for %1$s, we\'ve sent you a link to change your password.</string>
-    <string name="auth_new_password_title">Create a new password</string>
-    <string name="auth_new_password_message">For your security, make sure it\'s different from your previous ones.</string>
-    <string name="auth_new_password_account">Account: %1$s</string>
-    <string name="auth_new_password">New password</string>
-    <string name="auth_new_password_placeholder">Enter your new password</string>
-    <string name="auth_new_password_confirm">Confirm new password</string>
-    <string name="auth_new_password_confirm_placeholder">Repeat your new password</string>
-    <string name="auth_link_expired_title">Link expired</string>
-    <string name="auth_link_expired_message">The link to change your password has expired or has already been used. Request a new one.</string>
-    <string name="auth_link_expired_action">Request a new link</string>
-    <string name="auth_password_changed_title">Password changed</string>
-    <string name="auth_password_changed_message">All set! You\'ve changed your password. Sign in and keep competing.</string>
-    <string name="auth_password_changed_other_account_message">All set! The password for %1$s has been changed. The session open on this phone stays as it is.</string>
 
     <!-- Competitor profile (LOG-06): header, card and username step (06.2–06.4). -->
     <string name="auth_profile_title">Competitor profile</string>

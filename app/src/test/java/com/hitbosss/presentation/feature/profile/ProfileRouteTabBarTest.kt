@@ -77,7 +77,7 @@ class ProfileRouteTabBarTest {
     private fun show(route: Routes.UserProfile) {
         val handle = SavedStateHandle(
             listOfNotNull(
-                route.userId?.let { Routes.UserProfile.USER_ID to it },
+                Routes.UserProfile.USER_ID to route.userId,
                 route.username?.let { Routes.UserProfile.USERNAME to it },
                 (Routes.UserProfile.FROM_LINK to true).takeIf { route.fromLink },
             ).toMap(),
@@ -115,7 +115,7 @@ class ProfileRouteTabBarTest {
 
     @Test
     fun `por enlace la barra no sale ni al cargar ni al Reintentar sin conexion y vuelve con la ficha`() {
-        show(Routes.UserProfile(username = "Jorge_Ruiz", fromLink = true))
+        show(Routes.UserProfile("uid-jorge", fromLink = true))
         // Cargando: sin barra desde el principio.
         assertEquals(listOf(true), calls)
 
@@ -135,7 +135,7 @@ class ProfileRouteTabBarTest {
 
     @Test
     fun `por enlace con Perfil no disponible la barra no llega a salir`() {
-        show(Routes.UserProfile(username = "Jorge_Ruiz", fromLink = true))
+        show(Routes.UserProfile("uid-jorge", fromLink = true))
         answer(Result.failure(httpError(404, "USER_NOT_FOUND")))
         compose.onNodeWithText("Perfil no disponible", ignoreCase = true).assertExists()
         assertEquals(listOf(true), calls)
@@ -164,7 +164,6 @@ class ProfileRouteTabBarTest {
         private suspend fun next(): Result<UserSummary> = CompletableDeferred<Result<UserSummary>>().also { pending += it }.await()
 
         override suspend fun getUser(userId: String, unit: MeasureSystem?) = next()
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?) = next()
         override suspend fun listUserHits(
             userId: String,
             sport: Sport?,
@@ -190,8 +189,6 @@ class ProfileRouteTabBarTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() = Unit
     }

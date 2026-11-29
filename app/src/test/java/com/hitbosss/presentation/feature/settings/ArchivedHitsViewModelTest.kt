@@ -269,8 +269,6 @@ class ArchivedHitsViewModelTest {
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun deleteHit(hitId: Int): Result<Unit> = error("no usado")
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> =
-            error("no usado")
         override suspend fun listUserHits(
             userId: String,
             sport: Sport?,

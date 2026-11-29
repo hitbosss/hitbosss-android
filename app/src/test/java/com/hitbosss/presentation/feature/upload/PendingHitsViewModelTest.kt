@@ -93,8 +93,6 @@ class PendingHitsViewModelTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no")
         override suspend fun sendPasswordReset(email: String) = error("no")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no")
         override fun signOut() = Unit
     }

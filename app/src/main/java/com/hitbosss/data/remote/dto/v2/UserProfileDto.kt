@@ -3,7 +3,7 @@ package com.hitbosss.data.remote.dto.v2
 import kotlinx.serialization.Serializable
 
 /**
- * `UserProfile` (`getUser`, `getUserByUsername`): el resumen del perfil. Lo usan Ver Hit (género, F4.4), Subir Hit
+ * `UserProfile` (`getUser`): el resumen del perfil. Lo usan Ver Hit (género, F4.4), Subir Hit
  * (peso corporal y `bests`, F5.3) y el Perfil (todo, F6).
  */
 @Serializable

@@ -26,6 +26,8 @@ data class HitDetailDto(
     val position: Int? = null,
     val previousPosition: Int? = null,
     val improvement: WeightDto? = null,
+    /** HitPoints del HIT menos los del mejor anterior al publicar (F6.19); puede ser ≤ 0; `null` sin marca anterior. */
+    val improvementHitPoints: Double? = null,
     val total: WeightDto,
     val load: List<LoadItemDto> = emptyList(),
     val hitPoints: Double? = null,

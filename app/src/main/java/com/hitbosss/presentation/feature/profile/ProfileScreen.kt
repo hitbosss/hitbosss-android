@@ -186,7 +186,9 @@ fun ProfileRoute(
             // El icono Compartir de tu ficha: la hoja del cromo (PRF-03.1), con la ficha cargada.
             ProfileAction.Share -> {
                 val user = (state.content as? ProfileContent.Loaded)?.data?.user
-                if (state.isOwn && user != null) profileCard.onAction(ProfileCardAction.Open(user.ref.username))
+                if (state.isOwn && user != null) {
+                    profileCard.onAction(ProfileCardAction.Open(user.ref.username, user.ref.id))
+                }
             }
             ProfileAction.EditProfile -> edit()
             ProfileAction.OpenSettings -> settings()
@@ -240,10 +242,11 @@ private fun ProfileTutorialEffects(
     // Sin `rememberSaveable`: la hoja no sobrevive a la muerte del proceso, así que si el paso se restaura se reabre.
     var openedCard by remember { mutableStateOf(false) }
     val username = loaded?.user?.ref?.username
-    LaunchedEffect(showsCard, username, cardOpen) {
-        if (showsCard && username != null && !cardOpen) {
+    val userId = loaded?.user?.ref?.id
+    LaunchedEffect(showsCard, username, userId, cardOpen) {
+        if (showsCard && username != null && userId != null && !cardOpen) {
             openedCard = true
-            profileCard.onAction(ProfileCardAction.Open(username))
+            profileCard.onAction(ProfileCardAction.Open(username, userId))
         } else if (!showsCard && openedCard) {
             openedCard = false
             profileCard.onAction(ProfileCardAction.Close)

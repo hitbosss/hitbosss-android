@@ -77,9 +77,6 @@ class SignInScreenshotTest {
 
     private fun signIn(state: SignInUiState) = capture { SignInScreen(state, onAction = {}) }
 
-    private fun passwordChanged() =
-        capture(screen = true) { SignInScreen(SignInUiState(passwordChanged = true), onAction = {}) }
-
     /**
      * 02.3: el campo del correo con el foco (borde de 2) mientras se escribe (el cursor queda al final); el reloj se para
      * para fijar el parpadeo del cursor.
@@ -159,13 +156,6 @@ class SignInScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun credentialsErrorDark() = signIn(CREDENTIALS_ERROR)
-
-    /** LOG-08.10 (Flujo 08 x5110): «Contraseña cambiada» encima del formulario vacío (otra ventana: pantalla entera). */
-    @Test @Config(qualifiers = LIGHT)
-    fun passwordChangedLight() = passwordChanged()
-
-    @Test @Config(qualifiers = DARK)
-    fun passwordChangedDark() = passwordChanged()
 
     /** Google con una cuenta sin ficha: la hoja «Términos y condiciones» encima (otra ventana: pantalla entera). */
     @Test @Config(qualifiers = LIGHT)

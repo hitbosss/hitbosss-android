@@ -27,8 +27,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Operaciones del Perfil (F6.1) contra los ejemplos del OpenAPI con el `Json` de la app: `getUserByUsername`,
- * `listUserHits`, `listHiddenHits`, `getUserProgress`, `reportUser`, `setHitVisibility` y `editHit`. (`getUser` está en
+ * Operaciones del Perfil (F6.1) contra los ejemplos del OpenAPI con el `Json` de la app: `listUserHits`,
+ * `listHiddenHits`, `getUserProgress`, `reportUser`, `setHitVisibility` y `editHit`. (`getUser` está en
  * [UserV2ContractTest]; `deleteHit` no tiene cuerpo.)
  */
 class ProfileContractTest {
@@ -42,16 +42,6 @@ class ProfileContractTest {
     private fun videoOf(path: String) = "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/$path"
 
     @Test
-    fun `by-username da el mismo perfil que getUser con altura y redes`() {
-        val byName = json.decodeFromString<UserProfileDto>(OpenApiFixtures.read("getUserByUsername.200.laser.json")).toDomain()
-        val byId = json.decodeFromString<UserProfileDto>(OpenApiFixtures.read("getUser.200.laser.json")).toDomain()
-        assertEquals(byId, byName)
-        assertEquals("laser", byName.ref.username)
-        assertEquals(Height(180, HeightUnit.Cm), byName.height)
-        assertEquals(1, byName.socialNetworks.size)
-    }
-
-    @Test
     fun `altura en pulgadas, sin altura y con una unidad que no se entiende`() {
         val base = OpenApiFixtures.read("getUser.200.laser.json")
         val inches = base.replace(Regex("\"height\": \\{[^}]*\\}"), "\"height\": {\"value\": 70.87, \"unit\": \"in\"}")
@@ -63,13 +53,13 @@ class ProfileContractTest {
     }
 
     @Test
-    fun `Hits de laser vistos por su duenio con un oculto entre los superados`() {
+    fun `Hits de laser vistos por su duenio, sin los ocultos (F6_19)`() {
         val page = hits(OpenApiFixtures.read("listUserHits.200.ownerView.json"))
 
-        assertEquals(5, page.total)
+        assertEquals(4, page.total)
         assertEquals(0, page.offset)
         assertEquals(50, page.limit)
-        assertEquals(listOf(812, 808, 805, 799, 790), page.items.map { it.hitId })
+        assertEquals(listOf(812, 808, 805, 799), page.items.map { it.hitId })
         assertEquals(
             HitSummary(
                 hitId = 812,
@@ -86,11 +76,12 @@ class ProfileContractTest {
             ),
             page.items.first(),
         )
-        val hidden = page.items.last()
-        assertEquals(HitRankStatus.Beaten, hidden.status)
-        assertNull(hidden.position)
-        assertTrue(hidden.isHidden)
-        assertEquals(listOf(16, 9, 22, null, null), page.items.map { it.position })
+        val beaten = page.items.last()
+        assertEquals(HitRankStatus.Beaten, beaten.status)
+        assertNull(beaten.position)
+        // Los ocultos ya no vienen en esta lista, tampoco al dueño (están en `GET /v2/hits/hidden`).
+        assertTrue(page.items.none { it.isHidden })
+        assertEquals(listOf(16, 9, 22, null), page.items.map { it.position })
     }
 
     @Test
@@ -100,8 +91,8 @@ class ProfileContractTest {
             .replaceFirst("\"status\": \"beaten\"", "\"status\": \"archived\"")
             .replaceFirst(Regex("\"videoUrl\": \"[^\"]*deadlift-1699500000.mp4\""), "\"videoUrl\": null")
         val page = hits(body)
-        assertEquals(5, page.total)
-        assertEquals(listOf(808, 805, 790), page.items.map { it.hitId })
+        assertEquals(4, page.total)
+        assertEquals(listOf(808, 805), page.items.map { it.hitId })
         assertNull(page.items.first().videoUrl)
     }
 

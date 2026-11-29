@@ -57,20 +57,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- App Links (A17): https://hitbosss.app/<usuario> y /hit/<id>; el resto de rutas abre Ranking. Se
-                 verifican con https://hitbosss.app/.well-known/assetlinks.json (puerta GA-LINKS); sin él, Android
-                 los abre en el navegador salvo que el usuario elija la app. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="hitbosss.app" />
-            </intent-filter>
-
-            <!-- Deeplinks hitbosss:// de la 3.x: profile/<id> (el API aún redirige <api>/deeplink/profile/{id} aquí y hay
-                 enlaces de la 3.x en circulación) y savedhits (notificación de la subida). Quitarlo cuando el API
-                 deje de servir esa redirección. -->
+            <!-- Enlaces hitbosss:// (A17, F15.18): hit/<id> y profile/<id> (los que se comparten son del API,
+                 <api>/deeplink/hit|profile/<id>, que redirige aquí) y savedhits (notificación de la subida). group y
+                 event abren la app sin destino. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

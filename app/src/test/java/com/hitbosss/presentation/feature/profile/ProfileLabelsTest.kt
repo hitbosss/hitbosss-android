@@ -183,9 +183,12 @@ class ProfileLabelsTest {
     }
 
     @Test
-    fun `el enlace del cromo es hitbosss app usuario exacto`() {
-        assertEquals("https://hitbosss.app/Marcos_Vidal", ProfileCardUiState(username = "Marcos_Vidal").link)
-        assertEquals("https://hitbosss.app/marcos_vidal", ProfileCardUiState(username = "marcos_vidal").link)
+    fun `el enlace del cromo es el del API con tu id`() {
+        assertEquals(
+            "http://10.0.2.2:3001/api/deeplink/profile/uid-marcos",
+            ProfileCardUiState(username = "Marcos_Vidal", userId = "uid-marcos").link,
+        )
+        assertNull(ProfileCardUiState(username = "Marcos_Vidal").link)
         assertNull(ProfileCardUiState().link)
     }
 

@@ -107,7 +107,7 @@ class OtherProfileScreenTest {
         show(other.copy(sheet = ProfileSheet.Share))
         settleSheet()
 
-        compose.onNodeWithText("hitbosss.app/Jorge_Ruiz").assertExists()
+        compose.onNodeWithText("10.0.2.2:3001/api/deeplink/profile/uid-jorge").assertExists()
         compose.onNodeWithTag("profile_share_link").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithContentDescription("Compartir enlace").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("profile_share_copy").performSemanticsAction(SemanticsActions.OnClick)
@@ -151,7 +151,6 @@ class OtherProfileScreenTest {
             beaten = ProfileFixtures.beatenHits(),
             beatenCount = 3,
             beatenNextOffset = 3,
-            beatenServerTotal = 3,
             sportCounts = mapOf(Sport.Powerlifting to 7, Sport.Crossfit to 2),
         )
         show(other.copy(tab = ProfileTab.Hits, hits = HitsContent.Loaded(hitsData)))

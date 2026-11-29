@@ -40,7 +40,7 @@ internal fun NavDestination?.sessionArea(): SessionArea = when {
     this == null || hasRoute(Routes.Launch::class) -> SessionArea.Launch
     hasRoute(Routes.ForceUpdate::class) -> SessionArea.Blocking
     hasRoute(Routes.Access::class) || hasRoute(Routes.SignIn::class) || hasRoute(Routes.SignUp::class) ||
-        hasRoute(Routes.RecoverPassword::class) || hasRoute(Routes.NewPassword::class) -> SessionArea.Access
+        hasRoute(Routes.RecoverPassword::class) -> SessionArea.Access
     else -> SessionArea.Session
 }
 

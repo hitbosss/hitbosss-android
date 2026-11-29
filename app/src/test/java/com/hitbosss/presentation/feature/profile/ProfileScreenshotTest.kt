@@ -256,7 +256,6 @@ class ProfileScreenshotTest {
         beaten = ProfileFixtures.beatenHits(HbTestImages.PHOTO),
         beatenCount = 3,
         beatenNextOffset = 3,
-        beatenServerTotal = 3,
         sportCounts = mapOf(Sport.Powerlifting to 8, Sport.Crossfit to 4),
     )
     private val hits = loaded.copy(tab = ProfileTab.Hits, hits = HitsContent.Loaded(hitsData))

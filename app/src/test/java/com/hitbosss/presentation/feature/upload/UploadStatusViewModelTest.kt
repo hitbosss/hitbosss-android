@@ -123,8 +123,6 @@ class UploadStatusViewModelTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no")
         override suspend fun sendPasswordReset(email: String) = error("no")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no")
         override fun signOut() = Unit
     }
@@ -179,6 +177,7 @@ class UploadStatusViewModelTest {
         position: Int? = 9,
         previousPosition: Int? = 16,
         improvement: Double? = 7.5,
+        improvementHitPoints: Double? = null,
         hitPoints: Double? = 96.4,
         levelWeight: String? = "elite",
         levelHitPoints: String? = "advanced",
@@ -191,6 +190,7 @@ class UploadStatusViewModelTest {
         position = position,
         previousPosition = previousPosition,
         improvement = improvement?.let { WeightDto(it, "kg") },
+        improvementHitPoints = improvementHitPoints,
         total = WeightDto(180.0, "kg"),
         hitPoints = hitPoints,
         levelWeight = levelWeight,
@@ -395,6 +395,30 @@ class UploadStatusViewModelTest {
         assertFalse(hit.personalBest)
         assertNull(hit.hitPoints)
         assertNull(hit.level)
+    }
+
+    /** F15.18: «Nueva marca personal» = en el ranking y mejora en peso o en HitPoints (`improvementHitPoints`). */
+    @Test
+    fun `mas HitPoints sin mas peso es marca personal, sin el tag de la mejora`() {
+        stored(state = PendingHitState.Published, published = detail(improvement = 0.0, improvementHitPoints = 4.65))
+        val (vm, _) = viewModel()
+        vm.onLocationChanged(inApp = true, modalAllowed = true)
+
+        val hit = vm.awaitState { it.published != null }.published!!
+        assertTrue(hit.personalBest)
+        assertNull(hit.improvement)
+    }
+
+    @Test
+    fun `sin puesto no es marca personal aunque mejore`() {
+        stored(
+            state = PendingHitState.Published,
+            published = detail(position = null, improvement = 7.5, improvementHitPoints = 4.65),
+        )
+        val (vm, _) = viewModel()
+        vm.onLocationChanged(inApp = true, modalAllowed = true)
+
+        assertFalse(vm.awaitState { it.published != null }.published!!.personalBest)
     }
 
     @Test

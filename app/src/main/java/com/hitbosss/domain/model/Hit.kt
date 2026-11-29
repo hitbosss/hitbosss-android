@@ -17,8 +17,10 @@ data class HitUser(val ref: UserRef, val hitsCount: Int)
  * Un HIT tal como lo da el servidor (Ver Hit y Comprobar peso, ranking.md RNK-07). Nada se recalcula: puesto (sin
  * filtros, solo si es el HIT que cuenta), total, HitPoints y niveles son los del servidor.
  *
- * - Pendiente (solo el dueño): [position], [previousPosition], [improvement], [hitPoints], niveles, [videoUrl] y
- *   [publishedAt] son `null`.
+ * - Pendiente (solo el dueño): [position], [previousPosition], [improvement], [improvementHitPoints], [hitPoints],
+ *   niveles, [videoUrl] y [publishedAt] son `null`.
+ * - [improvement] e [improvementHitPoints]: peso y HitPoints de más sobre el mejor anterior al publicar (pueden ser
+ *   ≤ 0; `null` sin marca anterior y, los HitPoints, en los HITs publicados antes de F6.19).
  * - [segments] nunca falta: en los HITs de antes de la 4.0 es `{0, s, s}` (s = segundo donde empieza el levantamiento)
  *   o `{0, 0, 0}` si no se sabe.
  * - [performedAt] y [publishedAt]: segundos Unix.
@@ -46,7 +48,15 @@ data class HitDetail(
     val isOwn: Boolean,
     val isHidden: Boolean,
     val ownerBests: List<OwnerBest> = emptyList(),
+    val improvementHitPoints: Double? = null,
 ) {
+    /**
+     * «Nueva marca personal» (F15.18): está en el ranking y mejora la marca anterior en peso o en HitPoints. Un primer
+     * Hit (sin marca anterior) no lo es.
+     */
+    val isNewPersonalHit: Boolean
+        get() = position != null && ((improvement?.value ?: 0.0) > 0.0 || (improvementHitPoints ?: 0.0) > 0.0)
+
     /** Peso de la barra y de los discos del desglose; una entrada de peso 0 no viene del servidor (= 0). */
     fun loadOf(type: LoadType): Weight = load.firstOrNull { it.type == type }?.weight ?: Weight(0.0, total.unit)
 }

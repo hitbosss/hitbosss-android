@@ -104,9 +104,9 @@ class WhatsNewViewModelTest {
 
         vm.state.test {
             assertEquals(WhatsNew.Progress, awaitItem())
-            bus.post(AppLink.Ranking)
+            bus.post(AppLink.PendingHits)
             assertNull(awaitItem())
-            bus.take(AppLink.Ranking)
+            bus.take(AppLink.PendingHits)
             assertEquals(WhatsNew.Progress, awaitItem())
         }
         assertEquals(0, repository.markedSeen)

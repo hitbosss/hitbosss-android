@@ -38,12 +38,9 @@ import org.robolectric.annotation.GraphicsMode
  * Recuperar contraseña (Login/Flujo 08, y264), 390 × 844 con los insets del Figma Android (barra de estado de 40 y zona
  * de gestos de 16), en claro y en oscuro, con los datos de ejemplo del Figma:
  * - «Confirma tu correo» vacío (LOG-08.2, x1030) y escrito con el foco (08.3, x1540);
- * - «Crea una nueva contraseña» vacía (08.8, x4090) y escrita con el foco en la confirmación (08.9, x4600), con la
- *   cuenta del enlace bajo el texto (sin dibujo, provisional) y un correo largo; el ojo de las contraseñas (sin dibujo);
- * - sin dibujo (B6): enviando (Button en carga), correo inválido, aviso «Revisa tu correo», sin conexión (Toast en el
- *   shell), comprobando el enlace al abrir (Button en carga y el hueco de la cuenta guardado), las dos contraseñas con
- *   error, el aviso de enlace caducado y el de contraseña cambiada con la sesión de otra cuenta.
- * «Contraseña cambiada» (08.10) es de Iniciar sesión: [SignInScreenshotTest].
+ * - sin dibujo (B6): enviando (Button en carga), correo inválido, aviso «Revisa tu correo» y sin conexión (Toast en el
+ *   shell).
+ * «Crea una nueva contraseña» (08.8–08.10) no está en la app: solo llegaba por `hitbosss.app`, que no existe (F15.18).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,9 +71,6 @@ class RecoverPasswordScreenshotTest {
     private fun recover(state: RecoverPasswordUiState, dialog: Boolean = false) =
         capture(dialog) { RecoverPasswordScreen(state, onAction = {}) }
 
-    private fun newPassword(state: NewPasswordUiState, dialog: Boolean = false) =
-        capture(dialog) { NewPasswordScreen(state, onAction = {}) }
-
     /** 08.3: el correo escrito con el foco (borde de 2); el reloj se para para fijar el parpadeo del cursor. */
     private fun recoverFocused() = capture(
         before = {
@@ -88,25 +82,6 @@ class RecoverPasswordScreenshotTest {
         var state by remember { mutableStateOf(RecoverPasswordUiState()) }
         RecoverPasswordScreen(state, onAction = {
             if (it is RecoverPasswordAction.EmailChanged) state = state.copy(email = it.value)
-        })
-    }
-
-    /** 08.9: las dos escritas (12 puntos) y el foco en la confirmación. */
-    private fun newPasswordFocused() = capture(
-        before = {
-            compose.onNodeWithTag(RecoverPasswordTags.NEW_PASSWORD).performTextInput(PASSWORD)
-            compose.onNodeWithTag(RecoverPasswordTags.CONFIRMATION).performTextInput(PASSWORD)
-            compose.waitForIdle()
-            compose.mainClock.autoAdvance = false
-        },
-    ) {
-        var state by remember { mutableStateOf(NewPasswordUiState(accountEmail = EMAIL)) }
-        NewPasswordScreen(state, onAction = { action ->
-            state = when (action) {
-                is NewPasswordAction.PasswordChanged -> state.copy(password = action.value)
-                is NewPasswordAction.ConfirmationChanged -> state.copy(confirmation = action.value)
-                else -> state
-            }
         })
     }
 
@@ -167,72 +142,13 @@ class RecoverPasswordScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun emailOfflineDark() = recoverOffline()
 
-    // Crea una nueva contraseña
-
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordEmptyLight() = newPassword(NEW_PASSWORD)
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordEmptyDark() = newPassword(NEW_PASSWORD)
-
-    /** «Cuenta: {correo}» con un correo largo: baja de línea sin romper la maqueta. */
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordLongEmailLight() =
-        newPassword(NewPasswordUiState(accountEmail = "marcos.vidal.entrenamientos.powerlifting.2026@hitbosss-correo-largo.example.com"))
-
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordFocusedLight() = newPasswordFocused()
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordFocusedDark() = newPasswordFocused()
-
-    /** Comprobando el enlace al abrir (sin dibujo): el botón en carga. */
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordCheckingLight() = newPassword(NewPasswordUiState(checkingLink = true))
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordCheckingDark() = newPassword(NewPasswordUiState(checkingLink = true))
-
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordErrorsLight() = newPassword(ERRORS)
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordErrorsDark() = newPassword(ERRORS)
-
-    /** Sin dibujo: cambiada la de otra cuenta con su sesión abierta en el móvil (texto propio: la sesión no cambia). */
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordChangedOtherAccountLight() = newPassword(CHANGED_OTHER_ACCOUNT, dialog = true)
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordChangedOtherAccountDark() = newPassword(CHANGED_OTHER_ACCOUNT, dialog = true)
-
-    @Test @Config(qualifiers = LIGHT)
-    fun newPasswordLinkExpiredLight() = newPassword(LINK_EXPIRED, dialog = true)
-
-    @Test @Config(qualifiers = DARK)
-    fun newPasswordLinkExpiredDark() = newPassword(LINK_EXPIRED, dialog = true)
-
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
 
         const val EMAIL = "correodeprueba@gmail.com"
 
-        /** 12 puntos, como en el Figma. */
-        const val PASSWORD = "Contraseña12"
-
         val INVALID_EMAIL = RecoverPasswordUiState(email = "correodeprueba@gmail", invalidEmail = true)
         val SENT = RecoverPasswordUiState(email = EMAIL, sentTo = EMAIL)
-        /** Con el enlace comprobado: la cuenta bajo el texto (sin dibujo, provisional). */
-        val NEW_PASSWORD = NewPasswordUiState(accountEmail = EMAIL)
-        /** Las reglas de LOG-05.4 (aquí falta el carácter especial, como en 05.4) y que no coinciden. */
-        val ERRORS = NEW_PASSWORD.copy(
-            password = PASSWORD,
-            confirmation = "Contraseña1",
-            passwordChecked = true,
-            confirmationChecked = true,
-        )
-        val LINK_EXPIRED = NewPasswordUiState(password = PASSWORD, confirmation = PASSWORD, linkExpired = true, linkRejected = true)
-        val CHANGED_OTHER_ACCOUNT = NEW_PASSWORD.copy(password = PASSWORD, confirmation = PASSWORD, changedKeepingSession = true)
     }
 }

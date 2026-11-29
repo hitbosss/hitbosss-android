@@ -72,7 +72,7 @@ class AppShellTest {
                             Counter("ranking") {
                                 Button(onClick = { nav.navigate(Routes.Settings) }) { Text("ajustes") }
                                 Button(onClick = { nav.navigate(Routes.UserProfile("u1", origin = "Ranking")) }) { Text("ficha") }
-                                Button(onClick = { nav.navigate(Routes.UserProfile(username = "u1", fromLink = true)) }) {
+                                Button(onClick = { nav.navigate(Routes.UserProfile("u1", fromLink = true)) }) {
                                     Text("enlace")
                                 }
                             }

@@ -1,0 +1,9 @@
+{
+  "error": "The service is under maintenance, please try again later.",
+  "code": 9001,
+  "errorCode": "MAINTENANCE",
+  "requestId": "3e9a0b6c",
+  "details": {
+    "until": 1900000000
+  }
+}

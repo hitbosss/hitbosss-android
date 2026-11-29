@@ -22,7 +22,8 @@ import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.model.UserSummary
 import kotlin.math.roundToInt
 
-// `getUser`/`getUserByUsername`, `getUserProgress` y `getLastLoad` (v2). Tolerantes como el resto (CommonV2Mapper): lo que la app no entiende se descarta.
+// `getUser`, `getUserProgress` y `getLastLoad` (v2). Tolerantes como el resto (CommonV2Mapper): lo que la app no
+// entiende se descarta.
 
 fun UserProfileDto.toDomain(): UserSummary = UserSummary(
     ref = UserRef(id, username, profilePic, countryCode),

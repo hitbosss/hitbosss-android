@@ -165,7 +165,6 @@ class ProfileScreenTest {
         beaten = ProfileFixtures.beatenHits(),
         beatenCount = 3,
         beatenNextOffset = 3,
-        beatenServerTotal = 3,
         sportCounts = mapOf(Sport.Powerlifting to 7, Sport.Crossfit to 2),
     )
     private val hits = loaded.copy(tab = ProfileTab.Hits, hits = HitsContent.Loaded(hitsData))
@@ -322,7 +321,6 @@ class ProfileScreenTest {
         override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = Result.success(null)
         override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> =
             Result.success(emptyList())
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
@@ -338,8 +336,6 @@ class ProfileScreenTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() = Unit
     }

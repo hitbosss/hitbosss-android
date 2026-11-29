@@ -324,7 +324,10 @@ class UploadStatusScreenshotTest {
     // Sin marca personal (nota 1, sin dibujo): sin sello, mejora ni resplandor
 
     @Test @Config(qualifiers = LIGHT)
-    fun publishedNoRecordLight() = capture(advanceMs = 4_000, overlay = modal(FIGMA_HIT.copy(improvement = null)))
+    fun publishedNoRecordLight() = capture(
+        advanceMs = 4_000,
+        overlay = modal(FIGMA_HIT.copy(improvement = null, personalBest = false)),
+    )
 
     // Datos nulos (B17, H5): no es el Hit que cuenta (sin puesto) y sin HitPoints ni nivel
 
@@ -332,7 +335,14 @@ class UploadStatusScreenshotTest {
     fun publishedNullDataLight() = capture(
         advanceMs = 4_000,
         overlay = modal(
-            FIGMA_HIT.copy(improvement = null, position = null, previousPosition = null, hitPoints = null, level = null),
+            FIGMA_HIT.copy(
+                improvement = null,
+                position = null,
+                previousPosition = null,
+                hitPoints = null,
+                level = null,
+                personalBest = false,
+            ),
         ),
     )
 
@@ -359,6 +369,7 @@ class UploadStatusScreenshotTest {
         overlay = modal(
             FIGMA_HIT.copy(
                 improvement = null,
+                personalBest = false,
                 position = if (position) 9 else null,
                 previousPosition = if (position) 16 else null,
                 hitPoints = 72.5,
@@ -454,6 +465,7 @@ class UploadStatusScreenshotTest {
             previousPosition = 16,
             hitPoints = 96.4,
             level = Level.Advanced,
+            personalBest = true,
         )
     }
 }

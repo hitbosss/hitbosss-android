@@ -14,7 +14,7 @@ com.hitbosss
 │   ├── upload/        PendingHitStore, UploadWorker, UploadScheduler, UploadNotifications, UploadEvents (A10)
 │   ├── video/         recorte, remux compatible con iOS, export de compartir (se mueve desde feature/hit)
 │   ├── format/        formato de pesos, HitPoints, fechas, números (A19)
-│   └── deeplink/      App Links hitbosss.app (A17)
+│   └── deeplink/      Enlaces hitbosss:// (A17, F15.18)
 ├── data/
 │   ├── remote/        HitbosssApi (v1, recortada), HitbosssApiV2, dto/ (v1) y dto/v2/ (v2; keep-rule de R8)
 │   ├── mapper/        DTO → dominio (v1 y v2)
@@ -53,7 +53,8 @@ nuevos (A4). F10 borra los viejos.
   crítico) → onboarding/completar perfil o principal → «Novedades» una vez por versión si el Figma lo pide.
 - **Principal** (`MainScaffold`): barra inferior del Figma (3 pestañas + Subir Hit; ver `design/ds-navigation-feedback.md`),
   edge-to-edge, `SnackbarHost`/toasts del DS, y la isla/indicador de subida en curso si el Figma la dibuja.
-- **Enlaces**: `https://hitbosss.app/...` → `DeepLinkBus` (ya existe) → la ruta del perfil o del HIT.
+- **Enlaces**: se comparten los del API (`<api>/deeplink/hit|profile/<id>`, 302 a `hitbosss://hit|profile/<id>`) →
+  `AppLink` → `DeepLinkBus` → la ruta del perfil o del HIT (F15.18; sin App Links: `hitbosss.app` no existe).
 - `Modifier.semantics { testTagsAsResourceId = true }` en la raíz si `BuildConfig.DEV_HOOKS` (para `emu.py`; A25).
 - **Clase de ventana** (`HbWindowLayout`): en la 4.0.0 sale de `LocalConfiguration.current.screenWidthDp` (compact <
   600 dp; si no, contenido centrado con ancho máximo de 480 dp, B32). Sin `material3-adaptive` hasta F11.

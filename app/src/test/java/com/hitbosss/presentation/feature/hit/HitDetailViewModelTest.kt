@@ -245,6 +245,24 @@ class HitDetailViewModelTest {
 
     private val linkHandle get() = SavedStateHandle(mapOf("hitId" to 812, Routes.HitDetail.FROM_LINK to true))
 
+    /** F15.18: `hitbosss://hit/abc` llega con el id inválido; no se pide nada, ni al reintentar. */
+    @Test
+    fun `por enlace, un id que no vale es Hit no disponible sin pedirlo`() = runTest(dispatcher) {
+        val hits = FakeHits(Result.success(hit()))
+        val handle = SavedStateHandle(
+            mapOf("hitId" to Routes.HitDetail.INVALID_HIT_ID, Routes.HitDetail.FROM_LINK to true),
+        )
+        val vm = carouselViewModel(hits, handle = handle)
+        assertEquals(LinkProblem.Unavailable, vm.state.value.linkProblem)
+
+        vm.onAction(HitDetailAction.Retry)
+        advanceUntilIdle()
+
+        assertTrue(hits.gets.isEmpty())
+        assertEquals(LinkProblem.Unavailable, vm.state.value.linkProblem)
+        assertFalse(vm.state.value.notFound)
+    }
+
     @Test
     fun `por enlace, HIT_NOT_FOUND es Hit no disponible, sin el aviso ni volver atras`() = runTest(dispatcher) {
         val vm = carouselViewModel(FakeHits(Result.failure(httpError(404, "HIT_NOT_FOUND"))), handle = linkHandle)

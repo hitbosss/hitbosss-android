@@ -60,7 +60,8 @@ data class UploadChip(
  * se abre desde la notificación y ya no está). Huecos (B17): nombre = `username` (H2); sin la mejora de HitPoints (H1);
  * sin puesto si `position` es `null` (H5).
  *
- * @param improvement solo si es positiva: es lo que hace del Hit una «Nueva marca personal».
+ * @param improvement solo si es positiva (el tag «+7,5 kg»).
+ * @param personalBest «Nueva marca personal» ([HitDetail.isNewPersonalHit], F15.18): sello, golpe y resplandor.
  * @param previousPosition solo si el Hit ha subido de puesto («↑ desde #16»).
  * @param level el de peso; si no lo hay, el de HitPoints (Preguntas P4).
  */
@@ -78,10 +79,8 @@ data class PublishedHitUi(
     val previousPosition: Int?,
     val hitPoints: Double?,
     val level: Level?,
-) {
-    /** ANI-HP nota 1 (propuesta P26: un primer Hit sin `improvement` no lo es). */
-    val personalBest: Boolean get() = improvement != null
-}
+    val personalBest: Boolean,
+)
 
 data class UploadStatusUiState(
     /** `null` = no hay subida sin terminar (o el usuario no está en la app). */
@@ -345,6 +344,7 @@ class UploadStatusViewModel @Inject constructor(
         previousPosition = previousPosition?.takeIf { position != null && it > position },
         hitPoints = hitPoints,
         level = levelWeight ?: levelHitPoints,
+        personalBest = isNewPersonalHit,
     )
 
     private companion object {

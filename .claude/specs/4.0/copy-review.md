@@ -2,8 +2,8 @@
 
 Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **889 claves** (876 nuevas y
-13 cambiadas) y **248 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **876 claves** (863 nuevas y
+13 cambiadas) y **243 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -60,8 +60,7 @@ DS = `strings_ds`.
    Q18) y `report_comment_*` (Q28).
 7. **Sin diseño, textos propios en los dos idiomas**: gestionar un Hit propio (`hit_own_*`, `hit_edit_start_*`, B5),
    Hits archivados (`settings_archived_*`, F15.4: ya en el Figma salvo `settings_archived_note`, D1), actualización obligatoria
-   (`launch_update_*`, textos de la 3.x), avisos de recuperar contraseña (`auth_recover_sent_*`, `auth_link_expired_*`,
-   `auth_password_changed_other_account_message`).
+   (`launch_update_*`, textos de la 3.x), avisos de recuperar contraseña (`auth_recover_sent_*`).
 8. **`auth_profile_username_hint`** «Letters, numbers and underscores»: literal del Figma que no menciona el «.» que
    admite D14 (ver «Para diseño»).
 9. **Copy derivado**: `metrics_record_edit_description_*`, `profile_share_text`/`profile_share_other_message` (Q29),
@@ -112,19 +111,6 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `auth_recover_submit` — es: «Restaurar contraseña» — en: «Reset password»
 - ⚠ `auth_recover_sent_title` — es: «Revisa tu correo» — en: «Check your email» — ⚠ no dibujado (B6), provisional
 - ⚠ `auth_recover_sent_message` — es: «Si hay una cuenta con %1$s, te hemos enviado un enlace para cambiar tu contraseña.» — en: «If there's an account for %1$s, we've sent you a link to change your password.» — ⚠ no dibujado (B6), provisional
-- `auth_new_password_title` — es: «Crea una nueva contraseña» — en: «Create a new password»
-- `auth_new_password_message` — es: «Asegúrate de que sea diferente a las anteriores por seguridad.» — en: «For your security, make sure it's different from your previous ones.»
-- ⚠ `auth_new_password_account` — es: «Cuenta: %1$s» — en: «Account: %1$s» — ⚠ no dibujado (B6), provisional
-- `auth_new_password` — es: «Nueva contraseña» — en: «New password»
-- `auth_new_password_placeholder` — es: «Escribe la nueva contraseña» — en: «Enter your new password»
-- `auth_new_password_confirm` — es: «Confirmar nueva contraseña» — en: «Confirm new password»
-- `auth_new_password_confirm_placeholder` — es: «Repite la nueva contraseña» — en: «Repeat your new password»
-- ⚠ `auth_link_expired_title` — es: «Enlace caducado» — en: «Link expired» — ⚠ no dibujado (B6), provisional
-- ⚠ `auth_link_expired_message` — es: «El enlace para cambiar la contraseña ha caducado o ya se ha usado. Pide uno nuevo.» — en: «The link to change your password has expired or has already been used. Request a new one.» — ⚠ no dibujado (B6), provisional
-- ⚠ `auth_link_expired_action` — es: «Pedir otro enlace» — en: «Request a new link» — ⚠ no dibujado (B6), provisional
-- `auth_password_changed_title` — es: «Contraseña cambiada» — en: «Password changed»
-- `auth_password_changed_message` — es: «¡Listo! Ya has cambiado tu contraseña. Inicia sesión y sigue compitiendo.» — en: «All set! You've changed your password. Sign in and keep competing.»
-- ⚠ `auth_password_changed_other_account_message` — es: «¡Listo! Ya has cambiado la contraseña de %1$s. La sesión abierta en este móvil no cambia.» — en: «All set! The password for %1$s has been changed. The session open on this phone stays as it is.» — ⚠ no dibujado (B6), provisional
 - `auth_profile_title` — es: «Ficha de competición» — en: «Competitor profile»
 - `auth_profile_card_competition` — es: «Competición» — en: «Competition»
 - `auth_profile_card_name_placeholder` — es: «Tu nombre» — en: «Your name»

@@ -84,7 +84,7 @@ data class ShareHitSheet(
     /** Los destinos hacen algo: el Hit ya leído y ninguna imagen a medias. */
     val canShare: Boolean get() = hit != null && pendingImage == null
 
-    /** El enlace de «Copiar enlace», como hoy (D7). */
+    /** El enlace de «Copiar enlace»: el del API (`<api>/deeplink/hit/<hitId>`, F15.18). */
     val link: String get() = AppLink.hitUrl(hitId)
 }
 

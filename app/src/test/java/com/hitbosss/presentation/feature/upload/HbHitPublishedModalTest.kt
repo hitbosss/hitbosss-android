@@ -157,6 +157,7 @@ class HbHitPublishedModalTest {
             for (withPosition in listOf(true, false)) {
                 hit = HIT.copy(
                     improvement = null,
+                    personalBest = false,
                     position = if (withPosition) 9 else null,
                     previousPosition = if (withPosition) 16 else null,
                     hitPoints = 72.5,
@@ -194,6 +195,7 @@ class HbHitPublishedModalTest {
             previousPosition = 16,
             hitPoints = 96.4,
             level = Level.Advanced,
+            personalBest = true,
         )
     }
 }

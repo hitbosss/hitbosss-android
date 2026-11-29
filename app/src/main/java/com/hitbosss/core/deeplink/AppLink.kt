@@ -2,48 +2,26 @@ package com.hitbosss.core.deeplink
 
 import android.content.Intent
 import android.net.Uri
+import com.hitbosss.core.network.Environment
 
 /**
- * Un enlace que abre la app (A17), ya leído: adónde lleva. Los de la 4.0 son App Links de `https://hitbosss.app`
- * (verificados con `assetlinks.json`, puerta GA-LINKS). Del esquema `hitbosss://` de la 3.x quedan `profile/<id>` (el
- * API aún redirige `<api>/deeplink/profile/{id}` ahí: hay enlaces de la 3.x en circulación) y `savedhits` (el de la
- * notificación de la subida).
+ * Un enlace que abre la app (A17, F15.18), ya leído: adónde lleva. Son los del esquema `hitbosss://`. Se comparten como
+ * enlaces del API (`<api>/deeplink/hit|profile/<id>`, [hitUrl] y
+ * [profileUrl]), que redirigen (302) a `hitbosss://hit/<id>` y `hitbosss://profile/<id>`; `hitbosss://savedhits` es el
+ * de la notificación de la subida. `group` y `event` (Comunidad, fuera de la 4.0) y los desconocidos abren la app sin
+ * destino.
  * Lo abre el shell ([com.hitbosss.presentation.navigation.AppLinksEffect]) cuando el usuario está en la app (API·P3).
  */
 sealed interface AppLink {
 
-    /**
-     * `https://hitbosss.app/<usuario>`: el nombre tal cual, con sus mayúsculas (el API lo busca exacto, B11). Sin
-     * comprobar el formato D14: hay nombres antiguos fuera de él y el API los encuentra; uno que no existe es
-     * `USER_NOT_FOUND` (F6.3).
-     */
-    data class Profile(val username: String) : AppLink
+    /** `hitbosss://profile/<userId>`: la ficha de ese usuario (si no existe, «Enlace no disponible», F15.7). */
+    data class Profile(val userId: String) : AppLink
 
-    /**
-     * `https://hitbosss.app/hit/<hitId>`: el enlace de Hit vigente (D7, José: el formato no se toca). Lo copia «Copiar
-     * enlace» de Compartir Hit (F15.13a, [hitUrl]).
-     */
+    /** `hitbosss://hit/<hitId>` (`<api>/deeplink/hit/<hitId>`, F15.18): Ver Hit de ese Hit. */
     data class Hit(val hitId: Int) : AppLink
 
-    /** Cualquier otro enlace de la app (ruta desconocida): abre Ranking. */
-    data object Ranking : AppLink
-
-    /**
-     * El enlace del correo de recuperar contraseña de Firebase (`?mode=resetPassword&oobCode=…`, en cualquier ruta de
-     * `hitbosss.app`): «Crea una nueva contraseña» (login.md LOG-08.8, B13). Solo llega a la app cuando la plantilla del
-     * correo de Firebase apunta a `hitbosss.app` y está publicado `assetlinks.json` (puerta GA-LINKS); si no, el enlace
-     * abre la página de Firebase, como en la 3.x. A diferencia del resto, no pide sesión: se abre también en Acceso.
-     */
-    data class ResetPassword(val oobCode: String) : AppLink {
-        /** Sin el código: cambia la contraseña de la cuenta y no debe acabar en ningún log. */
-        override fun toString() = "ResetPassword"
-    }
-
-    /**
-     * 3.x `hitbosss://profile/<userId>` (compartir perfil de la 3.x, vía `<api>/deeplink/profile/{id}`). Se queda
-     * mientras el API sirva esa redirección.
-     */
-    data class LegacyProfile(val userId: String) : AppLink
+    /** `hitbosss://hit/<algo>` cuyo id no es un entero positivo: «Enlace no disponible» del Hit (F15.18). */
+    data object UnavailableHit : AppLink
 
     /**
      * «Ver Hit» de la notificación «Hit publicado» (UPL-NOT.3): abre el modal «Hit publicado» (UPL-09.9) de ese Hit. No
@@ -61,31 +39,31 @@ sealed interface AppLink {
     data object PendingHits : AppLink
 
     companion object {
-        const val WEB_HOST = "hitbosss.app"
+        /**
+         * Enlace del perfil de [userId] que se comparte (`<api>/deeplink/profile/<userId>`, F15.18): el API lo redirige
+         * a `hitbosss://profile/<userId>` ([Profile]). El id (uid de Firebase) va tal cual. [apiBaseUrl], la del
+         * buildType.
+         */
+        fun profileUrl(userId: String, apiBaseUrl: String = Environment.baseUrl): String =
+            Environment.deeplinkBaseUrl(apiBaseUrl) + "$PROFILE_HOST/$userId"
 
         /**
-         * Enlace del perfil de [username] (`https://hitbosss.app/<usuario>`, profile.md «Enlaces»): el nombre tal cual,
-         * con sus mayúsculas (el API lo busca exacto, H16). Con `https://` también al copiarlo (Q20).
+         * Enlace de un Hit que se comparte (`<api>/deeplink/hit/<hitId>`, F15.18): el API lo redirige a
+         * `hitbosss://hit/<hitId>` ([Hit]). [apiBaseUrl], la del buildType.
          */
-        fun profileUrl(username: String): String = "https://$WEB_HOST/$username"
-
-        /** Enlace de un Hit (`https://hitbosss.app/hit/<hitId>`, el que ya abre [Hit]; D7: el formato no cambia). */
-        fun hitUrl(hitId: Int): String = "https://$WEB_HOST/$HIT_PATH/$hitId"
+        fun hitUrl(hitId: Int, apiBaseUrl: String = Environment.baseUrl): String =
+            Environment.deeplinkBaseUrl(apiBaseUrl) + "$HIT_HOST/$hitId"
 
         /** Extras del intent de «Ver Hit» ([PublishedHit]). */
         const val EXTRA_PUBLISHED_HIT_ID = "com.hitbosss.extra.PUBLISHED_HIT_ID"
         const val EXTRA_PUBLISHED_CLIENT_HIT_ID = "com.hitbosss.extra.PUBLISHED_CLIENT_HIT_ID"
-        private const val LEGACY_SCHEME = "hitbosss"
-        private const val HIT_PATH = "hit"
+        private const val SCHEME = "hitbosss"
+        private const val HIT_HOST = "hit"
+        private const val PROFILE_HOST = "profile"
+        private const val SAVED_HITS_HOST = "savedhits"
 
-        /** Parámetros de los enlaces de acción de Firebase Auth (correo de recuperar contraseña). */
-        private const val MODE_PARAM = "mode"
-        private const val MODE_RESET_PASSWORD = "resetPassword"
-        private const val OOB_CODE_PARAM = "oobCode"
-
-        /** Tope de un nombre en el enlace (los de la app tienen 16 como mucho); más largo no es un perfil. */
-        private const val MAX_USERNAME_LENGTH = 64
-        private val HIT_ID = Regex("^[0-9]{1,10}$")
+        /** Como el API (`^[1-9][0-9]*$`), y que quepa en un `Int`. */
+        private val HIT_ID = Regex("^[1-9][0-9]{0,9}$")
 
         /**
          * El enlace con el que se abre la actividad. `null` si se abre desde Recientes después de cerrarla: Android
@@ -103,45 +81,22 @@ sealed interface AppLink {
             return PublishedHit(hitId, intent.getStringExtra(EXTRA_PUBLISHED_CLIENT_HIT_ID)?.takeIf { it.isNotBlank() })
         }
 
-        /** El destino de [uri]; `null` si no es un enlace de la app (p. ej. el intent del icono, sin datos). */
+        /**
+         * El destino de [uri]; `null` si no es un enlace de la app (p. ej. el intent del icono, sin datos) o no lleva a
+         * ninguna pantalla (`group`, `event`, desconocidos): la app se abre sin destino.
+         */
         fun from(uri: Uri?): AppLink? {
             uri ?: return null
-            val scheme = uri.scheme ?: return null
-            return when {
-                scheme.equals("https", ignoreCase = true) && uri.host.equals(WEB_HOST, ignoreCase = true) ->
-                    resetPassword(uri) ?: web(uri.pathSegments)
-                scheme.equals(LEGACY_SCHEME, ignoreCase = true) -> legacy(uri.host, uri.pathSegments)
-                else -> null
-            }
+            if (!uri.scheme.equals(SCHEME, ignoreCase = true)) return null
+            return app(uri.host, uri.pathSegments)
         }
 
-        /** El enlace de recuperar contraseña de Firebase, sea cual sea la ruta; `null` si no lo es o no trae el código. */
-        private fun resetPassword(uri: Uri): ResetPassword? {
-            if (uri.getQueryParameter(MODE_PARAM) != MODE_RESET_PASSWORD) return null
-            return uri.getQueryParameter(OOB_CODE_PARAM)?.takeIf { it.isNotBlank() }?.let(::ResetPassword)
-        }
-
-        /** Segmentos ya descodificados, sin vacíos (barra final) ni query. */
-        private fun web(path: List<String>): AppLink = when {
-            path.size == 1 && isUsername(path[0]) -> Profile(path[0])
-            path.size == 2 && path[0] == HIT_PATH && HIT_ID.matches(path[1]) ->
-                path[1].toIntOrNull()?.takeIf { it > 0 }?.let(::Hit) ?: Ranking
-            else -> Ranking
-        }
-
-        /**
-         * ¿Puede ser un nombre de usuario? Cualquier segmento que el API pueda buscar tal cual: no en blanco, ni `.` ni
-         * `..`, sin `/` (de un `%2F`) ni caracteres de control, y como mucho [MAX_USERNAME_LENGTH]. El formato D14 es
-         * solo para crear o editar el nombre (F3).
-         */
-        private fun isUsername(segment: String): Boolean =
-            segment.isNotBlank() && segment != "." && segment != ".." && '/' !in segment &&
-                segment.none(Char::isISOControl) && segment.length <= MAX_USERNAME_LENGTH
-
-        private fun legacy(host: String?, path: List<String>): AppLink = when (host) {
-            "savedhits" -> PendingHits
-            "profile" -> path.lastOrNull()?.takeIf { it.isNotBlank() }?.let(::LegacyProfile) ?: Ranking
-            else -> Ranking
+        /** `hitbosss://<host>/<segmentos>`; los segmentos, ya descodificados, sin vacíos (barra final) ni query. */
+        private fun app(host: String?, path: List<String>): AppLink? = when (host?.lowercase()) {
+            SAVED_HITS_HOST -> PendingHits
+            PROFILE_HOST -> path.singleOrNull()?.takeIf { it.isNotBlank() }?.let(::Profile)
+            HIT_HOST -> path.singleOrNull()?.takeIf(HIT_ID::matches)?.toIntOrNull()?.let(::Hit) ?: UnavailableHit
+            else -> null
         }
     }
 }

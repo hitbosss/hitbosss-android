@@ -40,8 +40,8 @@ import org.junit.runner.RunWith
 import java.io.IOException
 
 /**
- * Pestañas Hits (PRF-01.3–01.9) y Progreso (PRF-02.1) de la ficha: carga al abrirlas, ocultos fuera de las listas y de
- * las cuentas (B35, con todas las páginas de `/hits/hidden`), chips sin pedir nada, filtro de disciplina (H7: una →
+ * Pestañas Hits (PRF-01.3–01.9) y Progreso (PRF-02.1) de la ficha: carga al abrirlas, ocultos fuera (B35: el API ya no
+ * los trae, F6.19; no se pide `/hits/hidden`), chips sin pedir nada, filtro de disciplina (H7: una →
  * `sport`, ninguna o las dos → sin `sport`), paginación de Superados (A21), vacíos, errores y recargas.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,8 +62,8 @@ class ProfileTabsViewModelTest {
     private data class HitsCall(val sport: Sport?, val status: HitStatusFilter, val offset: Int)
 
     /**
-     * El servidor de mentira: [all] son todos los Hits del usuario tal como los da `/users/{id}/hits` al dueño (con los
-     * ocultos mezclados como `beaten`); `/hits/hidden` da los ocultos en páginas de [hiddenPageSize].
+     * El servidor de mentira: [all] son todos los Hits del usuario; `/users/{id}/hits` no da nunca los ocultos (F6.19)
+     * y `/hits/hidden` los da en páginas de [hiddenPageSize].
      */
     private class FakeProfiles(
         var all: List<HitSummary> = ProfileFixtures.rankedHits() + ProfileFixtures.beatenHits(),
@@ -80,6 +80,7 @@ class ProfileTabsViewModelTest {
         var failBeatenMore = false
 
         private fun matching(sport: Sport?, status: HitStatusFilter) = all
+            .filter { !it.isHidden }
             .filter { sport == null || it.sport == sport }
             .filter {
                 when (status) {
@@ -143,7 +144,6 @@ class ProfileTabsViewModelTest {
             positionCalls += sport
             return Result.success(null)
         }
-        override suspend fun getUserByUsername(username: String, unit: MeasureSystem?): Result<UserSummary> = error("no usado")
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
@@ -155,8 +155,6 @@ class ProfileTabsViewModelTest {
         override suspend fun signInWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun createUserWithEmailPassword(email: String, password: String) = error("no usado")
         override suspend fun sendPasswordReset(email: String) = error("no usado")
-        override suspend fun verifyPasswordResetCode(code: String) = error("no usado")
-        override suspend fun confirmPasswordReset(code: String, newPassword: String) = error("no usado")
         override suspend fun signInWithGoogle(googleIdToken: String) = error("no usado")
         override fun signOut() = Unit
     }
@@ -221,28 +219,19 @@ class ProfileTabsViewModelTest {
         }
 
     @Test
-    fun `los ocultos no salen en Superados ni cuentan, leyendo todas las páginas de ocultos`() = runTest(dispatcher) {
+    fun `la pestaña Hits pinta lo que da el API, sin pedir ni descontar los ocultos`() = runTest(dispatcher) {
         val hidden = (0 until 5).map {
             ProfileFixtures.hit(100 + it, if (it < 3) ExerciseId.Squat else ExerciseId.Snatch, 180.0, 1_770_000_000L + it, hidden = true)
         }
-        val profiles = FakeProfiles(all = ProfileFixtures.rankedHits() + ProfileFixtures.beatenHits() + hidden, hiddenPageSize = 2)
+        val profiles = FakeProfiles(all = ProfileFixtures.rankedHits() + ProfileFixtures.beatenHits() + hidden)
         val vm = openHits(profiles)
 
         val data = vm.state.value.hitsData()
-        assertEquals(listOf(0, 2, 4), profiles.hiddenOffsets)
+        assertTrue(profiles.hiddenOffsets.isEmpty())
         assertTrue(data.beaten.none { it.isHidden })
         assertEquals(3, data.beatenCount)
         assertEquals(6, data.rankedCount)
         assertEquals(mapOf(Sport.Powerlifting to 7, Sport.Crossfit to 2), data.sportCounts)
-    }
-
-    @Test
-    fun `en el perfil de otro no se piden ni se descuentan los ocultos de la sesión`() = runTest(dispatcher) {
-        val profiles = FakeProfiles()
-        val vm = openHits(profiles, routeUserId = "uid-jorge")
-
-        assertTrue(profiles.hiddenOffsets.isEmpty())
-        assertEquals(3, vm.state.value.hitsData().beatenCount)
     }
 
     // Chips
@@ -403,30 +392,6 @@ class ProfileTabsViewModelTest {
             listOf(0, 50, 100),
             profiles.hitsCalls.filter { it.status == HitStatusFilter.Beaten }.map { it.offset },
         )
-    }
-
-    @Test
-    fun `una página solo de ocultos pide la siguiente sola`() = runTest(dispatcher) {
-        val visible = (0 until 50).map {
-            ProfileFixtures.hit(1000 + it, ExerciseId.Squat, 100.0, 1_700_000_000L - it * 60, HitRankStatus.Beaten)
-        }
-        val hidden = (0 until 50).map {
-            ProfileFixtures.hit(2000 + it, ExerciseId.Squat, 90.0, 1_690_000_000L - it * 60, hidden = true)
-        }
-        val tail = (0 until 5).map {
-            ProfileFixtures.hit(3000 + it, ExerciseId.Squat, 80.0, 1_680_000_000L - it * 60, HitRankStatus.Beaten)
-        }
-        val profiles = FakeProfiles(all = visible + hidden + tail)
-        val vm = openHits(profiles)
-        assertEquals(55, vm.state.value.hitsData().beatenCount)
-
-        vm.onAction(ProfileAction.LoadMoreHits)
-        advanceUntilIdle()
-
-        val data = vm.state.value.hitsData()
-        assertEquals(55, data.beaten.size)
-        assertFalse(data.canLoadMore)
-        assertEquals(listOf(0, 50, 100), profiles.hitsCalls.filter { it.status == HitStatusFilter.Beaten }.map { it.offset })
     }
 
     // Errores y recargas

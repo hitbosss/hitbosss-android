@@ -77,7 +77,7 @@ class ProfileCardViewModelTest {
     fun `guardar pide el dibujo y guarda el PNG con el nombre del usuario tal cual`() = runTest(dispatcher) {
         val images = FakeImages().apply { gate = CompletableDeferred() }
         val vm = viewModel(images)
-        vm.onAction(ProfileCardAction.Open("Marcos_Vidal"))
+        vm.onAction(ProfileCardAction.Open("Marcos_Vidal", "uid-marcos"))
 
         vm.events.test {
             vm.onAction(ProfileCardAction.Save)
@@ -104,7 +104,7 @@ class ProfileCardViewModelTest {
 
         vm.onAction(ProfileCardAction.Close)
         assertFalse(vm.state.value.isOpen)
-        vm.onAction(ProfileCardAction.Open("Marcos_Vidal"))
+        vm.onAction(ProfileCardAction.Open("Marcos_Vidal", "uid-marcos"))
         assertEquals(CardSaveState.Idle, vm.state.value.save)
     }
 
@@ -112,7 +112,7 @@ class ProfileCardViewModelTest {
     fun `si falla el guardado Guardar vuelve a su estado y avisa`() = runTest(dispatcher) {
         val images = FakeImages().apply { saveResult = Result.failure(IOException("sin espacio")) }
         val vm = viewModel(images)
-        vm.onAction(ProfileCardAction.Open("marcos_vidal"))
+        vm.onAction(ProfileCardAction.Open("marcos_vidal", "uid-marcos"))
 
         vm.events.test {
             vm.onAction(ProfileCardAction.Save)
@@ -140,13 +140,13 @@ class ProfileCardViewModelTest {
     fun `cerrar la hoja mientras guarda no deja Guardado en la siguiente`() = runTest(dispatcher) {
         val images = FakeImages().apply { gate = CompletableDeferred() }
         val vm = viewModel(images)
-        vm.onAction(ProfileCardAction.Open("marcos_vidal"))
+        vm.onAction(ProfileCardAction.Open("marcos_vidal", "uid-marcos"))
         vm.onAction(ProfileCardAction.Save)
         vm.onAction(ProfileCardAction.Rendered(CardExport.Gallery, png))
         advanceUntilIdle()
 
         vm.onAction(ProfileCardAction.Close)
-        vm.onAction(ProfileCardAction.Open("marcos_vidal"))
+        vm.onAction(ProfileCardAction.Open("marcos_vidal", "uid-marcos"))
         images.gate?.complete(Unit)
         advanceUntilIdle()
 
@@ -163,19 +163,22 @@ class ProfileCardViewModelTest {
     @Test
     fun `copiar enlace copia el enlace exacto y el boton pasa a Enlace copiado`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.onAction(ProfileCardAction.Open("Marcos_Vidal"))
+        vm.onAction(ProfileCardAction.Open("Marcos_Vidal", "uid-marcos"))
 
         vm.events.test {
             vm.onAction(ProfileCardAction.CopyLink)
-            assertEquals(ProfileCardEvent.CopyLink("https://hitbosss.app/Marcos_Vidal"), awaitItem())
+            assertEquals(ProfileCardEvent.CopyLink("http://10.0.2.2:3001/api/deeplink/profile/uid-marcos"), awaitItem())
             assertTrue(vm.state.value.linkCopied)
 
             // «Más»: la hoja del sistema con el enlace, no el cromo (PRF-03.6).
             vm.onAction(ProfileCardAction.More)
-            assertEquals(ProfileCardEvent.ShareLink("Marcos_Vidal", "https://hitbosss.app/Marcos_Vidal"), awaitItem())
+            assertEquals(
+                ProfileCardEvent.ShareLink("Marcos_Vidal", "http://10.0.2.2:3001/api/deeplink/profile/uid-marcos"),
+                awaitItem(),
+            )
         }
         vm.onAction(ProfileCardAction.Close)
-        vm.onAction(ProfileCardAction.Open("Marcos_Vidal"))
+        vm.onAction(ProfileCardAction.Open("Marcos_Vidal", "uid-marcos"))
         assertFalse(vm.state.value.linkCopied)
     }
 
@@ -183,7 +186,7 @@ class ProfileCardViewModelTest {
     fun `Stories manda solo el cromo y WhatsApp el cromo con el enlace`() = runTest(dispatcher) {
         val images = FakeImages()
         val vm = viewModel(images)
-        vm.onAction(ProfileCardAction.Open("marcos_vidal"))
+        vm.onAction(ProfileCardAction.Open("marcos_vidal", "uid-marcos"))
 
         vm.events.test {
             vm.onAction(ProfileCardAction.ShareTo(CardShareApp.Stories))
@@ -204,7 +207,7 @@ class ProfileCardViewModelTest {
             advanceUntilIdle()
             val whatsapp = awaitItem() as ProfileCardEvent.ShareImage
             assertEquals(CardShareApp.WhatsApp, whatsapp.app)
-            assertEquals("https://hitbosss.app/marcos_vidal", whatsapp.link)
+            assertEquals("http://10.0.2.2:3001/api/deeplink/profile/uid-marcos", whatsapp.link)
 
             vm.onAction(ProfileCardAction.ShareTo(CardShareApp.WhatsApp))
             awaitItem()

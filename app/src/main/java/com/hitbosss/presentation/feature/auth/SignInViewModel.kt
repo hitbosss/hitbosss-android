@@ -32,8 +32,6 @@ import javax.inject.Inject
  *   cualquiera de los dos campos.
  * @param submitting LOG-02.A: entrando (Firebase y `GET /login`, o el selector de Google abierto): el botón pasa a
  *   «Entrando…» deshabilitado y lo demás no hace nada hasta que acabe.
- * @param passwordChanged LOG-08.10: el aviso «Contraseña cambiada» encima del formulario, al llegar de cambiarla (con el
- *   correo de la cuenta ya escrito, propuesta de login.md).
  * @param termsSheet la hoja «Términos y condiciones» (LOG-07.3) tras entrar con Google con una cuenta sin ficha
  *   (propuesta de LOG-04), con sus casillas ([consent]).
  * @param legalSheet el texto legal abierto desde un enlace de la hoja; `null` = ninguno.
@@ -45,7 +43,6 @@ data class SignInUiState(
     val password: String = "",
     val credentialsError: Boolean = false,
     val submitting: Boolean = false,
-    val passwordChanged: Boolean = false,
     val termsSheet: Boolean = false,
     val consent: TermsConsent = TermsConsent(),
     val legalSheet: LegalSheet? = null,
@@ -78,9 +75,6 @@ sealed interface SignInAction {
 
     data object ForgotPassword : SignInAction
     data object CreateAccount : SignInAction
-
-    /** «Aceptar» del aviso «Contraseña cambiada» (LOG-08.10), o cerrarlo con atrás o tocando fuera. */
-    data object DismissPasswordChanged : SignInAction
 
     /** «Reintentar» del Toast de error. */
     data class Retry(val what: SignInRetry) : SignInAction
@@ -171,7 +165,6 @@ class SignInViewModel @Inject constructor(
     private val _state = MutableStateFlow(
         SignInUiState(
             email = savedStateHandle[EMAIL_ARG] ?: "",
-            passwordChanged = savedStateHandle[PASSWORD_CHANGED_ARG] ?: false,
             termsSheet = savedStateHandle[TERMS_SHEET_KEY] ?: false,
             sessionExpired = when {
                 savedStateHandle.get<Boolean>(SESSION_EXPIRED_ARG) != true -> null
@@ -237,11 +230,6 @@ class SignInViewModel @Inject constructor(
             }
             is SignInAction.OpenLegal -> _state.update { it.copy(legalSheet = action.sheet) }
             SignInAction.CloseLegal -> _state.update { it.copy(legalSheet = null) }
-            SignInAction.DismissPasswordChanged -> {
-                // Para que no vuelva a salir al recrear la pantalla.
-                savedStateHandle[PASSWORD_CHANGED_ARG] = false
-                _state.update { it.copy(passwordChanged = false) }
-            }
             SignInAction.Back -> Unit
         }
     }
@@ -358,7 +346,6 @@ class SignInViewModel @Inject constructor(
 
     companion object {
         /** Nombres de las propiedades de [com.hitbosss.presentation.navigation.Routes.SignIn] (test en AppNavGraphTest). */
-        internal const val PASSWORD_CHANGED_ARG = "passwordChanged"
         internal const val EMAIL_ARG = "email"
         internal const val SESSION_EXPIRED_ARG = "sessionExpired"
         internal const val EXPIRED_WITH_GOOGLE_ARG = "expiredWithGoogle"

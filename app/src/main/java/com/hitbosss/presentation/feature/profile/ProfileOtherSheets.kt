@@ -33,7 +33,7 @@ import com.hitbosss.presentation.feature.report.ReportReasonSheet
 internal fun ProfileOtherSheets(state: ProfileUiState, onAction: (ProfileAction) -> Unit) {
     when (state.sheet) {
         ProfileSheet.Options -> ProfileOptionsSheet(onAction)
-        ProfileSheet.Share -> state.shownUser?.username?.let { ProfileShareLinkSheet(it, state.linkCopied, onAction) }
+        ProfileSheet.Share -> state.profileLinkDisplay?.let { ProfileShareLinkSheet(it, state.linkCopied, onAction) }
         ProfileSheet.Report -> ReportReasonSheet(
             title = stringResource(R.string.profile_options_report),
             selected = state.report.reason,
@@ -89,11 +89,12 @@ private fun ProfileOptionsSheet(onAction: (ProfileAction) -> Unit) {
  * Compartir perfil de otro, solo enlace (profile.md PRF-09.4): Sheet Header «Compartir perfil» + «Cerrar», el texto, el
  * enlace en un Text Field de solo lectura con el icono de compartir (hace lo mismo que «Compartir enlace», se deduce),
  * «Compartir enlace» (primario) y «Copiar enlace» (Secondary, negro), que pasa a «Enlace copiado» y deja la hoja abierta.
- * El campo enseña `hitbosss.app/<usuario>`; se comparte y se copia con `https://` (Q20).
+ * El campo enseña el enlace del API (`<api>/deeplink/profile/<id>`, F15.18) sin el esquema; se comparte y se copia con
+ * él (Q20).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileShareLinkSheet(username: String, copied: Boolean, onAction: (ProfileAction) -> Unit) {
+private fun ProfileShareLinkSheet(linkDisplay: String, copied: Boolean, onAction: (ProfileAction) -> Unit) {
     HbModalSheet(
         onDismissRequest = { onAction(ProfileAction.CloseSheet) },
         title = stringResource(R.string.profile_action_share),
@@ -113,7 +114,7 @@ private fun ProfileShareLinkSheet(username: String, copied: Boolean, onAction: (
             )
             Spacer(Modifier.height(HbSpacing.md))
             HbTextField(
-                value = stringResource(R.string.profile_share_link_display, username),
+                value = linkDisplay,
                 onValueChange = {},
                 modifier = Modifier.testTag("profile_share_link_field"),
                 accessibilityLabel = stringResource(R.string.profile_share_link_label),

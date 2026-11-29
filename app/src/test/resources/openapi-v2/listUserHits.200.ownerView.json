@@ -63,25 +63,9 @@
       "status": "beaten",
       "position": null,
       "isHidden": false
-    },
-    {
-      "hitId": 790,
-      "sport": "powerlifting",
-      "exercise": "deadlift",
-      "total": {
-        "value": 180,
-        "unit": "kg"
-      },
-      "hitPoints": 120.06,
-      "videoUrl": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/videos/powerlifting/deadlift/deadlift-1696000000.mp4",
-      "performedAt": 1696000500,
-      "publishedAt": 1696000500,
-      "status": "beaten",
-      "position": null,
-      "isHidden": true
     }
   ],
-  "total": 5,
+  "total": 4,
   "offset": 0,
   "limit": 50
 }

@@ -92,38 +92,26 @@ class ProfileRepositoryImplTest {
         return fixtures.map { runBlocking { repository().call().exceptionOrNull()?.toApiError()?.errorCode } }
     }
 
-    // GET users/{id} y by-username
+    // GET users/{id}
 
     @Test
-    fun `getUser y getUserByUsername piden su ruta con la unidad y el nombre tal cual`() = runBlocking {
+    fun `getUser pide su ruta`() = runBlocking {
         enqueue("getUser.200.laser.json")
-        enqueue("getUserByUsername.200.laser.json")
-        enqueue("getUserByUsername.200.laser.json")
 
         val byId = repository().getUser("p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A").getOrThrow()
-        repository().getUserByUsername("Laser_82", MeasureSystem.Imperial).getOrThrow()
-        repository().getUserByUsername("marcos vidal").getOrThrow()
 
         server.takeRequest().assertCall("GET", "/api/v2/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A")
-        // Sensible a mayúsculas (H16): no se pasa a minúsculas.
-        server.takeRequest().assertCall("GET", "/api/v2/users/by-username/Laser_82?unit=imperial")
-        server.takeRequest().assertCall("GET", "/api/v2/users/by-username/marcos%20vidal")
         assertEquals(3, byId.bests.size)
     }
 
     @Test
-    fun `getUser y getUserByUsername con errores llegan con su errorCode`() {
+    fun `getUser con errores llega con su errorCode`() {
         val user = listOf(
             "getUser.404.USER_NOT_FOUND.json" to 404,
             "getUser.400.UNIT_INVALID.json" to 400,
             "getUser.429.RATE_LIMITED.json" to 429,
         )
         assertEquals(listOf("USER_NOT_FOUND", "UNIT_INVALID", "RATE_LIMITED"), codes(user) { getUser("x") })
-        val byName = listOf(
-            "getUserByUsername.404.USER_NOT_FOUND.json" to 404,
-            "getUserByUsername.400.UNIT_INVALID.json" to 400,
-        )
-        assertEquals(listOf("USER_NOT_FOUND", "UNIT_INVALID"), codes(byName) { getUserByUsername("nadie") })
     }
 
     // GET users/{id}/hits
@@ -138,8 +126,8 @@ class ProfileRepositoryImplTest {
 
         server.takeRequest().assertCall("GET", "/api/v2/users/u1/hits?status=all&offset=0&limit=50")
         server.takeRequest().assertCall("GET", "/api/v2/users/u1/hits?sport=crossfit&status=beaten&offset=50&limit=50&unit=metric")
-        assertEquals(5, page.total)
-        assertEquals(5, page.items.size)
+        assertEquals(4, page.total)
+        assertEquals(4, page.items.size)
     }
 
     @Test
@@ -147,8 +135,8 @@ class ProfileRepositoryImplTest {
         enqueue("listUserHits.200.ownerView.json")
         enqueue("listUserHits.200.ownerView.json")
 
-        assertEquals(5, repository().countUserHits("u1", Sport.Powerlifting).getOrThrow())
-        assertEquals(5, repository().countUserHits("u1", status = HitStatusFilter.Ranked).getOrThrow())
+        assertEquals(4, repository().countUserHits("u1", Sport.Powerlifting).getOrThrow())
+        assertEquals(4, repository().countUserHits("u1", status = HitStatusFilter.Ranked).getOrThrow())
 
         server.takeRequest().assertCall("GET", "/api/v2/users/u1/hits?sport=powerlifting&status=all&offset=0&limit=1")
         server.takeRequest().assertCall("GET", "/api/v2/users/u1/hits?status=ranked&offset=0&limit=1")
