@@ -1,0 +1,26 @@
+# Subir Hit › Desglose del peso: escribe PLATES en Discos (la Barra se queda como esté). Deja en output.total el peso
+# total que calcula la app («27,5») y en output.unidad su unidad (kg | lbs).
+# Las dos casillas no tienen texto ni descripción para TalkBack hasta que se tocan (la app las tapa con una capa que
+# recibe el toque): Discos se toca por su sitio, a la izquierda del «+» que las separa. La Barra no se escribe: con
+# «Siguiente»/«Hecho» del teclado Maestro acaba saliendo de Subir Hit, y su valor no se puede leer. Una vez por
+# pantalla: al entrar la casilla selecciona todo, pero si ya tenía el foco el toque deja el cursor en medio.
+appId: com.hitbosss
+---
+- tapOn:
+    leftOf:
+      text: "\\+"
+    below:
+      text: "(?i)desglose del peso"
+    label: "Casilla Discos (a la izquierda del +)"
+- inputText:
+    text: ${PLATES}
+    label: "Discos: ${PLATES}"
+- hideKeyboard
+- copyTextFrom:
+    text: "[\\d.,]+ (kg|lbs)"
+    below:
+      text: "(?i)peso total"
+    above:
+      text: "(?i)desglose del peso"
+- evalScript: ${output.total = String(maestro.copiedText).split(' ')[0]}
+- evalScript: ${output.unidad = String(maestro.copiedText).split(' ')[1]}

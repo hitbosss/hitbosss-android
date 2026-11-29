@@ -1,0 +1,36 @@
+# Progreso › Físico › Evolución de peso › Más detalles, en «Año» (la lista de registros de peso del año, el más
+# reciente arriba). Desde cualquier pestaña con la app abierta.
+appId: com.hitbosss
+---
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Progreso
+# Progreso recuerda dónde se quedó: primero arriba del todo, a las pestañas Físico · Fuerza.
+- scrollUntilVisible:
+    element:
+      text: "(?i)físico"
+    direction: UP
+- tapOn:
+    text: "(?i)físico"
+    label: "Progreso › Físico"
+- scrollUntilVisible:
+    element:
+      text: "(?i)más detalles"
+    centerElement: true
+    label: "Bajar hasta la evolución de peso"
+- tapOn:
+    text: "(?i)más detalles"
+    index: 0
+    label: "Evolución de peso › Más detalles"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)evolución de peso"
+    timeout: 10000
+- tapOn:
+    text: "(?i)año"
+    label: "Por año"
+- extendedWaitUntil:
+    visible:
+      text: "Registros: .+"
+    timeout: 10000

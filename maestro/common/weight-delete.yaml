@@ -1,0 +1,28 @@
+# Borra el registro de peso de hoy con valor VALOR desde Más detalles (output.hoy). Desde cualquier pestaña.
+appId: com.hitbosss
+---
+- runFlow: weight-detail.yaml
+- assertVisible:
+    text: "${output.hoy}, ${VALOR} .*"
+    label: "Está el registro de prueba de hoy (${VALOR})"
+- tapOn:
+    text: "Opciones del registro del ${output.hoy}"
+    label: "Opciones del registro de hoy"
+- tapOn:
+    text: "(?i)eliminar"
+    label: "Opciones › Eliminar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿eliminar este registro\\?"
+    timeout: 5000
+    label: "Pide confirmación"
+- tapOn:
+    text: "(?i)eliminar"
+    below:
+      text: "(?i)¿eliminar este registro\\?"
+    label: "Confirmar Eliminar"
+- extendedWaitUntil:
+    notVisible:
+      text: "${output.hoy}, .*"
+    timeout: 10000
+    label: "El registro de prueba ya no está"

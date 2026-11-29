@@ -1,0 +1,38 @@
+# Checklist 4.2: «Elige un ejercicio y escribe el peso (discos + barra). El total se calcula solo.» Subir Hit ›
+# ejercicio › Press banca; discos 50: el peso total pasa a 50 + la barra. No graba ni guarda nada.
+# Alcance: la barra no se cambia y su valor no se puede leer (la casilla no lo expone sin tocarla): que el total sea justo discos + barra se mira en la captura.
+appId: com.hitbosss
+tags:
+  - auto
+  - s4
+---
+- runFlow: ../../common/upload-open.yaml
+- tapOn:
+    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk|Sumatorio)"
+    index: 0
+    label: "Abrir el selector de ejercicio"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)elige el ejercicio"
+    timeout: 5000
+- tapOn:
+    text: "(?i)press banca"
+    below:
+      text: "(?i)elige el ejercicio"
+    label: "Elegir Press banca"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)press banca"
+      above:
+        text: "(?i)peso total"
+    timeout: 5000
+    label: "Subir Hit dice Press banca"
+- runFlow:
+    file: ../../common/upload-weight.yaml
+    env:
+      PLATES: "50"
+- assertTrue:
+    condition: ${parseFloat(output.total.replace(',', '.')) > 50}
+    label: "El total (${output.total}) es los discos (50) más la barra"
+- takeScreenshot: 4.2-press-banca
+- tapOn: "Cerrar"

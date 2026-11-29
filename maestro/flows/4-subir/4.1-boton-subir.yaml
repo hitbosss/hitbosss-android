@@ -1,0 +1,23 @@
+# Checklist 4.1: «Toca el botón de subir Hit (el botón rojo).» Desde el Ranking, el botón rojo abre Subir Hit con el
+# ejercicio, el peso total y los botones Grabar Hit y Guardar como registro. Se cierra sin tocar nada.
+appId: com.hitbosss
+tags:
+  - auto
+  - s4
+---
+- runFlow: ../../common/upload-open.yaml
+- assertVisible:
+    text: "(?i)peso total"
+- assertVisible:
+    text: "(?i)grabar hit"
+- assertVisible:
+    text: "(?i)guardar como registro"
+- takeScreenshot: 4.1-subir-hit
+- tapOn:
+    text: "Cerrar"
+    label: "Cerrar Subir Hit"
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 10000
+    label: "Vuelve al Ranking"

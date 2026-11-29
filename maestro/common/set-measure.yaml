@@ -1,0 +1,39 @@
+# Ajustes › Sistema de medida → SYSTEM (Métrico | Imperial), con su confirmación. Si ya lo es, no toca nada. Acaba en
+# Ajustes. Uso: runFlow con env SYSTEM.
+appId: com.hitbosss
+---
+- runFlow: go-settings.yaml
+- runFlow:
+    when:
+      notVisible:
+        text: "${SYSTEM}"
+        rightOf:
+          text: "Sistema de medida"
+    commands:
+      - tapOn:
+          text: "Sistema de medida"
+          label: "Ajustes › Sistema de medida"
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)elige sistema de medida"
+          timeout: 5000
+      - tapOn:
+          text: "${SYSTEM === 'Imperial' ? '(?i)sistema imperial' : '(?i)sistema métrico'}"
+          label: "Elegir ${SYSTEM}"
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)¿cambiar el sistema de medida\\?"
+          timeout: 5000
+          label: "Pide confirmación"
+      - tapOn:
+          text: "(?i)cambiar"
+          below:
+            text: "(?i)¿cambiar el sistema de medida\\?"
+          label: "Confirmar Cambiar"
+- extendedWaitUntil:
+    visible:
+      text: "${SYSTEM}"
+      rightOf:
+        text: "Sistema de medida"
+    timeout: 15000
+    label: "Ajustes dice ${SYSTEM}"

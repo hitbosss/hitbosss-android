@@ -34,3 +34,6 @@ keystore.properties
 # 4.0: tarea en curso del orquestador (/a4-dev) y capturas de Roborazzi (locales, A23)
 .claude/a4-current
 app/src/test/screenshots/
+
+# Caché de Python de las herramientas
+__pycache__/

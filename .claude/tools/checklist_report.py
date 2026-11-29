@@ -9,11 +9,15 @@ Una fila por punto del checklist, numerado como en el documento (sección.orden:
   entraron) · 👤 no hay recorrido: lo prueba una persona.
 Las capturas se enlazan con rutas relativas al informe. En ✅ el detalle es el «Alcance» del recorrido (línea
 `# Alcance: …` de su cabecera: lo que no comprueba) y en 👤 el motivo de `maestro/solo-persona.txt`.
+Un punto puede tener varios recorridos (`2.5-lugar-cerca.yaml` y `2.5-lugar-cerca-actual.yaml`) y un recorrido puede
+cubrir más puntos que el de su nombre (línea `# Puntos: 4.5, 4.6` de su cabecera). El punto sale ❌ si falla alguno de
+los lanzados, ✅ si pasan todos los lanzados (y dice cuáles no se lanzaron) y ⏭ si no se lanzó ninguno.
 
   checklist_report.py select --flows maestro/flows|<recorrido.yaml> --tags auto,s2
 
 Lista (una línea «id<TAB>ruta<TAB>etiquetas», por número de punto) los recorridos que entran con esas etiquetas: los que
-llevan alguna de ellas, sin `write` ni `partial` salvo que se pidan. Lo usa checklist-auto.sh para ordenar la pasada.
+llevan alguna de ellas, sin `write`, `partial`, `publish` ni `ubicacion` salvo que se pidan (GATED). Lo usa
+checklist-auto.sh para ordenar la pasada.
 """
 import argparse
 import glob
@@ -27,6 +31,9 @@ SECTION = re.compile(r"^##\s+.*?(\d+)\.\s+(.+?)\s*$")
 ITEM = re.compile(r"^- \[ \] (.+)$")
 CONT = re.compile(r"^ {6}(\S.*)$")
 FLOW_ID = re.compile(r"^(\d+\.\d+)-")
+# Etiquetas que solo entran si se piden expresamente: escriben en PRE (write), necesitan algo del entorno (partial),
+# publican un Hit de verdad (publish) o guardan la ubicación del móvil en el perfil sin poder deshacerlo (ubicacion).
+GATED = ("write", "partial", "publish", "ubicacion")
 
 
 def checklist_points(path):
@@ -82,15 +89,27 @@ def flow_tags(path):
     return tags
 
 
-def flow_scope(path):
-    """La línea «# Alcance: …» de la cabecera del recorrido, si la tiene."""
+def header_line(path, prefix):
+    """El resto de la línea «# <prefix> …» de la cabecera del recorrido, si la tiene."""
     for line in open(path, encoding="utf-8"):
         s = line.strip()
         if s == "---":
             break
-        if s.startswith("# Alcance:"):
-            return s[len("# Alcance:"):].strip()
+        if s.startswith(prefix):
+            return s[len(prefix):].strip()
     return None
+
+
+def flow_scope(path):
+    """La línea «# Alcance: …» de la cabecera del recorrido, si la tiene."""
+    return header_line(path, "# Alcance:")
+
+
+def flow_points(path, own):
+    """Los puntos que cubre: el de su nombre y los de «# Puntos: 4.5, 4.6»."""
+    extra = header_line(path, "# Puntos:") or ""
+    pts = [own] + [p.strip() for p in extra.split(",") if re.fullmatch(r"\d+\.\d+", p.strip())]
+    return list(dict.fromkeys(pts))
 
 
 def point_key(pid):
@@ -104,13 +123,14 @@ def flow_files(target):
 
 
 def flows(flows_dir):
-    """{id: (nombre del recorrido, etiquetas, alcance)}."""
+    """{id: [(nombre del recorrido, etiquetas, alcance)]}: todos los recorridos que cubren cada punto."""
     out = {}
     for f in flow_files(flows_dir):
         name = os.path.splitext(os.path.basename(f))[0]
         m = FLOW_ID.match(name)
         if m:
-            out[m.group(1)] = (name, flow_tags(f), flow_scope(f))
+            for pid in flow_points(f, m.group(1)):
+                out.setdefault(pid, []).append((name, flow_tags(f), flow_scope(f)))
     return out
 
 
@@ -122,7 +142,7 @@ def select(target, wanted):
         if not m:
             continue
         tags = set(flow_tags(f))
-        if not tags & wanted or any(t in tags and t not in wanted for t in ("write", "partial")):
+        if not tags & wanted or any(t in tags and t not in wanted for t in GATED):
             continue
         out.append((m.group(1), os.path.abspath(f), sorted(tags)))
     return sorted(out, key=lambda r: point_key(r[0]))
@@ -208,6 +228,44 @@ def screenshots(debug_dir, name, ok):
     return shots
 
 
+def point_row(pid, point_flows, results, omitted, reasons, debug_dir, out_dir):
+    """(marca, detalle, capturas) de un punto a partir de sus recorridos (puede tener varios, o ninguno)."""
+    if not point_flows:
+        return "👤", short(reasons.get(pid, "Sin recorrido: lo prueba una persona"), 200), ""
+    ran, skipped = [], []
+    for name, tags, scope in point_flows:
+        if name in omitted:
+            skipped.append(f"{name}: {omitted[name]}")
+        elif name not in results:
+            skipped.append(f"{name}: no lanzado (etiquetas: {', '.join(tags) or '—'})")
+        else:
+            ran.append((name, scope) + results[name])
+    if not ran:
+        if len(point_flows) == 1:
+            name, tags, _ = point_flows[0]
+            why = omitted.get(name) or f"No lanzado en esta pasada (etiquetas: {', '.join(tags) or '—'})"
+            return "⏭", short(why, 200), ""
+        return "⏭", short(" · ".join(skipped), 300), ""
+    several = len(point_flows) > 1
+    failed = [r for r in ran if not r[2]]
+    parts = []
+    for name, scope, ok, msg in (failed or ran):
+        prefix = f"{name}: " if several else ""
+        if not ok:
+            step = failed_step(debug_dir, name)
+            parts.append(prefix + short(f"Paso: {step}. " if step else "", 200) + short(msg or "", 200))
+        elif scope:
+            parts.append(prefix + short(f"Alcance: {scope}", 220))
+    if not failed and skipped:
+        parts.append("Sin lanzar: " + " · ".join(skipped))
+    links = " ".join(
+        f"[{os.path.splitext(os.path.basename(s))[0]}](<{os.path.relpath(s, out_dir)}>)"
+        for name, _, ok, _ in ran
+        for s in screenshots(debug_dir, name, ok)
+    )
+    return ("❌" if failed else "✅"), " · ".join(parts), links
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "select":
         sp = argparse.ArgumentParser(prog="checklist_report.py select")
@@ -247,30 +305,7 @@ def main():
             rows.append(f"\n### {pid.split('.')[0]}. {title}\n")
             rows.append("| Punto | Qué se comprueba | Resultado | Detalle | Capturas |")
             rows.append("|---|---|---|---|---|")
-        flow = known.get(pid)
-        detail, links = "", ""
-        if flow is None:
-            mark = "👤"
-            detail = short(reasons.get(pid, "Sin recorrido: lo prueba una persona"), 200)
-        else:
-            name, tags, scope = flow
-            if name in omitted:
-                mark, detail = "⏭", short(omitted[name], 200)
-            elif name not in results:
-                mark, detail = "⏭", f"No lanzado en esta pasada (etiquetas: {', '.join(tags) or '—'})"
-            else:
-                ok, msg = results[name]
-                mark = "✅" if ok else "❌"
-                if not ok:
-                    step = failed_step(a.debug, name)
-                    detail = short(f"Paso: {step}. " if step else "", 200) + short(msg or "", 200)
-                elif scope:
-                    detail = short(f"Alcance: {scope}", 220)
-                shots = screenshots(a.debug, name, ok)
-                links = " ".join(
-                    f"[{os.path.splitext(os.path.basename(s))[0]}](<{os.path.relpath(s, out_dir)}>)"
-                    for s in shots
-                )
+        mark, detail, links = point_row(pid, known.get(pid), results, omitted, reasons, a.debug, out_dir)
         counts[mark] += 1
         rows.append(f"| {pid} | {short(text)} | {mark} | {detail} | {links} |")
 

@@ -1,0 +1,72 @@
+# onFlowComplete de 7.2 y 7.3 (también si el recorrido falla a medias): deja el peso como estaba.
+#   1. Si el recorrido llegó a guardar un peso de prueba (output.pesoCreado) y sigue el registro de hoy, lo borra
+#      (weight-before.yaml ya comprobó que hoy no había otro tuyo).
+#   2. Si el peso del Perfil no ha vuelto a output.pesoPerfil, lo devuelve: un API sin F6.14 (borrar un punto
+#      sincroniza user_metric) deja en el perfil el último valor guardado. Se guarda hoy ese peso y se borra el
+#      registro: el perfil se queda con él y los registros, como estaban.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      true: ${output.pesoCreado === true}
+    commands:
+      - runFlow: open-app.yaml
+      - runFlow: weight-detail.yaml
+      - runFlow:
+          when:
+            visible:
+              text: "${output.hoy}, .*"
+          commands:
+            - tapOn: "Opciones del registro del ${output.hoy}"
+            - tapOn: "(?i)eliminar"
+            - tapOn:
+                text: "(?i)eliminar"
+                below:
+                  text: "(?i)¿eliminar este registro\\?"
+                label: "Limpieza: borrar el registro de prueba que quedaba"
+            - extendedWaitUntil:
+                notVisible:
+                  text: "${output.hoy}, .*"
+                timeout: 10000
+      # El Perfil se lee con la app recién abierta (si no, puede enseñar el peso de antes de borrar).
+      - runFlow: open-app.yaml
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB: Perfil
+      - extendedWaitUntil:
+          visible:
+            text: "Peso: \\d.*"
+          timeout: 15000
+      - runFlow:
+          when:
+            notVisible:
+              text: "Peso: ${output.pesoPerfil} .*"
+          commands:
+            - runFlow:
+                file: go-tab.yaml
+                env:
+                  TAB: Progreso
+            - scrollUntilVisible:
+                element:
+                  text: "(?i)físico"
+                direction: UP
+            - tapOn: "(?i)físico"
+            - runFlow:
+                file: weight-add.yaml
+                env:
+                  VALOR: ${output.pesoPerfil}
+            - runFlow:
+                file: weight-delete.yaml
+                env:
+                  VALOR: ${output.pesoPerfil}
+            - runFlow: open-app.yaml
+            - runFlow:
+                file: go-tab.yaml
+                env:
+                  TAB: Perfil
+      - extendedWaitUntil:
+          visible:
+            text: "Peso: ${output.pesoPerfil} .*"
+          timeout: 15000
+          label: "Tu peso en el Perfil vuelve a ser ${output.pesoPerfil}"

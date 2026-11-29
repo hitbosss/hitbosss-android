@@ -1,0 +1,50 @@
+# Checklist 9.5: «Sistema de medida: pasa a Imperial. Ranking, Físico y Fuerza salen en libras y pulgadas. Vuelve a
+# Métrico y todo sale en kg otra vez.» Ajustes › Sistema de medida › Imperial (con su confirmación), mira las unidades
+# de las tres pantallas y vuelve a Métrico. Si empiezas en Imperial, al revés (y acaba en Imperial). Se guarda en el
+# perfil (PATCH personal-info): escribe en PRE y lo deja como estaba (también si falla a medias: onFlowComplete).
+appId: com.hitbosss
+tags:
+  - write
+  - s9
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${typeof output.sistemaInicial === 'string'}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow:
+            file: ../../common/set-measure.yaml
+            env:
+              SYSTEM: ${output.sistemaInicial}
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- copyTextFrom:
+    text: "(Métrico|Imperial)"
+    rightOf:
+      text: "Sistema de medida"
+- evalScript: ${output.sistemaInicial = String(maestro.copiedText)}
+- evalScript: "${output.sistemaOtro = output.sistemaInicial === 'Métrico' ? 'Imperial' : 'Métrico'}"
+- tapOn: "Volver"
+- runFlow:
+    file: ../../common/check-units.yaml
+    env:
+      SYSTEM: ${output.sistemaInicial}
+- runFlow:
+    file: ../../common/set-measure.yaml
+    env:
+      SYSTEM: ${output.sistemaOtro}
+- tapOn: "Volver"
+- runFlow:
+    file: ../../common/check-units.yaml
+    env:
+      SYSTEM: ${output.sistemaOtro}
+- runFlow:
+    file: ../../common/set-measure.yaml
+    env:
+      SYSTEM: ${output.sistemaInicial}
+- tapOn: "Volver"
+- runFlow:
+    file: ../../common/check-units.yaml
+    env:
+      SYSTEM: ${output.sistemaInicial}

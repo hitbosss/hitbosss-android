@@ -2,26 +2,7 @@
 # el informe (👤). Formato: «<punto>: <motivo>». Si un punto gana recorrido, se quita de aquí.
 1.4: manda un correo de recuperación de verdad; se prueba con un correo propio.
 1.5: Novedades sale una sola vez, al actualizar desde la 3.x; una instalación nueva no la enseña.
-4.1: subida (F14.3, con permiso): grabar y publicar escriben en PRE y necesitan la cámara.
-4.2: subida (F14.3, con permiso).
-4.3: subida (F14.3, con permiso).
-4.4: subida (F14.3, con permiso): permiso de cámara.
-4.5: subida (F14.3, con permiso): grabación con cámara.
-4.6: subida (F14.3, con permiso).
-4.7: publicar escribe en PRE (F14.3, con permiso).
-4.8: subida y notificación (F14.3, con permiso).
-4.9: subida sin conexión (F14.3, con permiso).
-4.10: pendientes (F14.3, con permiso).
-4.11: guardar un registro escribe en PRE (F14.3, con permiso).
-4.12: convertir un registro en Hit escribe en PRE (F14.3, con permiso).
-7.2: añadir un peso escribe en PRE (F14.3, con permiso).
-7.3: editar y borrar un peso escribe en PRE (F14.3, con permiso).
-7.4: crear un objetivo escribe en PRE (F14.3, con permiso).
 7.6: subir fotos de progreso: no se suben fotos desde los recorridos.
-8.3: crear un objetivo de fuerza escribe en PRE (F14.3, con permiso).
-8.4: añadir y editar un registro escribe en PRE (F14.3, con permiso).
-9.1: guardar el perfil (y cambiar la foto) escribe en PRE (F14.3, con permiso; la foto, nunca).
-9.5: el sistema de medida se guarda en el perfil, en PRE (F14.3, con permiso).
 9.9: abre la app de correo con la cuenta personal del móvil: dejaría un borrador y la captura enseñaría el correo.
 10.4: uso largo (salir, volver, bloquear) durante un rato: lo hace una persona.
 10.5: batería y datos tras un día de uso: lo mira una persona en los ajustes del móvil.

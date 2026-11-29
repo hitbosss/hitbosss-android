@@ -1,0 +1,44 @@
+# Checklist 7.2: «Añade un peso nuevo. Se actualiza al momento en Físico y en tu Perfil.» Añade hoy un peso de prueba
+# (tu peso + 1) desde Evolución de peso › Añadir registro, comprueba que sale en Físico (Medidas corporales) y en el
+# Perfil, y lo borra. Escribe en PRE y lo deja como estaba (weight-cleanup.yaml, también si falla a medias). No se
+# lanza si ya tienes un registro de peso de hoy o si no tienes ninguno anterior este año (weight-before.yaml).
+# Alcance: añade desde Evolución de peso (no desde «Editar» de Medidas corporales, que guarda también la altura).
+appId: com.hitbosss
+tags:
+  - write
+  - s7
+onFlowComplete:
+  - runFlow: ../../common/weight-cleanup.yaml
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/weight-before.yaml
+- evalScript: ${output.pesoNuevo = String(Math.round((output.pesoPerfilNum + 1) * 10) / 10).replace('.', ',')}
+- runFlow:
+    file: ../../common/weight-add.yaml
+    env:
+      VALOR: ${output.pesoNuevo}
+- scrollUntilVisible:
+    element:
+      text: "Peso: .+"
+    direction: UP
+    label: "Subir hasta Medidas corporales"
+- extendedWaitUntil:
+    visible:
+      text: "Peso: ${output.pesoNuevo} .*"
+    timeout: 10000
+    label: "Físico enseña el peso nuevo (${output.pesoNuevo})"
+- takeScreenshot: 7.2-fisico
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- extendedWaitUntil:
+    visible:
+      text: "Peso: ${output.pesoNuevo} .*"
+    timeout: 10000
+    label: "El Perfil enseña el peso nuevo (${output.pesoNuevo})"
+- takeScreenshot: 7.2-perfil
+- runFlow:
+    file: ../../common/weight-delete.yaml
+    env:
+      VALOR: ${output.pesoNuevo}

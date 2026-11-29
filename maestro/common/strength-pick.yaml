@@ -1,0 +1,29 @@
+# Progreso › Fuerza: elige el ejercicio EXERCISE en el selector de arriba (si no es ya el elegido).
+appId: com.hitbosss
+---
+- extendedWaitUntil:
+    visible:
+      text: "(?i)tu objetivo"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible:
+        text: "${EXERCISE}"
+        above:
+          text: "(?i)tu objetivo"
+    commands:
+      - tapOn:
+          text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+          index: 0
+          label: "Abrir el selector de ejercicio"
+      - tapOn:
+          text: "${EXERCISE}"
+          below:
+            text: "(?i)elige el ejercicio"
+          label: "Elegir ${EXERCISE}"
+      - extendedWaitUntil:
+          visible:
+            text: "${EXERCISE}"
+            above:
+              text: "(?i)tu objetivo"
+          timeout: 10000

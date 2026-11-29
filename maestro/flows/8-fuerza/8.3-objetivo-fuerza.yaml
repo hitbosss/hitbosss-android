@@ -1,0 +1,88 @@
+# Checklist 8.3: «Crea un objetivo de fuerza.» Progreso › Fuerza, en el ejercicio que sale al abrir: Tu objetivo ›
+# Objetivo · <ejercicio> con tu mejor marca + 10; la tarjeta enseña el progreso en % y «Te faltan…»; luego se borra
+# desde Historial de objetivos. Escribe en PRE y lo deja como estaba (goal-cleanup.yaml, también si falla a medias). No
+# se lanza si ya tienes un objetivo en curso en ese ejercicio: crear otro archivaría el tuyo y no se podría deshacer.
+appId: com.hitbosss
+tags:
+  - write
+  - s8
+onFlowComplete:
+  - runFlow:
+      file: ../../common/goal-cleanup.yaml
+      env:
+        SEGMENT: Fuerza
+        TARGET_TEXT: ${output.objetivo}
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- scrollUntilVisible:
+    element:
+      text: "(?i)fuerza"
+    direction: UP
+- tapOn:
+    text: "(?i)fuerza"
+    label: "Progreso › Fuerza"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)tu objetivo"
+    timeout: 15000
+- assertVisible:
+    text: "(?i)sin objetivos"
+    label: "No tienes un objetivo en curso en este ejercicio (si lo hay, no se sigue: crear otro archivaría el tuyo)"
+# Tu mejor marca, de «Mejor marca» en Más detalles; sin marca (ejercicio sin datos), 50.
+- scrollUntilVisible:
+    element:
+      text: "(?i)más detalles"
+    centerElement: true
+- tapOn:
+    text: "(?i)más detalles"
+    label: "Evolución › Más detalles (para leer tu mejor marca)"
+- extendedWaitUntil:
+    visible:
+      text: "Mejor marca: .+"
+    timeout: 10000
+- copyTextFrom:
+    text: "Mejor marca: .+"
+- evalScript: ${output.marca = (String(maestro.copiedText).match(/\d+(,\d+)?/) || ['40'])[0]}
+- evalScript: ${output.objetivo = String(Math.round(parseFloat(output.marca.replace(',', '.')) + 10)).replace('.', ',')}
+- tapOn: "Volver"
+- scrollUntilVisible:
+    element:
+      text: "(?i)tu objetivo"
+    direction: UP
+- tapOn:
+    text: "Objetivo · .+"
+    label: "Tu objetivo › Añadir (+)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)guardar objetivo"
+    timeout: 5000
+- tapOn:
+    text: "Ej\\. 75"
+    label: "Campo Objetivo"
+- inputText:
+    text: ${output.objetivo}
+    label: "Escribir el objetivo (tu marca + 10)"
+- hideKeyboard
+- tapOn:
+    text: "(?i)guardar objetivo"
+    label: "Guardar objetivo"
+- evalScript: ${output.objetivoCreado = true}
+- extendedWaitUntil:
+    visible:
+      text: ".+ /${output.objetivo} (KG|LB|LBS)"
+    timeout: 10000
+    label: "La tarjeta enseña tu marca y el objetivo (${output.objetivo})"
+- assertVisible:
+    text: "\\d+ ?%"
+    label: "Se ve el porcentaje que llevas"
+- assertVisible:
+    text: "Te faltan .+ para alcanzar tu objetivo"
+- takeScreenshot: 8.3-objetivo
+- runFlow:
+    file: ../../common/goal-delete.yaml
+    env:
+      TARGET_TEXT: ${output.objetivo}

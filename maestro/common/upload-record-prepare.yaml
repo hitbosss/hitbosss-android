@@ -1,0 +1,39 @@
+# Para guardar un registro de prueba desde Subir Hit (4.11, 4.12) sin pisar uno tuyo: abre Subir Hit, apunta el
+# ejercicio (output.ejercicio) y el total con discos PLATES (output.total), cierra, comprueba en Progreso › Fuerza que
+# hoy no hay ya un registro con ese total (strength-guard.yaml) y vuelve a Subir Hit con los mismos datos. Deja Subir
+# Hit a la vista, listo para «Guardar como registro». También deja output.hoy (js/hoy.js).
+appId: com.hitbosss
+---
+- runScript: js/hoy.js
+- runFlow: upload-open.yaml
+- copyTextFrom:
+    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+    above:
+      text: "(?i)peso total"
+- evalScript: ${output.ejercicio = String(maestro.copiedText)}
+- runFlow:
+    file: upload-weight.yaml
+    env:
+      PLATES: ${PLATES}
+- evalScript: ${output.totalPrevisto = output.total}
+- tapOn:
+    text: "Cerrar"
+    label: "Cerrar Subir Hit (sin guardar) para comprobar antes"
+- runFlow:
+    file: strength-guard.yaml
+    env:
+      EXERCISE: ${output.ejercicio}
+      VALOR: ${output.total}
+- runFlow: upload-open.yaml
+- assertVisible:
+    text: "${output.ejercicio}"
+    above:
+      text: "(?i)peso total"
+    label: "Subir Hit vuelve a abrirse en ${output.ejercicio}"
+- runFlow:
+    file: upload-weight.yaml
+    env:
+      PLATES: ${PLATES}
+- assertTrue:
+    condition: ${output.total === output.totalPrevisto}
+    label: "El total es el comprobado (${output.totalPrevisto})"

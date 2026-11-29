@@ -1,0 +1,113 @@
+# Checklist 4.5: «La grabación tiene dos pasos: primero discos y barra de cerca y luego el levantamiento de lejos. No se
+# corta entre un paso y otro. Un doble toque en "Empezar grabación" no salta el paso de los discos.» Y 4.6: «Revisar
+# Hit: el vídeo se ve y se puede ajustar el inicio y el final con los botones de −1 s / +1 s.»
+# Graba con la cámara del móvil (en el emulador, la escena virtual) con discos 7,5, revisa y vuelve sin publicar.
+# ⚠ Deja la grabación en Hits pendientes como borrador (la app guarda todo lo grabado; no se sube sola): bórrala a
+# mano desde Ajustes › Hits pendientes (la de hoy con el peso de la prueba) cuando acabes.
+# Puntos: 4.5, 4.6
+# Alcance: «no se corta entre pasos» se ve en que el contador sigue al pasar al levantamiento; el vídeo se mira en la captura (no se reproduce entero).
+appId: com.hitbosss
+tags:
+  - partial
+  - s4
+  - adb-camara
+---
+- runFlow: ../../common/upload-open.yaml
+- runFlow:
+    file: ../../common/upload-weight.yaml
+    env:
+      PLATES: "7,5"
+- tapOn:
+    text: "(?i)grabar hit"
+    label: "Grabar Hit"
+- runFlow: ../../common/allow-camera.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)empezar grabación"
+    timeout: 10000
+- assertVisible: "(?i)discos y barra"
+- assertVisible: "(?i)levantamiento"
+- takeScreenshot: 4.5-guia
+- doubleTapOn:
+    text: "(?i)empezar grabación"
+    label: "Doble toque en Empezar grabación"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)grabando discos y barra.*"
+    timeout: 10000
+    label: "El doble toque no salta el paso 1: graba discos y barra"
+- assertNotVisible:
+    text: "(?i)grabando levantamiento"
+- assertVisible:
+    text: "(?i)grabando discos y barra · ${output.total} (kg|lbs)"
+    label: "El paso 1 dice el peso del Hit"
+- takeScreenshot: 4.5-paso-discos
+- extendedWaitUntil:
+    visible:
+      text: "(?!00:0[0-2])\\d{2}:\\d{2}"
+    timeout: 15000
+- tapOn:
+    text: "(?i)pasar al levantamiento"
+    label: "Pasar al levantamiento"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)grabando levantamiento"
+    timeout: 5000
+    label: "Paso 2: levantamiento"
+- assertVisible:
+    text: "(?!00:0[0-2])\\d{2}:\\d{2}"
+    label: "El contador sigue (no se ha cortado al cambiar de paso)"
+- takeScreenshot: 4.5-paso-levantamiento
+- extendedWaitUntil:
+    visible:
+      text: "(?!00:0[0-5])\\d{2}:\\d{2}"
+    timeout: 15000
+- tapOn:
+    text: "(?i)terminar grabación"
+    label: "Terminar grabación"
+# 4.6: Revisar Hit.
+- extendedWaitUntil:
+    visible:
+      text: "(?i)revisar hit"
+    timeout: 30000
+    label: "Se abre Revisar Hit"
+- assertVisible:
+    text: "(Reproducir|Pausa|Pausar)"
+    label: "Está el vídeo (con su botón de reproducir)"
+- assertVisible:
+    text: "\\d+:\\d{2} / \\d+:\\d{2}"
+    label: "El vídeo tiene duración"
+- assertVisible: "(?i)publicar hit"
+- takeScreenshot: 4.6-revisar
+- copyTextFrom:
+    text: "Inicio \\d+:\\d{2}"
+- evalScript: ${output.inicio = String(maestro.copiedText)}
+- tapOn:
+    text: "(?i)\\+1s"
+    label: "+1 s"
+- assertNotVisible:
+    text: "${output.inicio}"
+    label: "El inicio cambia con +1 s"
+- tapOn:
+    text: "(?i)−1s"
+    label: "−1 s"
+- extendedWaitUntil:
+    visible:
+      text: "${output.inicio}"
+    timeout: 3000
+    label: "Con −1 s vuelve al inicio de antes"
+- assertVisible: "Inicio del recorte"
+- assertVisible: "Fin del recorte"
+- takeScreenshot: 4.6-recorte
+# Sin publicar: atrás.
+- tapOn:
+    text: "Volver"
+    label: "Volver sin publicar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)desglose del peso"
+    timeout: 10000
+- assertVisible:
+    text: "(?i)tienes \\d+ hits? sin subir en"
+    label: "La grabación queda en Hits pendientes (no se pierde)"
+- tapOn: "Cerrar"

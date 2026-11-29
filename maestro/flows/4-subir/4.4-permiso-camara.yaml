@@ -1,0 +1,37 @@
+# Checklist 4.4: «Grabar Hit: la primera vez pide permiso para la cámara.» checklist-auto.sh (adb-camara) borra antes las
+# marcas de «ya respondido» de la cámara y el micro, como si nunca se hubiera preguntado. Grabar Hit → Android pide la
+# cámara (y el micro) → «Mientras se usa la app» → sale la guía «Graba tu Hit». Se vuelve sin grabar: no queda nada.
+appId: com.hitbosss
+tags:
+  - partial
+  - s4
+  - adb-camara
+---
+- runFlow: ../../common/upload-open.yaml
+- tapOn:
+    text: "(?i)grabar hit"
+    label: "Grabar Hit"
+- extendedWaitUntil:
+    visible:
+      text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+    timeout: 10000
+    label: "Android pide permiso (cámara)"
+- assertVisible:
+    text: "(?i).*(cámara|fotos|vídeo|video|pictures|camera).*"
+    label: "El permiso es el de la cámara"
+- takeScreenshot: 4.4-permiso-camara
+- runFlow: ../../common/allow-camera.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)empezar grabación"
+    timeout: 10000
+    label: "Con el permiso, sale la guía «Graba tu Hit»"
+- takeScreenshot: 4.4-guia
+- tapOn:
+    text: "Atrás"
+    label: "Volver sin grabar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)desglose del peso"
+    timeout: 10000
+- tapOn: "Cerrar"

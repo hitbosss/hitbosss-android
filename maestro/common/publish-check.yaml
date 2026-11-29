@@ -1,0 +1,9 @@
+# Barrera de los recorridos `publish`: publican un Hit de prueba de verdad (el vídeo va al bucket de S3, que PRE
+# comparte con PRO, y el Hit publicado no se puede borrar). José lo permite contra PRE; contra el API local, nunca.
+# checklist-auto.sh pone MAESTRO_HB_PUBLISH=1 solo si consta que la app instalada va contra PRE (e ignora la que venga
+# del entorno); esto los para también si se lanzan con maestro a mano sin ella.
+appId: com.hitbosss
+---
+- assertTrue:
+    condition: ${typeof MAESTRO_HB_PUBLISH !== 'undefined' && MAESTRO_HB_PUBLISH === '1'}
+    label: "Publicar solo contra PRE: falta MAESTRO_HB_PUBLISH=1 (checklist-auto.sh la pone con la build de PRE)"

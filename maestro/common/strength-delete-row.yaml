@@ -1,0 +1,34 @@
+# En Evolución · <ejercicio> (Más detalles de Fuerza): borra el registro de hoy (output.hoy) cuyo total es VALOR. Si
+# no está, no hace nada. Se queda en esa pantalla.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      visible:
+        text: "${output.hoy}, ${VALOR} .*"
+    commands:
+      - tapOn:
+          text: "Opciones del registro del ${output.hoy}"
+          rightOf:
+            text: "${output.hoy}, ${VALOR} .*"
+          label: "Opciones del registro de prueba (${VALOR})"
+      - tapOn:
+          text: "(?i)eliminar"
+          label: "Opciones › Eliminar"
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)¿eliminar este registro\\?"
+          timeout: 5000
+      - assertVisible:
+          text: ".*\\(${VALOR} (KG|LB|LBS)\\).*"
+          label: "La confirmación es del registro de prueba (${VALOR})"
+      - tapOn:
+          text: "(?i)eliminar"
+          below:
+            text: "(?i)¿eliminar este registro\\?"
+          label: "Confirmar Eliminar"
+      - extendedWaitUntil:
+          notVisible:
+            text: "${output.hoy}, ${VALOR} .*"
+          timeout: 10000
+          label: "El registro de prueba ya no está"

@@ -1,0 +1,37 @@
+# Editar perfil: quita las redes de prueba (output.redes, las que puso social-add.yaml) que sigan con el usuario
+# «checklist_maestro» y guarda. Si no queda ninguna, sale sin guardar. Desde Editar perfil.
+appId: com.hitbosss
+---
+- evalScript: ${output.quitadas = 0}
+- repeat:
+    times: 4
+    commands:
+      - evalScript: ${output.red = (output.redes || [])[output.quitadas]}
+      - runFlow:
+          when:
+            true: ${typeof output.red === 'string' && output.red !== ''}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    text: "Quitar ${output.red}"
+                commands:
+                  - assertVisible:
+                      text: "@?checklist_maestro"
+                      label: "Hay una red con el usuario de prueba"
+                  - tapOn:
+                      text: "Quitar ${output.red}"
+                      label: "Quitar ${output.red} (la de prueba)"
+      - evalScript: ${output.quitadas = output.quitadas + 1}
+- runFlow:
+    when:
+      notVisible:
+        text: "@?checklist_maestro"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "(?i)guardar cambios"
+          label: "Bajar hasta Guardar cambios"
+      - tapOn:
+          text: "(?i)guardar cambios"
+          label: "Guardar cambios (sin las redes de prueba)"

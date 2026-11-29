@@ -1,0 +1,15 @@
+# Desde Revisar Hit: Publicar Hit y, si Android pregunta por las notificaciones, «Permitir». No espera a que acabe.
+appId: com.hitbosss
+---
+- runFlow: publish-check.yaml
+- tapOn:
+    text: "(?i)publicar hit"
+    label: "Publicar Hit"
+- runFlow:
+    when:
+      visible:
+        text: "(Permitir|Allow)"
+    commands:
+      - tapOn:
+          text: "(Permitir|Allow)"
+          label: "Notificaciones › Permitir"

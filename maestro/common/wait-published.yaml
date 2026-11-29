@@ -1,0 +1,9 @@
+# Espera (hasta 4 min) a que el Hit acabe de subirse: sale la ventana «Hit publicado», con «Ver mi Hit en el ranking».
+# No la cierra: el recorrido hace su captura y sigue.
+appId: com.hitbosss
+---
+- extendedWaitUntil:
+    visible:
+      text: "(?i)ver mi hit en el ranking"
+    timeout: 240000
+    label: "Sale «Hit publicado»"

@@ -1,0 +1,20 @@
+# Borra el registro de fuerza de hoy (output.hoy) cuyo total es VALOR desde Evolución › Más detalles del ejercicio
+# elegido. Desde Progreso › Fuerza. Si no está, no hace nada (lo usa también la limpieza).
+appId: com.hitbosss
+---
+- scrollUntilVisible:
+    element:
+      text: "(?i)más detalles"
+    centerElement: true
+- tapOn:
+    text: "(?i)más detalles"
+    label: "Evolución › Más detalles"
+- extendedWaitUntil:
+    visible:
+      text: "Registros: .+"
+    timeout: 10000
+- runFlow:
+    file: strength-delete-row.yaml
+    env:
+      VALOR: ${VALOR}
+- tapOn: "Volver"

@@ -1,0 +1,65 @@
+# Checklist 4.12: «Un registro guardado se puede convertir en Hit grabándole el vídeo.» Subir Hit › Guardar como
+# registro › Convertir en Hit › graba › Revisar Hit › Publicar Hit y espera a «Hit publicado». Al publicarse, el
+# registro pasa a ser el Hit. Si falla antes de pulsar Publicar, borra el registro (onFlowComplete); antes de guardarlo
+# comprueba que hoy no tienes ya uno con ese total en ese ejercicio (si lo hay, falla sin escribir).
+# ⚠ PUBLICA UN HIT DE PRUEBA DE VERDAD en PRE (José lo permite): el vídeo va al bucket de S3, que PRE comparte con PRO,
+# y el Hit publicado no se puede borrar (sí archivar, 5.4). Entra con `write` cuando checklist-auto.sh consta que la
+# build va contra PRE (la compila e instala él) o con MAESTRO_HB_PUBLISH=1; contra el API local, nunca. Graba con
+# discos 7,5 (un Hit pequeño, que no supera tu marca: no cambia tu sitio en el ranking).
+appId: com.hitbosss
+tags:
+  - write
+  - publish
+  - s4
+  - adb-camara
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${output.registroCreado === true}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow:
+            file: ../../common/go-tab.yaml
+            env:
+              TAB: Progreso
+        - scrollUntilVisible:
+            element:
+              text: "(?i)fuerza"
+            direction: UP
+        - tapOn: "(?i)fuerza"
+        - runFlow:
+            file: ../../common/strength-pick.yaml
+            env:
+              EXERCISE: ${output.ejercicio}
+        - runFlow:
+            file: ../../common/strength-delete.yaml
+            env:
+              VALOR: ${output.total}
+---
+- runFlow: ../../common/publish-check.yaml
+- runFlow:
+    file: ../../common/upload-record-prepare.yaml
+    env:
+      PLATES: "7,5"
+- tapOn:
+    text: "(?i)guardar como registro"
+    label: "Guardar como registro"
+- evalScript: ${output.registroCreado = true}
+- extendedWaitUntil:
+    visible:
+      text: "(?i)registro guardado"
+    timeout: 10000
+- assertVisible:
+    text: "${output.ejercicio} · ${output.hoy}"
+    label: "Guardado en ${output.ejercicio}, hoy (${output.hoy})"
+- tapOn:
+    text: "(?i)convertir en hit"
+    label: "Convertir en Hit"
+- runFlow: ../../common/record-hit.yaml
+- takeScreenshot: 4.12-revisar
+- runFlow: ../../common/publish-hit.yaml
+# Desde aquí el registro se está convirtiendo en Hit: la limpieza ya no debe borrarlo.
+- evalScript: ${output.registroCreado = false}
+- runFlow: ../../common/wait-published.yaml
+- takeScreenshot: 4.12-hit-publicado
+- tapOn: "(?i)ver mi hit en el ranking"

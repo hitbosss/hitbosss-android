@@ -1,0 +1,24 @@
+# Editar perfil › Añadir red social › la primera red que aún no tienes, con el usuario «checklist_maestro». Apunta el
+# nombre de la red en output.redes (lista, para quitarlas después). Solo si se ve «Añadir red social».
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      visible:
+        text: "(?i)añadir red social"
+    commands:
+      - tapOn:
+          text: "(?i)añadir red social"
+          label: "Añadir red social"
+      - tapOn:
+          text: "(?i)añadir tu cuenta"
+          index: 0
+          label: "Elegir la primera red que aún no está"
+      # La fila nueva sale vacía, con «Tu usuario de <red>»: de ahí el nombre de la red.
+      - copyTextFrom:
+          text: "Tu usuario de .+"
+      - evalScript: ${output.redes = (output.redes || []).concat([String(maestro.copiedText).replace('Tu usuario de ', '')])}
+      - inputText:
+          text: "checklist_maestro"
+          label: "Usuario de prueba"
+      - hideKeyboard

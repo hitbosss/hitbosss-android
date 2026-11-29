@@ -1,0 +1,59 @@
+# Checklist 7.3: «Edita ese registro de peso y luego bórralo.» Añade hoy un peso de prueba (tu peso + 1), lo edita
+# desde Evolución de peso › Más detalles › Opciones › Editar (tu peso + 2) y lo borra con Opciones › Eliminar. Escribe
+# en PRE y lo deja como estaba (weight-cleanup.yaml, también si falla a medias). No se lanza si ya tienes un registro
+# de peso de hoy o si no tienes ninguno anterior este año (weight-before.yaml).
+appId: com.hitbosss
+tags:
+  - write
+  - s7
+onFlowComplete:
+  - runFlow: ../../common/weight-cleanup.yaml
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/weight-before.yaml
+- evalScript: ${output.pesoNuevo = String(Math.round((output.pesoPerfilNum + 1) * 10) / 10).replace('.', ',')}
+- evalScript: ${output.pesoEditado = String(Math.round((output.pesoPerfilNum + 2) * 10) / 10).replace('.', ',')}
+- runFlow:
+    file: ../../common/weight-add.yaml
+    env:
+      VALOR: ${output.pesoNuevo}
+- runFlow: ../../common/weight-detail.yaml
+- assertVisible:
+    text: "${output.hoy}, ${output.pesoNuevo} .*"
+    label: "El registro de prueba sale en la lista"
+- tapOn:
+    text: "Opciones del registro del ${output.hoy}"
+    label: "Opciones del registro de hoy"
+- tapOn:
+    text: "(?i)editar"
+    label: "Opciones › Editar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)editar registro de peso"
+    timeout: 5000
+- tapOn:
+    text: "${output.pesoNuevo}"
+    label: "Campo Peso"
+- eraseText: 10
+- inputText:
+    text: ${output.pesoEditado}
+    label: "Escribir el peso editado"
+- hideKeyboard
+- takeScreenshot: 7.3-editar
+- tapOn:
+    text: "(?i)guardar cambios"
+    label: "Guardar cambios"
+- extendedWaitUntil:
+    visible:
+      text: "${output.hoy}, ${output.pesoEditado} .*"
+    timeout: 10000
+    label: "La lista enseña el registro editado (${output.pesoEditado})"
+- takeScreenshot: 7.3-editado
+- tapOn:
+    text: "Volver"
+    label: "Volver a Físico"
+- runFlow:
+    file: ../../common/weight-delete.yaml
+    env:
+      VALOR: ${output.pesoEditado}
+- takeScreenshot: 7.3-borrado

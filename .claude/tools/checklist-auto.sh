@@ -15,13 +15,20 @@
 #   4. Elige los recorridos por etiquetas (checklist_report.py select) y los lanza por número de punto: primero, en una
 #      sola pasada de `maestro test`, los normales; luego, uno a uno, los que llevan una etiqueta `adb-…`, con su
 #      preparación antes y su vuelta atrás después (adb-sesion: volver a abrir la sesión; adb-sin-red: wifi y datos;
-#      adb-letra: letra grande; adb-giro: giro automático; adb-idioma: español; adb-permisos: volver a preguntar).
-#   5. Al salir (también si se corta): devuelve idioma, permisos, wifi, datos, letra y giro como estaban y borra de los
-#      logs de Maestro el valor de MAESTRO_EMAIL, MAESTRO_PASSWORD y MAESTRO_GOOGLE_ACCOUNT.
+#      adb-letra: letra grande; adb-giro: giro automático; adb-idioma: español; adb-permisos y adb-camara: volver a
+#      preguntar la ubicación, o la cámara y el micro; adb-avion: modo avión como estaba).
+#   5. Al salir (también si se corta): devuelve idioma, permisos, modo avión, wifi, datos, letra y giro como estaban y
+#      borra de los logs de Maestro el valor de MAESTRO_EMAIL, MAESTRO_PASSWORD y MAESTRO_GOOGLE_ACCOUNT.
 #   6. Escribe build/checklist-auto/<fecha>/informe.md: una fila por punto del checklist (✅ ❌ ⏭ 👤).
 #
-# Etiquetas: por defecto solo `auto` (lectura). `write` escribe en PRE y solo entra pidiéndola (--include-tags write)
-# y con permiso de José; `partial` (necesita algo del entorno), igual. La sesión: si la app ya está dentro, se usa; si
+# Etiquetas: por defecto solo `auto` (lectura). `write` escribe en PRE y lo deja como estaba: solo entra pidiéndola
+# (--include-tags auto,write); `partial` (necesita algo del entorno: cámara, la app recién instalada), igual.
+# `ubicacion` (2.5 con permiso: guarda la ubicación del móvil en el perfil, no se puede deshacer), igual. Antes de
+# nada mira a qué API va la app instalada (la URL de su BuildConfig, en sus .dex): `write` y `ubicacion` solo contra
+# PRE o el API local; `publish` (publica Hits de prueba de verdad: el vídeo va al bucket de S3, que PRE comparte con
+# PRO; José lo permite en PRE) solo contra PRE, y ahí entra solo con `write`. Contra PRO, Render, lan o un destino que
+# no se pueda leer, se niega a escribir. La sesión: si la app ya
+# está dentro, se usa; si
 # no, en un móvil físico se entra con Google (MAESTRO_GOOGLE_ACCOUNT elige la cuenta) o con
 # MAESTRO_EMAIL/MAESTRO_PASSWORD; en el emulador hay que entrar a mano antes, salvo con una build de desarrollo
 # (debuggable, con DEV_HOOKS): ahí el script abre la sesión con dev-login.sh cuando hace falta (--clean y adb-sesion).
@@ -44,23 +51,15 @@ while [[ $# -gt 0 ]]; do
     --clean) CLEAN=1; shift ;;
     --include-tags) TAGS="$2"; shift 2 ;;
     --flows) FLOWS="$2"; shift 2 ;;  # un recorrido suelto (.yaml)
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -uo/{/^set -uo/!p;}' "$0"; exit 0 ;;
     *) die "Opción desconocida: $1 (mira --help)" 2 ;;
   esac
 done
 command -v maestro >/dev/null || die "Falta Maestro: brew install mobile-dev-inc/tap/maestro" 2
 [[ -x "$ADB" ]] || die "No encuentro adb en $ADB" 2
-# Recorridos que entran, por número de punto («id<TAB>ruta<TAB>etiquetas»). Con --flows <fichero>, el recorrido
-# tiene que llevar alguna de TAGS, y si es `write` o `partial`, esa etiqueta tiene que estar pedida.
 TARGET="${FLOWS:-$ROOT/maestro/flows}"
 if [[ -n "$FLOWS" ]]; then
   [[ -f "$FLOWS" && "$FLOWS" == *.yaml ]] || die "--flows es un recorrido suelto (.yaml): $FLOWS" 2
-fi
-SELECTED="$(python3 -B "$ROOT/.claude/tools/checklist_report.py" select --flows "$TARGET" --tags "$TAGS")" \
-  || die "No se pudieron leer los recorridos de $TARGET" 2
-if [[ -z "$SELECTED" ]]; then
-  [[ -n "$FLOWS" ]] && die "El recorrido $FLOWS no entra con las etiquetas «${TAGS}» (write y partial hay que pedirlas)" 2
-  die "Ningún recorrido lleva las etiquetas «${TAGS}»" 2
 fi
 
 # Dispositivo: el pedido, o el único conectado.
@@ -96,6 +95,63 @@ if [[ $INSTALL -eq 1 ]]; then
 fi
 "$ADB" shell pm path "$PKG" >/dev/null 2>&1 || die "$PKG no está instalada en $DEVICE" 2
 VERSION="$("$ADB" shell dumpsys package "$PKG" | sed -n 's/.*versionName=//p' | head -1 | tr -d '\r')"
+
+# Destino real de la app instalada: la URL del API de su BuildConfig (app/build.gradle.kts), leída de sus .dex.
+#   pre  → https://pre.api.hitbosss.com/api/ (staging)       local → http://10.0.2.2:3001/api/ (debug, qaRelease)
+#   pro  → https://api.hitbosss.com/api/ (release)           lan   → http://192.168.x.x:3001/api/ (lan)
+#   render → https://hitbosss-api.onrender.com/api/ (internal)   desconocido → no se ha podido leer
+# Se busca la URL entera, con su /api/: los .dex no llevan las de otros buildTypes.
+detect_target() {
+  local tmp apk_path dex found=()
+  apk_path="$("$ADB" shell pm path "$PKG" 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | grep 'base\.apk$' | head -1)"
+  [[ -n "$apk_path" ]] || { echo desconocido; return; }
+  tmp="$(mktemp -d "${TMPDIR:-/tmp/}checklist-apk.XXXXXX")"
+  if "$ADB" pull "$apk_path" "$tmp/base.apk" >/dev/null 2>&1; then
+    dex="$(unzip -p "$tmp/base.apk" 'classes*.dex' 2>/dev/null | LC_ALL=C grep -aoE 'https://pre\.api\.hitbosss\.com/api/|https://api\.hitbosss\.com/api/|http://10\.0\.2\.2:3001/api/|http://192\.168\.[0-9.]+:3001/api/|https://[a-z0-9.-]*onrender\.com/api/' | sort -u)"
+    [[ "$dex" == *"https://pre.api.hitbosss.com/api/"* ]] && found+=(pre)
+    grep -qx 'https://api.hitbosss.com/api/' <<<"$dex" && found+=(pro)
+    [[ "$dex" == *"http://10.0.2.2:3001/api/"* ]] && found+=(local)
+    [[ "$dex" == *"http://192.168."* ]] && found+=(lan)
+    [[ "$dex" == *"onrender.com/api/"* ]] && found+=(render)
+  fi
+  rm -f "$tmp/base.apk"; rmdir "$tmp" 2>/dev/null
+  # Una sola URL de API: si sale ninguna o más de una, no se sabe a dónde va.
+  if [[ ${#found[@]} -eq 1 ]]; then echo "${found[0]}"; else echo desconocido; fi
+}
+TARGET_API="$(detect_target)"
+echo "▶ Destino de la app instalada: $TARGET_API"
+# `write` escribe (y deshace): solo contra PRE o contra el API local. `ubicacion`, igual. `publish` publica Hits de
+# prueba de verdad (el vídeo va al bucket de S3 que PRE comparte con PRO; José lo permite en PRE): solo contra PRE,
+# nunca contra el API local (§3.2), y entra con `write`. MAESTRO_HB_PUBLISH=1 no se salta nada: solo hace falta
+# pedirla si se lanza `publish` sin `write`. PRO, Render, lan o desconocido: el script se niega a escribir.
+has_tag() { [[ ",$TAGS," == *",$1,"* ]]; }
+if has_tag write || has_tag ubicacion || has_tag publish; then
+  case "$TARGET_API" in
+    pre|local) ;;
+    *) die "La app instalada va contra «$TARGET_API»: los recorridos que escriben (write, ubicacion, publish) solo van contra PRE o el API local" 2 ;;
+  esac
+fi
+PUBLISH=0
+if has_tag publish || has_tag write; then
+  if [[ "$TARGET_API" == "pre" ]]; then
+    PUBLISH=1
+  elif has_tag publish; then
+    die "publish solo contra PRE (la app instalada va contra «$TARGET_API»: ahí no se publica nunca)" 2
+  fi
+fi
+TAGS_RUN="$TAGS"
+[[ $PUBLISH -eq 1 ]] && ! has_tag publish && TAGS_RUN="$TAGS,publish"
+if has_tag write && [[ $PUBLISH -eq 0 ]]; then
+  echo "▶ Sin publicar: los recorridos publish solo van contra PRE (esta app va contra «$TARGET_API»)."
+fi
+# Recorridos que entran, por número de punto («id<TAB>ruta<TAB>etiquetas»). Con --flows <fichero>, el recorrido
+# tiene que llevar alguna de las etiquetas, y si es `write`, `partial`, `ubicacion` o `publish`, esa tiene que entrar.
+SELECTED="$(python3 -B "$ROOT/.claude/tools/checklist_report.py" select --flows "$TARGET" --tags "$TAGS_RUN")" \
+  || die "No se pudieron leer los recorridos de $TARGET" 2
+if [[ -z "$SELECTED" ]]; then
+  [[ -n "$FLOWS" ]] && die "El recorrido $FLOWS no entra con las etiquetas «${TAGS_RUN}» (write, partial, ubicacion y publish hay que pedirlas)" 2
+  die "Ningún recorrido lleva las etiquetas «${TAGS_RUN}»" 2
+fi
 
 # 2. Red.
 # Una red conectada y validada (las líneas NetworkAgentInfo; en las de NetworkRequest «VALIDATED» sale siempre).
@@ -138,8 +194,8 @@ else
   PERMS="$(read_perms)"
   PREV_WIFI="$(sys_get global wifi_on)" PREV_DATA="$(sys_get global mobile_data)"
   PREV_FONT="$(sys_get system font_scale)" PREV_ACC_ROT="$(sys_get system accelerometer_rotation)"
-  PREV_USER_ROT="$(sys_get system user_rotation)"
-  for v in PREV_LOCALES PERMS PREV_WIFI PREV_DATA PREV_FONT PREV_ACC_ROT PREV_USER_ROT; do
+  PREV_USER_ROT="$(sys_get system user_rotation)" PREV_AIRPLANE="$(sys_get global airplane_mode_on)"
+  for v in PREV_LOCALES PERMS PREV_WIFI PREV_DATA PREV_FONT PREV_ACC_ROT PREV_USER_ROT PREV_AIRPLANE; do
     printf '%s=%q\n' "$v" "${!v}"
   done >"$STATE"
 fi
@@ -153,6 +209,12 @@ sys_put() {
 }
 on_off() { [[ -z "$1" || "$1" == "null" || "$1" == "0" ]] && echo 0 || echo 1; }
 restore_network() {
+  # Modo avión (4.9 lo enciende con setAirplaneMode de Maestro). Antes que wifi y datos: al apagarlo vuelven solos.
+  if [[ "$(on_off "${PREV_AIRPLANE:-0}")" == "0" ]]; then
+    "$ADB" shell cmd connectivity airplane-mode disable </dev/null >/dev/null 2>&1
+  else
+    "$ADB" shell cmd connectivity airplane-mode enable </dev/null >/dev/null 2>&1
+  fi
   if [[ "$(on_off "$PREV_WIFI")" == "0" ]]; then "$ADB" shell svc wifi disable; else "$ADB" shell svc wifi enable; fi </dev/null >/dev/null 2>&1
   if [[ "$(on_off "$PREV_DATA")" == "0" ]]; then "$ADB" shell svc data disable; else "$ADB" shell svc data enable; fi </dev/null >/dev/null 2>&1
 }
@@ -211,6 +273,7 @@ restore_state() {
     restore_perms
     sleep 3  # svc wifi/data tarda un poco en reflejarse en los ajustes
     local cur
+    cur="$(sys_get global airplane_mode_on)"; [[ "$(on_off "$cur")" == "$(on_off "${PREV_AIRPLANE:-0}")" ]] || warn_restore "el modo avión" "${PREV_AIRPLANE:-0}" "$cur"
     cur="$(sys_get global wifi_on)"; [[ "$(on_off "$cur")" == "$(on_off "$PREV_WIFI")" ]] || warn_restore "el wifi" "$PREV_WIFI" "$cur"
     cur="$(sys_get global mobile_data)"; [[ "$(on_off "$cur")" == "$(on_off "$PREV_DATA")" ]] || warn_restore "los datos móviles" "$PREV_DATA" "$cur"
     local key prev
@@ -259,7 +322,7 @@ trap restore_state EXIT
 # Emulador con una build de desarrollo (debuggable, con DEV_HOOKS): la sesión se puede abrir sin interfaz con
 # dev-login.sh (usuario de pruebas del API local). Es lo que permite cerrar la sesión en el emulador (adb-sesion).
 DEV_RELOGIN=0
-if [[ "$KIND" == "emulador" ]] && "$ADB" shell dumpsys package "$PKG" | grep -q "pkgFlags=.*DEBUGGABLE" \
+if [[ "$KIND" == "emulador" && "$TARGET_API" == "local" ]] && "$ADB" shell dumpsys package "$PKG" | grep -q "pkgFlags=.*DEBUGGABLE" \
   && [[ -x "$ROOT/.claude/tools/dev-login.sh" ]]; then
   DEV_RELOGIN=1
 fi
@@ -277,13 +340,15 @@ fi
 
 # 4. Maestro. Google solo en un móvil físico (en el emulador no hay cuenta y no se pulsa).
 if [[ "$KIND" == "móvil" ]]; then export MAESTRO_HB_GOOGLE=1; else unset MAESTRO_HB_GOOGLE; fi
+# Los recorridos `publish` lo comprueban también ellos (por si se lanzan con maestro a mano): solo se pone con destino PRE.
+if [[ $PUBLISH -eq 1 ]]; then export MAESTRO_HB_PUBLISH=1; else unset MAESTRO_HB_PUBLISH; fi
 if [[ $DEV_RELOGIN -eq 1 ]]; then export MAESTRO_HB_DEV_RELOGIN=1; else unset MAESTRO_HB_DEV_RELOGIN; fi
 export MAESTRO_HB_VERSION="$VERSION"
 MAIN=() APARTE=()
 while IFS=$'\t' read -r _id path tags; do
   if [[ ",$tags," == *",adb-"* ]]; then APARTE+=("$path|$tags"); else MAIN+=("$path"); fi
 done <<<"$SELECTED"
-echo "▶ $(( ${#MAIN[@]} + ${#APARTE[@]} )) recorridos (etiquetas: $TAGS): ${#MAIN[@]} en la pasada principal y ${#APARTE[@]} aparte → $RUN"
+echo "▶ $(( ${#MAIN[@]} + ${#APARTE[@]} )) recorridos (etiquetas: $TAGS_RUN): ${#MAIN[@]} en la pasada principal y ${#APARTE[@]} aparte → $RUN"
 run_maestro() {  # run_maestro <junit> <config o ""> <objetivo>
   local cfg=()
   [[ -n "$2" ]] && cfg=(--config "$2")
@@ -314,11 +379,15 @@ aparte_setup() {
       for perm in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
         "$ADB" shell pm clear-permission-flags "$PKG" "android.permission.$perm" user-set user-fixed
       done ;;
+    adb-camara)  # Lo mismo con la cámara y el micro: «Grabar Hit» tiene que pedirlos (4.4).
+      for perm in CAMERA RECORD_AUDIO; do
+        "$ADB" shell pm clear-permission-flags "$PKG" "android.permission.$perm" user-set user-fixed
+      done ;;
   esac </dev/null >/dev/null 2>&1
 }
 aparte_teardown() {
   case "$1" in
-    adb-sin-red)
+    adb-sin-red|adb-avion)
       restore_network
       for _ in $(seq 1 20); do has_internet && break; sleep 2; done
       has_internet || echo "  ✖ $DEVICE no ha recuperado internet" >&2 ;;
@@ -334,7 +403,7 @@ WIRELESS=0
 for entry in ${APARTE[@]+"${APARTE[@]}"}; do
   path="${entry%%|*}" tags="${entry#*|}" name="$(basename "${entry%%|*}" .yaml)"
   adb_tags=($(tr ',' '\n' <<<"$tags" | grep '^adb-'))
-  if [[ $WIRELESS -eq 1 && ",$tags," == *",adb-sin-red,"* ]]; then
+  if [[ $WIRELESS -eq 1 && ( ",$tags," == *",adb-sin-red,"* || ",$tags," == *",adb-avion,"* ) ]]; then
     echo "▶ Omitido: $name (adb por wifi: apagar la red cortaría la conexión con el móvil; conéctalo por USB)"
     printf '%s\t%s\n' "$name" "Omitido: el móvil está conectado por wifi y apagar la red cortaría adb; conéctalo por USB" >>"$RUN/omitidos.txt"
     continue
@@ -357,4 +426,4 @@ fi
 python3 "$ROOT/.claude/tools/checklist_report.py" \
   --checklist "$ROOT/docs/checklist-pruebas-4.0.md" --flows "$ROOT/maestro/flows" \
   --junit ${JUNITS[@]+"${JUNITS[@]}"} --omitted "$RUN/omitidos.txt" --debug "$RUN/maestro" --out "$RUN/informe.md" \
-  --title "$(date '+%Y-%m-%d %H:%M') · $KIND $MODEL ($DEVICE) · $PKG $VERSION · etiquetas: $TAGS"
+  --title "$(date '+%Y-%m-%d %H:%M') · $KIND $MODEL ($DEVICE) · $PKG $VERSION · etiquetas: $TAGS_RUN"

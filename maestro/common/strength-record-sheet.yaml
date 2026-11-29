@@ -1,0 +1,28 @@
+# Progreso › Fuerza › Evolución › Añadir registro: abre la hoja «Nuevo registro», escribe discos 22,5 y deja en
+# output.total el peso total que calcula la app. La hoja queda abierta. Desde Progreso › Fuerza.
+appId: com.hitbosss
+---
+- scrollUntilVisible:
+    element:
+      text: "(?i)añadir registro"
+    centerElement: true
+- tapOn:
+    text: "(?i)añadir registro"
+    label: "Evolución › Añadir registro"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)nuevo registro"
+    timeout: 5000
+- tapOn:
+    text: "Ej\\. 160"
+    label: "Campo Discos"
+- inputText:
+    text: "22,5"
+    label: "Discos 22,5"
+- hideKeyboard
+- copyTextFrom:
+    text: "Peso total, .+"
+- runScript:
+    file: js/numero.js
+    env:
+      NOMBRE: total

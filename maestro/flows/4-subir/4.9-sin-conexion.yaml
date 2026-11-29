@@ -1,0 +1,38 @@
+# Checklist 4.9: «Sin conexión: activa el modo avión y publica un Hit. Sale el aviso de que la subida está en pausa y,
+# al quitar el modo avión, el Hit termina de subir solo.» Graba, enciende el modo avión (Maestro setAirplaneMode),
+# Publicar Hit → aviso «La subida se pausa y sigue sola al volver la conexión.»; apaga el modo avión y espera a «Hit
+# publicado». checklist-auto.sh (adb-avion) deja el modo avión como estaba al acabar (también si falla a medias) y no
+# lo lanza con el móvil conectado por wifi (cortaría adb).
+# ⚠ PUBLICA UN HIT DE PRUEBA DE VERDAD en PRE (José lo permite): el vídeo va al bucket de S3, que PRE comparte con PRO,
+# y el Hit publicado no se puede borrar (sí archivar, 5.4). Entra con `write` cuando checklist-auto.sh consta que la
+# build va contra PRE (la compila e instala él) o con MAESTRO_HB_PUBLISH=1; contra el API local, nunca. Graba con
+# discos 7,5 (un Hit pequeño, que no supera tu marca: no cambia tu sitio en el ranking).
+appId: com.hitbosss
+tags:
+  - write
+  - publish
+  - s4
+  - adb-camara
+  - adb-avion
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../../common/publish-check.yaml
+- runFlow: ../../common/upload-open.yaml
+- runFlow:
+    file: ../../common/upload-weight.yaml
+    env:
+      PLATES: "7,5"
+- runFlow: ../../common/record-hit.yaml
+- setAirplaneMode: enabled
+- runFlow: ../../common/publish-hit.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)la subida se pausa y sigue sola al volver la conexión\\."
+    timeout: 20000
+    label: "Avisa de que la subida está en pausa"
+- takeScreenshot: 4.9-en-pausa
+- setAirplaneMode: disabled
+- runFlow: ../../common/wait-published.yaml
+- takeScreenshot: 4.9-hit-publicado
+- tapOn: "(?i)ver mi hit en el ranking"

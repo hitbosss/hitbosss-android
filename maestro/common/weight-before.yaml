@@ -1,0 +1,64 @@
+# Antes de añadir un peso (7.2, 7.3): apunta lo que hay para dejarlo igual y comprueba que se puede deshacer.
+#   - output.pesoPerfil: el peso del Perfil (el del perfil del API, user_metric).
+#   - output.hoy: la fecha de hoy como la escriben las listas («29 nov 2026»), del campo Fecha de la hoja.
+# Se para (sin escribir nada) si ya hay un registro de peso de hoy (el API guarda uno por día: añadir otro lo
+# sustituiría y borrarlo después se llevaría el tuyo) o si no hay ninguno anterior en el año (borrar el único deja el
+# peso del perfil en el valor borrado).
+appId: com.hitbosss
+---
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Perfil
+- extendedWaitUntil:
+    visible:
+      text: "Peso: \\d.*"
+    timeout: 15000
+    label: "Tu Perfil enseña tu peso"
+- copyTextFrom:
+    text: "Peso: \\d.*"
+- runScript:
+    file: js/numero.js
+    env:
+      NOMBRE: pesoPerfil
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Progreso
+- scrollUntilVisible:
+    element:
+      text: "(?i)físico"
+    direction: UP
+- tapOn: "(?i)físico"
+- scrollUntilVisible:
+    element:
+      text: "(?i)añadir registro"
+    centerElement: true
+- tapOn:
+    text: "(?i)añadir registro"
+    index: 0
+    label: "Evolución de peso › Añadir registro (solo para leer la fecha de hoy)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)añadir registro de peso"
+    timeout: 5000
+- copyTextFrom:
+    text: "\\d{2}/\\d{2}/\\d{4}"
+- runScript: js/fecha.js
+- tapOn:
+    text: "(?i)cerrar"
+    label: "Cerrar la hoja sin guardar"
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)añadir registro de peso"
+    timeout: 5000
+- runFlow: weight-detail.yaml
+- assertNotVisible:
+    text: "${output.hoy}, .*"
+    label: "No tienes ya un registro de peso de hoy (si lo hay, no se sigue: añadir otro lo sustituiría)"
+- assertVisible:
+    text: "(?!${output.hoy}, )\\d+ [a-z]+ \\d+, .*"
+    label: "Tienes algún registro de peso anterior este año (si no, borrar el de prueba dejaría su valor en el perfil)"
+- tapOn:
+    text: "Volver"
+    label: "Volver a Físico"

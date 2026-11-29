@@ -1,0 +1,32 @@
+# Progreso › Físico › Añadir registro de peso con el valor VALOR (fecha de hoy) y Guardar registro. Pone
+# output.pesoCreado = true en cuanto lo guarda (lo mira weight-cleanup.yaml). Desde Físico.
+appId: com.hitbosss
+---
+- scrollUntilVisible:
+    element:
+      text: "(?i)añadir registro"
+    centerElement: true
+- tapOn:
+    text: "(?i)añadir registro"
+    index: 0
+    label: "Evolución de peso › Añadir registro"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)añadir registro de peso"
+    timeout: 5000
+- tapOn:
+    text: "Ej\\. 70,5"
+    label: "Campo Peso"
+- inputText:
+    text: ${VALOR}
+    label: "Escribir el peso de prueba"
+- hideKeyboard
+- tapOn:
+    text: "(?i)guardar registro"
+    label: "Guardar registro"
+- evalScript: ${output.pesoCreado = true}
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)añadir registro de peso"
+    timeout: 10000
+    label: "Se guarda y se cierra la hoja"

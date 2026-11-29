@@ -1,0 +1,40 @@
+# Antes de guardar un registro de fuerza de prueba: en Progreso › Fuerza › EXERCISE › Más detalles no puede haber ya un
+# registro de hoy (output.hoy) con el total VALOR (ni con VALOR2, si se pasa). Si lo hay, falla sin escribir nada: así
+# la limpieza solo borra lo que crea el recorrido. Desde cualquier pestaña con la barra de abajo; acaba en Fuerza.
+appId: com.hitbosss
+---
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Progreso
+- scrollUntilVisible:
+    element:
+      text: "(?i)fuerza"
+    direction: UP
+- tapOn: "(?i)fuerza"
+- runFlow:
+    file: strength-pick.yaml
+    env:
+      EXERCISE: ${EXERCISE}
+- scrollUntilVisible:
+    element:
+      text: "(?i)más detalles"
+    centerElement: true
+- tapOn:
+    text: "(?i)más detalles"
+    label: "Evolución › Más detalles (comprobar antes de escribir)"
+- extendedWaitUntil:
+    visible:
+      text: "Registros: .+"
+    timeout: 10000
+- assertNotVisible:
+    text: "${output.hoy}, ${VALOR} .*"
+    label: "No tienes ya un registro de hoy de ${VALOR} en ${EXERCISE} (si lo hay, no se sigue)"
+- runFlow:
+    when:
+      true: ${typeof VALOR2 !== 'undefined' && VALOR2 !== ''}
+    commands:
+      - assertNotVisible:
+          text: "${output.hoy}, ${VALOR2} .*"
+          label: "Ni uno de hoy de ${VALOR2} (si lo hay, no se sigue)"
+- tapOn: "Volver"

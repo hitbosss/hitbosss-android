@@ -1,0 +1,104 @@
+# Checklist 9.1: «Editar perfil: cambia tu foto, tu nombre de usuario, tu género, tu fecha de nacimiento y tu país.
+# Guarda y comprueba que se ve en tu Perfil.» Y 9.2 (el tope de 4 redes) guardando de verdad. Perfil › Editar perfil:
+# añade redes con el usuario «checklist_maestro» hasta tener 4 (ya no deja añadir más), guarda y comprueba en el
+# Perfil que salen; luego las quita y vuelve a guardar. Escribe en PRE y lo deja como estaba (también si falla a
+# medias: onFlowComplete). Si ya tienes 4 redes, no hay hueco para la prueba y falla sin guardar nada.
+# Alcance: solo las redes. La foto no se toca nunca, y el nombre de usuario, el género, la fecha y el país no se cambian (cambiarían tu sitio en el ranking mientras dura): eso lo prueba una persona.
+appId: com.hitbosss
+tags:
+  - write
+  - s9
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${output.perfilGuardado === true}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow:
+            file: ../../common/go-tab.yaml
+            env:
+              TAB: Perfil
+        - runFlow:
+            when:
+              visible:
+                text: ".+ de checklist_maestro"
+            commands:
+              - tapOn: "Editar perfil"
+              - extendedWaitUntil:
+                  visible:
+                    text: "(?i)redes sociales"
+                  timeout: 10000
+              - runFlow: ../../common/social-remove.yaml
+              - extendedWaitUntil:
+                  notVisible:
+                    text: "(?i)redes sociales"
+                  timeout: 15000
+        - assertNotVisible:
+            text: ".+ de checklist_maestro"
+            label: "Limpieza: el Perfil ya no tiene redes de prueba"
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Perfil
+- assertNotVisible:
+    text: ".+ de checklist_maestro"
+    label: "Tu Perfil no tiene ya redes con el usuario de prueba"
+- tapOn:
+    text: "Editar perfil"
+    label: "Perfil › Editar perfil (lápiz)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)redes sociales"
+    timeout: 10000
+- assertVisible:
+    text: "(?i)añadir red social"
+    label: "Tienes menos de 4 redes (hay hueco para la prueba)"
+- assertNotVisible:
+    text: "@?checklist_maestro"
+- runFlow: ../../common/social-add.yaml
+- runFlow: ../../common/social-add.yaml
+- runFlow: ../../common/social-add.yaml
+- runFlow: ../../common/social-add.yaml
+- assertVisible:
+    text: "(?i)4 de 4"
+    label: "El contador dice 4 de 4"
+- assertNotVisible:
+    text: "(?i)añadir red social"
+    label: "Con 4 redes ya no deja añadir más"
+- takeScreenshot: 9.1-cuatro-redes
+- scrollUntilVisible:
+    element:
+      text: "(?i)guardar cambios"
+    label: "Bajar hasta Guardar cambios"
+- tapOn:
+    text: "(?i)guardar cambios"
+    label: "Guardar cambios"
+- evalScript: ${output.perfilGuardado = true}
+- extendedWaitUntil:
+    visible:
+      text: "${output.redes[0]} de checklist_maestro"
+    timeout: 15000
+    label: "Vuelve al Perfil y se ve la red nueva (${output.redes[0]})"
+- assertVisible:
+    text: "${output.redes[output.redes.length - 1]} de checklist_maestro"
+    label: "Y la última que se añadió"
+- takeScreenshot: 9.1-perfil-con-redes
+# Deshacer: quitar las redes de prueba y guardar.
+- tapOn: "Editar perfil"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)redes sociales"
+    timeout: 10000
+- runFlow: ../../common/social-remove.yaml
+- extendedWaitUntil:
+    notVisible:
+      text: "(?i)redes sociales"
+    timeout: 15000
+    label: "Guarda y vuelve al Perfil"
+- assertNotVisible:
+    text: ".+ de checklist_maestro"
+    label: "El Perfil ya no tiene las redes de prueba"
+- evalScript: ${output.perfilGuardado = false}
+- takeScreenshot: 9.1-perfil-como-estaba

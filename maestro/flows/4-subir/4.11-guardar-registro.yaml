@@ -1,0 +1,78 @@
+# Checklist 4.11: «Guardar como registro (sin vídeo): se guarda en Progreso › Fuerza pero no entra en el ranking.»
+# Subir Hit con discos 7,5 › Guardar como registro › «Registro guardado» (es un registro, no un Hit) › Ver en mi
+# progreso: abre la evolución del ejercicio (Progreso › Fuerza › Más detalles) y el registro sale con su fecha y peso. Luego se borra. Escribe en PRE y lo deja como
+# estaba (también si falla a medias: onFlowComplete). Antes de guardar comprueba que hoy no tienes ya un registro con
+# ese total en ese ejercicio (si lo hay, falla sin escribir): la limpieza solo borra el que crea el recorrido.
+# Alcance: «no entra en el ranking» se ve en la nota de la app y en que es un registro (no un Hit); el ranking no se mira.
+appId: com.hitbosss
+tags:
+  - write
+  - s4
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${output.registroCreado === true}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow:
+            file: ../../common/go-tab.yaml
+            env:
+              TAB: Progreso
+        - scrollUntilVisible:
+            element:
+              text: "(?i)fuerza"
+            direction: UP
+        - tapOn: "(?i)fuerza"
+        - runFlow:
+            file: ../../common/strength-pick.yaml
+            env:
+              EXERCISE: ${output.ejercicio}
+        - runFlow:
+            file: ../../common/strength-delete.yaml
+            env:
+              VALOR: ${output.total}
+---
+- runFlow:
+    file: ../../common/upload-record-prepare.yaml
+    env:
+      PLATES: "7,5"
+- tapOn:
+    text: "(?i)guardar como registro"
+    label: "Guardar como registro"
+- evalScript: ${output.registroCreado = true}
+- extendedWaitUntil:
+    visible:
+      text: "(?i)registro guardado"
+    timeout: 10000
+    label: "Sale «Registro guardado»"
+- assertVisible:
+    text: "${output.ejercicio} · ${output.hoy}"
+    label: "Guardado en ${output.ejercicio}, hoy (${output.hoy})"
+- assertVisible:
+    text: "(?i)es un registro, no un hit"
+- assertVisible:
+    text: "(?i).*no entra en el ranking.*"
+    label: "Avisa de que no entra en el ranking"
+- takeScreenshot: 4.11-registro-guardado
+- tapOn:
+    text: "(?i)ver en mi progreso"
+    label: "Ver en mi progreso"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)evolución · ${output.ejercicio}"
+    timeout: 15000
+    label: "Abre Progreso › Fuerza › Evolución de ${output.ejercicio}"
+- extendedWaitUntil:
+    visible:
+      text: "${output.hoy}, ${output.total} .*"
+    timeout: 10000
+    label: "El registro sale en Fuerza (${output.hoy}, ${output.total})"
+- takeScreenshot: 4.11-en-fuerza
+- runFlow:
+    file: ../../common/strength-delete-row.yaml
+    env:
+      VALOR: ${output.total}
+- assertNotVisible:
+    text: "${output.hoy}, ${output.total} .*"
+    label: "El registro de prueba ya no está"
+- evalScript: ${output.registroCreado = false}

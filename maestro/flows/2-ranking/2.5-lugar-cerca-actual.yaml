@@ -1,0 +1,68 @@
+# Checklist 2.5, la otra mitad: «Lugar › Cerca: pide permiso de ubicación y muestra gente cercana.» Se dice que sí
+# («Mientras se usa la app», o «Ubicación aproximada» si el móvil lo ofrece así): la app lee la ubicación, la guarda en
+# tu perfil (PATCH personal-info con latitud y longitud) y enseña el ranking de cerca, con el filtro en «Actual».
+# Luego se vuelve a Global. checklist-auto.sh (adb-permisos) borra antes las marcas de «ya respondido» de la ubicación
+# y al acabar devuelve los permisos como estaban.
+# ⚠ No deja los datos como estaban: la ubicación guardada en tu perfil pasa a ser la de ahora del móvil (como cada vez
+# que usas Cerca en la app) y la de antes no se puede volver a poner desde la app. Por eso no va con `write`: lleva
+# su propia etiqueta, `ubicacion`, y solo entra pidiéndola (--include-tags ubicacion).
+# Alcance: que la gente de la lista esté de verdad a menos de 50 km no se comprueba (se mira en la captura).
+appId: com.hitbosss
+tags:
+  - ubicacion
+  - s2
+  - adb-permisos
+---
+- runFlow: ../../common/open-app.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1,.*"
+    timeout: 20000
+- swipe:
+    from:
+      text: "(?i)nivel"
+    direction: LEFT
+- tapOn:
+    text: "(?i)lugar"
+    label: "Filtro Lugar"
+- tapOn:
+    text: "(?i)actual"
+    label: "Lugar › Actual (cerca)"
+- extendedWaitUntil:
+    visible:
+      text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+    timeout: 10000
+    label: "Android pide el permiso de ubicación"
+- takeScreenshot: 2.5-permiso
+- tapOn:
+    text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+    label: "Permiso › Mientras se usa la app"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)actual"
+      below:
+        text: "(?i)ranking"
+    timeout: 20000
+    label: "El filtro de lugar dice «Actual»"
+- extendedWaitUntil:
+    visible:
+      text: "(Puesto 1,.*|(?i)todavía no hay hits)"
+    timeout: 20000
+    label: "Sale el ranking de cerca (o el aviso de que no hay nadie)"
+- assertNotVisible:
+    text: "(?i)permiso de ubicación necesario"
+- takeScreenshot: 2.5-cerca
+# Volver a Global (el filtro se queda guardado en la app).
+- tapOn:
+    text: "(?i)actual"
+    below:
+      text: "(?i)ranking"
+    label: "Filtro Lugar (dice Actual)"
+- tapOn:
+    text: "(?i)global"
+    label: "Lugar › Global"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)lugar"
+    timeout: 10000
+    label: "El filtro vuelve a «Lugar» (Global)"

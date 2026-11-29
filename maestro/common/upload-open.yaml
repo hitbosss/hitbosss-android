@@ -1,0 +1,12 @@
+# Abre la app y Subir Hit (el botón rojo del Ranking, «Subir Hit» para TalkBack). Deja Subir Hit a la vista.
+appId: com.hitbosss
+---
+- runFlow: open-app.yaml
+- tapOn:
+    text: "Subir Hit"
+    label: "Ranking › Subir Hit (botón rojo)"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)desglose del peso"
+    timeout: 10000
+    label: "Se abre Subir Hit"

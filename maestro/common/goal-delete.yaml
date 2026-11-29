@@ -1,0 +1,51 @@
+# Borra el objetivo en curso de la tarjeta a la vista (Físico › Objetivo de peso, o Fuerza › Tu objetivo) desde
+# Historial de objetivos › Eliminar, comprobando que es el de prueba (TARGET_TEXT, el valor del objetivo).
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      notVisible:
+        text: "(?i)en curso"
+    commands:
+      - tapOn:
+          text: "Historial de objetivos"
+          index: 0
+          label: "Abrir Historial de objetivos"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)en curso"
+    timeout: 5000
+# El objetivo en curso es el de prueba: lo dice la tarjeta (solo enseña el que está en curso, «<valor> /<objetivo>»)
+# y la fila «En curso» del historial (el valor a su izquierda, en la misma fila).
+- assertVisible:
+    text: ".+ /${TARGET_TEXT} (KG|LB|LBS)"
+    label: "La tarjeta enseña el objetivo en curso: el de prueba (${TARGET_TEXT})"
+- copyTextFrom:
+    text: "[\\d.,]+ (KG|LB|LBS)"
+    leftOf:
+      text: "(?i)en curso"
+    below:
+      text: "Historial de objetivos"
+- assertTrue:
+    condition: ${String(maestro.copiedText).split(' ')[0] === TARGET_TEXT}
+    label: "La fila «En curso» del historial es la del objetivo de prueba (${TARGET_TEXT})"
+- tapOn:
+    text: "Eliminar"
+    rightOf:
+      text: "(?i)en curso"
+    label: "Historial › Eliminar el objetivo en curso"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)¿eliminar este objetivo\\?"
+    timeout: 5000
+    label: "Pide confirmación"
+- tapOn:
+    text: "(?i)eliminar"
+    below:
+      text: "(?i)¿eliminar este objetivo\\?"
+    label: "Confirmar Eliminar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)sin objetivos"
+    timeout: 10000
+    label: "La tarjeta vuelve a «Sin objetivos»"

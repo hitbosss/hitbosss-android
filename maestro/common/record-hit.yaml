@@ -1,0 +1,50 @@
+# Desde Subir Hit (o «Convertir en Hit»): Grabar Hit, da los permisos de cámara y micro si los pide, graba unos
+# segundos cada paso (discos y barra, levantamiento) y termina. Deja Revisar Hit a la vista. La grabación queda
+# guardada en el móvil como borrador (sale en Hits pendientes hasta que se publica o se borra a mano).
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      visible:
+        text: "(?i)grabar hit"
+    commands:
+      - tapOn:
+          text: "(?i)grabar hit"
+          label: "Grabar Hit"
+- runFlow: allow-camera.yaml
+- extendedWaitUntil:
+    visible:
+      text: "(?i)empezar grabación"
+    timeout: 10000
+    label: "Sale la guía «Graba tu Hit»"
+- tapOn:
+    text: "(?i)empezar grabación"
+    label: "Empezar grabación"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)grabando discos y barra.*"
+    timeout: 10000
+    label: "Graba el paso 1: discos y barra"
+- extendedWaitUntil:
+    visible:
+      text: "(?!00:0[0-2])\\d{2}:\\d{2}"
+    timeout: 15000
+- tapOn:
+    text: "(?i)pasar al levantamiento"
+    label: "Pasar al levantamiento"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)grabando levantamiento"
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: "(?!00:0[0-5])\\d{2}:\\d{2}"
+    timeout: 15000
+- tapOn:
+    text: "(?i)terminar grabación"
+    label: "Terminar grabación"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)revisar hit"
+    timeout: 30000
+    label: "Se abre Revisar Hit"

@@ -1,0 +1,35 @@
+# onFlowComplete de 7.4 y 8.3 (también si el recorrido falla a medias): si llegó a crear el objetivo de prueba
+# (output.objetivoCreado) y sigue en curso, lo borra. SEGMENT: Físico | Fuerza; TARGET_TEXT: el valor del objetivo. En
+# Fuerza, el ejercicio es el que estaba elegido (Progreso lo recuerda al volver a abrir la app).
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      true: ${output.objetivoCreado === true}
+    commands:
+      - runFlow: open-app.yaml
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB: Progreso
+      - scrollUntilVisible:
+          element:
+            text: "(?i)${SEGMENT}"
+          direction: UP
+      - tapOn: "(?i)${SEGMENT}"
+      - scrollUntilVisible:
+          element:
+            text: "Historial de objetivos"
+          centerElement: true
+      - runFlow:
+          when:
+            notVisible:
+              text: "(?i)sin objetivos"
+          commands:
+            - runFlow:
+                file: goal-delete.yaml
+                env:
+                  TARGET_TEXT: ${TARGET_TEXT}
+      - assertVisible:
+          text: "(?i)sin objetivos"
+          label: "Limpieza: no queda el objetivo de prueba"

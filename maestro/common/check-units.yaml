@@ -1,0 +1,42 @@
+# Comprueba que Ranking, Progreso › Físico y Progreso › Fuerza salen en las unidades de SYSTEM (Métrico: kilos, kg,
+# cm; Imperial: libras, lbs, in). Con la app abierta en una pestaña. Capturas «9.5-<pantalla>-<SYSTEM>».
+appId: com.hitbosss
+---
+- evalScript: "${output.kilos = SYSTEM === 'Imperial' ? 'libras' : 'kilos'}"
+- evalScript: "${output.kg = SYSTEM === 'Imperial' ? 'lbs' : 'kg'}"
+- evalScript: "${output.cm = SYSTEM === 'Imperial' ? '(in|ft).*' : '(cm|m)'}"
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Ranking
+- extendedWaitUntil:
+    visible:
+      text: "Puesto 1, .*, [\\d.,]+ ${output.kilos}, .*"
+    timeout: 20000
+    label: "El Ranking sale en ${output.kilos}"
+- takeScreenshot: 9.5-ranking-${SYSTEM}
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB: Progreso
+- scrollUntilVisible:
+    element:
+      text: "(?i)físico"
+    direction: UP
+- tapOn: "(?i)físico"
+- extendedWaitUntil:
+    visible:
+      text: "Peso: [\\d.,]+ ${output.kg}"
+    timeout: 15000
+    label: "Físico: el peso en ${output.kg}"
+- assertVisible:
+    text: "Altura: [\\d.,]+ ${output.cm}"
+    label: "Físico: la altura en ${SYSTEM}"
+- takeScreenshot: 9.5-fisico-${SYSTEM}
+- tapOn: "(?i)fuerza"
+- extendedWaitUntil:
+    visible:
+      text: "(Mejora acumulada: [\\d.,+−-]+ ${output.kg}|.*sin datos de fuerza.*)"
+    timeout: 15000
+    label: "Fuerza: las marcas en ${output.kg}"
+- takeScreenshot: 9.5-fuerza-${SYSTEM}

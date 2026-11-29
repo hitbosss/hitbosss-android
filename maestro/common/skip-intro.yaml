@@ -1,14 +1,31 @@
-# Cierra lo que sale encima del Ranking la primera vez: Novedades («Aceptar») y los tutoriales («Saltar», «Entendido»).
-# Si no hay nada, no hace nada.
+# Cierra lo que sale encima del Ranking la primera vez: Novedades («Aceptar» de la tarjeta «Descubre «…»») y los
+# tutoriales («Saltar», «Entendido»). Si no hay nada, no hace nada. El «Aceptar» solo se pulsa debajo del título de
+# Novedades: otros diálogos con «Aceptar» (confirmaciones que escriben, avisos) no se tocan.
 appId: com.hitbosss
 ---
 - repeat:
     times: 6
     while:
       visible:
-        text: "(?i)(aceptar|saltar|entendido)"
+        text: "(?i)(saltar|entendido|descubre «.+»)"
     commands:
-      - tapOn:
-          text: "(?i)(aceptar|saltar|entendido)"
-          optional: true
-          waitToSettleTimeoutMs: 1500
+      - runFlow:
+          when:
+            visible:
+              text: "(?i)descubre «.+»"
+          commands:
+            - tapOn:
+                text: "(?i)aceptar"
+                below:
+                  text: "(?i)descubre «.+»"
+                label: "Novedades › Aceptar"
+                waitToSettleTimeoutMs: 1500
+      - runFlow:
+          when:
+            visible:
+              text: "(?i)(saltar|entendido)"
+          commands:
+            - tapOn:
+                text: "(?i)(saltar|entendido)"
+                optional: true
+                waitToSettleTimeoutMs: 1500

@@ -1,0 +1,134 @@
+# Checklist 8.4: «Añade un registro de entrenamiento y edítalo.» Progreso › Fuerza › Añadir registro en el ejercicio
+# que sale al abrir (discos 22,5 + la barra que proponga), Editar desde «Registro guardado» (total + 5) y comprobarlo
+# en Más detalles; luego se borra. Escribe en PRE y lo deja como estaba (también si falla a medias: onFlowComplete).
+# Antes de guardar comprueba que hoy no tienes ya un registro con esos totales en ese ejercicio (si lo hay, falla sin
+# escribir): la limpieza solo borra el que crea el recorrido.
+appId: com.hitbosss
+tags:
+  - write
+  - s8
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${output.registroCreado === true}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow:
+            file: ../../common/go-tab.yaml
+            env:
+              TAB: Progreso
+        - scrollUntilVisible:
+            element:
+              text: "(?i)fuerza"
+            direction: UP
+        - tapOn: "(?i)fuerza"
+        - runFlow:
+            file: ../../common/strength-delete.yaml
+            env:
+              VALOR: ${output.total}
+        - runFlow:
+            file: ../../common/strength-delete.yaml
+            env:
+              VALOR: ${output.editado}
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow:
+    file: ../../common/go-tab.yaml
+    env:
+      TAB: Progreso
+- scrollUntilVisible:
+    element:
+      text: "(?i)fuerza"
+    direction: UP
+- tapOn:
+    text: "(?i)fuerza"
+    label: "Progreso › Fuerza"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)tu objetivo"
+    timeout: 15000
+- runScript: ../../common/js/hoy.js
+- copyTextFrom:
+    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+    above:
+      text: "(?i)tu objetivo"
+- evalScript: ${output.ejercicio = String(maestro.copiedText)}
+# Primero solo se mira el total (discos 22,5 + la barra que proponga) y se cierra la hoja sin guardar.
+- runFlow: ../../common/strength-record-sheet.yaml
+- runScript:
+    file: ../../common/js/numero.js
+    env:
+      NOMBRE: editado
+      SUMAR: "5"
+- evalScript: ${output.totalPrevisto = output.total}
+- tapOn:
+    text: "(?i)cerrar"
+    label: "Cerrar la hoja sin guardar (para comprobar antes)"
+- runFlow:
+    file: ../../common/strength-guard.yaml
+    env:
+      EXERCISE: ${output.ejercicio}
+      VALOR: ${output.total}
+      VALOR2: ${output.editado}
+- runFlow: ../../common/strength-record-sheet.yaml
+- assertTrue:
+    condition: ${output.total === output.totalPrevisto}
+    label: "El total es el comprobado (${output.totalPrevisto})"
+- takeScreenshot: 8.4-nuevo
+- tapOn:
+    text: "(?i)guardar registro"
+    label: "Guardar registro"
+- evalScript: ${output.registroCreado = true}
+- extendedWaitUntil:
+    visible:
+      text: "(?i)registro guardado"
+    timeout: 10000
+    label: "Sale «Registro guardado»"
+- assertVisible:
+    text: "${output.ejercicio} · ${output.hoy}"
+    label: "Guardado en ${output.ejercicio}, hoy (${output.hoy})"
+- assertVisible:
+    text: "(?i)es un registro, no un hit"
+- takeScreenshot: 8.4-guardado
+- tapOn:
+    text: "(?i)editar"
+    label: "Registro guardado › Editar"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)editar registro"
+    timeout: 5000
+- tapOn:
+    text: "${output.total}"
+    label: "Campo Peso total"
+- eraseText: 10
+- inputText:
+    text: ${output.editado}
+    label: "Escribir el total editado"
+- hideKeyboard
+- tapOn:
+    text: "(?i)guardar cambios"
+    label: "Guardar cambios"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)registro actualizado"
+    timeout: 10000
+    label: "Avisa «Registro actualizado»"
+- scrollUntilVisible:
+    element:
+      text: "(?i)más detalles"
+    centerElement: true
+- tapOn:
+    text: "(?i)más detalles"
+    label: "Evolución › Más detalles"
+- extendedWaitUntil:
+    visible:
+      text: "${output.hoy}, ${output.editado} .*"
+    timeout: 10000
+    label: "El registro editado sale en la lista (${output.editado})"
+- takeScreenshot: 8.4-editado
+- tapOn: "Volver"
+- runFlow:
+    file: ../../common/strength-delete.yaml
+    env:
+      VALOR: ${output.editado}
+- evalScript: ${output.registroCreado = false}

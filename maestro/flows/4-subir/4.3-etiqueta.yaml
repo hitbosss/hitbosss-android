@@ -1,0 +1,22 @@
+# Checklist 4.3: «Debajo del peso sale una etiqueta, por ejemplo "Superas tu récord", "Tu primer Hit" o "Subes de
+# nivel".» Con el peso que propone Subir Hit (tu marca) y con uno pequeño (discos 7,5): sale una etiqueta en los dos.
+# Alcance: que la etiqueta sea la que toca (superas, igualas, bajas…) se mira en las capturas.
+appId: com.hitbosss
+tags:
+  - auto
+  - s4
+---
+- runFlow: ../../common/upload-open.yaml
+- assertVisible:
+    text: "(?i)(superas tu récord.*|igualas tu récord|no superas tu récord.*|tu primer hit|subes de nivel.*|bajas de nivel.*)"
+    label: "Sale una etiqueta con el peso propuesto"
+- takeScreenshot: 4.3-etiqueta-propuesto
+- runFlow:
+    file: ../../common/upload-weight.yaml
+    env:
+      PLATES: "7,5"
+- assertVisible:
+    text: "(?i)(no superas tu récord.*|bajas de nivel.*|tu primer hit|superas tu récord.*|subes de nivel.*)"
+    label: "Sale una etiqueta con un peso pequeño"
+- takeScreenshot: 4.3-etiqueta-pequeno
+- tapOn: "Cerrar"
