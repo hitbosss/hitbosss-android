@@ -170,6 +170,15 @@
     <string name="metrics_photos_add_camera">Hacer una foto</string>
     <string name="metrics_photos_add_gallery">Elegir de la galería</string>
     <string name="metrics_photos_photo_of">Foto del %1$s</string>
+    <!-- Menú de una foto (pulsación larga), hoja de reemplazar, diálogo y avisos: D9/F15.14, sin Figma (textos de iOS). metrics_photos_options: TalkBack. -->
+    <string name="metrics_photos_options">Opciones de la foto</string>
+    <string name="metrics_photos_replace">Reemplazar foto</string>
+    <string name="metrics_photos_delete">Eliminar foto</string>
+    <string name="metrics_photos_replace_description">Haz una foto o elige una de tu galería. Mantendrá la fecha, el peso, la grasa y el músculo de la foto que sustituye.</string>
+    <string name="metrics_photos_delete_title">¿Eliminar esta foto?</string>
+    <string name="metrics_photos_delete_message">Se eliminará la foto del %1$s. No se puede deshacer.</string>
+    <string name="metrics_photos_replaced">Foto reemplazada</string>
+    <string name="metrics_photos_deleted">Foto eliminada</string>
 
     <string-array name="metrics_weekday_initials">
         <item>L</item>

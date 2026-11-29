@@ -56,6 +56,9 @@ internal object ProgressFixtures {
 
     /** La que devuelve la subida (MTF-13.4: 15 jun 2026). */
     val uploadedPhoto = photo(99, 1_781_524_800L)
+
+    /** La que devuelve el reemplazo de [id] (D9): misma foto (fecha y composición de la de [id] en los tests) con otra URL. */
+    fun replacedPhoto(id: Long) = photo(id, DEC_14_2025).copy(photoUrl = "https://fotos.example/$id-nueva.jpg")
 }
 
 /** Preparación local de la foto de progreso: lo que se preparó y lo que se borró. */
@@ -79,6 +82,13 @@ internal class FakeProgressPhotos(var prepareResult: (String) -> Result<String> 
     override suspend fun delete(path: String) {
         deleted += path
         existing -= path
+    }
+
+    /** Fotos cuya imagen cacheada se olvidó (D9). */
+    val forgotten = mutableListOf<Long>()
+
+    override suspend fun forgetImage(photoId: Long) {
+        forgotten += photoId
     }
 
     companion object {
@@ -206,6 +216,27 @@ internal class FakeBodyMetrics(
         uploads += photo.path to unit
         uploadGate?.await()
         return uploadResult ?: Result.success(ProgressFixtures.uploadedPhoto)
+    }
+
+    /** Respuesta de `PATCH metrics/progress-photos/{id}`; `null` = la foto con la imagen nueva ([replacedPhoto]). */
+    var replaceResult: Result<ProgressPhoto?>? = null
+    val replaces = mutableListOf<Triple<Long, String, String>>()
+
+    /** Respuesta de `DELETE metrics/progress-photos/{id}`. */
+    var deletePhotoResult: Result<Unit> = Result.success(Unit)
+    val deletedPhotos = mutableListOf<Long>()
+    var deletePhotoGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun replaceProgressPhoto(photoId: Long, photo: File, unit: String): Result<ProgressPhoto?> {
+        replaces += Triple(photoId, photo.path, unit)
+        uploadGate?.await()
+        return replaceResult ?: Result.success(ProgressFixtures.replacedPhoto(photoId))
+    }
+
+    override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> {
+        deletedPhotos += photoId
+        deletePhotoGate?.await()
+        return deletePhotoResult
     }
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> = error("no usado")
     override suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?> =

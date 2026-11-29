@@ -34,6 +34,15 @@ interface MetricsRepository {
      */
     suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?>
 
+    /**
+     * Cambia la imagen de la foto [photoId] por [photo] (`PATCH metrics/progress-photos/{id}`): conserva la fecha y la
+     * composición. Devuelve la foto en [unit] (`null` si la respuesta no trae URL o fecha).
+     */
+    suspend fun replaceProgressPhoto(photoId: Long, photo: File, unit: String): Result<ProgressPhoto?>
+
+    /** Borra la foto [photoId] (`DELETE metrics/progress-photos/{id}`). */
+    suspend fun deleteProgressPhoto(photoId: Long): Result<Unit>
+
     suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats>
     /**
      * «Guardar como registro» (API·P14): `POST /metrics/strength/{exercise}/trainings` con el desglose [load] en su

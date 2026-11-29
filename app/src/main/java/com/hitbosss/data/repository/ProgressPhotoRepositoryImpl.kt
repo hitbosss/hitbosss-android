@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import coil.annotation.ExperimentalCoilApi
+import coil.imageLoader
 import com.hitbosss.domain.repository.ProgressPhotoRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,15 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
     override suspend fun delete(path: String) = withContext(Dispatchers.IO) {
         File(path).delete()
         Unit
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    override suspend fun forgetImage(photoId: Long) {
+        val key = ProgressPhotoRepository.imageCacheKey(photoId)
+        val loader = context.imageLoader
+        loader.memoryCache?.let { cache -> cache.keys.filter { it.key == key }.forEach(cache::remove) }
+        // Borrar del disco toca ficheros: fuera del hilo principal.
+        withContext(Dispatchers.IO) { runCatching { loader.diskCache?.remove(key) } }
     }
 
     /** ¿Es [cameraTarget]? (sin volver a preguntar al `FileProvider`: su URI acaba en `/<DIR>/<CAMERA_FILE>`). */

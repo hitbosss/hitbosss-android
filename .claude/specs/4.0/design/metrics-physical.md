@@ -8,7 +8,7 @@
 > Header, Segmented Control, Empty State, Progress Bar, Stat, Alert, Tag, Button. API v1: `routes/api/metrics.js`,
 > `metricsController.js`, `metricsService.js`, `errors/catalog.js`, DAO `postgres.js`. Última revisión: 2026-11-17.
 > **Revisado contra el Figma del 2026-11-28 (F15.10)**: Flujos 01–14 sin cambios de texto ni de notas; el Figma sigue
-> sin dibujar borrar fotos de progreso. **D9 → F15.14** (pendiente): pulsación larga en una foto → reemplazar o borrar
+> sin dibujar borrar fotos de progreso. **D9 → F15.14** (hecho): pulsación larga en una foto → reemplazar o borrar
 > con Dialog Destructive, como iOS (deja B23 en lo de borrar; ver M5).
 
 ## Resumen
@@ -399,8 +399,13 @@ grasa/músculo, cámara, recorte, subida en curso, borrar foto, objetivo alcanza
 - **Interacción**:
   - «+» → hoja MTF-13.2.
   - Individual: swipe horizontal entre fotos (lo sugiere el Page Indicator).
-  - Mantener pulsada una foto → reemplazar o borrar: **no está en el Figma**; D9 lo mete como iOS en **F15.14**
-    (pendiente). El API ya lo permite (`DELETE /api/metrics/progress-photos/:photoId`).
+  - Mantener pulsada una foto (Individual, las dos de Comparado o una miniatura) → menú «Reemplazar foto» · «Eliminar
+    foto»: **no está en el Figma**; D9 lo mete como iOS (**F15.14**, hecho): tarjeta de «Menú · Hit» (C10) anclada a la
+    foto; «Reemplazar foto» abre la misma hoja con título y texto propios y manda `PATCH
+    /api/metrics/progress-photos/:photoId` (multipart: conserva fecha y composición; Toast «Foto reemplazada»);
+    «Eliminar foto» → Dialog Destructive «¿Eliminar esta foto?» · «Se eliminará la foto del {fecha}. No se puede
+    deshacer.» y `DELETE` (Toast «Foto eliminada»; 404 = ya borrada; fallo = Toast con «Reintentar»). Ambos olvidan la
+    imagen cacheada por `progress-photo-<id>`. Textos de iOS.
   - «Comparado» (MTF-14.2): por defecto **primera y última foto** (izquierda la más antigua, derecha la más reciente);
     seleccionadas la 1.ª y la última miniatura.
   - Tocar otra miniatura (MTF-14.3): **sustituye la foto de la izquierda** (pasa de 12 oct 2025 a 14 dic 2025); la de

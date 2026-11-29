@@ -41,7 +41,10 @@ import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
+import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.upload.SavedRecord
@@ -65,6 +68,9 @@ fun ProgressRoute(
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
     val photoSources = rememberPhotoSources(viewModel::onAction)
+    val toasts = LocalHbToastHostState.current
+    val replacedMessage = stringResource(R.string.metrics_photos_replaced)
+    val deletedMessage = stringResource(R.string.metrics_photos_deleted)
     val weightError = stringResource(R.string.metrics_save_weight_error)
     val compositionError = stringResource(R.string.metrics_save_composition_error)
     LaunchedEffect(viewModel) {
@@ -86,11 +92,18 @@ fun ProgressRoute(
                 is ProgressEvent.GoalDeleteFailed -> scope.launch {
                     errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetryDeleteGoal(event.deletion)) })
                 }
-                is ProgressEvent.OpenCamera -> photoSources.openCamera(event.target)
-                ProgressEvent.OpenGallery -> photoSources.openGallery()
+                is ProgressEvent.OpenCamera -> photoSources.openCamera(event.target, event.replacing)
+                is ProgressEvent.OpenGallery -> photoSources.openGallery(event.replacing)
                 is ProgressEvent.PhotoFailed -> scope.launch {
-                    val retry = event.retryPath?.let { path -> { viewModel.onAction(ProgressAction.RetryPhotoUpload(path)) } }
+                    val retry = event.retryPath?.let { path ->
+                        { viewModel.onAction(ProgressAction.RetryPhotoUpload(path, event.replacing)) }
+                    }
                     errors.show(event.error, onRetry = retry)
+                }
+                ProgressEvent.PhotoReplaced -> scope.launch { toasts.showHbToast(HbToastType.Success, replacedMessage) }
+                ProgressEvent.PhotoDeleted -> scope.launch { toasts.showHbToast(HbToastType.Success, deletedMessage) }
+                is ProgressEvent.PhotoDeleteFailed -> scope.launch {
+                    errors.show(event.error, onRetry = { viewModel.onAction(ProgressAction.RetryDeletePhoto(event.photoId)) })
                 }
             }
         }
@@ -115,7 +128,7 @@ fun ProgressRoute(
  * sub-pestaña. Físico, sobre `bg/subtle` (en oscuro, `bg/canvas`: las tarjetas ya son más claras), lleva sus cuatro
  * secciones: Estado físico (carrusel de M1 y M2), Objetivos (carrusel de M3, con su hoja y el diálogo de borrar),
  * Estadísticas (carrusel de M4: «Más detalles» abre el detalle; «Añadir registro», su hoja) y Evolución visual (M5, la
- * tarjeta de fotos con su hoja «Añadir foto de progreso»). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
+ * tarjeta de fotos con su hoja «Añadir foto de progreso» o «Reemplazar foto», el menú de una foto y su diálogo de borrar). Cargando: Skeleton; error de la primera carga: Empty State «Sin conexión» o «Algo ha fallado» con
  * «Reintentar» (B6); sin ninguna medida: «Empieza a registrar» (MTF-01.5) con «Añadir medidas».
  *
  * @param strength el contenido de Fuerza; recibe el selector «Físico | Fuerza» para pintarlo dentro de su
@@ -145,6 +158,7 @@ fun ProgressScreen(
         is PhysicalSheet.Composition -> CompositionSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         is PhysicalSheet.Goal -> GoalSheet(sheet, (state.physical as? PhysicalContent.Loaded)?.data, onAction)
         PhysicalSheet.AddPhoto -> AddPhotoSheet(onAction)
+        is PhysicalSheet.ReplacePhoto -> AddPhotoSheet(onAction, replacing = true)
         is PhysicalSheet.Record -> (state.physical as? PhysicalContent.Loaded)?.data?.system?.let { system ->
             RecordSheet(
                 metric = sheet.metric,
@@ -171,6 +185,8 @@ fun ProgressScreen(
             onDismissRequest = { onAction(ProgressAction.DismissDeleteGoal) },
         )
     }
+    state.photoMenu?.let { PhotoMenuPopup(it, state.uploadingPhoto, onAction) }
+    state.photoDeletion?.let { DeletePhotoDialog(it, onAction) }
 }
 
 /** Banda del selector «Físico | Fuerza» (16 a los lados y 12 debajo, sobre `bg/canvas`). */

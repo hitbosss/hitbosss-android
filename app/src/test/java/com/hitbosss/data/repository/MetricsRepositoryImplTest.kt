@@ -283,4 +283,43 @@ class MetricsRepositoryImplTest {
         assertEquals(409, required?.httpStatus)
         assertEquals("MET_PHOTO_LIMIT_REACHED", limit?.errorCode)
     }
+
+    @Test
+    fun `replaceProgressPhoto manda la imagen nueva con PATCH en multipart y la unidad y lee la foto`() = runBlocking {
+        enqueue(
+            """{"id":7,"photoUrl":"https://s3/p7-nueva.jpg?firma","photoUrlExpiresAt":1782003600,"takenAt":1782000000,
+               "weight":{"value":81.2,"unit":"kg"},"fat":{"value":14.45,"unit":"kg"},"muscle":{"value":38.9,"unit":"kg"}}""",
+            code = 200,
+        )
+        val file = java.io.File.createTempFile("progress", ".jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val photo = repository().replaceProgressPhoto(7, file, "metric").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        val url = request.requestUrl!!
+        assertEquals("/api/metrics/progress-photos/7", url.encodedPath)
+        assertEquals("metric", url.queryParameter("unit"))
+        assertEquals(true, request.getHeader("Content-Type")?.startsWith("multipart/form-data"))
+        val body = request.body.readUtf8()
+        assertEquals(true, body.contains("""name="photo"""") && body.contains("Content-Type: image/jpeg"))
+        assertEquals(7L, photo?.id)
+        assertEquals("https://s3/p7-nueva.jpg?firma", photo?.photoUrl)
+        assertEquals(1_782_000_000L, photo?.takenAt)
+    }
+
+    @Test
+    fun `deleteProgressPhoto borra por id y una foto que no existe llega con MET_PHOTO_NOT_FOUND`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        enqueue("""{"error":"Photo not found","code":6013,"errorCode":"MET_PHOTO_NOT_FOUND"}""", code = 404)
+
+        repository().deleteProgressPhoto(7).getOrThrow()
+        val gone = repository().deleteProgressPhoto(7).exceptionOrNull()
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/metrics/progress-photos/7", request.path)
+        assertEquals("MET_PHOTO_NOT_FOUND", gone?.toApiError()?.errorCode)
+        assertEquals(404, gone?.toApiError()?.httpStatus)
+    }
 }

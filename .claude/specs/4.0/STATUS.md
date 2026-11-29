@@ -119,7 +119,7 @@
 | F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | done | `ShareHitVideoFormat` (Epic/CleanA/CleanB) sobre el compositor de F6.6 (Épico idéntico: verificado); Limpios = levantamiento + corte + cierre (~9,5 s, sin música); vistas previas pintadas por el renderer; total «de N» leído una vez al abrir la hoja. Generación probada con un MP4 local (el bucket da 403 con los Hits locales): repetir en PRE. 1 vuelta. 3335 tests |
 | F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | done | PNG con Compose fuera de pantalla (`feature/share/OffscreenImage`, común con el cromo): tarjetas 1080×1063, Minimal 1080×1193 transparente; la misma pieza es la vista previa (Minimal sobre cuadrícula); colores medidos en `HbPalette` (como el cromo). Franja/anillo por puesto con `HbAvatarRing.forRank`. Probado en el emulador (PNG reales RGBA, hoja del sistema `image/png`). Arreglado el parpadeo de las vistas previas de vídeo. 1 vuelta. 3368 tests |
 | F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | done | Stories → Instagram con `ACTION_SEND` sin App ID (B26, como el cromo; con App ID, editor de Stories), TikTok/WhatsApp directos si están (`<queries>`), Más → hoja del sistema con `ClipData`, Guardar → MediaStore con «Ver» (permiso en 8–9); diálogo «Preparando tu vídeo» (16.2) y error 16.6 con «Reintentar»; ficheros en `files/shared/` (purga de 24 h) y `shared/` + `pending/` fuera de la copia de seguridad (`backup_rules`, `data_extraction_rules`); `ShareDestination`/`GalleryPermission` en `feature/share`; arreglos de a–c. Vídeo de punta a punta pendiente en PRE. 2 vueltas. 3388 tests |
-| F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
+| F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | done | Como iOS (d60ae15c): pulsación larga en Individual, Comparado y miniaturas → menú C10 «Reemplazar foto» (misma hoja cámara/galería, `PATCH` multipart que conserva id, fecha y composición) / «Eliminar foto» (Dialog Destructive, `DELETE`; 404 = ya borrada); Toast de éxito; caché de Coil invalidada por `progress-photo-<id>`; textos literales de iOS. Sin e2e (§3.2). 1 vuelta. 3418 tests |
 | F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
 | F15.16 | Pantalla de mantenimiento | API F6.16 | blocked | `tasks/F15.md` |
 
@@ -223,6 +223,7 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F15.14 (D9, sin dibujo; como iOS): mantener pulsada una foto de progreso (Individual, las dos de Comparado o una miniatura) abre un menú con la tarjeta de «Menú · Hit» (C10) anclado a la foto (36 por debajo de su borde superior, tapa parte de la foto): «Reemplazar foto» (icono de imagen) y «Eliminar foto» (rojo). Mientras se sube otra foto solo sale «Eliminar foto» (iOS la deshabilita; el List Item del DS no tiene estado deshabilitado). «Reemplazar foto» abre la hoja de «Añadir foto de progreso» con título «Reemplazar foto» y texto «Haz una foto o elige una de tu galería. Mantendrá la fecha, el peso, la grasa y el músculo de la foto que sustituye.»; «Eliminar foto» → Dialog Destructive «¿Eliminar esta foto?» · «Se eliminará la foto del {fecha}. No se puede deshacer.». Toasts «Foto reemplazada» / «Foto eliminada»; error al borrar con «Reintentar». Textos de iOS; TalkBack: acción «Opciones de la foto».
 - F3.2 (sin dibujo): «Entrando…» (LOG-02.A) solo cambia el botón, como en el dibujo; los campos, enlaces y Google conservan su aspecto pero no responden hasta que acaba (la propuesta de login.md era deshabilitarlos, lo que los pintaría en gris). Google usa el mismo estado mientras el selector de cuentas está abierto (LOG-04, propuesta).
 - F3.2 (sin dibujo): /login falla tras entrar en Firebase = Toast Error con «No se pudo verificar tu cuenta. Inténtalo de nuevo.» (o «Sin conexión…» si no hay respuesta) y «Reintentar», que repite solo /login. Demasiados intentos y el resto: Toast sin acción. Google cancelado: nada.
 - F3.2 (sin dibujo, Pregunta 7): sin botón de mostrar la contraseña (ni LOG-02 ni la ficha del Text Field lo dibujan). OJO: la 3.x sí lo tenía en Iniciar sesión («Mostrar contraseña»): es una pérdida respecto a la versión publicada. Si José lo quiere, va en HbTextField (P16 de F1.5).
@@ -644,6 +645,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.14 (menores): el menú flotante de C10 está duplicado entre Hit propio y fotos de progreso (extraer `HbFloatingMenu` al DS); `result.exceptionOrNull()!!` en ProgressViewModel; `forgetImage` sin test; mientras se sube otra foto Android oculta «Reemplazar» e iOS la deshabilita (diseño); la imagen sintética de los tests deja un filo rojo en las capturas de Individual.
 
 - F15.13d: un Hit sin publicar no se restaura en un móvil nuevo (`pending/` fuera de la copia de seguridad; antes tampoco funcionaba por el tope de 25 MB) → apuntarlo junto a ADR-006; confirmar con José que Stories sin App ID va a Instagram (B26) y no a la hoja del sistema; probar en PRE Guardar, Más y WhatsApp con un vídeo real.
 
@@ -1585,3 +1588,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.13b done: vídeos Limpio A y Limpio B y vistas previas reales en la hoja. 1 vuelta. 3335 tests. |
 | 2026-11-29 | F15.13c done: formatos de imagen de Compartir Hit (tarjetas y Minimal). 1 vuelta. 3368 tests. |
 | 2026-11-29 | F15.13d done: destinos de verdad de Compartir Hit, «Preparando», error con Reintentar, copia de seguridad acotada. F15.13 terminada. 2 vueltas. 3388 tests. |
+| 2026-11-29 | F15.14 done: borrar y reemplazar fotos de progreso como iOS. 1 vuelta. 3418 tests. |

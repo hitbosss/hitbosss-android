@@ -135,6 +135,22 @@ interface HitbosssApi {
         @Query("unit") unit: String? = null,
     ): ProgressPhotoDto
 
+    /**
+     * PATCH /metrics/progress-photos/{photoId} (multipart) — cambia solo la imagen de la foto: conserva el `id`, la fecha
+     * y la composición, y la devuelve en [unit] (200; `MET_PHOTO_NOT_FOUND` si ya no existe). La URL firmada es otra.
+     */
+    @Multipart
+    @PATCH("metrics/progress-photos/{photoId}")
+    suspend fun replaceProgressPhoto(
+        @Path("photoId") photoId: Long,
+        @Part photo: MultipartBody.Part,
+        @Query("unit") unit: String? = null,
+    ): ProgressPhotoDto
+
+    /** DELETE /metrics/progress-photos/{photoId} — borra la foto (204; `MET_PHOTO_NOT_FOUND` si ya no existe). */
+    @DELETE("metrics/progress-photos/{photoId}")
+    suspend fun deleteProgressPhoto(@Path("photoId") photoId: Long)
+
     /** GET /metrics/strength/{exercise}/stats — datos competitivos del ejercicio (server). */
     @GET("metrics/strength/{exercise}/stats")
     suspend fun getStrengthStats(@Path("exercise") exercise: String, @Query("unit") unit: String? = null): StrengthStatsDto

@@ -1,12 +1,14 @@
 package com.hitbosss.presentation.feature.metrics
 
 import android.content.Context
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.R
 import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.RefreshReason
+import com.hitbosss.core.network.ApiError
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.isOffline
 import com.hitbosss.core.network.toApiError
@@ -15,6 +17,7 @@ import com.hitbosss.domain.model.BodyHistoryPoint
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.ProgressPhotoRepository
@@ -120,7 +123,16 @@ sealed interface PhysicalSheet {
         override val canSave: Boolean = false
         override val saving: Boolean = false
     }
+
+    /** «Reemplazar foto» (D9, sin Figma: como iOS): la misma hoja para cambiar la imagen de [photo]. */
+    data class ReplacePhoto(val photo: ProgressPhoto) : PhysicalSheet {
+        override val canSave: Boolean = false
+        override val saving: Boolean = false
+    }
 }
+
+/** Menú de una foto (pulsación larga, D9) abierto sobre [photo]; [anchor], sus límites en la ventana. */
+data class PhotoMenu(val photo: ProgressPhoto, val anchor: IntRect?)
 
 /** Diálogo «¿Eliminar este objetivo?» (MTF-06.3) abierto para la fila [goalId]; [active] = es el objetivo en curso. */
 data class GoalDeletion(val metric: GoalMetric, val goalId: Long, val active: Boolean)
@@ -137,6 +149,10 @@ data class ProgressUiState(
     val photoView: PhotoView = PhotoView(),
     /** Se está preparando o subiendo una foto de progreso: el «+» gira y no se puede empezar otra. */
     val uploadingPhoto: Boolean = false,
+    /** Menú «Reemplazar foto» · «Eliminar foto» abierto (D9). */
+    val photoMenu: PhotoMenu? = null,
+    /** Diálogo «¿Eliminar esta foto?» abierto para esa foto (D9). */
+    val photoDeletion: ProgressPhoto? = null,
 )
 
 sealed interface ProgressAction {
@@ -210,11 +226,14 @@ sealed interface ProgressAction {
     /** «Elegir de la galería»: cierra la hoja y abre el selector de fotos del sistema (B23, sin permiso). */
     data object ChoosePhoto : ProgressAction
 
-    /** La cámara volvió: [saved] = hizo la foto (si se canceló, nada). */
-    data class CameraResult(val saved: Boolean) : ProgressAction
+    /**
+     * La cámara volvió: [saved] = hizo la foto (si se canceló, nada). [replacing]: la foto cuya imagen cambia (`null` =
+     * una foto nueva); lo guarda la Route mientras la cámara está abierta.
+     */
+    data class CameraResult(val saved: Boolean, val replacing: Long? = null) : ProgressAction
 
-    /** El selector de fotos devolvió [uri]. */
-    data class PhotoPicked(val uri: String) : ProgressAction
+    /** El selector de fotos devolvió [uri] (para una foto nueva o para cambiar la de [replacing]). */
+    data class PhotoPicked(val uri: String, val replacing: Long? = null) : ProgressAction
 
     /** Se negó el permiso de cámara. */
     data object CameraDenied : ProgressAction
@@ -223,7 +242,24 @@ sealed interface ProgressAction {
     data class PhotoAppMissing(val camera: Boolean) : ProgressAction
 
     /** «Reintentar» del aviso de error al subir: vuelve a subir la foto ya preparada de [path]. */
-    data class RetryPhotoUpload(val path: String) : ProgressAction
+    data class RetryPhotoUpload(val path: String, val replacing: Long? = null) : ProgressAction
+
+    /** Mantener pulsada una foto: su menú, anclado a [anchor] (D9). */
+    data class OpenPhotoMenu(val photo: ProgressPhoto, val anchor: IntRect?) : ProgressAction
+
+    /** Tocar fuera del menú o atrás. */
+    data object ClosePhotoMenu : ProgressAction
+
+    /** «Reemplazar foto» del menú: la hoja para elegir la imagen nueva. */
+    data object ReplacePhoto : ProgressAction
+
+    /** «Eliminar foto» del menú: el diálogo de confirmar. */
+    data object AskDeletePhoto : ProgressAction
+    data object DismissDeletePhoto : ProgressAction
+    data object ConfirmDeletePhoto : ProgressAction
+
+    /** «Reintentar» del aviso de error al borrar la foto [photoId]. */
+    data class RetryDeletePhoto(val photoId: Long) : ProgressAction
 }
 
 /** De qué hoja era el guardado que falló (el texto del aviso). */
@@ -248,17 +284,29 @@ sealed interface ProgressEvent {
     /** Toast de error con «Reintentar» al borrar un objetivo (no dibujado: B6). */
     data class GoalDeleteFailed(val error: UiError, val deletion: GoalDeletion) : ProgressEvent
 
-    /** Abre la cámara del sistema para que escriba en [target] (pide antes el permiso si hace falta). */
-    data class OpenCamera(val target: String) : ProgressEvent
+    /**
+     * Abre la cámara del sistema para que escriba en [target] (pide antes el permiso si hace falta); [replacing], la
+     * foto que cambia (vuelve con el resultado).
+     */
+    data class OpenCamera(val target: String, val replacing: Long? = null) : ProgressEvent
 
-    /** Abre el selector de fotos del sistema (solo imágenes). */
-    data object OpenGallery : ProgressEvent
+    /** Abre el selector de fotos del sistema (solo imágenes); [replacing], como en [OpenCamera]. */
+    data class OpenGallery(val replacing: Long? = null) : ProgressEvent
 
     /**
      * Toast de error de una foto de progreso (no dibujado, H5: B6): el del API o el de la cámara/selector. Con
      * [retryPath], «Reintentar» vuelve a subir ese fichero (fallo pasajero: sin conexión, 408, 429, 5xx).
      */
-    data class PhotoFailed(val error: UiError, val retryPath: String? = null) : ProgressEvent
+    data class PhotoFailed(val error: UiError, val retryPath: String? = null, val replacing: Long? = null) : ProgressEvent
+
+    /** Toast «Foto reemplazada» (D9, como iOS). */
+    data object PhotoReplaced : ProgressEvent
+
+    /** Toast «Foto eliminada» (D9, como iOS). */
+    data object PhotoDeleted : ProgressEvent
+
+    /** Toast de error con «Reintentar» al borrar la foto [photoId]. */
+    data class PhotoDeleteFailed(val error: UiError, val photoId: Long) : ProgressEvent
 }
 
 /**
@@ -295,7 +343,10 @@ sealed interface ProgressEvent {
  * (EXIF, ≤ 2048 px, JPEG ≤ 5 MB) y se sube (`POST metrics/progress-photos`); la nueva entra en la tarjeta en Individual
  * (MTF-13.4). Sin conexión o con un fallo pasajero, el aviso trae «Reintentar» (sube el mismo fichero); los 409
  * (`MET_METRICS_REQUIRED`: sin medida de hoy; `MET_PHOTO_LIMIT_REACHED`: 10 al día) avisan con su texto y sin él. Una
- * subida a la vez. Sin borrar fotos (B23).
+ * subida a la vez. Mantener pulsada una foto abre su menú (D9, sin Figma: como iOS): «Reemplazar foto» (la misma hoja;
+ * `PATCH metrics/progress-photos/{id}` conserva la fecha y la composición) y «Eliminar foto» (Dialog Destructive y
+ * `DELETE`; si ya no existía, también sale de la tarjeta). Las dos olvidan la imagen cacheada de esa foto y avisan con un
+ * Toast; si falla el borrado, con «Reintentar». Ninguna otra pantalla enseña las fotos: no se invalida nada más.
  *
  * Objetivos, Estadísticas y Evolución visual fallan por separado ([PhysicalSection]): su «Reintentar» pide solo esa
  * sección ([SectionRetry]).
@@ -340,7 +391,10 @@ class ProgressViewModel @Inject constructor(
      * Foto que volvió de la cámara o del selector antes de que hubiera datos (el proceso murió con la cámara abierta y la
      * actividad se recreó): se sube en cuanto llega la carga.
      */
-    private var pendingPhoto: String? = null
+    private var pendingPhoto: Pair<String, Long?>? = null
+
+    /** Borrados de fotos en vuelo (por `id`): un «Reintentar» no manda otro mientras dura. */
+    private val photoDeletesInFlight = mutableSetOf<Long>()
 
     private val photosRetry = sectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
 
@@ -380,14 +434,25 @@ class ProgressViewModel @Inject constructor(
             is ProgressAction.SelectPhotoMode -> _state.update { it.copy(photoView = it.photoView.copy(mode = action.mode)) }
             is ProgressAction.ComparePhoto -> _state.update { it.copy(photoView = it.photoView.select(action.index, photoCount)) }
             ProgressAction.OpenAddPhoto -> openAddPhoto()
-            ProgressAction.TakePhoto -> choosePhotoSource { ProgressEvent.OpenCamera(photoRepository.cameraTarget()) }
-            ProgressAction.ChoosePhoto -> choosePhotoSource { ProgressEvent.OpenGallery }
-            is ProgressAction.CameraResult -> if (action.saved) uploadPhoto(photoRepository.cameraTarget())
-            is ProgressAction.PhotoPicked -> uploadPhoto(action.uri)
+            ProgressAction.TakePhoto -> choosePhotoSource { ProgressEvent.OpenCamera(photoRepository.cameraTarget(), it) }
+            ProgressAction.ChoosePhoto -> choosePhotoSource { ProgressEvent.OpenGallery(it) }
+            is ProgressAction.CameraResult -> if (action.saved) uploadPhoto(photoRepository.cameraTarget(), action.replacing)
+            is ProgressAction.PhotoPicked -> uploadPhoto(action.uri, action.replacing)
             ProgressAction.CameraDenied -> photoFailed(R.string.auth_profile_photo_camera_denied)
             is ProgressAction.PhotoAppMissing ->
                 photoFailed(if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery)
-            is ProgressAction.RetryPhotoUpload -> retryPhoto(action.path)
+            is ProgressAction.RetryPhotoUpload -> retryPhoto(action.path, action.replacing)
+            is ProgressAction.OpenPhotoMenu ->
+                if (action.photo.id != null && data != null) _state.update { it.copy(photoMenu = PhotoMenu(action.photo, action.anchor)) }
+            ProgressAction.ClosePhotoMenu -> _state.update { it.copy(photoMenu = null) }
+            ProgressAction.ReplacePhoto -> openReplacePhoto()
+            ProgressAction.AskDeletePhoto -> _state.update { it.copy(photoMenu = null, photoDeletion = it.photoMenu?.photo) }
+            ProgressAction.DismissDeletePhoto -> _state.update { it.copy(photoDeletion = null) }
+            ProgressAction.ConfirmDeletePhoto -> _state.value.photoDeletion?.id?.let { id ->
+                _state.update { it.copy(photoDeletion = null) }
+                deletePhoto(id)
+            }
+            is ProgressAction.RetryDeletePhoto -> deletePhoto(action.photoId)
             is ProgressAction.ToggleGoalHistory -> toggleHistory(action.metric)
             is ProgressAction.AskDeleteGoal -> askDelete(action.metric, action.entry)
             ProgressAction.DismissDeleteGoal -> _state.update { it.copy(goalDeletion = null) }
@@ -449,9 +514,9 @@ class ProgressViewModel @Inject constructor(
                     val photos = loaded.photos.orPrevious(old?.photos, reload)
                     it.copy(physical = loaded.copy(goals = goals, stats = stats, photos = photos), refreshing = false)
                 }
-                pendingPhoto?.let { source ->
+                pendingPhoto?.let { (source, replacing) ->
                     pendingPhoto = null
-                    uploadPhoto(source)
+                    uploadPhoto(source, replacing)
                 }
             }.onFailure { failure ->
                 val error = failure.toUiError(context)
@@ -618,7 +683,7 @@ class ProgressViewModel @Inject constructor(
                 }
                 return
             }
-            PhysicalSheet.AddPhoto, null -> return
+            PhysicalSheet.AddPhoto, is PhysicalSheet.ReplacePhoto, null -> return
         }
         if (_state.value.sheet?.saving == true) return
         when (form) {
@@ -806,7 +871,7 @@ class ProgressViewModel @Inject constructor(
         is PhysicalSheet.Composition -> copy(saving = true)
         is PhysicalSheet.Goal -> copy(saving = true)
         is PhysicalSheet.Record -> copy(saving = true)
-        PhysicalSheet.AddPhoto -> this
+        PhysicalSheet.AddPhoto, is PhysicalSheet.ReplacePhoto -> this
     }
 
     // Fotos de progreso
@@ -819,20 +884,36 @@ class ProgressViewModel @Inject constructor(
         _state.update { if (it.uploadingPhoto) it else it.copy(sheet = PhysicalSheet.AddPhoto) }
     }
 
-    /** Una fila de la hoja: se cierra y se abre la cámara o el selector ([event]). */
-    private fun choosePhotoSource(event: () -> ProgressEvent) {
-        if (_state.value.sheet != PhysicalSheet.AddPhoto) return
-        _state.update { it.copy(sheet = null) }
-        _events.trySend(event())
+    /** «Reemplazar foto» del menú: se cierra y se abre la hoja (no mientras se sube otra: la hoja no se abriría). */
+    private fun openReplacePhoto() {
+        _state.update { state ->
+            val photo = state.photoMenu?.photo ?: return@update state
+            if (state.uploadingPhoto) state.copy(photoMenu = null)
+            else state.copy(photoMenu = null, sheet = PhysicalSheet.ReplacePhoto(photo))
+        }
     }
 
     /**
-     * Prepara la foto de [source] (cámara o selector) y la sube; una sola a la vez. Sin datos todavía, la deja pendiente
-     * ([pendingPhoto]) hasta que acabe la carga.
+     * Una fila de la hoja (añadir o reemplazar): se cierra y se abre la cámara o el selector ([event], con la foto que
+     * cambia si es «Reemplazar foto»).
      */
-    private fun uploadPhoto(source: String) {
+    private fun choosePhotoSource(event: (replacing: Long?) -> ProgressEvent) {
+        val replacing = when (val sheet = _state.value.sheet) {
+            PhysicalSheet.AddPhoto -> null
+            is PhysicalSheet.ReplacePhoto -> sheet.photo.id ?: return
+            else -> return
+        }
+        _state.update { it.copy(sheet = null) }
+        _events.trySend(event(replacing))
+    }
+
+    /**
+     * Prepara la foto de [source] (cámara o selector) y la sube como nueva o, con [replacing], como la imagen nueva de esa
+     * foto; una sola a la vez. Sin datos todavía, la deja pendiente ([pendingPhoto]) hasta que acabe la carga.
+     */
+    private fun uploadPhoto(source: String, replacing: Long? = null) {
         val system = data?.system ?: run {
-            pendingPhoto = source
+            pendingPhoto = source to replacing
             return
         }
         if (_state.value.uploadingPhoto) return
@@ -843,18 +924,18 @@ class ProgressViewModel @Inject constructor(
                 photoFailed(R.string.auth_profile_photo_failed)
                 return@launch
             }
-            sendPhoto(path, system)
+            sendPhoto(path, system, replacing)
         }
     }
 
     /** «Reintentar» de una subida que falló por algo pasajero: la misma foto ya preparada, si sigue en el móvil. */
-    private fun retryPhoto(path: String) {
+    private fun retryPhoto(path: String, replacing: Long?) {
         val system = data?.system ?: return
         if (_state.value.uploadingPhoto) return
         _state.update { it.copy(uploadingPhoto = true) }
         viewModelScope.launch {
             if (photoRepository.exists(path)) {
-                sendPhoto(path, system)
+                sendPhoto(path, system, replacing)
             } else {
                 _state.update { it.copy(uploadingPhoto = false) }
                 photoFailed(R.string.auth_profile_photo_failed)
@@ -863,30 +944,85 @@ class ProgressViewModel @Inject constructor(
     }
 
     /**
-     * Sube la foto de [path]. Bien: entra en la tarjeta como la más reciente y la tarjeta vuelve a Individual (MTF-13.4);
-     * si la respuesta no trae la foto, se vuelven a pedir las fotos. Mal: aviso con «Reintentar» solo si es pasajero
-     * (entonces el fichero se queda para reintentar; si no, se borra).
+     * Sube la foto de [path]. Nueva: entra en la tarjeta como la más reciente y la tarjeta vuelve a Individual
+     * (MTF-13.4). Con [replacing]: ocupa el sitio de esa foto (misma fecha), se olvida la imagen cacheada y sale «Foto
+     * reemplazada». Si la respuesta no trae la foto, se vuelven a pedir las fotos. Mal: aviso con «Reintentar» solo si es
+     * pasajero (entonces el fichero se queda para reintentar; si no, se borra); si la foto a reemplazar ya no existe, se
+     * vuelven a pedir las fotos.
      */
-    private suspend fun sendPhoto(path: String, system: MeasureSystem) {
-        val result = metricsRepository.uploadProgressPhoto(File(path), system.apiName)
+    private suspend fun sendPhoto(path: String, system: MeasureSystem, replacing: Long?) {
+        val file = File(path)
+        val result = if (replacing == null) {
+            metricsRepository.uploadProgressPhoto(file, system.apiName)
+        } else {
+            metricsRepository.replaceProgressPhoto(replacing, file, system.apiName)
+        }
         result.onSuccess { photo ->
             photoRepository.delete(path)
+            if (replacing != null) photoRepository.forgetImage(replacing)
             _state.update { state ->
                 val loaded = state.physical as? PhysicalContent.Loaded
                 val ready = loaded?.photos as? PhysicalSection.Ready
-                val physical = if (photo != null && ready != null) loaded.copy(photos = PhysicalSection.Ready(ready.value.plus(photo))) else state.physical
-                state.copy(physical = physical, photoView = PhotoView(), uploadingPhoto = false)
+                val photos = when {
+                    photo == null || ready == null -> null
+                    replacing == null -> ready.value.plus(photo)
+                    else -> ready.value.replacing(replacing, photo)
+                }
+                val physical = if (photos != null && loaded != null) loaded.copy(photos = PhysicalSection.Ready(photos)) else state.physical
+                val view = if (replacing == null) PhotoView() else state.photoView
+                state.copy(physical = physical, photoView = view, uploadingPhoto = false)
             }
             val shown = ((_state.value.physical as? PhysicalContent.Loaded)?.photos as? PhysicalSection.Ready)?.value?.photos
             if (photo == null || shown?.contains(photo) != true) photosRetry.retry()
+            if (replacing != null) _events.trySend(ProgressEvent.PhotoReplaced)
         }.onFailure { failure ->
             val apiError = failure.toApiError()
             val transient = if (apiError == null) failure.isOffline() else apiError.httpStatus.isTransient()
             if (!transient) photoRepository.delete(path)
             _state.update { it.copy(uploadingPhoto = false) }
-            _events.trySend(ProgressEvent.PhotoFailed(failure.toUiError(context, apiError), retryPath = path.takeIf { transient }))
+            _events.trySend(
+                ProgressEvent.PhotoFailed(
+                    failure.toUiError(context, apiError),
+                    retryPath = path.takeIf { transient },
+                    replacing = replacing.takeIf { transient },
+                ),
+            )
+            if (replacing != null && apiError.isPhotoGone()) photosRetry.retry()
         }
     }
+
+    /**
+     * Borra la foto [photoId] (tras el diálogo o desde «Reintentar»). Bien, o si ya no existía: sale de la tarjeta, se
+     * olvida su imagen cacheada y «Foto eliminada». Mal: aviso con «Reintentar».
+     */
+    private fun deletePhoto(photoId: Long) {
+        if (photoId in photoDeletesInFlight) return
+        photoDeletesInFlight += photoId
+        viewModelScope.launch {
+            val result = metricsRepository.deleteProgressPhoto(photoId)
+            val apiError = result.exceptionOrNull()?.toApiError()
+            if (result.isSuccess || apiError.isPhotoGone()) {
+                photoRepository.forgetImage(photoId)
+                _state.update { state ->
+                    val loaded = state.physical as? PhysicalContent.Loaded
+                    val ready = loaded?.photos as? PhysicalSection.Ready ?: return@update state
+                    val index = ready.value.photos.indexOfFirst { it.id == photoId }
+                    if (index < 0) return@update state
+                    state.copy(
+                        physical = loaded.copy(photos = PhysicalSection.Ready(ready.value.without(photoId))),
+                        photoView = state.photoView.without(index),
+                    )
+                }
+                _events.trySend(ProgressEvent.PhotoDeleted)
+            } else {
+                val error = result.exceptionOrNull()!!.toUiError(context, apiError)
+                _events.trySend(ProgressEvent.PhotoDeleteFailed(error, photoId))
+            }
+        }.invokeOnCompletion { photoDeletesInFlight -= photoId }
+    }
+
+    private fun ApiError?.isPhotoGone() =
+        this?.errorCode == PHOTO_NOT_FOUND || this?.code == PHOTO_NOT_FOUND_CODE
 
     private fun photoFailed(message: Int) {
         val error = UiError(context.getString(R.string.common_unexpected_error), context.getString(message))
@@ -912,6 +1048,10 @@ class ProgressViewModel @Inject constructor(
         /** El objetivo que se borra ya no existe (404): para la app, borrado. */
         private const val GOAL_NOT_FOUND = "MET_GOAL_NOT_FOUND"
         private const val GOAL_NOT_FOUND_CODE = 6011
+
+        /** La foto que se borra o se reemplaza ya no existe (404). */
+        private const val PHOTO_NOT_FOUND = "MET_PHOTO_NOT_FOUND"
+        private const val PHOTO_NOT_FOUND_CODE = 6013
 
         /** Fallos de subida que se pueden reintentar tal cual. */
         private const val HTTP_TIMEOUT = 408

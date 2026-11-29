@@ -137,6 +137,14 @@
     <string name="metrics_photos_add_camera">Take a photo</string>
     <string name="metrics_photos_add_gallery">Choose from gallery</string>
     <string name="metrics_photos_photo_of">Photo from %1$s</string>
+    <string name="metrics_photos_options">Photo options</string>
+    <string name="metrics_photos_replace">Replace photo</string>
+    <string name="metrics_photos_delete">Delete photo</string>
+    <string name="metrics_photos_replace_description">Take a photo or choose one from your gallery. It keeps the date, weight, fat and muscle of the photo it replaces.</string>
+    <string name="metrics_photos_delete_title">Delete this photo?</string>
+    <string name="metrics_photos_delete_message">The photo from %1$s will be deleted. This can\'t be undone.</string>
+    <string name="metrics_photos_replaced">Photo replaced</string>
+    <string name="metrics_photos_deleted">Photo deleted</string>
 
     <string-array name="metrics_weekday_initials">
         <item>M</item>

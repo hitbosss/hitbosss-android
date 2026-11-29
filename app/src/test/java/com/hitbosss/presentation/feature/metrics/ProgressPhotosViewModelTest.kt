@@ -135,7 +135,7 @@ class ProgressPhotosViewModelTest {
             vm.onAction(ProgressAction.OpenAddPhoto)
             vm.onAction(ProgressAction.ChoosePhoto)
             assertNull(vm.state.value.sheet)
-            assertEquals(ProgressEvent.OpenGallery, awaitItem())
+            assertEquals(ProgressEvent.OpenGallery(), awaitItem())
         }
     }
 

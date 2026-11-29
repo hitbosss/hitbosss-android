@@ -18,6 +18,13 @@ data class PhysicalPhotos(val photos: List<ProgressPhoto> = emptyList()) {
     /** La foto nueva (la más reciente) al final. */
     fun plus(photo: ProgressPhoto): PhysicalPhotos = PhysicalPhotos((photos + photo).sortedBy { it.takenAt })
 
+    /** La foto [id] con su imagen nueva ([photo]: misma fecha, así que no cambia de sitio). */
+    fun replacing(id: Long, photo: ProgressPhoto): PhysicalPhotos =
+        PhysicalPhotos(photos.map { if (it.id == id) photo else it }.sortedBy { it.takenAt })
+
+    /** Sin la foto [id] (borrada). */
+    fun without(id: Long): PhysicalPhotos = PhysicalPhotos(photos.filterNot { it.id == id })
+
     companion object {
         fun fromApi(photos: List<ProgressPhoto>): PhysicalPhotos = PhysicalPhotos(photos.sortedBy { it.takenAt })
     }
@@ -36,6 +43,19 @@ data class PhotoView(val mode: PhotoMode = PhotoMode.Individual, val left: Int? 
         val right = count - 1
         val l = left?.takeIf { it in 0 until right } ?: 0
         return l to right
+    }
+
+    /**
+     * Se borró la foto [index]: la de la izquierda sigue siendo la misma foto (las de detrás bajan un puesto); si era
+     * ella, vuelve a la primera.
+     */
+    fun without(index: Int): PhotoView {
+        val l = left ?: return this
+        return when {
+            index < l -> copy(left = l - 1)
+            index == l -> copy(left = null)
+            else -> this
+        }
     }
 
     /** Toca la miniatura [index]: pasa a la izquierda (MTF-14.3). La de la derecha no cambia nada. */

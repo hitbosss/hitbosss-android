@@ -17,8 +17,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.hitbosss.presentation.feature.auth.launchOrElse
 
-/** Abre la cámara o el selector de fotos del sistema para una foto de progreso (M5); el resultado va al ViewModel. */
-internal class PhotoSources(val openCamera: (target: String) -> Unit, val openGallery: () -> Unit)
+/**
+ * Abre la cámara o el selector de fotos del sistema para una foto de progreso (M5); el resultado va al ViewModel con la
+ * foto que se reemplaza (`replacing`, D9; `null` = una nueva).
+ */
+internal class PhotoSources(val openCamera: (target: String, replacing: Long?) -> Unit, val openGallery: (replacing: Long?) -> Unit)
 
 /**
  * Cámara del sistema (`TakePicture` al `FileProvider`, con el permiso de cámara: la app lo declara para grabar Hits, así
@@ -31,10 +34,12 @@ internal fun rememberPhotoSources(onAction: (ProgressAction) -> Unit): PhotoSour
     val context = LocalContext.current
     // A dónde escribe la cámara mientras se pide el permiso (sobrevive a recrear la actividad).
     var cameraTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    // La foto que se reemplaza mientras la cámara o el selector están abiertos (también sobrevive a recrear la actividad).
+    var replacing by rememberSaveable { mutableStateOf<Long?>(null) }
     val noCamera = { action(ProgressAction.PhotoAppMissing(camera = true)) }
     val noGallery = { action(ProgressAction.PhotoAppMissing(camera = false)) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        action(ProgressAction.CameraResult(saved))
+        action(ProgressAction.CameraResult(saved, replacing))
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val target = cameraTarget
@@ -44,12 +49,13 @@ internal fun rememberPhotoSources(onAction: (ProgressAction) -> Unit): PhotoSour
         }
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) action(ProgressAction.PhotoPicked(uri.toString()))
+        if (uri != null) action(ProgressAction.PhotoPicked(uri.toString(), replacing))
     }
     return remember(takePicture, cameraPermission, pickPhoto) {
         PhotoSources(
-            openCamera = { target ->
+            openCamera = { target, photo ->
                 cameraTarget = target
+                replacing = photo
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                     PackageManager.PERMISSION_GRANTED
                 if (granted) {
@@ -58,7 +64,8 @@ internal fun rememberPhotoSources(onAction: (ProgressAction) -> Unit): PhotoSour
                     cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
                 }
             },
-            openGallery = {
+            openGallery = { photo ->
+                replacing = photo
                 pickPhoto.launchOrElse(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), noGallery)
             },
         )

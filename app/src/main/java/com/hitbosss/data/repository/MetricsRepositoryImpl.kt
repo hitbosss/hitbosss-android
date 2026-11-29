@@ -73,13 +73,19 @@ class MetricsRepositoryImpl @Inject constructor(
         runCatching { api.getProgressPhotos(unit).mapNotNull { it.toDomain() } }
 
     override suspend fun uploadProgressPhoto(photo: File, unit: String): Result<ProgressPhoto?> =
-        runCatching {
-            val part = MultipartBody.Part.createFormData(
-                "photo", "progress-${System.currentTimeMillis()}.jpg",
-                photo.asRequestBody("image/jpeg".toMediaTypeOrNull()),
-            )
-            api.uploadProgressPhoto(part, tzOffsetMin(), unit).toDomain()
-        }
+        runCatching { api.uploadProgressPhoto(photo.photoPart(), tzOffsetMin(), unit).toDomain() }
+
+    override suspend fun replaceProgressPhoto(photoId: Long, photo: File, unit: String): Result<ProgressPhoto?> =
+        runCatching { api.replaceProgressPhoto(photoId, photo.photoPart(), unit).toDomain() }
+
+    override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> =
+        runCatching { api.deleteProgressPhoto(photoId) }
+
+    /** El campo `photo` del multipart de las fotos de progreso (JPEG). */
+    private fun File.photoPart(): MultipartBody.Part = MultipartBody.Part.createFormData(
+        "photo", "progress-${System.currentTimeMillis()}.jpg",
+        asRequestBody("image/jpeg".toMediaTypeOrNull()),
+    )
 
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> =
         runCatching { api.getStrengthStats(exercise, unit).toDomain() }

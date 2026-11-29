@@ -8,7 +8,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.graphics.Insets
@@ -44,7 +46,8 @@ import java.time.ZoneOffset
  * progreso»), 13.4 (la foto nueva del 15 jun 2026), 13.5 (sin fotos, dentro de la tarjeta), 14.2 (Comparado: primera y
  * última) y 14.3 (con la miniatura del 14 dic 2025). 13.3 (hoja «Galería») no se hace: es el selector del sistema (B23).
  * Sin dibujo (B6): subiendo, una sola foto (sin «Individual | Comparado»), sección cargando, sin conexión y con error.
- * Las fotos son la imagen sintética de los tests (sin red).
+ * Las fotos son la imagen sintética de los tests (sin red). Sin Figma (D9, como iOS): el menú de una foto (Individual,
+ * subiendo y Comparado), el diálogo «¿Eliminar esta foto?» y la hoja «Reemplazar foto».
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,8 +94,13 @@ class ProgressPhotosScreenshotTest {
      * [titleTop]: dónde queda el texto «EVOLUCIÓN VISUAL» desde arriba del marco (188 en el Flujo 13 y en 14.1; 206 en
      * 14.2 y 14.3, que están menos desplazados).
      */
-    private fun capture(state: ProgressUiState, titleTop: Int = FLOW_13_TITLE_TOP, screen: Boolean = false) {
-        val shown = mutableStateOf(state.copy(sheet = null))
+    private fun capture(
+        state: ProgressUiState,
+        titleTop: Int = FLOW_13_TITLE_TOP,
+        screen: Boolean = false,
+        menuOn: String? = null,
+    ) {
+        val shown = mutableStateOf(state.copy(sheet = null, photoDeletion = null))
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -120,8 +128,14 @@ class ProgressPhotosScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(2_000)
         scrollToVisual(titleTop)
-        if (shown.value != state) {
-            shown.value = state
+        // El menú se ancla a la foto ya desplazada (sus límites en la ventana, como al mantenerla pulsada).
+        val target = menuOn?.let { description ->
+            val bounds = compose.onAllNodesWithContentDescription(description)[0].fetchSemanticsNode().boundsInWindow
+            val photo = (state.physical as PhysicalContent.Loaded).photos.let { (it as PhysicalSection.Ready).value.photos }.last()
+            state.copy(photoMenu = PhotoMenu(photo, bounds.roundToIntRect()))
+        } ?: state
+        if (shown.value != target) {
+            shown.value = target
             compose.mainClock.advanceTimeBy(2_000)
         }
         compose.waitForIdle()
@@ -213,7 +227,43 @@ class ProgressPhotosScreenshotTest {
     fun fotosError() =
         capture(state(PhysicalSection.Error(UiError("Algo ha fallado", "Inténtalo de nuevo en unos segundos."))))
 
+    // Reemplazar y borrar una foto (D9, sin Figma: menú con la tarjeta de «Menú · Hit», Dialog Destructive y la hoja)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuFoto() = capture(state(), screen = true, menuOn = LAST_PHOTO)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun menuFotoOscuro() = capture(state(), screen = true, menuOn = LAST_PHOTO)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuFotoSubiendo() = capture(state(uploading = true), screen = true, menuOn = LAST_PHOTO)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun menuFotoComparado() =
+        capture(state(view = PhotoView(PhotoMode.Compare)), FLOW_14_TITLE_TOP, screen = true, menuOn = LAST_PHOTO)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun dialogoEliminarFoto() = capture(state().copy(photoDeletion = six.last()), screen = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun dialogoEliminarFotoOscuro() = capture(state().copy(photoDeletion = six.last()), screen = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun hojaReemplazarFoto() = capture(state(sheet = PhysicalSheet.ReplacePhoto(six.last())), screen = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun hojaReemplazarFotoOscuro() = capture(state(sheet = PhysicalSheet.ReplacePhoto(six.last())), screen = true)
+
     private companion object {
+        const val LAST_PHOTO = "Foto del 28 feb 2026"
         const val FLOW_13_TITLE_TOP = 188
         const val FLOW_14_TITLE_TOP = 206
     }

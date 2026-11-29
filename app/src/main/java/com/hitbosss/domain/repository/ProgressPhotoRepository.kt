@@ -23,4 +23,15 @@ interface ProgressPhotoRepository {
 
     /** Borra la foto preparada de [path] (subida, o rechazada por el API sin remedio). */
     suspend fun delete(path: String)
+
+    /**
+     * Olvida la imagen guardada en la caché de imágenes de la foto [photoId] (por [imageCacheKey]): tras reemplazarla o
+     * borrarla, la tarjeta no puede enseñar la de antes.
+     */
+    suspend fun forgetImage(photoId: Long)
+
+    companion object {
+        /** Clave de la imagen de una foto en la caché: por `id` (la URL firmada cambia cada hora), no por URL. */
+        fun imageCacheKey(photoId: Long): String = "progress-photo-$photoId"
+    }
 }
