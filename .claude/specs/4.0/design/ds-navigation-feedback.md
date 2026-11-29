@@ -89,7 +89,7 @@
   | Pantalla / Enlace no disponible | Perfil o Hit por enlace no disponible y sin conexión | Header Nav + **Empty State** (Invitado / Sin conexión) | `profile.md` PRF-N04, SHR-18 (F15.7) |
   | Pantalla / Hits archivados | Cuadrícula de archivados | Header Nav + miniaturas + **Empty State** Vacío + Spinner | `settings.md` SET-N09 (F15.4) |
   | Menú · Hit | Menú flotante de un Hit propio | List Item sin chevron sobre superficie flotante | `profile.md` C10 (F15.3); componente `HbFloatingMenu` (F15.fix-1), también en las fotos de progreso (F15.14) |
-  | Perfil / Fila de foto | «Cambiar foto» + enlace rojo «Eliminar foto» | Avatar + Button | `settings.md` SET-N02 (pendiente, F15.15) |
+  | Perfil / Fila de foto | «Cambiar foto» + enlace rojo «Eliminar foto» | Avatar + Button (Link S con `contentColor` = `content/error`) | `settings.md` SET-N02 (F15.15, `PhotoRow` de `EditProfileScreen`) |
   | Toast con «Deshacer» | «Hit archivado» | **Toast** con acción (8 s, B31) | `profile.md` PRF-N11 (F15.4) |
 
 ## Tokens que usan estos componentes

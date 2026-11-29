@@ -102,6 +102,7 @@
     <string name="settings_edit_photo_note">Se muestra en tu perfil y en el ranking</string>
     <string name="settings_edit_photo_add">Añadir foto</string>
     <string name="settings_edit_photo_change">Cambiar foto</string>
+    <string name="settings_edit_photo_remove">Eliminar foto</string>
     <string name="settings_edit_profile_section">Perfil</string>
     <string name="settings_edit_username">Nombre de usuario</string>
     <string name="settings_edit_username_help">Es lo que verán los demás en tu perfil y en el ranking</string>

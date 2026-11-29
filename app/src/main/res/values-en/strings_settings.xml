@@ -91,6 +91,7 @@
     <string name="settings_edit_photo_note">Shown on your profile and in the ranking</string>
     <string name="settings_edit_photo_add">Add photo</string>
     <string name="settings_edit_photo_change">Change photo</string>
+    <string name="settings_edit_photo_remove">Remove photo</string>
     <string name="settings_edit_profile_section">Profile</string>
     <string name="settings_edit_username">Username</string>
     <string name="settings_edit_username_help">It\'s what others will see on your profile and in the ranking</string>

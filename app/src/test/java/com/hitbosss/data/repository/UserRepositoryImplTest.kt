@@ -186,6 +186,19 @@ class UserRepositoryImplTest {
     }
 
     @Test
+    fun `quitar la foto manda removeProfilePic como texto y sin fichero`() = runBlocking {
+        // API F6.15: `removeProfilePic=true` pone la foto a NULL; con fichero a la vez sería un 400 VALIDATION_ERROR.
+        respond(PATCH_OK.replace("\"profilePic\":\"https://cdn.hitbosss.app/users/uid-1/photos/profilePic.jpg\"", "\"profilePic\":null"))
+
+        repository().updateProfile("uid-1", mapOf("removeProfilePic" to "true"), null, null).getOrThrow()
+
+        val parts = server.takeRequest().parts()
+        assertEquals(listOf("removeProfilePic"), parts.map { it.name })
+        assertEquals("true", parts.single().bytes.decodeToString())
+        assertEquals(null, parts.single().filename)
+    }
+
+    @Test
     fun `un error del PATCH llega como fallo con su errorCode`() = runBlocking {
         respond("""{"error":"Internal server error","code":9000,"errorCode":"INTERNAL","requestId":"2b5e8c1f"}""", code = 500)
         respond("""{"error":"Payload too large","code":1005,"errorCode":"PAYLOAD_TOO_LARGE"}""", code = 413)

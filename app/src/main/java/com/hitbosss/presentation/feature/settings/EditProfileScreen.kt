@@ -27,10 +27,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -217,7 +219,7 @@ private fun Context.openAppSettings() {
 
 /**
  * Editar perfil (settings.md SET-01.1), pasiva: Header Nav y, en un solo scroll sobre `bg/canvas`, la foto (Avatar de 56,
- * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto»), el nombre de usuario, las redes (contador «n de 4»,
+ * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto» con el enlace «Eliminar foto», SET-N02), el nombre de usuario, las redes (contador «n de 4»,
  * un campo por red con la X que la quita, «Añadir red social» y la ayuda; con 4, en su lugar el aviso en línea del
  * máximo: Ajustes 04), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
  * cambios» al final. Encima, según [EditProfileUiState]: las hojas «Foto principal» (SET-01.2), «Añadir red social»
@@ -468,11 +470,19 @@ private fun FieldLabel(text: String) {
 @Composable
 private fun ColumnScope.SectionGap() = Spacer(Modifier.height(HbSpacing.xl2))
 
-/** Avatar de 56 (anillo de marca con una foto nueva sin guardar), «Tu foto» y su nota, y el botón de la hoja. */
+/**
+ * «Perfil / Fila de foto» (Ajustes 01–02): Avatar de 56 (anillo de marca con una foto nueva sin guardar), «Tu foto» y su
+ * nota, y a la derecha el botón de la hoja. Con foto, debajo de «Cambiar foto» y a 4, el enlace rojo «Eliminar foto»
+ * (Link S en `content/error`, centrado bajo el botón); la fila mide entonces lo que los dos botones (60) y el avatar y el
+ * texto bajan para quedar centrados con ellos, como en el Figma.
+ */
 @Composable
 private fun PhotoRow(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
     val colors = HbTheme.colors
-    // Avatar y título alineados arriba (Figma); el botón, centrado en el alto del avatar.
+    val avatar = HbAvatarSize.L.diameter
+    val actionsHeight = if (state.hasPhoto) HbButtonSize.S.height * 2 + HbSpacing.xs2 else avatar
+    val avatarTop = ((actionsHeight - avatar) / 2).coerceAtLeast(HbSpacing.none)
+    // Avatar y título alineados arriba (Figma); los botones, centrados en el alto de la fila.
     Row(verticalAlignment = Alignment.Top) {
         HbAvatar(
             username = state.form.username.ifBlank { state.original?.username.orEmpty() },
@@ -480,9 +490,14 @@ private fun PhotoRow(state: EditProfileUiState, onAction: (EditProfileAction) ->
             size = HbAvatarSize.L,
             ring = if (state.newPhoto != null) HbAvatarRing.Brand else HbAvatarRing.None,
             ringGapColor = colors.bgCanvas,
+            modifier = Modifier.padding(top = avatarTop),
         )
         Spacer(Modifier.width(HbSpacing.md))
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = avatarTop),
+        ) {
             HbText(stringResource(R.string.settings_edit_photo_title), HbTheme.type.bodyLSemiBold)
             HbText(
                 stringResource(R.string.settings_edit_photo_note),
@@ -491,15 +506,33 @@ private fun PhotoRow(state: EditProfileUiState, onAction: (EditProfileAction) ->
             )
         }
         Spacer(Modifier.width(HbSpacing.xs))
-        Box(Modifier.height(HbAvatarSize.L.diameter), contentAlignment = Alignment.Center) {
-            HbButton(
-                text = stringResource(if (state.hasPhoto) R.string.settings_edit_photo_change else R.string.settings_edit_photo_add),
-                onClick = { onAction(EditProfileAction.OpenPhotoSheet) },
-                type = HbButtonType.Tertiary,
-                size = HbButtonSize.S,
-                loading = state.preparingPhoto,
-                modifier = Modifier.testTag(EDIT_PROFILE_PHOTO_TAG),
-            )
+        Box(Modifier.height(actionsHeight), contentAlignment = Alignment.Center) {
+            // Los botones S reservan 48 de alto para el toque: el hueco visible entre los dos es 4.
+            val touchInset = (LocalMinimumInteractiveComponentSize.current - HbButtonSize.S.height) / 2
+            Column(
+                Modifier.wrapContentHeight(unbounded = true),
+                verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2 - touchInset * 2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                HbButton(
+                    text = stringResource(if (state.hasPhoto) R.string.settings_edit_photo_change else R.string.settings_edit_photo_add),
+                    onClick = { onAction(EditProfileAction.OpenPhotoSheet) },
+                    type = HbButtonType.Tertiary,
+                    size = HbButtonSize.S,
+                    loading = state.preparingPhoto,
+                    modifier = Modifier.testTag(EDIT_PROFILE_PHOTO_TAG),
+                )
+                if (state.hasPhoto) {
+                    HbButton(
+                        text = stringResource(R.string.settings_edit_photo_remove),
+                        onClick = { onAction(EditProfileAction.RemovePhoto) },
+                        type = HbButtonType.Link,
+                        size = HbButtonSize.S,
+                        contentColor = colors.contentError,
+                        modifier = Modifier.testTag(EDIT_PROFILE_REMOVE_PHOTO_TAG),
+                    )
+                }
+            }
         }
     }
 }
@@ -611,6 +644,7 @@ private val INFO_GAP = HbSpacing.xl2 + HbSpacing.xs2
 
 internal const val EDIT_PROFILE_LIST_TAG = "edit_profile_list"
 internal const val EDIT_PROFILE_PHOTO_TAG = "edit_profile_photo"
+internal const val EDIT_PROFILE_REMOVE_PHOTO_TAG = "edit_profile_remove_photo"
 internal const val EDIT_PROFILE_USERNAME_TAG = "edit_profile_username"
 internal const val EDIT_PROFILE_ADD_SOCIAL_TAG = "edit_profile_add_social"
 internal const val EDIT_PROFILE_GENDER_TAG = "edit_profile_gender"

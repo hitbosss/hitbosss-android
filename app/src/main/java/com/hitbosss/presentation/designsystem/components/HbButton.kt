@@ -91,6 +91,9 @@ enum class HbButtonSize(
  * @param interactionSource para observar o simular pulsado y foco (capturas); si es `null`, uno propio.
  * @param maxLines 1 por defecto (alto fijo). Con más, la etiqueta parte línea centrada y el botón crece a partir de su
  *   alto (con letra grande, donde la etiqueta no cabe; p. ej. «Ver mi Hit en el ranking», F5.fix-5).
+ * @param contentColor color de la etiqueta, los iconos y el ripple en lugar del de [type], cuando la ficha del componente
+ *   que lo usa lo pinta de otro color (el enlace rojo «Eliminar foto» de «Perfil / Fila de foto», `content/error`).
+ *   Deshabilitado sigue en `content/disabled`.
  */
 @Composable
 fun HbButton(
@@ -105,11 +108,13 @@ fun HbButton(
     loading: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     maxLines: Int = 1,
+    contentColor: Color = Color.Unspecified,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
-    val colors = hbButtonColors(type, enabled, pressed && !loading)
+    val typeColors = hbButtonColors(type, enabled, pressed && !loading)
+    val colors = if (enabled && contentColor.isSpecified) typeColors.copy(content = contentColor) else typeColors
     val shape = RoundedCornerShape(size.radius)
     val horizontalPadding = when (type) {
         HbButtonType.Link -> HbSpacing.none

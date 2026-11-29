@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
 
 /**
  * SET-01.2 «Foto principal»: tarjeta con «Elegir de la galería» y «Hacer una foto» (los dos con `image`, como el Figma).
- * Sin «Eliminar foto» (B25: el API no deja quitarla).
+ * Sin «Eliminar foto»: va en el enlace de la fila de foto (Petición 07, SET-N02).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -36,6 +36,8 @@ import org.robolectric.annotation.GraphicsMode
  *   del Figma no se puede igualar, salen las iniciales); red añadida con el foco (x3580); Validación (x5620); Error de
  *   guardado con el Toast (x6130, Ajustes 01.8); Ajustes 04.1 sin redes y 04.5 con 4 (aviso en línea); Ajustes 01.7
  *   «Necesitamos tu cámara»;
+ * - Ajustes 02 «Eliminar tu foto» (F15.15): con foto (02.2, también al 130 %), quitada (02.3), salir sin guardar (02.5) y
+ *   error al guardar (02.6);
  * - SET-01.2 «Foto principal» (x1540), SET-01.4 «Añadir red social» (x3070; con las 9 redes del API), SET-01.5 «¿Salir sin guardar?» (x4090);
  * - sin dibujo: la hoja de país, cargando y el error de carga.
  */
@@ -102,6 +104,12 @@ class EditProfileScreenshotTest {
         ),
     )
 
+    /** Ajustes 02.2: foto guardada (no carga en el test: salen las iniciales, como con la foto nueva). */
+    private val withPhoto = figma.copy(photoUrl = "https://cdn/profilePic.jpg")
+
+    /** Ajustes 02.3: «Eliminar foto» tocado, sin guardar. */
+    private val photoRemoved = withPhoto.copy(removePhoto = true)
+
     /** Ajustes 04.1. */
     private val noSocials = figma.copy(form = figma.form.copy(socials = emptyList()))
     private val invalid = figma.copy(
@@ -144,6 +152,37 @@ class EditProfileScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun socialAddedDark() = capture(facebookAdded)
+
+    // Ajustes 02 (SET-N02, F15.15): con foto guardada «Cambiar foto» y el enlace rojo «Eliminar foto» (02.2); tras tocarlo,
+    // iniciales y «Añadir foto» (02.3); «¿Salir sin guardar?» (02.5) y el error al guardar con «Reintentar» (02.6).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun withPhotoLight() = capture(withPhoto)
+
+    @Test @Config(qualifiers = DARK)
+    fun withPhotoDark() = capture(withPhoto)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun withPhoto130() = capture(withPhoto)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoRemovedLight() = capture(photoRemoved)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoRemovedDark() = capture(photoRemoved)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoRemovedLeaveLight() = capture(photoRemoved.copy(leaveDialog = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoRemovedLeaveDark() = capture(photoRemoved.copy(leaveDialog = true), screen = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun photoRemovedSaveErrorLight() = capture(photoRemoved, toast = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun photoRemovedSaveErrorDark() = capture(photoRemoved, toast = true)
 
     // Ajustes 04.5: con 4 redes (el tope) ni «Añadir red social» ni ayuda; el aviso en línea.
 

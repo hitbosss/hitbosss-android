@@ -547,6 +547,151 @@ class EditProfileViewModelTest {
         assertNull(vm.state.value.newPhoto)
     }
 
+    // SET-N02 (Figma nuevo, Ajustes · Flujo 02, F15.15): «Eliminar foto» sin diálogo, se aplica con «Guardar cambios».
+
+    @Test
+    fun `eliminar foto deja las iniciales y al guardar manda removeProfilePic sin fichero`() = runTest(dispatcher) {
+        val vm = loaded()
+        assertTrue(vm.state.value.hasPhoto)
+
+        vm.onAction(EditProfileAction.RemovePhoto)
+        val removed = vm.state.value
+        assertNull(removed.shownPhoto)
+        assertFalse(removed.hasPhoto)
+        assertTrue(removed.hasChanges)
+        assertTrue(users.patches.isEmpty())
+
+        vm.events.test {
+            vm.onAction(EditProfileAction.Save)
+            advanceUntilIdle()
+            assertEquals(EditProfileEvent.Saved, awaitItem())
+        }
+        val (fields, photo) = users.patches.single()
+        assertEquals(mapOf("removeProfilePic" to "true"), fields)
+        assertNull(photo)
+        assertTrue("profile:Info" in refreshed && "ranking:Info" in refreshed)
+        val saved = vm.state.value
+        assertNull(saved.photoUrl)
+        assertFalse(saved.removePhoto)
+        assertFalse(saved.hasChanges)
+    }
+
+    @Test
+    fun `sin foto no se puede eliminar`() = runTest(dispatcher) {
+        users.info = Result.success(FIGMA.copy(profilePicUrl = null))
+        val vm = loaded()
+
+        vm.onAction(EditProfileAction.RemovePhoto)
+
+        assertFalse(vm.state.value.removePhoto)
+        assertFalse(vm.state.value.hasChanges)
+    }
+
+    @Test
+    fun `eliminar foto va en el mismo PATCH que los demas cambios`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.GenderSelected(Gender.Female))
+        vm.onAction(EditProfileAction.RemovePhoto)
+        vm.onAction(EditProfileAction.Save)
+        advanceUntilIdle()
+
+        val (fields, photo) = users.patches.single()
+        assertEquals(mapOf("gender" to "female", "removeProfilePic" to "true"), fields)
+        assertNull(photo)
+    }
+
+    @Test
+    fun `salir sin guardar conserva la foto`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.RemovePhoto)
+        vm.onAction(EditProfileAction.Back)
+        assertTrue(vm.state.value.leaveDialog)
+
+        vm.events.test {
+            vm.onAction(EditProfileAction.ConfirmLeave)
+            assertEquals(EditProfileEvent.Leave, awaitItem())
+        }
+        advanceUntilIdle()
+        assertTrue(users.patches.isEmpty())
+    }
+
+    @Test
+    fun `eliminar una foto nueva sin guardar la descarta y tambien quita la guardada`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.PhotoPicked("content://media/1"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.newPhoto != null)
+
+        vm.onAction(EditProfileAction.RemovePhoto)
+        advanceUntilIdle()
+        assertNull(vm.state.value.newPhoto)
+        assertNull(vm.state.value.shownPhoto)
+        assertEquals(1, photos.clears)
+
+        vm.onAction(EditProfileAction.Save)
+        advanceUntilIdle()
+        val (fields, photo) = users.patches.single()
+        assertEquals(mapOf("removeProfilePic" to "true"), fields)
+        assertNull(photo)
+    }
+
+    @Test
+    fun `sin foto guardada, eliminar la recien elegida no deja nada que guardar`() = runTest(dispatcher) {
+        users.info = Result.success(FIGMA.copy(profilePicUrl = null))
+        val vm = loaded()
+        vm.onAction(EditProfileAction.PhotoPicked("content://media/1"))
+        advanceUntilIdle()
+
+        vm.onAction(EditProfileAction.RemovePhoto)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.hasPhoto)
+        assertFalse(vm.state.value.removePhoto)
+        assertFalse(vm.state.value.hasChanges)
+        assertEquals(1, photos.clears)
+    }
+
+    @Test
+    fun `elegir otra foto tras eliminar la sube en vez de quitarla`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.RemovePhoto)
+        vm.onAction(EditProfileAction.PhotoPicked("content://media/1"))
+        advanceUntilIdle()
+        val path = vm.state.value.newPhoto
+        assertFalse(vm.state.value.removePhoto)
+        assertEquals(path, vm.state.value.shownPhoto)
+
+        vm.onAction(EditProfileAction.Save)
+        advanceUntilIdle()
+        // Fichero y `removeProfilePic` a la vez es un 400 del API: solo va el fichero.
+        val (fields, photo) = users.patches.single()
+        assertTrue(fields.isEmpty())
+        assertEquals(path, photo?.absolutePath)
+    }
+
+    @Test
+    fun `si falla el guardado la foto sigue quitada y Reintentar la vuelve a mandar`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.onAction(EditProfileAction.RemovePhoto)
+        users.patchAnswer = Result.failure(IOException("sin red"))
+        vm.events.test {
+            vm.onAction(EditProfileAction.Save)
+            advanceUntilIdle()
+            assertEquals(EditProfileEvent.SaveFailed, awaitItem())
+
+            assertTrue(vm.state.value.removePhoto)
+            assertNull(vm.state.value.shownPhoto)
+            assertEquals("https://cdn/profilePic.jpg", vm.state.value.photoUrl)
+
+            users.patchAnswer = Result.success(Unit)
+            vm.onAction(EditProfileAction.Save)
+            advanceUntilIdle()
+            assertEquals(EditProfileEvent.Saved, awaitItem())
+        }
+        assertEquals(2, users.patches.size)
+        assertTrue(users.patches.all { (fields, photo) -> fields == mapOf("removeProfilePic" to "true") && photo == null })
+    }
+
     // SET-01.7 (Figma nuevo, Ajustes · Flujo 01): sin permiso de cámara, «Necesitamos tu cámara» en vez del Toast.
 
     @Test

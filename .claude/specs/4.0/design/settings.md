@@ -67,7 +67,7 @@ comentarios del código); los flujos que no existían llevan el prefijo `SET-N` 
 | Figma 2026-11-28 | Id en esta spec | Hecho en |
 |---|---|---|
 | 01 · Añadir tu foto (01.1–01.8) | SET-01.2, SET-01.3 + SET-N01 (01.7 permiso, 01.8 error) | F8.2, F15.9 |
-| 02 · Eliminar tu foto (02.1–02.6) | SET-N02 | pendiente (F15.15, D2) |
+| 02 · Eliminar tu foto (02.1–02.6) | SET-N02 | F15.15 |
 | 03 · Editar tu perfil | SET-01.1, SET-01.5 | F8.2, F13.1, F15.9 |
 | 04 · Redes sociales (04.1–04.8) | SET-01.4 + SET-N04 | F8.2, F13.1, F15.9 |
 | 05 · Privacidad y seguridad | SET-02.x | — |
@@ -313,8 +313,7 @@ Total: 27 pantallas/estados del Figma de 2026-11-17 + 1 propuesta (superada) + l
   `List Item`: icono `image` · «Elegir de la galería» · chevron; icono `image` (en el Figma es el mismo icono; se
   propone `photo_camera`, que no está en la tabla de equivalencias del DS) · «Hacer una foto» · chevron; `delete` · «Eliminar foto» (Destructive, sin chevron).
 - **Textos**: «Foto principal», «Cerrar», «Elegir de la galería», «Hacer una foto», «Eliminar foto».
-- **Superado (Figma 2026-11-28, Petición 07)**: la hoja **ya no lleva «Eliminar foto»** (solo galería y cámara; hoy
-  Android tampoco la tiene, B25). Quitar la foto pasa a ser el enlace rojo «Eliminar foto» de Editar perfil
+- **Superado (Figma 2026-11-28, Petición 07)**: la hoja **ya no lleva «Eliminar foto»** (solo galería y cámara). Quitar la foto pasa a ser el enlace rojo «Eliminar foto» de Editar perfil
   (SET-N02, F15.15). Si se niega la cámara: SET-N01.7.
 - **Interacción**: Elegir de la galería → SET-01.3. Hacer una foto → cámara del sistema. Eliminar foto → quita la
   foto en el formulario (avatar al placeholder «S»; se aplica al guardar). Cerrar / tocar el scrim / arrastrar →
@@ -854,7 +853,7 @@ Es el recorrido de SET-01.1 → SET-01.2 → SET-01.3 visto desde un perfil **si
 - **01.1–01.6** (ya en SET-01.x): «Sin foto, el perfil muestra tus iniciales.» · «Sin foto solo aparece «Añadir
   foto».» · «La hoja ofrece galería o cámara. No incluye eliminar.» · «El usuario elige la foto que quiere usar.» ·
   «La foto ya se ve en el formulario y aparecen «Cambiar foto» y «Eliminar foto».» · «Vuelve al perfil con la nueva
-  foto.» Android no pinta «Eliminar foto» hasta F15.15 (SET-N02).
+  foto.» «Eliminar foto»: SET-N02 (hecho en F15.15).
 - **SET-N01.7 — Permiso de cámara** («Aparece si se niega la cámara al elegir «Hacer una foto».»). Textos: «Necesitamos
   tu cámara» · «Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.» · «Dar
   permiso» / «Ahora no». **Hecho en F15.9** a pantalla completa con el Empty State «Permiso» (como el marco, no como
@@ -864,7 +863,7 @@ Es el recorrido de SET-01.1 → SET-01.2 → SET-01.3 visto desde un perfil **si
 - **SET-N01.8 — Error al guardar** («La foto sigue en pantalla para no perderla y se puede reintentar.»): el Toast de
   error de SET-01.1 con «Reintentar» (ya estaba).
 
-## SET-N02 — Eliminar tu foto (Ajustes · Flujo 02) — pendiente (F15.15)
+## SET-N02 — Eliminar tu foto (Ajustes · Flujo 02) — hecho (F15.15)
 
 - **Qué dibuja**: 02.1 perfil con foto · 02.2 Editar perfil con foto: «Cambiar foto» y, debajo, el **enlace rojo
   «Eliminar foto»** (componente nuevo «Perfil / Fila de foto») · 02.3 foto eliminada: avatar con las iniciales y botón
@@ -874,7 +873,10 @@ Es el recorrido de SET-01.1 → SET-01.2 → SET-01.3 visto desde un perfil **si
   botón a «Añadir foto».» · «El perfil vuelve a mostrar tus iniciales.» · «Si sales sin guardar, la app avisa. Con «No
   guardar» la foto se conserva.» · «El cambio sigue en pantalla y se puede reintentar.» Sin diálogo propio: se aplica
   con «Guardar cambios»; después las iniciales salen también en el ranking y en el cromo (petición 08).
-- **Android**: espera al API (D2: `removeProfilePic`, API F6.15). Hasta entonces sigue B25 (sin «Eliminar foto»).
+- **Android (F15.15)**: Link S en `content/error` centrado bajo «Cambiar foto» a 4 (fila de 60, avatar y texto bajan 2
+  para quedar centrados). Sale con foto guardada o recién elegida; al tocarlo, iniciales y «Añadir foto», y la foto
+  nueva sin guardar se descarta. Al guardar, `removeProfilePic="true"` en el `PATCH personal-info` sin fichero (API
+  F6.15) solo si había foto guardada; elegir otra foto después lo anula (las dos cosas a la vez son un 400).
 
 ## SET-N04 — Redes sociales (Ajustes · Flujo 04)
 

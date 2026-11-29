@@ -117,6 +117,8 @@ enum class EditProfileSheet {
  * @param original lo que hay guardado; `null` mientras carga o si la carga falló ([loadError]).
  * @param photoUrl la foto guardada (`null` = sin foto).
  * @param newPhoto la foto recién elegida ya preparada en local (recortada y comprimida), sin guardar: anillo rojo.
+ * @param removePhoto «Eliminar foto» tocado con una foto guardada (Ajustes 02.3): se pintan las iniciales y al guardar va
+ *   `removeProfilePic`. Elegir otra foto lo anula (fichero y `removeProfilePic` a la vez es un 400 del API).
  * @param usernameStatus lo que se sabe del nombre escrito; el propio sin cambios es [UsernameStatus.Available] sin consulta.
  * @param cameraPermission «Necesitamos tu cámara» (Ajustes 01.7) encima del formulario: se negó la cámara al elegir
  *   «Hacer una foto».
@@ -131,6 +133,7 @@ data class EditProfileUiState(
     val form: EditProfileForm = EditProfileForm(),
     val photoUrl: String? = null,
     val newPhoto: String? = null,
+    val removePhoto: Boolean = false,
     val preparingPhoto: Boolean = false,
     val usernameStatus: UsernameStatus = UsernameStatus.Available,
     val usernameFailure: String? = null,
@@ -146,7 +149,7 @@ data class EditProfileUiState(
 ) {
     /** Hay algo que guardar (lo que activa «¿Salir sin guardar?»). */
     val hasChanges: Boolean
-        get() = original != null && (newPhoto != null || !form.sameAs(original))
+        get() = original != null && (newPhoto != null || removePhoto || !form.sameAs(original))
 
     /**
      * El atrás del sistema pasa por [EditProfileAction.Back]: hay cambios, una hoja, diálogo o el aviso de la cámara
@@ -155,10 +158,14 @@ data class EditProfileUiState(
     val interceptsBack: Boolean
         get() = hasChanges || sheet != null || datePicker || leaveDialog || saving || cameraPermission
 
-    /** Foto que pinta el avatar: la recién elegida o la guardada. */
-    val shownPhoto: String? get() = newPhoto ?: photoUrl?.takeIf { it.isNotBlank() }
+    /** Foto que pinta el avatar: la recién elegida o la guardada (salvo que se vaya a quitar: iniciales). */
+    val shownPhoto: String?
+        get() = newPhoto ?: photoUrl?.takeIf { it.isNotBlank() && !removePhoto }
 
-    /** «Cambiar foto» con foto (guardada o nueva); «Añadir foto» sin ella (Pregunta 6). */
+    /**
+     * «Cambiar foto» y el enlace «Eliminar foto» con foto (guardada o nueva, Ajustes 01.5/02.2); solo «Añadir foto» sin
+     * ella (Pregunta 6, Ajustes 02.3).
+     */
     val hasPhoto: Boolean get() = shownPhoto != null
 
     /** El nombre es el problema: borde y texto de error (SET-01.1 Validación). */
@@ -194,6 +201,9 @@ sealed interface EditProfileAction {
     data object OpenPhotoSheet : EditProfileAction
     data object ChooseGallery : EditProfileAction
     data object TakePhoto : EditProfileAction
+
+    /** «Eliminar foto» (Ajustes 02.2): iniciales en el avatar; se aplica con «Guardar cambios», sin diálogo. */
+    data object RemovePhoto : EditProfileAction
     data class PhotoPicked(val uri: String) : EditProfileAction
     data class CameraResult(val saved: Boolean) : EditProfileAction
     /** El sistema negó la cámara; [canAskAgain]: aún puede volver a preguntar (si no, «Dar permiso» abre Ajustes). */
@@ -272,8 +282,10 @@ sealed interface EditProfileEvent {
  *   y, si vale, se pregunta `GET /v2/usernames/{u}/availability` cancelando la anterior. El nombre guardado sin cambios no
  *   se consulta (es el suyo). Guardar con el nombre cambiado y sin comprobar todavía lo comprueba antes de enviar.
  * - **Foto**: galería (Photo Picker) o cámara; se prepara en local ([ProfilePhotoRepository]: derecha, cuadrada, ≤ 1080 px,
- *   JPEG) y se sube como `profilePic` al guardar. Sin «Eliminar foto» (B25). Sin permiso de cámara, «Necesitamos tu
- *   cámara» (Ajustes 01.7): «Dar permiso» lo vuelve a pedir o abre los ajustes del sistema; con permiso, a la cámara.
+ *   JPEG) y se sube como `profilePic` al guardar. «Eliminar foto» (Ajustes 02, API F6.15) descarta la nueva y, si había
+ *   una guardada, al guardar manda `removeProfilePic=true` sin fichero; salir sin guardar la conserva. Sin permiso de
+ *   cámara, «Necesitamos tu cámara» (Ajustes 01.7): «Dar permiso» lo vuelve a pedir o abre los ajustes del sistema; con
+ *   permiso, a la cámara.
  * - **Redes**: la lista completa en `socialNetworks` cuando cambia (el servidor borra las que no vengan; `[]` = ninguna).
  *   La X quita la red entera, también la última (el API ya lo permite: fix v1 de 2026-11-22). Como mucho [MAX_SOCIALS].
  * - **Guardado**: bien → refresca perfil y ranking (nombre, foto, género y país salen en el ranking) y vuelve; 409
@@ -321,6 +333,7 @@ class EditProfileViewModel @Inject constructor(
             EditProfileAction.OpenPhotoSheet -> openSheet(EditProfileSheet.Photo)
             EditProfileAction.ChooseGallery -> photoAction { _events.trySend(EditProfileEvent.OpenGallery) }
             EditProfileAction.TakePhoto -> photoAction { _events.trySend(EditProfileEvent.OpenCamera(photos.cameraTarget())) }
+            EditProfileAction.RemovePhoto -> removePhoto()
             is EditProfileAction.PhotoPicked -> preparePhoto(action.uri)
             is EditProfileAction.CameraResult -> if (action.saved) preparePhoto(photos.cameraTarget())
             is EditProfileAction.CameraDenied -> {
@@ -521,13 +534,24 @@ class EditProfileViewModel @Inject constructor(
         _state.update { it.copy(preparingPhoto = true) }
         viewModelScope.launch {
             photos.prepare(source)
-                .onSuccess { path -> _state.update { it.copy(newPhoto = path, preparingPhoto = false) } }
+                .onSuccess { path ->
+                    _state.update { it.copy(newPhoto = path, removePhoto = false, preparingPhoto = false) }
+                }
                 .onFailure {
                     Log.w(TAG, "No se pudo preparar la foto: ${it.javaClass.simpleName}")
                     _state.update { s -> s.copy(preparingPhoto = false) }
                     _events.trySend(EditProfileEvent.ErrorToast(R.string.auth_profile_photo_failed))
                 }
         }
+    }
+
+    private fun removePhoto() {
+        val current = _state.value
+        if (current.original == null || current.preparingPhoto || !current.hasPhoto) return
+        val saved = !current.photoUrl.isNullOrBlank()
+        _state.update { it.copy(newPhoto = null, removePhoto = saved) }
+        // La foto preparada sin guardar no se queda en el móvil.
+        if (current.newPhoto != null) viewModelScope.launch { photos.clear() }
     }
 
     // Guardado
@@ -556,15 +580,24 @@ class EditProfileViewModel @Inject constructor(
             val form = _state.value.form
             val photoPath = _state.value.newPhoto
             val photo = photoPath?.takeIf { photos.exists(it) }?.let(::File)
-            users.updateProfile(uid, form.changedFields(original), profilePic = photo, coverPic = null)
+            // Sin foto nueva (si no, `removePhoto` ya es false): las dos a la vez son un 400 del API.
+            val remove = _state.value.removePhoto && photo == null
+            val fields = form.changedFields(original).let { if (remove) it + (REMOVE_PROFILE_PIC to "true") else it }
+            users.updateProfile(uid, fields, profilePic = photo, coverPic = null)
                 .onSuccess {
-                    if (photo != null) {
-                        forgetCachedPhoto(_state.value.photoUrl)
-                        photos.clear()
-                    }
+                    if (photo != null || remove) forgetCachedPhoto(_state.value.photoUrl)
+                    if (photo != null) photos.clear()
                     refresh.invalidateProfile(RefreshReason.Info)
                     refresh.invalidateRanking(RefreshReason.Info)
-                    _state.update { it.copy(saving = false, original = form, newPhoto = null) }
+                    _state.update {
+                        it.copy(
+                            saving = false,
+                            original = form,
+                            newPhoto = null,
+                            removePhoto = false,
+                            photoUrl = if (remove) null else it.photoUrl,
+                        )
+                    }
                     _events.trySend(EditProfileEvent.Saved)
                 }
                 .onFailure { error ->
@@ -608,6 +641,9 @@ class EditProfileViewModel @Inject constructor(
 
         const val USERNAME_INVALID = "USERNAME_INVALID"
         const val USERNAME_TAKEN = "USERNAME_TAKEN"
+
+        /** Campo del `PATCH personal-info` que quita la foto de perfil (API F6.15). */
+        const val REMOVE_PROFILE_PIC = "removeProfilePic"
 
         /** Redes que el servidor no acepta (más de 4; red desconocida, p. ej. sin la migración 0013, o repetida). */
         val SOCIALS_ERRORS = setOf("USER_SOCIALS_LIMIT", "USER_SOCIALS_INVALID")

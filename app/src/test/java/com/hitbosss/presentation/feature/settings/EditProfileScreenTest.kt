@@ -77,6 +77,22 @@ class EditProfileScreenTest {
     }
 
     @Test
+    fun `con foto sale Eliminar foto y manda su accion, sin foto solo Anadir foto`() {
+        var state by mutableStateOf(figma.copy(photoUrl = "https://cdn/profilePic.jpg"))
+        compose.setContent { HbTheme { EditProfileScreen(state = state, onAction = { actions += it }) } }
+
+        compose.onNodeWithText("Cambiar foto", ignoreCase = true).assertExists()
+        tapTag(EDIT_PROFILE_REMOVE_PHOTO_TAG)
+        assertEquals(listOf<EditProfileAction>(EditProfileAction.RemovePhoto), actions)
+
+        // Ajustes 02.3: quitada, iniciales y «Añadir foto», sin el enlace.
+        state = state.copy(removePhoto = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(EDIT_PROFILE_REMOVE_PHOTO_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Añadir foto", ignoreCase = true).assertExists()
+    }
+
+    @Test
     fun `escribir en el nombre y en una red manda el texto`() {
         setScreen(figma)
         compose.onNodeWithTag(EDIT_PROFILE_USERNAME_TAG).performTextInput("x")
