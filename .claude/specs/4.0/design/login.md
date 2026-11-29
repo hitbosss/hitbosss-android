@@ -7,6 +7,10 @@
 > Sheet Header, Checkbox, Search Field, Empty State, Page Indicator, Foundations), contrato v2 y decisiones del
 > API (`hitbosss-api/.claude/specs/4.0/`), `sources.md` del API y el código Android actual.
 > Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`, peticiones 01–03): el
+> **Flujo 10 · Sesión caducada y bloqueos** (LOG-10.1–10.4) ya existe y sustituye a «Actualización obligatoria (sin
+> diseño exportado)». Sesión caducada hecha en F15.5; actualización obligatoria en F15.6 y mantenimiento en F15.16
+> (pendientes). Los Flujos 01–09 no cambian.
 
 ## Resumen
 
@@ -22,6 +26,8 @@ El área cubre todo lo que pasa antes de entrar en la app y los recorridos guiad
   acaba con «¡Ficha completa!».
 - **Recuperar contraseña** (LOG-08): correo → código de 5 dígitos → nueva contraseña → aviso.
 - **Novedades de la actualización** (LOG-09): un Dialog sobre el Ranking.
+- **Sesión caducada y bloqueos** (LOG-10, Figma 2026-11-28): actualización obligatoria, mantenimiento, sesión caducada
+  en mitad del uso y volver a entrar.
 - **Tutoriales** (TUT-01 Ranking, TUT-02 Perfil, TUT-03 Comprobar hit): coach-marks con recorte.
 
 **Los flujos exportados son la versión Android.** El lienzo «9 flujos · 48 pantallas · Android» es solo la
@@ -30,7 +36,8 @@ pantallas (3+7+1+3+5+14+4+10+1) y todos llevan marco Android: cámara perforada 
 batería vertical, cabecera con flecha «←» y título a la izquierda, campos con borde de 1 px (el DS dice: Android
 = borde de 1 px; iOS = relleno sin borde) y Toast tipo snackbar inferior. El índice cuenta «10 flujos · 53
 pantallas»: falta el **Flujo 10 · Invitado y sesión** (4 pantallas) y una de las 2 pantallas del Flujo 03; no
-están en el export. **No hay pantallas iOS exportadas** para comparar: todo lo de este documento es Android.
+están en el export. → El Figma del 2026-11-28 trae el Flujo 10 como **«Sesión caducada y bloqueos»** (sin invitado,
+P3): LOG-10. **No hay pantallas iOS exportadas** para comparar: todo lo de este documento es Android.
 Los tres tutoriales también dicen «Android.» en su descripción.
 
 Medidas en pt del Figma = dp en Android (marco 390 × 844). Las mayúsculas las pone el estilo de texto: los
@@ -38,7 +45,10 @@ textos de esta spec van como en `text.md` (p. ej. «Iniciar sesión» se pinta I
 
 ```mermaid
 flowchart TD
-  S[ANI-SPL Splash] -->|minimumVersion > versión| FU[Actualización obligatoria\n(sin diseño en el export)]
+  S[ANI-SPL Splash] -->|minimumVersion > versión| FU[LOG-10.1 Actualización obligatoria]
+  S -->|sesión caducada| L
+  APP[Cualquier pantalla] -->|401 definitivo| SX[LOG-10.3 Diálogo Tu sesión ha caducado] -->|Iniciar sesión| L
+  L -->|misma cuenta| APP
   S -->|sin conexión y sin datos| NC[LOG-01.A Sin conexión]
   S -->|sin sesión Firebase| A[LOG-01.2 Acceso]
   S -->|sesión, sin usuario en la API| F1[LOG-06.1 Ficha · bienvenida]
@@ -114,11 +124,16 @@ y «Qué ocurre») de la columna indicada.
 | LOG-08.9 | Nueva contraseña · escrita | Flujo 08 · x4600 · r0c5/r1c5 | Happy path |
 | LOG-08.10 | «Contraseña cambiada» sobre Iniciar sesión | Flujo 08 · x5110 · r0c5–c6/r1c5 | Happy path |
 | LOG-09.1 | Novedades «Descubre «Progreso»» | Flujo 09 · x520 · r0c0/r1c0 | Happy path |
+| LOG-10.1 | Actualización obligatoria | Figma 2026-11-28 · Login · Flujo 10 (Novedades, sin PDF) | Bloqueo |
+| LOG-10.2 | Mantenimiento | Flujo 10 | Bloqueo |
+| LOG-10.3 | Sesión caducada en mitad del uso (Dialog sobre el Ranking) | Flujo 10 | Sesión caducada |
+| LOG-10.4 | Volver a entrar (Iniciar sesión con aviso) | Flujo 10 | Sesión caducada |
 | TUT-01.1…5 | Tutorial Ranking (5 pasos) | Tutorial 01 · x520/1030/1540/2050/2560 · r0c0–c3/r1c0–c3 | Paso 1–5 |
 | TUT-02.1…4 | Tutorial Perfil (4 pasos) | Tutorial 02 · x520/1030/1540/2050 · r0c0–c2/r1c0–c2 | Paso 1–4 |
 | TUT-03.1…4 | Tutorial Comprobar hit (4 pasos) | Tutorial 03 · x520/1030/1540/2050 · r0c0–c2/r1c0–c2 | Paso 1–4 |
 
-Total: 48 pantallas de Login + 1 animación de splash + 13 pantallas de tutoriales = **62**.
+Total: 48 pantallas de Login + 1 animación de splash + 13 pantallas de tutoriales = **62**, más las 4 del Flujo 10
+del Figma del 2026-11-28.
 
 ---
 
@@ -418,6 +433,7 @@ está). En Android 12+ el sistema **siempre** pinta su splash en arranque en fr�
   - 02.B **Sin conexión**: snackbar Android (franja izquierda rojo-anaranjada, icono de error, «Sin conexión.
     Revisa tu red e inténtalo de nuevo», acción «Reintentar») encima del botón, que vuelve a estar activo.
   - Error de credenciales: LOG-03.A.
+  - **Sesión caducada** (LOG-10.4): con el correo ya escrito y el `Alert` Info en línea «Tu sesión ha caducado».
 - **Interacción y navegación**: «Iniciar sesión» → Firebase → `/login` → Ranking (02.5). «¿Has olvidado tu
   contraseña?» → LOG-08.2. «Crear cuenta» → LOG-05.2 (reemplaza esta pantalla en la pila). Google/Apple → LOG-04.
   «Reintentar» del snackbar = vuelve a enviar.
@@ -889,7 +905,63 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 - **Notas del Figma**: descripción: «Aviso al abrir la app tras una actualización con una función nueva.» · Qué
   ocurre: «Aviso tras una actualización con una función nueva. “Aceptar” lo cierra.»
 
+## LOG-10 — Sesión caducada y bloqueos (Figma 2026-11-28 · Login · Flujo 10)
+
+> Fuente: «Novedades para desarrollo» del `.fig` del 2026-11-28, peticiones 01 (actualización obligatoria), 02
+> (sesión caducada) y 03 (mantenimiento); sin PDF en `Scope-ref` (textos del `.fig`). Descripción: «Las pantallas que
+> bloquean la app (actualización obligatoria y mantenimiento) y qué ve quien tiene la sesión caducada: en mitad del uso
+> y al volver a abrir la app.» Etapas: 01 Bloqueos · 02 Sesión caducada.
+
+### LOG-10.1 — Actualización obligatoria (pendiente: F15.6)
+
+- **Estructura**: componente nuevo «Pantalla / Bloqueo»: pantalla completa **sin X ni atrás**, isotipo 64 arriba y el
+  bloque «Aviso · Actualización» (358 × 232) con título, mensaje y Button Primary.
+- **Textos**: «Actualiza HitBosss» · «Hay una versión nueva y esta ya no funciona. Actualízala para seguir subiendo
+  Hits.» · «Actualizar».
+- **Qué ocurre**: «Al abrir la app (o al volver a ella) la versión instalada es menor que la mínima. Pantalla sin X ni
+  atrás. «Actualizar» abre la tienda.» **Desarrollo** (petición 01): antes se lanza **In-App Updates IMMEDIATE** de
+  Google Play y esta pantalla es el respaldo; se comprueba al abrir **y al volver del segundo plano**.
+- **Android (F15.6)**: `com.google.android.play:app-update-ktx` (dependencia nueva: espera el visto bueno de José, A3
+  y A24); comprobación en el arranque y con `ProcessLifecycleOwner` al volver. Hoy sigue `ForceUpdateScreen` (Empty
+  State con los textos de la 3.x, solo al arrancar; sección histórica de abajo).
+
+### LOG-10.2 — Mantenimiento (pendiente: F15.16, espera a API F6.16)
+
+- **Estructura**: «Pantalla / Bloqueo» con el bloque «Aviso · Mantenimiento».
+- **Textos**: «Estamos en mantenimiento» · «Estamos mejorando HitBosss. Volvemos hacia las 18:00.» (la hora es
+  opcional) · «Reintentar».
+- **Qué ocurre**: «El servidor está en mantenimiento. La hora de vuelta es opcional. «Reintentar» vuelve a consultar
+  y, al terminar, la app entra sola.» Reintenta solo cada 60 s mientras la pantalla está abierta.
+- **Datos (D4)**: `/config.maintenance` (con la hora de vuelta) y 503 `MAINTENANCE` en cualquier llamada (API F6.16).
+
+### LOG-10.3 — Sesión caducada en mitad del uso (F15.5)
+
+- **Estructura**: `Dialog` **Default** sobre la pantalla en uso (el Figma la dibuja sobre el Ranking).
+- **Textos**: «Tu sesión ha caducado» · «Por seguridad, vuelve a iniciar sesión. Si estabas subiendo un Hit, lo tienes
+  en Hits pendientes.» · «Iniciar sesión».
+- **Qué ocurre**: «La sesión caduca mientras se usa la app. El diálogo explica qué pasa y lleva a iniciar sesión. Si
+  estaba subiendo un Hit, no se pierde.» Solo sale si falla la renovación silenciosa del token (A9). **Sin Toast.**
+- **Android (F15.5)**: el atrás no lo cierra; si se está grabando, se aplaza hasta terminar; una ventana de 3 s
+  descarta los 401 de peticiones viejas. «Iniciar sesión» cierra la sesión y abre LOG-10.4 **encima** de la pantalla.
+  Los Hits que se estaban subiendo pasan a Hits pendientes y se vuelven a encolar al entrar. El botón va a todo el
+  ancho (ficha del Dialog, A20) aunque el marco lo dibuje de 134. Gancho `dev_expire_session` solo con
+  `DEV_HOOKS`.
+
+### LOG-10.4 — Volver a entrar (F15.5)
+
+- **Estructura**: LOG-02 (Iniciar sesión) con el correo **ya escrito** y, arriba, la capa nueva «Aviso · Sesión
+  caducada»: `Alert` **Info** en línea.
+- **Textos**: «Tu sesión ha caducado» · «Vuelve a entrar para seguir donde lo dejaste.»; con cuenta de Google, «Vuelve
+  a entrar con Google».
+- **Qué ocurre**: «Iniciar sesión con el correo ya escrito y el aviso en línea. Al abrir la app con la sesión caducada
+  se llega directamente aquí.» Al entrar, **vuelve a la pantalla donde estaba**.
+- **Android (F15.5)**: misma cuenta → vuelve a la pantalla anterior y la recarga (`onSessionRestored`); otra cuenta,
+  atrás o ficha sin completar → pila limpia. Al abrir la app con la sesión caducada → Acceso + Iniciar sesión encima.
+  Sin «Continuar con Apple» aunque el marco lo dibuje (B12).
+
 ## Actualización obligatoria / versión mínima (sin diseño exportado)
+
+> **Superada** por LOG-10.1 (Figma 2026-11-28; tarea F15.6). Queda como histórico de lo que hay hoy.
 
 - El índice lo coloca en el **Flujo 10 · Invitado y sesión** («…las pantallas que bloquean la app: actualización
   obligatoria y man[tenimiento]»), que **no está en el export**. No hay diseño.
@@ -1022,6 +1094,7 @@ Textos comunes: «Saltar», «Siguiente», «Entendido».
 12. **Consentimiento de analítica en la UE** (Consent Mode, `sources.md`): no hay pantalla en el Figma.
 13. **Edad mínima**: ni el Figma ni el API la fijan.
 14. **Sesión caducada / `AUTH_INVALID`** (P3, todo pide sesión): el diseño está en el Flujo 10, no exportado.
+    → **Resuelto**: LOG-10.3/10.4 (F15.5). Mantenimiento sigue sin API: D4 → API F6.16.
 
 ## Preguntas y contradicciones del Figma
 
@@ -1029,7 +1102,8 @@ Textos comunes: «Saltar», «Siguiente», «Entendido».
    idénticos) dibujan Apple; ADR 002 dice «Apple no aplica». ¿Se implementa Apple con Firebase en Android?
 2. **Flujo 10 · Invitado y sesión** (Indice/Área · Login r0c0, 4 pantallas: entrar sin cuenta, sesión caducada,
    actualización obligatoria, mantenimiento) no está en el export. P3 elimina el invitado. ¿Hay diseño de
-   actualización obligatoria, mantenimiento y sesión caducada? (Hoy: `ForceUpdateScreen` sin Figma.)
+   actualización obligatoria, mantenimiento y sesión caducada? (Hoy: `ForceUpdateScreen` sin Figma.) → **Resuelta**:
+   Figma 2026-11-28, LOG-10.1–10.4.
 3. Indice/Área · Login: Flujo 01 «…o entrar como invitado» y Flujo 03 «2 pantallas: correo no registrado y
    contraseña incorrecta»; los flujos exportados no tienen invitado y el 03 tiene 1 pantalla genérica. Se toma
    lo exportado.
@@ -1111,6 +1185,7 @@ Rutas bajo `app/src/main/java/com/hitbosss/`.
 | Completar perfil | `presentation/feature/profile/CompleteProfileScreen/ViewModel.kt` (6 pasos, `isValidUsername`, mapeo `USERNAME_TAKEN` / `USER_ALREADY_EXISTS`) | **Se rehace** como Ficha de 7 pasos con tarjeta. Se reutilizan `isValidUsername` (= D14) y el mapeo de 409. **No copiar** el envío de cm/kg con `unit=imperial` ni la fecha en medianoche local. Añadir disponibilidad v2 con debounce y el `PATCH` de `measurementSystem` + foto. |
 | Países | `presentation/feature/settings/CountryData.kt` | **Se adapta**: nombres en el idioma de la app (hoy fijo en español), códigos en mayúsculas para el API. |
 | Selector de fotos | patrón de `presentation/feature/settings/EditProfileScreen.kt` (`PickVisualMedia`) | **Se reutiliza** el patrón; añadir cámara (`TakePicture`). |
-| Actualización obligatoria | `presentation/feature/forceupdate/ForceUpdateScreen.kt` | **Se adapta** al DS (sin diseño en el Figma). |
+| Actualización obligatoria | `presentation/feature/forceupdate/ForceUpdateScreen.kt` | **Se adapta** al DS (sin diseño en el Figma). → LOG-10.1 con In-App Updates en F15.6. |
+| Sesión caducada (4.0) | `presentation/navigation/SessionExpiry.kt`, `SessionViewModel.kt`, `feature/auth/SignIn*` | LOG-10.3/10.4 hechos en F15.5 (antes: Acceso con un Toast, F2.3). |
 | Coach-marks | `presentation/feature/ranking/RankingOnboarding.kt` (`RankingOnboardingOverlay`, `TutorialTracker` en SharedPreferences `hitbosss_tutorial`, 4 pasos de la 3.x) | **Se rehace** el aspecto (tarjeta con Saltar + puntos + Siguiente/Entendido, margen blanco + borde rojo) y los pasos; se reutiliza la técnica (recorte con `Canvas`/`BlendMode.Clear`, posiciones con `onGloballyPositioned`). Persistencia a DataStore con claves nuevas; extraer a un componente común para los 3 tutoriales. |
 | API Retrofit | `data/remote/HitbosssApi.kt` (`getConfig`, `checkUserExists`, `createUser`, `updateProfile`) | **Se reutiliza** v1. Añadir cliente v2 (`/api/v2`) con `checkUsernameAvailability`. No sobrescribir el User-Agent de OkHttp (C1). |

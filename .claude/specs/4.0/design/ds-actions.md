@@ -6,10 +6,13 @@
 > principal · <Nombre>»). Para tokens se cruzó con `Foundations/02 · Colour`, `03 · Typography`, `04 · Space & Radius`
 > y `05 · Elevation`. Medidas tomadas sobre el PDF con zoom (escala 4–16) y muestreo de píxeles. Última revisión:
 > 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con la LIBRARY del 2026-11-28: componente nuevo **2.06 Botón red social**
+> (hecho en F15.2). El resto de fichas de esta spec no cambia (`figma-2026-11-28.md` §2); en Tag solo cambia la
+> descripción.
 
 ## Resumen
 
-10 componentes. En Android se construyen 8 (`Tab Bar · Subir hit` es solo iOS y su equivalente Android es el FAB;
+10 componentes (11 desde la LIBRARY del 2026-11-28, con Botón red social). En Android se construyen 8 (9) (`Tab Bar · Subir hit` es solo iOS y su equivalente Android es el FAB;
 `Tab Item` es pieza interna del `Segmented Control`).
 
 | # Figma | Componente | Categoría (Figma) | Plataforma | Compose |
@@ -19,6 +22,7 @@
 | 1.03 | Tab Bar · Subir hit | Sistema personalizado | **Solo iOS** | — (en Android es `HbFab`) |
 | 1.04 | Botón grabar | Marca pura | Android e iOS idénticos | `HbRecordButton` |
 | 2.05 | Botón social | Sistema puro | Android e iOS idénticos | `HbSocialButton` |
+| 2.06 | Botón red social (nuevo, 2026-11-28) | Marca pura | Android e iOS idénticos | `HbSocialNetworkButton` |
 | 3.01 | Chip | Sistema personalizado | Android · iOS | `HbChip` |
 | 3.02 | Segmented Control | Sistema personalizado | Android · iOS | `HbSegmentedControl` |
 | 3.03 | Tab Item | Sistema personalizado | Android · iOS | `HbTabItem` (internal) |
@@ -446,6 +450,62 @@ fun HbSocialButton(
 
 ---
 
+## 2.06 Botón red social — `HbSocialNetworkButton` (LIBRARY 2026-11-28; F15.2)
+
+- **Referencia**: LIBRARY del 2026-11-28, `02 · Buttons / Ficha · Botón red social` (sin PDF en `Scope-ref`; textos del
+  `.fig`) y los logos de «Iconos · Redes sociales (logos de marca)» (`assets-4.0/figma-iconos`). Etiquetas: Marca pura ·
+  Android e iOS idénticos · Light · Dark. No confundir con 2.05 Botón social (Google/Apple): por eso el nombre de
+  Compose es `HbSocialNetworkButton`.
+- **Descripción (literal)**: «Botón circular con el logo de una red social, sin etiqueta. La red se elige en la
+  propiedad Red. Color Blanco (fijo) para la cabecera de Perfil, que es siempre oscura; Según tema para las hojas,
+  donde cambia con Light y Dark. Tamaño S en Perfil, M en la hoja Compartir app y L en la hoja Compartir perfil.»
+- **Cuándo usarlo**: «Perfiles sociales de un competidor (cabecera de Perfil, Color Blanco).» · «Destinos de la hoja
+  de compartir que son una red social (Color Según tema).» **Cuándo no**: «Acceso con Google o Apple: usa Botón
+  social.» · «Acciones que no son una red (Más, Guardar): usa Button.»
+- **Anatomía**: 1 Logo «Logo de la red elegida (propiedad Red): 14 px en S, 20 px en M y 24 px en L.» · 2 Círculo
+  «Blanco: círculo blanco translúcido y logo blanco. Según tema: círculo bg/muted y logo content/primary. Radio
+  completo.»
+- **Variantes**: «Ejes de variante: Red (10) · Tamaño (3) · Color (2). Sin propiedades de texto.» Red: Instagram,
+  WhatsApp, Telegram, TikTok, X, Facebook, YouTube, Threads, Snapchat, Strava. Tamaño: **S 28** (logo 14), **M 48**
+  (logo 20), **L 56** (logo 24). Color: **Blanco** (`alpha-white/300` = blanco 16 % + logo `content/on-media`) y
+  **Según tema** (`bg/muted` + logo `content/primary`).
+- **Light y Dark**: «Igual en Android e iOS. «Según tema» cambia con el modo de la colección «Semantic» (Light /
+  Dark); «Blanco» es fijo.»
+- **Desarrollo (literal)**: «En S (28 px) la zona táctil se amplía a 44 × 44 en código; M y L ya la cumplen.» · «Logos
+  de marca: no cambiar sus formas. Blanco en Perfil; en hojas, Según tema.» Android amplía la de S a **48** (mínimo
+  de Material, `minimumInteractiveComponentSize`) sin mover lo de alrededor.
+- **Accesibilidad (literal)**: «Etiqueta de accesibilidad con el nombre de la red, por ejemplo «Instagram de
+  marcos_vidal».»
+- **Comportamiento**: ripple del color del logo recortado al círculo; anillo de foco del DS. Con `onClick = null` va
+  dentro de un clicable mayor (destino de Compartir app con su etiqueta debajo) y pinta el ripple de ese clicable.
+- **Dónde se usa (F15.2)**: cabecera de Perfil (S Blanco, `profile.md` C1) y hoja Compartir app (M Según tema,
+  `settings.md` SET-11.1; el correo sigue siendo un «@» de texto, como el Figma). **No** en Editar perfil ni en
+  Compartir perfil: el Figma nuevo no lo usa ahí, así que la talla L solo está en la ficha. WhatsApp solo sale en
+  Compartir app (D3: no es red social del perfil).
+- **Logos**: 10 VectorDrawables `res/drawable/ic_social_*` de un color (los tiñe el componente).
+
+### API Compose (hecha)
+```kotlin
+enum class HbSocialNetwork(@DrawableRes val logo: Int) {
+    Instagram, WhatsApp, Telegram, TikTok, X, Facebook, YouTube, Threads, Snapchat, Strava
+}
+enum class HbSocialNetworkSize(val container: Dp, val logo: Dp) { S(28.dp, 14.dp), M(48.dp, 20.dp), L(56.dp, 24.dp) }
+enum class HbSocialNetworkColor { White, Theme }
+
+@Composable
+fun HbSocialNetworkButton(
+    network: HbSocialNetwork,
+    contentDescription: String?,            // «Instagram de marcos_vidal»
+    onClick: (() -> Unit)?,                 // null = el clic lo pone el contenedor
+    modifier: Modifier = Modifier,
+    size: HbSocialNetworkSize = HbSocialNetworkSize.M,
+    color: HbSocialNetworkColor = HbSocialNetworkColor.Theme,
+    interactionSource: MutableInteractionSource? = null,
+)
+```
+
+---
+
 ## 3.01 Chip — `HbChip`
 
 - **Referencia**: `Chips and tabs/Ficha · Chip` (r0c0 descripción y anatomía; r1c0 variantes y 1153–1470; r1c0–r2c1
@@ -721,6 +781,7 @@ fun HbBadge(
 | Tab Bar · Subir hit | Solo iOS (su sitio en Android lo ocupa el FAB). |
 | Botón grabar | Grabación del Hit (Ranking/Flujo 09 · Subir un Hit, 3 estados). |
 | Botón social | Login: Iniciar sesión, errores, Google/Apple, recuperar contraseña (Flujos 02, 03, 04, 08). |
+| Botón red social | Cabecera de Perfil (S Blanco) y hoja Compartir app (M Según tema); la ficha pide L en Compartir perfil, pero el Figma del 2026-11-28 no lo usa ahí. |
 | Chip | Filtros del ranking: «Orden», «Género», «Nivel», «Edad» (Ranking Flujos 01–06, 08, 09; Tutorial 01). |
 | Segmented · Segment | Alternar datos: «Global» «España» «Amigos» (filtro de localización, Ranking/Flujo 04), «KG» «HP». |
 | Segmented · Underline | Secciones: «Fuerza» «Físico» «Ritmo» (Métricas), pestañas de perfil («Resumen»…, Perfil). |
@@ -784,6 +845,7 @@ fun HbBadge(
 | `FloatingActionButton` de M3 (`containerColor = Primary500`, `Icons.Filled.Add`) | `feature/hit/HitUploadSheet.kt` | `HbFab` (Icon L) en el `Scaffold` del shell; el sheet se borra (`upload.md`) |
 | Botón de grabar: círculo rojo 56 con borde blanco 5 / círculo blanco con `Pause` | `feature/hit/RecordHitScreen.kt` (l. 225–231) | `HbRecordButton` (3 estados, anillo 76) |
 | Fila «Continuar con Google» (texto `Gray600`, `bodyDefaultRegular`) | `feature/auth/SignInScreen.kt`, `SignUpScreen.kt` | `HbSocialButton(Google)` |
+| Iniciales de red en círculos («IG», «WA»…) y `im_icon_instagram/tik_tok/facebook/x.png` | cabecera de Perfil, hoja Compartir app | `HbSocialNetworkButton` + `ic_social_*` (F15.2; fuera `ic_social_link`) |
 | Segmentados propios: `MetricsSegmented` (`MetricsUi.kt`), `Segmented` (`RankingFilterSheets.kt`), `GenderSegmented` (`CalculatorScreen.kt`, `EditProfileScreen.kt`), `SavedHitsFilterSegment` (`SavedHitsScreen.kt`) | métricas, ranking, ajustes, hits guardados | `HbSegmentedControl` (Segment o Underline según la pantalla) |
 | Chips de rango con contorno azul | `StrengthDetailScreen.kt`, `MetricDetailScreen.kt` | lo que digan `metrics-*.md` (`HbChip` o `HbSegmentedControl`) |
 | `LevelBadge` (nivel, `bodySmallRegular` h8/v2 radio 4), `NoDataBadge`, badge de umbral en `TutorialComponents.kt`, chip de deporte en `HitUploadSheet.kt`, `SystemBadge` en `CompleteProfileScreen.kt` | ranking, métricas, tutoriales, perfil | `HbTag` (tipo según el caso) |

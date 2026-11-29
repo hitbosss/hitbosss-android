@@ -8,6 +8,9 @@
 > `src/docs/openapi-v2.yaml`; v1 que sigue: `app/.../data/remote/HitbosssApi.kt`.
 > Leído entero (text.md + overview + todas las teselas no vacías + zooms del header, la ficha, el cromo y el storyboard).
 > Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`) y con F13.2, F15.2–F15.4
+> y F15.7: numeración nueva (abajo), flujos nuevos PRF-N04 (abrir un enlace), PRF-N11–N13 (archivar, editar el inicio,
+> eliminar), componente «Menú · Hit» (C10) y la página Sharering (SHR, pendiente de F15.13).
 
 ## Resumen
 
@@ -26,6 +29,8 @@ Estructura común: cabecera oscura (foto, usuario, país · género, redes, peso
   perfil con motivo), tocar la foto → visor a pantalla completa.
 - **Compartir un Hit**: no es una pantalla; es un **vídeo** 1080×1920 que la app genera desde un Hit (vídeo + cabecera
   → flash → tarjeta de resultado → cierre de marca) y que se comparte con la hoja del sistema (§ANI-SH).
+  **Cambia con el Figma del 2026-11-28** (página Sharering): pasa a ser una hoja «Compartir Hit» con varios formatos
+  de vídeo e imagen (§SHR). Entra en la 4.0.0 (D8) con **F15.13**, aún sin hacer: hasta entonces vale ANI-SH.
 
 ### Qué dibuja el Figma frente a lo que entra en la 4.0.0
 
@@ -35,8 +40,9 @@ Estructura común: cabecera oscura (foto, usuario, país · género, redes, peso
 | Disciplina **StreetHIT** (Dominada, Muscle-up, Fondo) | En todas las pantallas | «Después» (sources §A, fila Ranking) | **No existe**: `Sport = powerlifting \| crossfit` | Pregunta Q1 |
 | **Ranking global** (celda «#7 de 18.492» y pantalla PRF-05) | Sí | «Después: Ranking global (4.1)» | **No hay endpoint** | Pregunta Q2 |
 | **Cara a cara** (perfil de otro) | Sí | «Después: cara a cara (4.1)» | Calculable con dos `GET /v2/users/{id}` salvo los puestos | Pregunta Q3 |
-| Gestionar Hits propios (ocultar, editar, borrar) | **No dibujado** en ninguna página | Entra («gestionar Hits propios») | `PATCH …/visibility`, `PATCH /v2/hits/{id}`, `POST …/video`, `DELETE` | Pregunta Q4 |
-| Hits ocultos | **No dibujado** (tampoco en la lista de Ajustes del Flujo 04) | Entra en Ajustes (P18) | `GET /v2/hits/hidden` | Pregunta Q5 (lo dueña `settings.md`) |
+| Gestionar Hits propios (ocultar, editar, borrar) | ~~No dibujado~~ → **dibujado en el Figma del 2026-11-28** (Flujos 11–13) | Entra («gestionar Hits propios») | `PATCH …/visibility`, `PATCH /v2/hits/{id}`, `POST …/video`, `DELETE` | PRF-N11–N13 (F15.3, F15.4) |
+| Hits ocultos | ~~No dibujado~~ → **Hits archivados** (Ajustes · Flujo 09) | Entra en Ajustes (P18) | `GET /v2/hits/hidden` | `settings.md` SET-N09 (F15.4) |
+| Enlace de perfil no disponible / sin conexión | **Nuevo** (Flujo 04, 2026-11-28) | — | `by-username` | PRF-N04 (F15.7) |
 | Pestaña Comunidad en el Tab Bar | Dibujada (4 pestañas) | Sale (P2): Tab Bar de 3 | — | Se quita; Tab Bar = Ranking · Progreso · Perfil |
 | «Invitado y estados» (Índice, flujo 08) | El Índice lo anuncia; **no hay PDF** | No hay invitado (P3) | — | Sin pantalla de invitado; estados del perfil propio sin dibujar (Q6) |
 
@@ -59,8 +65,38 @@ flowchart LR
   OP --> SH[PRF-09.4 Compartir perfil · solo enlace]
   OP --> REP[PRF-09.2 Denunciar perfil]
   P -->|miniatura de Hit| HV
-  HV -->|Compartir| VID[ANI-SH Vídeo de Compartir Hit → hoja del sistema]
+  P -->|mantener pulsada una miniatura| MH[C10 Menú · Hit]
+  HV -->|⋯ en tu Hit| MH
+  MH -->|Editar inicio| ES[PRF-N12 Revisar Hit · Guardar cambios]
+  MH -->|Archivar| AR[PRF-N11.3 Toast Hit archivado · Deshacer]
+  MH -->|Eliminar| DEL[PRF-N13.2 ¿Eliminar este Hit?]
+  LNK -->|no disponible / sin conexión| LU[PRF-N04.2 / 04.7 Enlace no disponible]
+  HV -->|Compartir| VID[ANI-SH Vídeo de Compartir Hit → hoja del sistema · SHR con F15.13]
 ```
+
+### Numeración del Figma del 2026-11-28
+
+El Figma nuevo mete **Flujo 04 · Abrir un enlace de perfil** y corre los demás: las antiguas 04–09 pasan a 05–10, y
+11–13 son nuevas. **Los ids de esta spec no cambian** (los citan tareas, STATUS, tests y código); los flujos nuevos
+llevan el prefijo `PRF-N` y el número del Figma.
+
+| Figma 2026-11-28 | Id en esta spec |
+|---|---|
+| 01 · Leer mi ficha · 02 · Mi progreso · 03 · Compartir perfil | PRF-01.x · PRF-02.1 · PRF-03.x (sin cambio) |
+| 04 · Abrir un enlace de perfil (04.1–04.7) | **PRF-N04** (nuevo) |
+| 05 · Ir a Ajustes | PRF-04.1 |
+| 06 · Ranking global | PRF-05.x |
+| 07 · Perfil de otro competidor | PRF-06.x |
+| 08 · Progreso de otro competidor | PRF-07.1 |
+| 09 · Ver la foto de un competidor | PRF-08.1 |
+| 10 · Opciones del perfil de otro competidor | PRF-09.x |
+| 11 · Archivar un Hit (11.1–11.3) | **PRF-N11** (nuevo) |
+| 12 · Editar el inicio de un Hit (12.1–12.4) | **PRF-N12** (nuevo) |
+| 13 · Eliminar un Hit (13.1–13.3) | **PRF-N13** (nuevo) |
+| Sharering · 15 Compartir un Hit · 16 Instagram Stories · 17 Compartir enlace · Compartir 18 · Enlace de Hit no disponible | **SHR-15–18** (nuevo) |
+
+Ojo al leer el Figma: sus notas internas siguen citando la numeración vieja (p. ej. el visor dice «Perfil · flujo 05»
+para la ficha de otro).
 
 ## Inventario
 
@@ -100,8 +136,14 @@ flowchart LR
 | PRF-09.3 | Denuncia enviada | Flujo 09 · r0c2 | Confirmación |
 | PRF-09.4 | Compartir perfil de otro (solo enlace) + Enlace copiado | Flujo 09 · r0c2–r0c3, r1c3; Flujo 03 · r6c1–r6c4, r7c1–r7c4 | Alternativa / Fin del flujo |
 | ANI-SH | Vídeo de Compartir Hit (17 s de referencia) | Animaciones · Compartir Hit; Documentación · Compartir Hit; Storyboard · Compartir Hit | Fases 1–3 + variantes |
+| PRF-N04.1–04.7 | Abrir un enlace de perfil (chat, no disponible, ranking, acceso sin sesión, iniciar sesión, perfil del enlace, sin conexión) | Figma 2026-11-28 · Perfil · Flujo 04 (Novedades, petición 09) | Happy path; No disponible; Sin conexión |
+| PRF-N11.1–11.3 | Archivar un Hit (Mis Hits · Superados, Menú · Hit, Toast con Deshacer) | Perfil · Flujo 11 (petición 05) | Happy path |
+| PRF-N12.1–12.4 | Editar el inicio (menú, Revisar Hit, inicio ajustado, inicio guardado) | Perfil · Flujo 12 (petición 06) | Happy path |
+| PRF-N13.1–13.3 | Eliminar un Hit (menú, confirmar, Toast) | Perfil · Flujo 13 (petición 06) | Happy path; Confirmación |
+| SHR-15–18 | Compartir un Hit (hoja), Instagram Stories, compartir enlace, enlace de Hit no disponible | Sharering (página nueva) y Compartir · Flujo 18 (Novedades, petición 10) | §SHR |
 
-Total: **32 pantallas de la app** + el vídeo ANI-SH + el cromo (imagen exportada).
+Total: **32 pantallas de la app** + el vídeo ANI-SH + el cromo (imagen exportada), y los flujos nuevos del
+2026-11-28 (PRF-N04, N11–N13: 17 marcos; SHR aparte).
 
 ---
 
@@ -129,6 +171,8 @@ salen de medir el PDF y no de una ficha del DS.
   - A la derecha (x ≈ 128): **usuario** (display condensado ≈32, blanco, mayúsculas por estilo); debajo
     **bandera** (≈22×16) + «ES · HOMBRE» (código de país · género, Label con tracking, blanco atenuado); debajo
     **redes**: botones circulares ≈28, fondo gris translúcido, glifo blanco (Instagram, TikTok), separados 8.
+    **Hecho en F15.2**: DS «Botón red social» (`HbSocialNetworkButton`) S Blanco con el logo de la red; TalkBack
+    «Instagram de <cuenta>»; con 4 redes caben en una fila (SET-N04); sin redes, sin fila.
 - **Fila de datos** (y ≈ 224 etiqueta / 257 valor), tres columnas a x ≈ 16 / 135 / 255:
   etiqueta «Peso» / «Altura» / «Edad» (Label S, gris claro) y valor grande (≈32 condensado, blanco) + unidad pequeña
   gris: «92,4 KG», «1,83 M», «27 AÑOS».
@@ -283,6 +327,23 @@ Dibujados **arriba**, sobre la cabecera: cápsula oscura, franja de color a la i
 error), icono (check / «!») y texto blanco. Textos: «Cromo guardado en la galería», «No se pudo guardar. Reinténtalo»,
 «Enlace copiado», «Denuncia enviada. Gracias por avisarnos.». **Contradicción**: la ficha DS Toast dice «Android:
 snackbar inferior, fondo invertido, firma slash a la izquierda» (Q15).
+Nuevos con el Figma del 2026-11-28 (F15.3/F15.4): «Hit archivado» + «Deshacer» (8 s, B31), «Hit visible en tu
+perfil», «Inicio del Hit guardado», «Hit eliminado».
+
+### C10 — «Menú · Hit» (componente nuevo del Figma del 2026-11-28; F15.3)
+
+- **Qué es**: menú flotante de un Hit **propio**, anclado a lo que lo abre. Se abre manteniendo pulsada una miniatura
+  de Mis Hits (≈500 ms con háptica en el Figma; Android usa la pulsación larga del sistema, ≈400 ms) o con el «⋯» de
+  tu Hit en Ver Hit. Sustituye a la hoja «Opciones del Hit» de F6.4 (B5).
+- **Opciones**: contexto Perfil / Ver Hit: «Editar inicio» (`edit`) · «Archivar» (`archive`) · «Eliminar» (`delete`,
+  texto e icono en `content/error`). Contexto Archivados (SET-N09): «Mostrar en el perfil» (`unarchive`) · «Eliminar».
+- **Medidas** (ficha Android): tarjeta de 220 de ancho, `bg/surface`, borde `border/default`, radio 12, sombra
+  Floating; opciones = `List Item` sin chevron ni divisor (56 de alto, icono 20). Se abre a la izquierda de lo que lo
+  abrió (a la derecha en RTL) sin salirse de la ventana. Tocar fuera o atrás lo cierra.
+- **Accesibilidad**: la miniatura lleva la acción personalizada «Opciones del Hit» para TalkBack.
+- **Código**: `feature/hit/OwnHitActionsSheets.kt` (`OwnHitActionsHost`, `OwnHitMenuPosition`),
+  `OwnHitActionsViewModel.kt`. Iconos `archive`/`unarchive`: Material Symbols Sharp rellenos (el Figma dice que aún
+  no están en la LIBRARY).
 
 ### Formato de números y textos comunes
 
@@ -537,7 +598,8 @@ snackbar inferior, fondo invertido, firma slash a la izquierda» (Q15).
   Idioma «Español», Sistema de medida «Métrico», Privacidad y seguridad), COMPETIR (Hits pendientes con Badge «3»,
   Reglas de HitBosss, Guía para grabar un Hit, Calculadora de HitPoints), COMUNIDAD Y AYUDA (Feedback y comunidad,
   Soporte y ayuda, Invita a tus amigos), SESIÓN (Cerrar sesión, Eliminar cuenta en rojo), pie «HitBosss · versión 2.4».
-  **No aparece «Hits ocultos»** (P18 lo exige: Q5).
+  ~~No aparece «Hits ocultos»~~ (P18 lo exige: Q5) → en el Figma del 2026-11-28, «Hits archivados» bajo Hits
+  pendientes (SET-N09, F15.4). En el Figma nuevo este flujo es el **05**.
 - **Notas del Figma**: QUÉ OCURRE «Punto de partida: en Mi perfil, el usuario toca el icono de ajustes.» QUÉ OCURRE
   «Se abre Ajustes; el recorrido continúa en las pantallas de la página Ajustes.»
 
@@ -731,9 +793,31 @@ snackbar inferior, fondo invertido, firma slash a la izquierda» (Q15).
   /v2/users/by-username/{username}` (coincidencia **exacta y sensible a mayúsculas**: el enlace debe llevar el
   `username` tal cual, no en minúsculas). `isOwn` → tu ficha; si no, la ficha ajena apilada. `USER_NOT_FOUND`
   (nombre cambiado o cuenta borrada) y abrir sin sesión (P3: todo pide sesión) **no están dibujados** (Q30).
+  → **Dibujados en el Figma del 2026-11-28**: PRF-N04 (hecho en F15.7). D7: el formato del enlace y el parseo **no
+  se tocan** (lo que el Figma pinta como `hitbosss.com/…` se ignora).
 - Android App Links: `intent-filter` con `autoVerify` para `https://hitbosss.app/*` + `assetlinks.json` con la huella
   de la firma de Google Play (P17, C10). En el portapapeles conviene `https://hitbosss.app/<username>` aunque la UI
   muestre «hitbosss.app/…» (Q20).
+
+## PRF-N04 — Abrir un enlace de perfil (Figma 2026-11-28 · Perfil · Flujo 04; F15.7)
+
+- **Pantallas**: 04.1 chat con el enlace («Días después, alguien toca el enlace de un perfil que le enviaron.») ·
+  04.2 **Perfil no disponible** · 04.3 Ranking («Desde el ranking puede buscar al competidor.») · 04.4 Acceso sin
+  sesión («Si quien toca el enlace no ha iniciado sesión, primero se abre Acceso.») · 04.5 Iniciar sesión («Rellena
+  sus datos y entra.») · 04.6 perfil del enlace («Al entrar se abre directamente el perfil del enlace.») · 04.7 **Sin
+  conexión**.
+- **Componente nuevo «Pantalla / Enlace no disponible»** (variantes Perfil y Hit; `feature/link/LinkUnavailableScreen`):
+  `Header` Nav sin acciones + Empty State centrado sobre 96 de relleno inferior.
+  - 04.2: cabecera «Perfil» · «Perfil no disponible» · «No podemos mostrar este perfil. Comprueba el enlace o busca al
+    competidor.» · «Ir al ranking». Nota: «El perfil cambió de nombre, se borró o no se puede mostrar. Un único
+    mensaje para todos los casos.» Empty State Invitado con el emblema `person`.
+  - 04.7: cabecera «Enlace» · «Sin conexión» · «No hemos podido abrir el enlace. Revisa tu internet.» · «Reintentar»
+    («Sin internet al abrir el enlace. «Reintentar» vuelve a cargarlo.»).
+  - «Ir al ranking», la flecha y el atrás del sistema llevan al **Ranking**; en 04.2 y 04.7 no hay barra de pestañas.
+- **Android (F15.7)**: solo cuando el perfil se abre **por un enlace** (`fromLink` en la ruta); desde la app, el perfil
+  sigue con su Empty State. Sustituye a `profile_not_found_*` en ese caso. 04.4–04.6 ya estaban (el enlace espera a
+  la sesión, `AppLinksViewModel`). D7: formato y parseo de enlaces sin tocar.
+- El enlace de **Hit** (Compartir · Flujo 18) usa la misma pantalla: SHR-18 abajo y `ranking.md` RNK-07.1.
 
 ---
 
@@ -846,9 +930,44 @@ VIDAL» (sin «_») y en el de Fran «FRAN_06H12»: se usa `username` tal cual.
   tiendas, música (licencia), tajo rojo. Hoy hay `im_outro_bg` (manAndWoman), `im_logo_color_white`,
   `im_badge_app_store`, `im_badge_google_play` (recreado, no oficial): el cierre nuevo no los usa salvo el logo.
 
+## SHR — Compartir un Hit (página Sharering del Figma del 2026-11-28) — pendiente (F15.13)
+
+> Solo descripción. Entra en la 4.0.0 (D8) con **F15.13**, que se dividirá en partes al empezar; hasta entonces
+> Compartir sigue con ANI-SH (vídeo Épico → hoja del sistema, F6.6). El enlace, como está hoy (D7).
+
+- **SHR-15 · Compartir un Hit** (15.1–15.6): «Compartir» en Ver Hit abre una **hoja «Compartir Hit»** con dos
+  pestañas. «Dos decisiones: qué compartir (pestaña y carrusel) y dónde (fila de destinos). El enlace siempre está
+  visible.»
+  - **Vídeo** (carrusel): **Épico** primero (el de ANI-SH: «tu levantamiento y, al cortar, tus datos»), **Limpio A**
+    («solo el logo y el cierre de marca») y **Limpio B** («nombre, ejercicio y peso fijos en pantalla, más el logo y el
+    cierre»).
+  - **Imagen**: **Tarjeta** con tus datos, «se desliza entre fondo oscuro y claro», y **Minimal** («PNG transparente con
+    tus datos, la marca y el usuario, para pegar sobre tu foto o vídeo»).
+  - Fila de destinos: Stories · TikTok · WhatsApp · Más · Guardar, y «Copiar enlace» siempre visible.
+- **SHR-16 · Instagram Stories** (16.1–16.7): con un vídeo, «Preparando tu vídeo» · «Estamos generando tu Hit en alta
+  calidad. Solo tarda unos segundos.» con **barra de progreso real** y «Cancelar» (Diseño: «El texto no promete tiempo
+  exacto. Si tarda más de 15 s, se mantiene la barra y se ofrece cancelar.»); se abre Instagram con el vídeo como
+  Story; con Minimal, el PNG como **sticker** («Se puede mover y cambiar de tamaño.»). Error: «la hoja se mantiene y un
+  aviso con icono indica que se reintente» («No se pudo preparar el vídeo. Inténtalo de nuevo.» + «Reintentar»).
+  Guardar: «el archivo va a la galería del teléfono y se confirma con un aviso».
+- **SHR-17 · Compartir enlace** (17.1–17.5): Toast «Enlace copiado» + «Ver»; «La hoja no se cierra por si quiere
+  compartir también un formato.»; háptica de éxito. Vista previa Open Graph con fondo negro y el logo, sin datos. Con
+  la app, App Link a Ver Hit; sin ella, la tienda y el Hit tras instalar (**enlace diferido**: fuera por D7).
+- **SHR-18 · Enlace de Hit no disponible** (Compartir · Flujo 18, petición 10; **hecho en F15.7**): cabecera «Hit» ·
+  «Hit no disponible» · «No podemos mostrar este Hit. Comprueba el enlace o descubre otros Hits en el ranking.» · «Ir
+  al ranking» (emblema `videocam_off`); sin conexión, la variante de PRF-N04.7. No dice el motivo (borrado, archivado
+  o no visible). Solo si el Hit se abre por enlace y antes de haberlo visto; sustituye a `hit_own_not_found` en ese
+  caso.
+- **Imágenes**: la página Imágenes trae las de Compartir (vídeos, tarjetas, sticker); el cierre de Compartir ya usa la
+  foto del podio (F15.1). La música sigue en GA-DESIGN (B51).
+
 ---
 
 ## Gestionar Hits propios y Hits ocultos (no dibujado)
+
+> **Superado** por el Figma del 2026-11-28: Perfil · Flujos 11–13 (PRF-N11–N13, abajo; F15.3 y F15.4) y Ajustes ·
+> Flujo 09 (SET-N09). «Ocultar» pasa a llamarse **«Archivar»** en todos los textos. Lo de esta sección queda como
+> histórico (los endpoints siguen valiendo).
 
 El plan los mete en la 4.0.0 («gestionar Hits propios»; P18 «Ajustes … más Hits ocultos») y el contrato los cubre,
 pero **el Figma no dibuja ninguna pantalla, menú ni confirmación** para ocultar, editar o borrar un Hit propio, ni la
@@ -865,6 +984,36 @@ pantalla «Hits ocultos» (sources §B: «Pantallas pendientes en el Figma»). N
 
 Hoy (v1, Android): pulsación larga en una miniatura → hoja Ocultar / Editar / Eliminar → `HitPopup` de confirmación;
 Ajustes → «HITs ocultos» con restaurar y borrar.
+
+## PRF-N11 — Archivar un Hit (Perfil · Flujo 11; F15.3, F15.4)
+
+- **11.1** Mis Hits · Superados: «En Mis Hits, mantener pulsada la miniatura de un Hit abre su menú.»
+- **11.2** «Menú · Hit» (C10): «El menú ofrece Editar inicio, Archivar y Eliminar. Eliminar va en rojo, con icono
+  rojo.»
+- **11.3** Toast «Hit archivado» + «Deshacer»: «El Hit desaparece de tu perfil al momento. «Deshacer» lo devuelve a su
+  sitio.» (el Deshacer es solo de Android).
+- **Android**: igual desde Perfil y desde Ver Hit; «Deshacer» = `PATCH /v2/hits/{id}/visibility {hidden:false}`
+  (`UndoArchive`), 8 s (B31). Producto del Figma: «Si es tu mejor marca, sigue en el ranking y sigue contando en tus
+  métricas»; **D1**: el archivado **no** cuenta en el ranking (como el API), y los textos lo dicen así. Por un enlace,
+  un Hit archivado da «Hit no disponible» (SHR-18). Fuera los textos «Ocultar» y «oculto(s)».
+
+## PRF-N12 — Editar el inicio de un Hit (Perfil · Flujo 12; F15.3)
+
+- **12.1** menú → «Editar inicio». **12.2** «Se abre Revisar Hit con el inicio actual marcado. El botón dice «Guardar
+  cambios».» (Revisar Hit en modo edición: `upload.md` UPL-09.6, con −1s/+1s y los tiradores). **12.3** «El usuario
+  mueve el inicio un segundo antes (0:13) y guarda.» **12.4** «Vuelve a tu perfil con un toast de confirmación. El Hit
+  se reproduce desde el nuevo inicio.» Toast «Inicio del Hit guardado».
+- **Datos**: solo el segundo de inicio, `PATCH /v2/hits/{id}` `{segments}` (el peso no se edita, D12).
+- **Superado**: título «Editar inicio», botón «Guardar inicio» y Toast «Inicio guardado.» de F6.4.
+
+## PRF-N13 — Eliminar un Hit (Perfil · Flujo 13; F15.3)
+
+- **13.1** menú → «Eliminar». **13.2** Dialog Destructive «¿Eliminar este Hit?» · «Se borrará el vídeo de tu
+  {ejercicio} de {peso} y dejará de contar en tus métricas. No se puede deshacer.»; si es el Hit que cuenta en el
+  ranking, además «Saldrás del ranking de {ejercicio} o contará tu siguiente mejor Hit». Botones «Cancelar» /
+  «Eliminar». **13.3** Toast «Hit eliminado» («El Hit desaparece de tu perfil.»).
+- **Datos**: `DELETE /v2/hits/{id}` (D24). Desde Ver Hit, al borrar se vuelve atrás.
+- **Superado**: el diálogo genérico de F6.4.
 
 ---
 
@@ -898,8 +1047,8 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | Q1 | StreetHIT se dibuja en todo el perfil (y la ficha DS la llama **BODYHIT**), pero el plan lo deja para después y v2 no lo tiene. ¿Se pinta con 2 disciplinas en la 4.0.0? | Flujo 01 r0c0/r1c0; DS Ficha de estadísticas r1c0 («BODYHIT») | 2 disciplinas; tabla, leyenda y filtro sin StreetHIT |
 | Q2 | **Ranking global** (celda y pantalla PRF-05) dibujado; plan «4.1»; sin API. ¿Se oculta la celda en la 4.0.0? Si entra: definición («los **once** ejercicios oficiales», pero el catálogo dibujado tiene 10), paginación, «Tu posición», vacío, qué Hit abre la fila | Flujo 01 r0c0; Flujo 05 r0c1–r1c2 | Ocultar la celda y PRF-05 hasta H2 |
 | Q3 | **Cara a cara** dibujado; plan «4.1». ¿Entra? (Calculable salvo puestos) | Flujo 06 r1c1 | Si entra, sin «#3/#4» |
-| Q4 | **Gestionar Hits propios** (ocultar, editar, borrar): no hay diseño. ¿Dónde vive (pulsación larga en la miniatura, menú en el visor de tu Hit)? ¿Confirmaciones y textos? El visor de tu propio Hit dibuja «Denunciar» (el API lo rechaza con `RANK_SELF_REPORT`) | Ninguna página; Ranking/Flujo 06 r0c2 | Pedir pantallas; mientras, el comportamiento de hoy |
-| Q5 | **Hits ocultos** (P18) no aparece en la lista de Ajustes dibujada. ¿Dónde está la entrada y cómo es la pantalla? ¿Los ocultos salen en la pestaña Hits del dueño (con qué marca) o no? | Flujo 04 r0c1–r1c1 | No salen en el perfil; solo en Ajustes (H5) |
+| Q4 | **Resuelta** por el Figma del 2026-11-28 (PRF-N11–N13, C10; F15.3/F15.4). Histórico: **Gestionar Hits propios** (ocultar, editar, borrar): no hay diseño. ¿Dónde vive (pulsación larga en la miniatura, menú en el visor de tu Hit)? ¿Confirmaciones y textos? El visor de tu propio Hit dibuja «Denunciar» (el API lo rechaza con `RANK_SELF_REPORT`) | Ninguna página; Ranking/Flujo 06 r0c2 | Pedir pantallas; mientras, el comportamiento de hoy |
+| Q5 | **Resuelta** (SET-N09, F15.4; D1). Histórico: **Hits ocultos** (P18) no aparece en la lista de Ajustes dibujada. ¿Dónde está la entrada y cómo es la pantalla? ¿Los ocultos salen en la pestaña Hits del dueño (con qué marca) o no? | Flujo 04 r0c1–r1c1 | No salen en el perfil; solo en Ajustes (H5) |
 | Q6 | Estados del perfil **propio** (cargando, sin conexión, error) y Resumen/Progreso **sin Hits**: no dibujados (el Índice anuncia «08 Invitado y estados», sin PDF) | Índice Área · Perfil | DS Skeleton para cargar; Empty State de error como PRF-06.4; C3 a cero o Empty State |
 | Q7 | ¿La cabecera se colapsa al hacer scroll (Header Compact) o se va con el contenido? | DS Header; no dibujado en Perfil | Compact fijo |
 | Q8 | Datos de cabecera a `null` (sin país, sin peso, sin altura, sin edad, género distinto) | No dibujado | «—» en datos; sin bandera si no hay país |
@@ -924,7 +1073,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | Q27 | Tocar **tu** foto en tu perfil: ¿abre el visor? | DS Visor («desde el ranking o desde el perfil»); no dibujado | Sí, mismo visor |
 | Q28 | Denuncia: ¿selección inicial?, ¿botón deshabilitado sin motivo?, ¿campo de comentario (sobre todo en «Otro motivo»)?, ¿enviando y error? | Flujo 09 r0c1–r1c2 | Sin selección + botón deshabilitado; campo opcional al elegir «Otro motivo»; error con Toast |
 | Q29 | Mensaje al compartir el perfil de **otro**: el dibujado es «Mira mi perfil en HitBosss» | Flujo 03 r6c3 | «Mira el perfil de {username} en HitBosss» |
-| Q30 | Abrir `hitbosss.app/<usuario>` sin sesión o con un usuario que ya no existe | No dibujado | Login y volver al perfil; Empty State «no encontrado» |
+| Q30 | Abrir `hitbosss.app/<usuario>` sin sesión o con un usuario que ya no existe. **Resuelta** (PRF-N04, F15.7) | No dibujado (hasta el Figma del 2026-11-28) | Login y volver al perfil; Empty State «no encontrado» |
 | Q31 | Valor inicial de los contadores del vídeo (HitPoints, puesto) | Storyboard r2c0 (07, 08) | HP desde 0; puesto desde N |
 | Q32 | Fondo de la fase 2: ¿último fotograma congelado o el vídeo sigue? | Storyboard r1c1–r2c2 | Último fotograma congelado (la duración total no incluye más vídeo) |
 | Q33 | Compartir un Hit que ya no cuenta (`position: null`): ¿fila Ranking global sin puesto? | Documentación r2c0 | Ocultar la fila |
@@ -944,7 +1093,9 @@ Rutas bajo `app/src/main/java/com/hitbosss/`.
 |---|---|---|
 | `presentation/feature/profile/ProfileScreen.kt` (1115 l.) | Perfil v1: cabecera, pestañas Marcas/HITS, segmento Ranking/Grupos/Eventos, tarjetas de grupo y evento, `SportMarksCard` con TOP %, rejilla de HITs con Subidos/En ranking y píldoras de deporte, `HitThumb`, menú ⋮ (Compartir/Denunciar/Cancelar), `ReportDialog` con comentario libre, `shareProfile` con `deeplink/profile/{userId}` | **Se rehace** con C1–C9. Se **borra**: todo lo de grupos y eventos (`RecordTab`, `ProfileGroupCard`, `ProfileEventCard`, `StatExerciseRow`/`StatTotalRow`), TOP %, `HitSubSegment`, píldoras `SportFilter`, `ProfileMenuSheet` y `ReportDialog` (pasan a PRF-09.1/09.2), `shareProfile` (pasa a `hitbosss.app/<username>`). Se **aprovecha**: la idea de `HitThumb` (Coil `VideoFrameDecoder` + `videoFrameMillis`, cambiando el segundo, H4) y `rememberExerciseTitleResolver` |
 | `presentation/feature/profile/ProfileViewModel.kt` | Carga `GET users/profile/:id` + dos `GET ranking/:sport` para TOP %; borrar/ocultar/editar HIT; denunciar usuario; `RefreshCoordinator` + refresco por antigüedad | **Se adapta**: v2 (`/users/{id}`, `/users/{id}/hits`, `/progress`, `/users/{id}/report`), sin rankings v1. Se conservan el patrón de recarga (RefreshCoordinator, pull-to-refresh, guarda de concurrencia) y, si Q4 lo confirma, las acciones de Hit sobre v2 |
-| `presentation/feature/profile/HiddenHitsScreen.kt` / `HiddenHitsViewModel.kt` | Ajustes → HITs ocultos (v1 `GET ranking/hits/hidden`, restaurar, borrar) | **Se adapta** a `GET /v2/hits/hidden`, `PATCH …/visibility`, `DELETE`; la UI la define `settings.md` (Q5) |
+| `presentation/feature/profile/HiddenHitsScreen.kt` / `HiddenHitsViewModel.kt` | Ajustes → HITs ocultos (v1 `GET ranking/hits/hidden`, restaurar, borrar) | **Se adapta** a `GET /v2/hits/hidden`, `PATCH …/visibility`, `DELETE`; la UI la define `settings.md` (Q5). **Hoy**: `feature/settings/ArchivedHits*` (F15.4) |
+| (4.0) `presentation/feature/hit/OwnHitActions*`, `EditHitStartRoute/ViewModel` | — | «Menú · Hit», Archivar con Deshacer, Eliminar y Editar inicio (C10, PRF-N11–N13; F15.3/F15.4) |
+| (4.0) `presentation/feature/link/LinkUnavailableScreen.kt` | — | «Pantalla / Enlace no disponible» de perfil y Hit (PRF-N04, SHR-18; F15.7) |
 | `presentation/feature/profile/CompleteProfileScreen.kt` / `…ViewModel.kt` | Completar perfil tras el registro | Fuera de esta área (`login.md`) |
 | `presentation/feature/hit/HitActions.kt` | `HitActionsViewModel`: denunciar HIT; exportar con Media3 (720×1280, `LAYOUT_SCALE_TO_FIT`, overlay de cabecera, outro 3 s con zoom y glitch, reintento sin efectos, compartir el crudo si falla) y compartir por `FileProvider` | **Se rehace el export** según ANI-SH (1080×1920, 30 fps, fases, overlays animados, audio del cierre). Se **aprovecha**: `runTransform` (Transformer → corrutina), descarga a caché, `shareFile`, la estrategia de reintento. Denunciar HIT pasa a `POST /v2/hits/{id}/report` con motivo (`ranking.md`) |
 | `presentation/feature/hit/HitVideoBranding.kt` | Dibuja con Canvas la tarjeta blanca semitransparente (nivel, rank, ejercicio, peso, fecha, points) y el outro (manAndWoman + logo + «DEMUESTRA \| COMPITE \| MEJORA» + badges) | **Se rehace**: cabecera de fase 1, tarjeta de fase 2 y cierre de fase 3 del Figma. Se reutiliza el enfoque (Canvas → bitmap/overlay) y `decode`/`drawCover` |

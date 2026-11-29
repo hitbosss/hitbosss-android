@@ -8,6 +8,7 @@
 > objetivo de fuerza, 19 · Eliminar un objetivo de fuerza, 20 · Añadir un registro desde Progreso, 21 · Ver un
 > registro, 22 · Editar un registro, 23 · Eliminar un registro (text.md, overview y todas las teselas; zooms de las
 > zonas medidas). Última revisión: 2026-11-17.
+> **Revisado contra el Figma del 2026-11-28 (F15.10)**: Flujos 15–23 sin cambios de texto ni de notas.
 >
 > Convenciones: medidas en pt del Figma = dp en Android (390 × 844). «≈» = medido con zoom, no viene de una ficha
 > del DS. Los textos van como están en `text.md` (sin mayúsculas); `[MAYÚS]` = el estilo los pinta en mayúsculas.

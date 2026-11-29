@@ -8,6 +8,10 @@
 > Consultado de apoyo: Foundations (Typography, Space & Radius), Navigation (Page Indicator, Header), Perfil/Flujo 09
 > (hoja de denuncia). API: `hitbosss-api/.claude/specs/4.0/02-contract-v2.md`, `openapi-v2.yaml`, `00-decisions.md`,
 > `sources.md`, `src/utils/helpers/getLevels.js`. Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`) y con F13.2, F13.fix-1,
+> F15.1, F15.3 y F15.7: secciones nuevas de la página Ranking («Hero · Los 12 ejercicios» y «33 · Live Activity y
+> notificación de subida»), carrusel de Ver Hit, menú de tu Hit y enlace de Hit no disponible. En los Flujos 01–14,
+> 09B y la Exploración el Figma nuevo no cambia textos ni notas.
 
 ## Resumen
 
@@ -39,7 +43,9 @@ flowchart TD
   R -- fila --> H[RNK-07.1 Ver Hit]
   Y -- tu fila --> H
   H -- Peso --> P[RNK-07.2 Comprobar peso]
-  H -- Compartir --> SH[profile.md · Compartir Hit]
+  H -- desliza --> H
+  H -- Compartir --> SH[profile.md · Compartir Hit · ANI-SH → SHR con F15.13]
+  H -- ⋯ en tu Hit --> MH[profile.md · C10 Menú · Hit]
   H -- Denunciar --> D[Hoja de denuncia · propuesta]
   H -- Ver perfil --> PR[profile.md · Perfil de otro]
   R -- foto de una fila --> V[RNK-08.2 Visor de foto]
@@ -104,6 +110,8 @@ Coordenadas de cada marco en pt (x, y) dentro de su PDF; todos miden 390 × 844.
 | RNK-08.1 | Punto de partida (= RNK-01.1, tap en la foto) | Flujo 08 · r0c0, r1c0 (520, 264) | Happy path |
 | RNK-08.2 | Visor de la foto de un competidor | Flujo 08 · r0c1, r1c1 (1030, 264) | Happy path |
 | — | Exploración · Tu posición fija (A Android, B Android scroll, C iOS) | Exploración · r0c0–r1c2 | Wireframe: **no se construye** (ver nota en RNK-06) |
+| RNK-HERO | Sección «Hero · Los 12 ejercicios» (Figma 2026-11-28) | `.fig`, página Ranking | Referencia de fotos (no es pantalla) |
+| RNK-LA | Sección «33 · Live Activity y notificación de subida» (Figma 2026-11-28) | `.fig`, página Ranking | → `upload.md` UPL-NOT |
 
 Pantallas distintas a construir: Ranking (con sus estados, barra compacta y búsqueda), hoja Todos los ejercicios,
 5 hojas de filtro, Ver un Hit, hoja Comprobar peso y visor de foto. Total documentado: **37 marcos** de los flujos
@@ -133,6 +141,7 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
   9. **Tab bar** (DS `Tab Bar`), y 754–844: Ranking (activo) · Comunidad · Progreso · Perfil (ver Preguntas Q21).
 - **Hero (una página del carrusel)**:
   - Foto a sangre del ejercicio (local, no del API) con degradado oscuro a la izquierda/abajo para legibilidad.
+    **Las 9 páginas llevan foto desde F15.1** (RNK-HERO).
   - Overline a (16, 24): nombre de la disciplina en ejercicios («Powerhit») o «Sumatorio» en el sumatorio;
     Label/M (Barlow 13, 4 %, mayúsculas), `#CCCCCC`.
   - Título: nombre del ejercicio («Sentadilla», «Press de banca» en dos líneas) o de la disciplina en el sumatorio
@@ -272,6 +281,20 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
 - **Notas del Figma**: Qué ocurre: «Sin datos guardados: mensaje claro, icono de error y botón Reintentar.»
 - **Datos**: cualquier error del API distinto de red (`INTERNAL`, `RATE_LIMITED`…). `RANK_NEAR_NO_LOCATION` y
   `RANK_FILTER_INVALID` tienen tratamiento propio (RNK-04.10). Traducir por `errorCode`, nunca por status.
+
+---
+
+## RNK-HERO — «Hero · Los 12 ejercicios» (sección nueva del Figma del 2026-11-28)
+
+- **Literal**: «Cada grupo tiene su cabecera (suma de todos sus ejercicios) y debajo los Hero de cada ejercicio. Cada
+  Hero lleva su foto: Power Hit con hombre, Cross Hit con mujer y Street Hit con hombre negro; las cabeceras de grupo
+  muestran la tarima vacía de la disciplina. En PowerHit, Peso Muerto y Peso Muerto Sumo cuentan como uno: si el
+  usuario tiene los dos, se suma su mejor marca.» Grupos: «PowerHit · 4 ejercicios, suma de 3», «CrossHit · 3
+  ejercicios», «StreetHit · 3 ejercicios» (fuera, B3).
+- La suma de 3 en PowerHit es la de `OFFICIAL_SLOTS` del API («· 3 ejercicios» del sumatorio, `OFFICIAL_LIFTS`).
+- **Android (F15.1)**: las 9 fotos de la página Imágenes (sin las 4 de StreetHit) a 1170 × 600 en
+  `res/drawable-nodpi/im_hero_*` (`RankingCarousel.heroPhoto()`, nunca nulo): sumatorios con la tarima vacía. Sustituye
+  a las 4 de antes y cierra H16. «Exploración · Tu posición fija» de la página Imágenes es solo del wireframe: no se usa.
 
 ---
 
@@ -580,7 +603,7 @@ mide lo que su contenido (no a pantalla completa).
        izquierda y «Desde 140 kg» (Label/M/SemiBold `#6B6B6B`) a la derecha.
      - Borde 1 dp `#E6E6E6` y sombra suave en toda la tarjeta.
   4. **Tarjetas vecinas** asomando a izquierda y derecha (≈34 dp visibles, más bajas y atenuadas) y **Page
-     Indicator** centrado bajo la tarjeta (y ≈783). Ver «Deslizar» abajo.
+     Indicator** centrado bajo la tarjeta (y ≈783). Ver «Deslizar» abajo y «Carrusel de Hits del dueño (F13.2)».
 - **Textos**: «{username}» (dibujado «Marcos Vidal», H7), «{n} Hits subidos», «Ver perfil», «Powerhit», «Sentadilla»,
   «#16», «Peso», «Compartir», «Denunciar», «Peso levantado», «HitPoints», «{kg} KG», «{hp} HP», «{Nivel}»,
   «Desde {umbral} kg».
@@ -593,11 +616,17 @@ mide lo que su contenido (no a pantalla completa).
   - Atrás (flecha o sistema) → vuelve al ranking con el scroll y los filtros intactos.
   - **Deslizar** a los Hits del mismo competidor en otros ejercicios: dibujado, pero `sources.md` lo deja para la
     **4.1** («deslizar entre Hits (4.1)»). En la 4.0 propuesta: un solo Hit, sin vecinas ni indicador (Q16). **Superado por F13.2** (José, 2026-11-26): carrusel con `ownerBests`, igual que iOS.
+- **Tu Hit** (F15.3): en vez de «Denunciar», el «⋯» abre el «Menú · Hit» (`profile.md` C10: Editar inicio · Archivar
+  · Eliminar). Archivar deja el Toast con «Deshacer»; eliminar vuelve atrás.
 - **Estados** (no dibujados; el índice cita «el vídeo de un Hit cargando o fallido» en un flujo «Invitado y sesión»
   que no existe en el Figma, Q25). Propuesta:
   - Cargando el Hit: skeleton de la tarjeta. Cargando el vídeo: el `VideoPlayer` de hoy (spinner hasta el primer
     fotograma y fundido de 200 ms).
   - `HIT_NOT_FOUND` (borrado u ocultado; el ranking puede ir 20 min por detrás, D27) → `HitPopup` genérico y cerrar.
+    **Hoy (F13.fix-1)**: Dialog y atrás solo si no queda ninguna página; una vecina que da 404 se quita del carrusel.
+  - **Abierto por un enlace** (Figma 2026-11-28, Compartir · Flujo 18; **F15.7**): «Hit no disponible» o «Sin
+    conexión» a pantalla entera («Pantalla / Enlace no disponible», `profile.md` SHR-18 y PRF-N04), con «Ir al
+    ranking» y la flecha al Ranking; solo antes de haber visto el Hit.
   - Error de vídeo → mensaje sobre la tarjeta con «Reintentar».
 - **Datos**: `GET /api/v2/hits/{hitId}?unit` → `HitDetail`:
 
@@ -613,7 +642,8 @@ mide lo que su contenido (no a pantalla completa).
   | HitPoints | `hitPoints` |
   | Nivel del pie | `levelWeight` (propuesta; Q29) |
   | «Desde {umbral} kg» | límite inferior del nivel (no lo da el API: H2) |
-  | Ocultar «Denunciar» | `isOwn == true` |
+  | Ocultar «Denunciar» | `isOwn == true` (y el «⋯» de C10 en su lugar) |
+  | Páginas del carrusel | `ownerBests[] {sport, exercise, hitId}` (F13.2) |
 
   Desde una fila de `official` (sin `hitId`): abrir `hits[0].hitId` (propuesta, Q17).
 - **Notas del Figma**: Qué ocurre: «Vídeo con sello de verificación, acciones y datos del Hit. Al pulsar play, el
@@ -629,6 +659,22 @@ mide lo que su contenido (no a pantalla completa).
   → `POST /api/v2/hits/{hitId}/report` `{ reason, comment? }` (comentario ≤ 1000; no mandar `comment: null`, omitir la
   clave) → 201 `{ reportId }`. Errores: `RANK_SELF_REPORT` (no debería ocurrir: se oculta), `RANK_REPORT_REASON_INVALID`,
   `RANK_COMMENT_INVALID`, `HIT_NOT_FOUND`. Repetir se permite.
+
+### Carrusel de Hits del dueño (F13.2, F13.fix-1)
+
+Sustituye a Q16/H8 («un solo Hit», 4.1) por decisión de José (2026-11-26), igual que iOS.
+- **Páginas**: `HitDetail.ownerBests` (los Hits que cuentan del dueño, en el orden de `bests`; ejercicios desconocidos y
+  `official` fuera). Un Hit abierto que **no** está en `ownerBests` (un Hit archivado o superado, p. ej.) sustituye a la
+  entrada de su ejercicio, como dice el OpenAPI; con una sola página, sin carrusel ni indicador.
+- **Pager**: `HorizontalPager`; las vecinas asoman más pequeñas y atenuadas; Page Indicator del DS bajo la tarjeta, con
+  la barra en el paso activo (DS, Q1), no los 13 pasos fijos del dibujo.
+- **Peticiones**: `GET /v2/hits/{id}` de la página visible y sus 2 vecinas, una sola vez cada una (el género del
+  dueño, una vez). Con un cambio de unidades se recargan las páginas cargadas.
+- **Vídeo**: reproductor solo en la página asentada (`settledPage`); al deslizar se pausa y se suelta el de la
+  anterior. Las vecinas se pintan **sin fotograma** (la tarjeta sin vídeo, `HitCardEmpty` si cargan o fallan): así no
+  se descarga el vídeo entero de cada una.
+- **Acciones y hojas** (Peso, Compartir, Denunciar / ⋯) son las del Hit visible. Enlaces y notificaciones comparan con
+  el Hit visible (`VISIBLE_HIT_ID` en la entrada de la pila).
 
 ## RNK-07.2 — Hoja «Comprobar peso»
 
@@ -879,7 +925,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 | H13 | **Nacional sin país**: pendiente en backend (lista vacía y `me: null` hoy, o 409). | Si el perfil no tiene país, deshabilitar «Nacional» o mostrar aviso (pendiente de G2). |
 | H14 | **Denuncia de Hit**: el API tiene motivo de lista cerrada (`inappropriate_content`, `spam`, `offensive_language`, `other`) + `comment` ≤ 1000; el Figma no dibuja la denuncia de un Hit (sí la de perfil) y la 3.x solo manda comentario. | Reutilizar la hoja de perfil (RNK-07.1). Textos finales de los motivos: los pone la app (STATUS del API). |
 | H15 | **Fila `official`** trae `hits[]` en vez de `hitId`: el Figma no dice qué Hit abre. | Abrir `hits[0]` (Q17). |
-| H16 | **Fotos del hero** por ejercicio: no vienen del API y el Figma solo dibuja 4 (sumatorio Powerhit, Sentadilla, Press de banca, Peso muerto). | Exportar del Figma las 9 (pedir a diseño las que faltan). |
+| H16 | **Fotos del hero** por ejercicio: no vienen del API y el Figma solo dibuja 4 (sumatorio Powerhit, Sentadilla, Press de banca, Peso muerto). | Exportar del Figma las 9 (pedir a diseño las que faltan). **Resuelto** (Figma 2026-11-28, RNK-HERO; F15.1). |
 | H17 | **Género por fila**: el ranking no lo devuelve (solo el filtro). No hace falta para pintar, pero sí para saber qué rangos mostrar en ranking mixto. | Ver H2/Q11. |
 | H18 | **Ranking sin conexión persistido** (nota de RNK-01.5): 4.1 según `sources.md`. | 4.0: solo lo que está en memoria. |
 | H19 | **Límite 50/min** en todo v2: ranking + 2 `/summary` por cambio de filtro + páginas + búsqueda. | Debounce en búsqueda, no prefetch de muchas páginas, «Ver» con ventana (RNK-06). |
@@ -888,7 +934,8 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 
 1. **Page Indicator**: el DS (Navigation · Page Indicator: «El paso activo es la barra de 20 px») mueve la barra al
    paso activo; en los flujos la barra se queda siempre en el primer paso y el activo es un punto blanco (Flujo 02
-   r0c0–r0c2, Flujo 01 r0c0). Propuesta: seguir el DS. Además, sin StreetHit son 9 pasos, no 13.
+   r0c0–r0c2, Flujo 01 r0c0). Propuesta: seguir el DS. Además, sin StreetHit son 9 pasos, no 13. (Así se hizo en el
+   carrusel del ranking y en el de Ver Hit, F13.2.)
 2. **Tu fila en la lista**: DS Ranking Card tipo «Mi» = fila negra `#111111` a ancho completo (Ficha · Ranking Card
    r2c0); Flujo 06 r1c1 = fila rosa `#FEF0EF` dentro del contenedor. ¿Cuál? ¿Y si tu fila es del podio (1–3)?
 3. **Placeholder de búsqueda** «Buscar competidor o círculo» (Flujo 05 r0c2): no hay círculos en la 4.0.
@@ -974,6 +1021,9 @@ Rutas bajo `app/src/main/java/com/hitbosss/`.
   fundido al primer fotograma): moverlo a un sitio compartido y adaptarlo a «bucle desde `liftStart` hasta el final»
   (hoy `REPEAT_MODE_OFF` y `seekSeconds` = performedAt v1) y a la reproducción completa de Comprobar peso.
 - `presentation/feature/hit/VideoCache.kt`: tal cual.
+- **Hoy (4.0)**: Ver Hit en `presentation/feature/hit/HitDetailScreen.kt` / `HitDetailViewModel.kt` / `HitCard.kt`
+  (carrusel F13.2), menú de tu Hit en `OwnHitActions*` (F15.3), enlace no disponible en
+  `feature/link/LinkUnavailableScreen.kt` (F15.7), fotos del hero en `RankingCarousel.heroPhoto()` (F15.1).
 - `presentation/feature/hit/HitActions.kt` → `shareVideo` (exportación con overlay y outro, Media3): se reutiliza
   alimentado desde `HitDetail` (inicio = `segments.liftStart`); `report` pasa a v2 con `reason` + `comment`.
   `HitVideoBranding.kt` y `HitVideoEffects.kt`: los usa la exportación (`profile.md` decide si cambian).

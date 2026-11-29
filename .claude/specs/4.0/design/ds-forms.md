@@ -6,6 +6,9 @@
 > Ficha · Notificación de subida; Notificación de subida · Android; Ficha · Live Activity; Live Activity · iOS; las 2
 > «Etiqueta». Contraste con pantallas: Login/Flujo 02, 03 y 05, Ranking/Flujo 09, Login/Flujo 06,
 > Animaciones/Documentación · Live Activity y notificación de subida. Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con la LIBRARY del 2026-11-28: la Notificación de subida pasa a 4 × 8 (nota
+> en su sección; manda `upload.md` UPL-NOT). En Switch solo cambia la descripción («On = bg/brand. Off = muted con
+> borde (Android)…»), igual que lo que hace Android; el resto de fichas, sin cambios.
 
 ## Resumen
 
@@ -635,6 +638,14 @@ fun HbExerciseSelector(
 
 ## Notificación de subida · Android (10.02)
 
+> **Al día (F15.10)**: en la LIBRARY del 2026-11-28 la ficha pasa de Formato 3 × Estado 5 a **4 × 8** («Ejes de
+> variante: Formato (4) · Estado (8). El chip solo existe con la subida en curso.»): formato nuevo **Alternativa a Live
+> Activity** y estados nuevos **Preparando** («Preparando tu vídeo»), **Varios Hits** («Subiendo 2 Hits» · «1 de 2 ·
+> 40 %», acción «Ver») y **Detenida** («Subida detenida» · «Abre HitBosss para continuar», acción «Abrir»). Sonido
+> solo en Hit publicado y Error. Hecho en **F15.8**; la tabla completa de 8 estados, cuándo sale cada uno y los
+> canales están en `upload.md` UPL-NOT, que manda. Lo de abajo es la ficha de 5 estados (2026-11-17); el chip de Live
+> Update sigue pendiente (D6, F15.12).
+
 - **Referencia**: Ficha · Notificación de subida (r0c0 descripción y anatomía; r1c0–r2c1 variantes; r2c0–r3c1
   temas y notas); hoja Notificación de subida · Android r0c0: filas Subiendo (y 24), Sin conexión (y 208), Hit
   publicado (y 392), Cancelada (y 558), Error (y 724); columnas Contraída (x 24), Expandida (x 424), Chip (x 824).
@@ -656,6 +667,8 @@ fun HbExerciseSelector(
 - **Expandida**: lo mismo + la acción.
 - **Chip barra de estado**: «En Android 16 es una Live Update: además aparece el chip en la barra de estado.» Solo
   dibujado en Subiendo y Sin conexión.
+- **Alternativa a Live Activity** (nuevo, 2026-11-28): barra dentro de la app para sistemas sin actividad en directo;
+  solo Subiendo y Hit publicado (`upload.md` UPL-NOT).
 
 ### Contenido por estado (textos literales del Figma)
 
@@ -694,7 +707,8 @@ cápsula, texto «65 %» blanco 12 sp negrita.
   (Requisitos de la plataforma: confirmarlos con la documentación oficial al implementar.)
 - **Antes de Android 16**: `setProgress(100, pct, false)`; la barra toma el color de acento, así que en Sin conexión
   no puede ser gris sin teñir también el icono (Preguntas 12).
-- **Canal**: el Figma no lo especifica. Se mantiene el actual: importancia `DEFAULT` sin sonido ni vibración,
+- **Canal**: el Figma no lo especifica (2026-11-17; el del 2026-11-28 pide «Sonar solo en Hit publicado y Error»: desde
+  F15.8 Publicado va al canal de alertas y Cancelada al silencioso, `upload.md` UPL-NOT). El canal de progreso se mantiene como estaba: importancia `DEFAULT` sin sonido ni vibración,
   `setOnlyAlertOnce(true)`, visibilidad `PUBLIC` en bloqueo (requisito «sigue en la pantalla de bloqueo»; con `LOW`
   algunos fabricantes la ocultan, motivo ya documentado en `HitUploadService`). En curso: categoría `PROGRESS`,
   servicio en primer plano `dataSync`. Terminales: no fijas, se cierran al tocarlas (`autoCancel`).

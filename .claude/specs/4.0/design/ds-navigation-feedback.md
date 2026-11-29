@@ -10,6 +10,8 @@
 > Pantallas Especiales/00 · Fundamentos; Design System/Buttons/Ficha · FAB y Ficha · Tab Bar · Subir hit;
 > Design System/Foundations (Colour, Typography, Space & Radius, Elevation, Icons, Equivalencias).
 > Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con la LIBRARY y las «Novedades» del 2026-11-28: ver «Figma del 2026-11-28»
+> tras los Hallazgos clave (componentes de pantalla nuevos que usan estas piezas).
 >
 > Las medidas y colores salen del vector del PDF (no a ojo): rectángulos, radios, grosores, opacidades y hex exactos.
 > 1 pt del Figma = 1 dp en Android. Las «Etiqueta · componente principal» son solo rótulos
@@ -70,6 +72,25 @@
 9. Movimiento: el único dato es el **Spinner: 1 vuelta cada 800 ms, lineal** (`motion/duration/spinner`). Shimmer del
    Skeleton: barrido lineal en bucle de izquierda a derecha, sin duración. Colapso del Header, Toast y Page Indicator:
    sin animación definida.
+
+## Figma del 2026-11-28
+
+- **Fichas de esta spec**: solo cambia la descripción de Tab Bar, Tab Bar Item y Skeleton (`figma-2026-11-28.md` §2:
+  «Navigation bar de Material 3. Barra: bg/subtle · activa: píldora bg/brand-subtle…», «Formas en bg/muted que imitan
+  el contenido.»), y lo que dicen coincide con lo que ya hace Android. Dialog, Toast, Alert y Empty State, sin cambios.
+- **Componentes de pantalla nuevos** («Novedades para desarrollo», tarjeta «Componentes»; según el Figma viven en
+  «HITBOSSS DESIGN», no en la LIBRARY). No son piezas del DS de Android: se montan con las de esta spec.
+
+  | Figma | Qué es | Piezas | Spec · tarea |
+  |---|---|---|---|
+  | Pantalla / Bloqueo | Actualización obligatoria y mantenimiento: pantalla completa sin X ni atrás, con isotipo | Isotipo + bloque de texto + Button Primary | `login.md` LOG-10.1 (pendiente, F15.6), LOG-10.2 (pendiente, F15.16) |
+  | Pantalla / Iniciar sesión · capa «Aviso · Sesión caducada» | Aviso en línea en Iniciar sesión | **Alert** Info | `login.md` LOG-10.4 (F15.5) |
+  | Sesión caducada en mitad del uso | Diálogo sobre la pantalla en uso | **Dialog** Default | `login.md` LOG-10.3 (F15.5) |
+  | Pantalla / Enlace no disponible | Perfil o Hit por enlace no disponible y sin conexión | Header Nav + **Empty State** (Invitado / Sin conexión) | `profile.md` PRF-N04, SHR-18 (F15.7) |
+  | Pantalla / Hits archivados | Cuadrícula de archivados | Header Nav + miniaturas + **Empty State** Vacío + Spinner | `settings.md` SET-N09 (F15.4) |
+  | Menú · Hit | Menú flotante de un Hit propio | List Item sin chevron sobre superficie flotante | `profile.md` C10 (F15.3) |
+  | Perfil / Fila de foto | «Cambiar foto» + enlace rojo «Eliminar foto» | Avatar + Button | `settings.md` SET-N02 (pendiente, F15.15) |
+  | Toast con «Deshacer» | «Hit archivado» | **Toast** con acción (8 s, B31) | `profile.md` PRF-N11 (F15.4) |
 
 ## Tokens que usan estos componentes
 

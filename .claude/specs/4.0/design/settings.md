@@ -8,6 +8,9 @@
 > medida, 05 · Hits pendientes, 06 · Ver las reglas de HitBosss, 07 · Guía para grabar un Hit, 08 · Usar la
 > calculadora de HitPoints, 09 · Soporte y ayuda, 10 · Feedback y comunidad, 11 · Invitar amigos, 12 · Cerrar sesión,
 > 13 · Eliminar cuenta; Indice/Área · Ajustes; Perfil/Flujo 04. Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`) y con F13.1, F15.2,
+> F15.4 y F15.9: numeración nueva (abajo), flujos nuevos SET-N01 (Añadir tu foto), SET-N02 (Eliminar tu foto),
+> SET-N04 (Redes sociales) y SET-N09 (Hits archivados), y SET-14.1 superada.
 >
 > Rutas abreviadas en esta spec: `Ajustes/F01` = `Scope-ref/Ajustes/Flujo 01 · Editar tu perfil/`, etc. Coordenadas
 > en pt del lienzo (como `text.md`). Todos los marcos miden 390 pt de ancho y empiezan en y = 264; en cada PDF de
@@ -21,8 +24,9 @@ perfil** (`Perfil/F04`, ver `profile.md`). Agrupa la cuenta (editar perfil, idio
 lo de competir (Hits pendientes, reglas, guía para grabar, calculadora), la ayuda (feedback, soporte, invitar) y la
 sesión (cerrar sesión, eliminar cuenta), más la versión de la app al pie.
 
-Alcance de producto: «Ajustes igual que hoy, **más Hits ocultos**» (P18). **El Figma no dibuja Hits ocultos en
-ningún sitio** (ni la fila, ni la pantalla, ni la acción de ocultar un Hit): ver SET-14.1 (propuesta) y Preguntas.
+Alcance de producto: «Ajustes igual que hoy, **más Hits ocultos**» (P18). ~~El Figma no dibuja Hits ocultos en
+ningún sitio~~ → **superado**: el Figma del 2026-11-28 los dibuja como **Hits archivados** (Ajustes · Flujo 09,
+SET-N09; hecho en F15.4). SET-14.1 queda como histórico.
 
 No hay opción de **tema**: la 4.0 tiene modo oscuro (plan del rediseño) y la app sigue el tema del sistema; todos
 los componentes del DS tienen variante Light/Dark. No aparece nada de **notificaciones** en Ajustes (fuera de la
@@ -51,8 +55,34 @@ flowchart LR
   S --> I[SET-11.1 Hoja Compartir app]
   S --> LO[SET-12.1 ¿Cerrar sesión?] -->|Cerrar sesión| A[Pantalla de acceso]
   S --> DE[SET-13.1 ¿Eliminar cuenta?] -->|Eliminar OK| A
-  S -.->|propuesta, sin Figma| HO[SET-14.1 Hits ocultos]
+  S --> AR[SET-N09 Hits archivados] --> ARM[Menú · Hit: Mostrar en el perfil / Eliminar]
+  E -->|Hacer una foto, cámara denegada| CP[SET-N01.7 Permiso de cámara]
 ```
+
+## Numeración del Figma del 2026-11-28
+
+El Figma nuevo renumera los flujos de Ajustes. **Los ids de esta spec no cambian** (los citan tareas, STATUS, tests y
+comentarios del código); los flujos que no existían llevan el prefijo `SET-N` y el número nuevo del Figma.
+
+| Figma 2026-11-28 | Id en esta spec | Hecho en |
+|---|---|---|
+| 01 · Añadir tu foto (01.1–01.8) | SET-01.2, SET-01.3 + SET-N01 (01.7 permiso, 01.8 error) | F8.2, F15.9 |
+| 02 · Eliminar tu foto (02.1–02.6) | SET-N02 | pendiente (F15.15, D2) |
+| 03 · Editar tu perfil | SET-01.1, SET-01.5 | F8.2, F13.1, F15.9 |
+| 04 · Redes sociales (04.1–04.8) | SET-01.4 + SET-N04 | F8.2, F13.1, F15.9 |
+| 05 · Privacidad y seguridad | SET-02.x | — |
+| 06 · Cambiar idioma | SET-03.1 | — |
+| 07 · Cambiar el sistema de medida | SET-04.x | — |
+| 08 · Hits pendientes | SET-05.x | — |
+| 09 · Hits archivados (09.1–09.5) | SET-N09 (sustituye a SET-14.1) | F15.4 |
+| 10 · Ver las reglas de HitBosss | SET-06.x | — |
+| 11 · Guía para grabar un Hit | SET-07.x | — |
+| 12 · Usar la calculadora de HitPoints | SET-08.1 | pendiente (F15.11, D5) |
+| 13 · Soporte y ayuda | SET-09.1 | — |
+| 14 · Feedback y comunidad | SET-10.1 | — |
+| 15 · Invitar amigos | SET-11.1 | F15.2 (logos) |
+| 16 · Cerrar sesión | SET-12.1 | — |
+| 17 · Eliminar cuenta | SET-13.1 | — |
 
 ## Inventario
 
@@ -89,9 +119,15 @@ Los ids usan la numeración de las **carpetas** (Flujo 01–13). El índice del 
 | SET-11.1 | Hoja «Compartir app» | Ajustes/F11 r0c1, r1c1 (x 1030) | Happy path |
 | SET-12.1 | Diálogo «¿Quieres cerrar sesión?» | Ajustes/F12 r0c1, r1c1 (x 1030); destino x 1540 | Happy path |
 | SET-13.1 | Diálogo «¿De verdad quieres eliminar tu cuenta?» + toast de error | Ajustes/F13 r0c1, r1c1 (x 1030); destino x 1540; error x 2050 (r0c2, r1c2) | Happy path; Error |
-| SET-14.1 | Hits ocultos (**propuesta, sin Figma**) | — | — |
+| SET-14.1 | Hits ocultos (**propuesta, sin Figma**) — **superada por SET-N09 (F15.4)** | — | — |
+| SET-N01.7 | Permiso de cámara («Necesitamos tu cámara») | Figma 2026-11-28 · Ajustes · F01 · 01.7 (Novedades) | Error |
+| SET-N01.8 | Error al guardar la foto | Ajustes · F01 · 01.8 | Error |
+| SET-N02.1–02.6 | Eliminar tu foto (perfil con foto, Editar perfil con «Eliminar foto», foto eliminada, perfil sin foto, salir sin guardar, error) | Ajustes · F02 (Novedades) | Happy path; Confirmación; Error |
+| SET-N04.1–04.8 | Redes sociales (sin redes, hoja, primera red, tres redes, máximo alcanzado, quitar una, perfil sin redes, perfil con 4) | Ajustes · Flujo 04 · Redes sociales | Happy path; Límite |
+| SET-N09.1–09.5 | Hits archivados (fila en Ajustes, cuadrícula, menú, Toast, vacío) | Ajustes · F09 (Novedades) | Happy path; Vacío |
 
-Total: 27 pantallas/estados del Figma + 1 propuesta.
+Total: 27 pantallas/estados del Figma de 2026-11-17 + 1 propuesta (superada) + los flujos nuevos del 2026-11-28
+(SET-N01.7–01.8, N02, N04, N09: 21 marcos).
 
 ---
 
@@ -131,8 +167,10 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
      - `language` · «Idioma» · valor «Español» · chevron.
      - `weight` · «Sistema de medida» · valor «Métrico» · chevron.
      - `lock` · «Privacidad y seguridad» · chevron.
-  3. `Section Header` «Competir» + tarjeta con 4 `List Item`:
+  3. `Section Header` «Competir» + tarjeta con 4 `List Item` (**5 desde el Figma del 2026-11-28**, +56 px):
      - `history` · «Hits pendientes» · DS `Badge` Count rojo (16 pt, número blanco: «3») a la izquierda del chevron.
+     - **Nuevo (F15.4)**: `archive` · «Hits archivados» · chevron, justo debajo de Hits pendientes y **siempre
+       visible** (también sin archivados) → SET-N09.2.
      - `gavel` · «Reglas de HitBosss» · chevron.
      - `videocam` · «Guía para grabar un Hit» · chevron.
      - `calculate` · «Calculadora de HitPoints» · chevron.
@@ -150,7 +188,7 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
 - **Estados**: solo happy path. El badge **desaparece** cuando no hay Hits pendientes (F05, nota). No hay carga,
   vacío ni sin conexión dibujados (el índice anunciaba «Invitado y sin conexión», no existe).
 - **Interacción y navegación**: toda la fila es zona táctil. Editar perfil → SET-01.1; Idioma → SET-03.1;
-  Sistema de medida → SET-04.1; Privacidad → SET-02.1; Hits pendientes → SET-05.1; Reglas → SET-06.1; Guía →
+  Sistema de medida → SET-04.1; Privacidad → SET-02.1; Hits pendientes → SET-05.1; Hits archivados → SET-N09.2; Reglas → SET-06.1; Guía →
   SET-07.1; Calculadora → SET-08.1; Feedback → SET-10.1; Soporte → SET-09.1; Invita → SET-11.1; Cerrar sesión →
   SET-12.1; Eliminar cuenta → SET-13.1. Atrás → Mi perfil. Al volver a la pantalla (onResume) se relee el número de
   Hits pendientes y el valor de Idioma (puede haber cambiado en el sistema).
@@ -188,6 +226,10 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
      helper «Instagram, TikTok, Facebook, X, YouTube o Strava. Añade solo las que quieras mostrar.»
      Red recién añadida (r0c4): campo vacío **con foco** (borde 2 pt negro, DS Text Field Focused), placeholder
      «Tu usuario de Facebook» y X.
+     > **Superado (F13.1, F15.9; Figma 2026-11-28 · Ajustes · Flujo 04)**: 9 redes (las 6 de arriba + Threads,
+     > Snapchat y Telegram; sin WhatsApp, D3), **máximo 4**, contador «n de 4» en la cabecera de la sección, ayuda
+     > «Puedes mostrar hasta 4 redes en tu perfil.» y, con 4, sin «Añadir red social» y con el aviso en línea. Ver
+     > SET-N04.
   5. `Section Header` «Datos personales».
      - Etiqueta «Género» + DS `Segmented Control` (Segment, 2 ítems) «Hombre» / «Mujer»; seleccionado = relleno
        negro y texto blanco.
@@ -205,7 +247,7 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
   personales», «Género», «Hombre», «Mujer», «Fecha de nacimiento», «País», «¿Buscas tu peso o tu altura?», «Se
   actualizan desde Progreso › Físico, junto al resto de tus medidas.», «Guardar cambios».
   Validación (r0c6): la etiqueta aparece como «Usuario» y el error «Solo letras, números y guion bajo (3–20
-  caracteres).» (ver Preguntas: la regla real es D14). Error de guardado (r1c7): toast «No se han podido guardar
+  caracteres).» (ver Preguntas: la regla real es D14). El Figma del 2026-11-28 ya no dibuja esa regla. Error de guardado (r1c7): toast «No se han podido guardar
   los cambios» + acción «Reintentar».
   Dinámicos: fecha `dd/MM/yyyy` (en es); país `{CÓDIGO} ({nombre del país})` con el código en mayúsculas.
 - **Estados**:
@@ -271,6 +313,9 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
   `List Item`: icono `image` · «Elegir de la galería» · chevron; icono `image` (en el Figma es el mismo icono; se
   propone `photo_camera`, que no está en la tabla de equivalencias del DS) · «Hacer una foto» · chevron; `delete` · «Eliminar foto» (Destructive, sin chevron).
 - **Textos**: «Foto principal», «Cerrar», «Elegir de la galería», «Hacer una foto», «Eliminar foto».
+- **Superado (Figma 2026-11-28, Petición 07)**: la hoja **ya no lleva «Eliminar foto»** (solo galería y cámara; hoy
+  Android tampoco la tiene, B25). Quitar la foto pasa a ser el enlace rojo «Eliminar foto» de Editar perfil
+  (SET-N02, F15.15). Si se niega la cámara: SET-N01.7.
 - **Interacción**: Elegir de la galería → SET-01.3. Hacer una foto → cámara del sistema. Eliminar foto → quita la
   foto en el formulario (avatar al placeholder «S»; se aplica al guardar). Cerrar / tocar el scrim / arrastrar →
   cierra.
@@ -305,6 +350,7 @@ Total: 27 pantallas/estados del Figma + 1 propuesta.
   (r0c4: «Elige Facebook»). Tocar una ya añadida: no dibujado (propuesta: no hace nada).
 - **Notas del Figma**: «Las redes ya añadidas aparecen marcadas.» **Desarrollo**: «Cada red es un campo
   independiente. Se pueden añadir varias (Instagram, TikTok, Facebook, X, YouTube, Strava) y quitar con la X.»
+- **Al día (F13.1)**: la hoja lista las 9 redes del API (con scroll) y no se abre con 4 redes (SET-N04).
 
 ## SET-01.5 — Diálogo «¿Salir sin guardar?»
 
@@ -634,7 +680,8 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
   2. Tarjeta de resultado 358×≈178 pt, esquinas ≈24 pt, fondo negro con imagen a la derecha (brazo en tensión con luz
      roja, degradado a negro hacia la izquierda): arriba a la izquierda «Tus HitPoints» (pequeño, mayúsculas, gris
      claro); debajo el número en display blanco muy grande (≈96 pt); arriba a la derecha, solo con resultado, DS
-     `Tag` oscuro con el nivel («Avanzado»).
+     `Tag` oscuro con el nivel («Avanzado»). Hoy Android no lo pinta (B29); **D5 → F15.11** (pendiente): selector de
+     ejercicio (el de Subir Hit) y el Tag con `LevelTable`, como iOS. El Figma del 2026-11-28 sigue sin ejercicio.
   3. Etiqueta «Género» + `Segmented Control` «Hombre» / «Mujer».
   4. Dos bloques de entrada lado a lado (175×84 pt, esquinas ≈20 pt, fondo gris, 8 pt entre ellos): etiqueta
      «Peso corporal» / «Peso levantado» (mayúsculas, gris) y valor en display grande (≈34 pt) + unidad «KG» pequeña.
@@ -704,7 +751,8 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
 
 - **Referencia**: `Ajustes/F11` r0c1, r1c1; marco x 1030. Zoom: F11 1030,820 390×320 escala 3.
 - **Estructura**: `Sheet Header` «Compartir app» + «Cerrar»; texto gris; fila de 6 accesos (círculo gris claro
-  ≈48 pt con las iniciales «WA», «IG», «FB», «TT», «X», «@» como marcador de icono, y debajo la etiqueta en
+  ≈48 pt con las iniciales «WA», «IG», «FB», «TT», «X», «@» como marcador de icono — **F15.2**: DS «Botón red
+  social» M Según tema con el logo de cada red; correo = «@» de texto, como el Figma —, y debajo la etiqueta en
   mayúsculas gris): «WhatsApp», «Instagram», «Facebook», «TikTok», «X», «Correo»; debajo, campo con borde y esquinas
   ≈12 pt con el enlace «hitbosss.app/invita/thereal-jg» y botón negro pequeño «Copiar» a la derecha.
 - **Textos**: «Compartir app», «Cerrar», «Comparte la app y compite con tus amigos en el ranking.», «WhatsApp»,
@@ -792,17 +840,91 @@ mínima con componentes del DS (para no bloquear; **confirmar antes de programar
 
 ---
 
+## Flujos nuevos del Figma del 2026-11-28
+
+> Fuente: «Novedades para desarrollo» (Ajustes · F01, F02, F09; peticiones 05, 07 y 08) y la página Ajustes
+> (Flujo 04 · Redes sociales, Android) del `.fig` del 2026-11-28. Sin PDF en `Scope-ref`: los textos salen del `.fig`
+> (`figma-2026-11-28.md` §0). Las notas «Qué ocurre» van literales.
+
+## SET-N01 — Añadir tu foto (Ajustes · Flujo 01)
+
+Es el recorrido de SET-01.1 → SET-01.2 → SET-01.3 visto desde un perfil **sin foto**, con dos estados nuevos.
+- **01.1–01.6** (ya en SET-01.x): «Sin foto, el perfil muestra tus iniciales.» · «Sin foto solo aparece «Añadir
+  foto».» · «La hoja ofrece galería o cámara. No incluye eliminar.» · «El usuario elige la foto que quiere usar.» ·
+  «La foto ya se ve en el formulario y aparecen «Cambiar foto» y «Eliminar foto».» · «Vuelve al perfil con la nueva
+  foto.» Android no pinta «Eliminar foto» hasta F15.15 (SET-N02).
+- **SET-N01.7 — Permiso de cámara** («Aparece si se niega la cámara al elegir «Hacer una foto».»). Textos: «Necesitamos
+  tu cámara» · «Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.» · «Dar
+  permiso» / «Ahora no». **Hecho en F15.9** a pantalla completa con el Empty State «Permiso» (como el marco, no como
+  diálogo aunque la petición 07 diga «diálogo»), con `paneTitle`; «Dar permiso» vuelve a pedir el permiso o, si el
+  sistema ya no lo enseña, abre los ajustes de la app; al volver con permiso, la cámara se abre una sola vez. Sustituye
+  al Toast `auth_profile_photo_camera_denied` de F8.2.
+- **SET-N01.8 — Error al guardar** («La foto sigue en pantalla para no perderla y se puede reintentar.»): el Toast de
+  error de SET-01.1 con «Reintentar» (ya estaba).
+
+## SET-N02 — Eliminar tu foto (Ajustes · Flujo 02) — pendiente (F15.15)
+
+- **Qué dibuja**: 02.1 perfil con foto · 02.2 Editar perfil con foto: «Cambiar foto» y, debajo, el **enlace rojo
+  «Eliminar foto»** (componente nuevo «Perfil / Fila de foto») · 02.3 foto eliminada: avatar con las iniciales y botón
+  «Añadir foto» · 02.4 perfil sin foto · 02.5 «¿Salir sin guardar?» (SET-01.5) · 02.6 error al guardar con
+  «Reintentar».
+- **Notas**: «Con foto aparecen «Cambiar foto» y el enlace «Eliminar foto».» · «El avatar pasa a las iniciales y el
+  botón a «Añadir foto».» · «El perfil vuelve a mostrar tus iniciales.» · «Si sales sin guardar, la app avisa. Con «No
+  guardar» la foto se conserva.» · «El cambio sigue en pantalla y se puede reintentar.» Sin diálogo propio: se aplica
+  con «Guardar cambios»; después las iniciales salen también en el ranking y en el cromo (petición 08).
+- **Android**: espera al API (D2: `removeProfilePic`, API F6.15). Hasta entonces sigue B25 (sin «Eliminar foto»).
+
+## SET-N04 — Redes sociales (Ajustes · Flujo 04)
+
+- **Pantallas**: 04.1 sin redes · 04.2 hoja «Añadir red social» (SET-01.4) · 04.3 primera red · 04.4 tres redes ·
+  04.5 máximo alcanzado · 04.6 quitar una red · 04.7 perfil sin redes · 04.8 perfil con 4 redes.
+- **Reglas del Figma**: 10 redes (Instagram, WhatsApp, Telegram, TikTok, X, Facebook, YouTube, Threads, Snapchat,
+  Strava); contador «n de 4»; con 4 de 4 desaparece «Añadir red social» y sale un `Alert` en línea «Has llegado al
+  máximo de 4 redes» · «Quita una para poder añadir otra.»; perfil sin redes: sin fila; con 4, caben en una fila.
+- **Hecho (F13.1 + F15.9)**:
+  - Las **9 redes del API** (D3: WhatsApp **no** es red social; solo sale en Compartir app). Nombres en el API:
+    `instagram`, `tiktok`, `facebook`, `x`, `youtube`, `strava`, `threads`, `snapchat`, `telegram` (migración 0013).
+  - Máximo 4 (`USER_SOCIALS_LIMIT` / `USER_SOCIALS_INVALID` → Toast sin «Reintentar»). Un campo vacío **cuenta** para
+    el contador y el máximo.
+  - Contador `{n} de 4`; ayuda sin redes «Añade hasta 4 redes para mostrarlas en tu perfil.», con alguna «Puedes
+    mostrar hasta 4 redes en tu perfil.»; con 4, sin botón y con `HbAlert` (04.1/04.4/04.5).
+  - Perfil (PRF-01 C1): `HbSocialNetworkButton` S Blanco por red (F15.2); sin redes, sin fila.
+- **Superado**: el helper «Instagram, TikTok, Facebook, X, YouTube o Strava…» de SET-01.1 y la Pregunta 10 (límite).
+
+## SET-N09 — Hits archivados (Ajustes · Flujo 09)
+
+Sustituye a SET-14.1 (**F15.4**). Archivar un Hit se hace desde el perfil (`profile.md` PRF-N11).
+- **SET-N09.1 Ajustes**: fila «Hits archivados» (`archive`) en Competir, «justo debajo de «Hits pendientes»»,
+  siempre visible.
+- **SET-N09.2 Hits archivados**: `Header` Nav «Hits archivados»; sobre el gris de Ajustes, el recuento «{n} Hits
+  archivados» (plural) y la explicación; cuadrícula de 3 `HbHitThumbnail` del perfil (8 entre columnas, 16 entre filas)
+  con su Tag de estado. Tocar → Ver Hit; mantener pulsada → «Menú · Hit». Paginación de 50 en 50 (A21) con Spinner al
+  pie; cargando = Spinner; error = Empty State con «Reintentar».
+  - Figma: «Solo tú los ves. Si alguno es tu mejor marca, sigue en el ranking.» y etiqueta En ranking/Superado.
+  - **D1** (un archivado **no** cuenta en el ranking, como el API): copy propio «Solo tú los ves. Mientras estén
+    archivados, no cuentan en el ranking.» y la etiqueta siempre «Superado» (el API los da `beaten`).
+- **SET-N09.3 Menú del Hit**: «Mostrar en el perfil» (`unarchive`) · «Eliminar» (rojo); Eliminar con el Dialog de
+  PRF-N13.
+- **SET-N09.4**: «El Hit sale de la lista y vuelve a su sitio en tu perfil.» Toast «Hit visible en tu perfil».
+- **SET-N09.5 Vacío**: Empty State Vacío «No tienes Hits archivados» · «Cuando archives un Hit desde tu perfil,
+  aparecerá aquí. Solo tú los verás.»
+- **Datos**: `GET /v2/hits/hidden?offset&limit&unit`; mostrar = `PATCH /v2/hits/{id}/visibility {hidden:false}`;
+  eliminar = `DELETE /v2/hits/{id}`. Código: `feature/settings/ArchivedHits*` y `feature/hit/OwnHitActions*`.
+- Sale de Privacidad (SET-02.1 vuelve a tener solo los dos documentos).
+
+---
+
 ## Huecos frente al API
 
 | # | Qué pinta el diseño | Qué falta | Propuesta |
 |---|---|---|---|
-| 1 | «Eliminar foto» (SET-01.2) | `PATCH personal-info` no permite quitar la foto (`profile_pic_url` solo se escribe al subir fichero). | Backend: aceptar `profilePic=null` (o `DELETE /api/users/{id}/profile-pic`) que ponga la columna a NULL y borre el objeto S3. Hasta entonces, ocultar «Eliminar foto». |
+| 1 | «Eliminar foto» (SET-01.2; en el Figma nuevo, SET-N02) | `PATCH personal-info` no permite quitar la foto (`profile_pic_url` solo se escribe al subir fichero). | Backend: aceptar `profilePic=null` (o `DELETE /api/users/{id}/profile-pic`) que ponga la columna a NULL y borre el objeto S3. Hasta entonces, ocultar «Eliminar foto». **D2 → API F6.15 (`removeProfilePic`) y F15.15.** |
 | 2 | Quitar redes con la X (SET-01.1) | `upsertUserSocialNetworks` solo se ejecuta si el array tiene elementos: **enviar `[]` no borra nada**, así que no se puede quitar la última red. | Backend: tratar `socialNetworks: []` como «borrar todas». |
-| 3 | YouTube y Strava | El catálogo `social_network` solo tiene `instagram`, `x`, `facebook`, `tiktok`, con FK desde `user_social_network`: guardar `youtube`/`strava` falla. | Migración con las dos filas (`base_url` incluida). Añadirlas también al enum de iOS y a los iconos de marca. |
+| 3 | YouTube y Strava | El catálogo `social_network` solo tiene `instagram`, `x`, `facebook`, `tiktok`, con FK desde `user_social_network`: guardar `youtube`/`strava` falla. | Migración con las dos filas (`base_url` incluida). Añadirlas también al enum de iOS y a los iconos de marca. **Resuelto** (migración 0013, F13.1: 9 redes). |
 | 4 | Regla del nombre «3–20, letras, números y guion bajo» | D14 y la BBDD: 3–16, letras, números, `.` y `_`. El `PATCH` v1 no valida formato. | La app valida con D14 y usa `GET /v2/usernames/{u}/availability`; el texto del error, el de `USERNAME_INVALID` (§1 del contrato) o el que decida diseño. |
-| 5 | Hits ocultos (P18) | El API v2 sí lo tiene (`GET /v2/hits/hidden`, `PATCH …/visibility`); lo que falta es el diseño. | SET-14.1. |
+| 5 | Hits ocultos (P18) | El API v2 sí lo tiene (`GET /v2/hits/hidden`, `PATCH …/visibility`); lo que falta es el diseño. | ~~SET-14.1~~ → SET-N09 (F15.4). El Figma quiere que sigan en el ranking: D1 dice que no. |
 | 6 | Enlace de invitación `hitbosss.app/invita/{…}` | No existe ninguna ruta de invitación ni código de referido; `hitbosss.app` solo está previsto para deeplinks (P17, `assetlinks.json`). | Decidir: enlace genérico a la web/tiendas (p. ej. `https://hitbosss.app`) o ruta `/invita/{username}` que redirija a la tienda. Sin backend, compartir el enlace de la tienda como hoy. |
-| 7 | Nivel en la calculadora («Avanzado») sin elegir ejercicio | Los umbrales de nivel son por ejercicio (`TutorialThresholds`, `getLevels` por deporte); no hay tabla «sin ejercicio». | Producto define la tabla; mientras, no mostrar el `Tag`. |
+| 7 | Nivel en la calculadora («Avanzado») sin elegir ejercicio | Los umbrales de nivel son por ejercicio (`TutorialThresholds`, `getLevels` por deporte); no hay tabla «sin ejercicio». | Producto define la tabla; mientras, no mostrar el `Tag` (B29). **D5 → F15.11**: selector de ejercicio, como iOS. |
 | 8 | Hits pendientes por contexto (Grupos, Eventos) | v2 no tiene contextos (P2). | Solo «Ranking» (ver Preguntas). |
 | 9 | Lista de Hits pendientes | Es local: si se reinstala la app o se cambia de móvil, se pierden (el servidor no lista pendientes y los caduca a los 14 días, P16). | Aceptado por diseño («Se eliminará de tu dispositivo…»). |
 | 10 | Foto de perfil | Límite de 5 MB por imagen y solo `image/*`; hoy Android sube el fichero tal cual. | Redimensionar (p. ej. lado mayor 1080 px) y comprimir JPEG antes de subir. |
@@ -812,7 +934,7 @@ mínima con componentes del DS (para no bloquear; **confirmar antes de programar
 
 1. **Hits ocultos** (P18) no aparece en el Figma (ni fila, ni pantalla, ni acción de ocultar un Hit en Perfil/Ver
    Hit). ¿Se diseña o vale la propuesta SET-14.1? Si en la 4.0 no se puede ocultar un Hit, la lista solo tendría
-   los ocultados desde las 3.x.
+   los ocultados desde las 3.x. → **Resuelta** por el Figma del 2026-11-28: Hits archivados (SET-N09, F15.4).
 2. **Índice vs. carpetas**: el índice numera los flujos de otra forma, no incluye «Hits pendientes» y anuncia «13 ·
    Invitado y sin conexión» (2 pantallas) que no existe. Sin modo invitado (P3). ¿Cómo es Ajustes sin conexión
    (filas que necesitan red: guardar perfil, sistema de medida, eliminar cuenta)? Propuesta: Toast de error del DS.
@@ -835,7 +957,8 @@ mínima con componentes del DS (para no bloquear; **confirmar antes de programar
    de países; selector de fecha del sistema)? ¿Límites de edad? (hoy Android solo deja 18–90 años, pero D18 tiene
    tramo subjunior ≤ 18).
 10. **Redes**: ¿el «@» es un prefijo visual (se guarda sin él) o parte del valor? ¿Qué pasa al tocar una red «Ya
-    añadida» en la hoja? Con las 6 añadidas, ¿se oculta «Añadir red social»? ¿Hay límite de longitud (hoy 30)?
+    añadida» en la hoja? Con las 6 añadidas, ¿se oculta «Añadir red social»? ¿Hay límite de longitud (hoy 30)? → **En parte resuelta**: máximo 4 redes y sin «Añadir red social» con 4
+    (SET-N04, F13.1/F15.9).
 11. **Textos legales**: el Figma trae un **resumen** con fechas «pendiente de completar» / «se completará en el
     lanzamiento» y dice que todo está en Firebase. El texto legal real (es/en) está en iOS
     `Legal+Localizable.xcstrings` (`privacyPolicyFullText`, `termsAndConditionFullText`, 12–14 secciones, «1 de
@@ -860,7 +983,7 @@ mínima con componentes del DS (para no bloquear; **confirmar antes de programar
     `feedback@hitbosss.com`. ¿Direcciones finales? ¿Cuál es la cuenta de Instagram para «Mensaje de Instagram»?
 18. **Invitar**: la fila dice «Invita a tus amigos», el índice «Invitar amigos» y la hoja «Compartir app». ¿Mensaje
     que acompaña al enlace? ¿Formato del enlace (`thereal-jg` lleva guion, que no vale como nombre de usuario)?
-    Faltan iconos (los círculos llevan iniciales).
+    Faltan iconos (los círculos llevan iniciales). → Iconos **resueltos** (F15.2, «Botón red social»).
 19. **Idioma en Android 8–12** (`minSdk 26`): no existe la pantalla del sistema de idioma por app. ¿Se acepta un
     selector propio solo en esas versiones?
 20. **Errores no dibujados**: cambio de sistema de medida, cerrar sesión, carga inicial de Editar perfil, estado
@@ -881,7 +1004,7 @@ Hoy, en `app/src/main/java/com/hitbosss/`:
 | `settings/PrivacyPolicyScreen.kt` / `PrivacyPolicyData.kt` | Solo política, solo en español, sin términos. | **Se rehace** con SET-02.1–02.3. Texto legal: generar un `.kt` con script Python desde iOS `Legal+Localizable.xcstrings` (es/en, política y términos), no a mano. Compartir el componente con el pie legal de Login (`LegalScreens`). |
 | `settings/TutorialScreen.kt`, `ExerciseTutorialScreen.kt`, `TutorialComponents.kt`, `TutorialViewModel.kt` | Lista por deporte con tarjetas de imagen, umbrales oficiales en un popup, detalle con secciones coloreadas, reproductor. | **UI se rehace** (SET-07.1/07.2). Se reutiliza `VideoPlayer`, la lógica de tabla kg/lbs de `TutorialThresholdTable` y el `isMetric` del VM (mejor, del sistema de medida cacheado). |
 | `settings/TutorialData.kt`, `TutorialDataEn.kt`, `TutorialThresholds.kt` | Contenido es/en de 7 ejercicios + 2 «official», `videoUrl`, umbrales M/F en kg, lbs y Points. | **Se reutiliza el contenido**: umbrales (fuente de verdad frente al Figma), URLs de vídeo, textos (adaptar a descripción / técnica / cómo grabar en viñetas). Sentadilla y Snatch con el texto nuevo del Figma. |
-| `presentation/feature/profile/HiddenHitsScreen.kt` / `HiddenHitsViewModel.kt` | Rejilla de miniaturas, menú largo (restaurar/eliminar), confirmaciones, API v1. | Lógica reutilizable (restaurar, borrar, invalidar). Migrar a `GET /v2/hits/hidden`, `PATCH /v2/hits/{id}/visibility`, `DELETE /v2/hits/{id}`. UI según SET-14.1 cuando se confirme. |
+| `presentation/feature/profile/HiddenHitsScreen.kt` / `HiddenHitsViewModel.kt` | Rejilla de miniaturas, menú largo (restaurar/eliminar), confirmaciones, API v1. | Lógica reutilizable (restaurar, borrar, invalidar). Migrar a `GET /v2/hits/hidden`, `PATCH /v2/hits/{id}/visibility`, `DELETE /v2/hits/{id}`. UI según SET-14.1 cuando se confirme. **Hoy (F15.4)**: `feature/settings/ArchivedHitsScreen.kt` / `ArchivedHitsViewModel.kt` (SET-N09). |
 | `presentation/feature/hit/SavedHitsScreen.kt` (+ `SavedHitsViewModel`, `data/local/SavedHitStore.kt`, `domain/model/SavedHit.kt`) | «HITS guardados»: filtro por contexto, selección + botón Subir, ver vídeo, borrar. | **UI se rehace** como SET-05.1–05.3 (botón «Subir» por fila, Empty State). El modelo local cambia con la subida v2 (`clientHitId`, desglose, segmentos; sin `contextType`/grupo/evento): ver `upload.md`. |
 | `presentation/navigation/AppNavHost.kt` | Rutas `SETTINGS`, `EDIT_PROFILE`, `CALCULATOR`, `COMMUNITY_RULES`, `TUTORIALS`, `tutorialsExercise(apiKey)`, `HIDDEN_HITS`, `PRIVACY_POLICY`, `SAVED_HITS` (+ deeplink `savedhits`). | Se mantienen las rutas que encajan; añadir términos, bloques de reglas y sistema de medida (hoja, sin ruta). |
 | `res/values*/strings.xml` | Claves `settings_*`, `calculator_*`, `saved_hits_*`, `hit_restore_*`… en es/en. | Reutilizar claves cuyo texto coincida; el resto, claves nuevas con el literal del Figma. Inglés: de iOS (búsqueda inversa en `Localizable.xcstrings`) cuando exista; si no, redactarlo. |

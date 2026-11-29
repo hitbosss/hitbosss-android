@@ -47,13 +47,18 @@ Dynamic Island) tiene su equivalente Android en el propio Figma: se usa ese.
 | `profile.md` | Mi ficha, mi progreso, compartir perfil, ajustes, ranking global, perfil de otro, opciones, foto; compartir Hit | Perfil, Animaciones (Compartir Hit) |
 | `metrics-physical.md` | Métricas · Físico (peso, músculo, grasa, objetivos, registros, fotos) | Metricas/Fisico |
 | `metrics-strength.md` | Métricas · Fuerza (ejercicio, módulos, objetivos, registros) | Metricas/Fuerza |
-| `settings.md` | Ajustes (13 flujos) | Ajustes |
+| `settings.md` | Ajustes (13 flujos; 17 en el Figma del 2026-11-28) | Ajustes |
 | `adaptive.md` | Pantallas especiales: plegables y tablets (window size classes) | Pantallas Especiales (00–04, también 02 · Ver Hit) |
+| `figma-2026-11-28.md` | Qué cambia en el Figma del 2026-11-28 frente al de 2026-11-17 (Novedades, Sharering, Imágenes, LIBRARY) | `.fig` exportados el 2026-11-28 (sin PDF) |
 
 ## Ids
 
 - Pantallas: `<ÁREA>-<flujo>.<n>`, p. ej. `RNK-01.1` (Ranking, flujo 01, primera pantalla). Áreas: `LOG`, `RNK`
   (Ver Hit es `RNK-07`), `UPL`, `PRF`, `MTF` (físico), `MTS` (fuerza), `SET`, `TUT`, `ANI`, `ADP`. Las tareas citan estos ids.
+- **Figma del 2026-11-28**: renumera Ajustes y Perfil. Los ids de las specs **no cambian**; cada spec tiene su tabla
+  «Numeración del Figma del 2026-11-28». Los flujos nuevos llevan `N` y el número nuevo (`SET-N09.2`, `PRF-N11.3`); los
+  del Flujo 10 de Login, `LOG-10.x`; Sharering y Compartir · Flujo 18, `SHR-15…18` (en `profile.md`); las secciones
+  nuevas de Ranking, `RNK-HERO` y `RNK-LA`.
 - Componentes del Design System: el nombre del Figma (`Button`, `Ranking Card`, `Tu posición`…). En Compose,
   `Hb` + nombre en inglés sin espacios (`HbButton`, `HbRankingCard`, `HbYourPosition`).
 
@@ -93,6 +98,22 @@ Para las specs del Design System, cada componente lleva: para qué sirve y cuán
 propiedades (tipo, tamaño, estado); medidas (alto, padding, radio, icono, tipografía) y tokens de color por
 estado en claro y oscuro; comportamiento (pulsado, deshabilitado, foco, animación); accesibilidad; lo propio de
 Android (equivalente Material 3); y la **API Compose propuesta** (`@Composable fun HbButton(...)`).
+
+## Estado de las specs (2026-11-29)
+
+**F15.10**: specs al día con el Figma del 2026-11-28 (fuente de los cambios: `figma-2026-11-28.md`) y con lo hecho en
+F13–F15.9. Lo sustituido se marca «Superado (tarea o decisión)» sin borrar el histórico. Los flujos nuevos del Figma
+no tienen PDF en `Scope-ref`: sus textos salen del `.fig`.
+
+| Spec | Qué entró |
+|---|---|
+| `login.md` | LOG-10.1–10.4 (sesión caducada F15.5; actualización obligatoria F15.6 y mantenimiento F15.16, pendientes) |
+| `ranking.md` | RNK-HERO (fotos, F15.1), RNK-LA (→ `upload.md`), carrusel de Ver Hit (F13.2, F13.fix-1), menú de tu Hit (F15.3), enlace no disponible (F15.7) |
+| `upload.md` | UPL-NOT con 8 estados y sonidos (F15.8); Revisar Hit en modo edición (F15.3) |
+| `profile.md` | Numeración nueva, PRF-N04 (F15.7), PRF-N11–N13 y C10 «Menú · Hit» (F15.3/F15.4), SHR (Sharering, F15.13 pendiente) |
+| `settings.md` | Numeración nueva, SET-N01.7–01.8 (F15.9), SET-N02 (F15.15 pendiente), SET-N04 (F13.1/F15.9), SET-N09 (F15.4) |
+| `ds-actions.md` | 2.06 Botón red social (F15.2) |
+| `ds-forms.md`, `ds-navigation-feedback.md`, `ds-content.md`, `metrics-*.md` | Notificación 4 × 8, componentes de pantalla nuevos, revisión sin cambios; borrar fotos de progreso (D9, F15.14 pendiente) |
 
 ## Estado de las specs (2026-11-17)
 

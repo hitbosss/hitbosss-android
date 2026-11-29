@@ -12,6 +12,10 @@
 > tu Hit»), `Indice/Área · Ranking`, las fichas del DS citadas. API: `hitbosss-api/.claude/specs/4.0/02-contract-v2.md`,
 > `00-decisions.md`, `sources.md` §B, `src/docs/openapi-v2.yaml`, `HitbosssApi.kt` (v1 que sigue).
 > Última revisión: 2026-11-17.
+> **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md` §3g: «Novedades», página
+> Ranking · «33 · Live Activity y notificación de subida» y LIBRARY «Notificación de subida» 4 × 8) y con F15.8: la
+> notificación pasa a **8 estados** (UPL-NOT). Revisar Hit en modo edición (Perfil · Flujo 12): UPL-09.6. En los
+> Flujos 09–14 y 09B el Figma nuevo no cambia textos ni notas.
 >
 > Medidas en pt del Figma = dp en Android (marco 390 × 844). «≈» = medido sobre la tesela/zoom, no viene en el DS.
 > Los textos van como en `text.md` (sin las mayúsculas del estilo); los literales entre comillas son strings.
@@ -94,7 +98,7 @@ flowchart TD
 | UPL-09.A2 | Subida en pausa sin conexión | Flujo 09 · r0c9–r0c10, r1c10 | Error |
 | UPL-09.A3 | No se pudo subir (aviso emergente) | Flujo 09 · r0c10, r1c10 (x≈9190) | Error |
 | UPL-09.A4 | Subida cancelada (aviso emergente) | Flujo 09 · r0c11, r1c11 | Error |
-| UPL-NOT.1–5 | Notificación de subida (Subiendo, Sin conexión, Publicado, Cancelada, Error) | DS/Notificacions · Notificación de subida · Android; Animaciones/Documentación · Live Activity… | 5 estados × contraída/expandida + chip |
+| UPL-NOT.1–8 | Notificación de subida (Subiendo, Sin conexión, Publicado, Cancelada, Error; **nuevos** Preparando, Varios Hits, Detenida) | DS/Notificacions · Notificación de subida · Android; Animaciones/Documentación · Live Activity…; Figma 2026-11-28: Ranking · «33 · Live Activity…» y LIBRARY 11 | 8 estados × contraída/expandida/chip/alternativa (4 × 8) |
 | UPL-09B.1 | Subir Hit · Street Hit (peso corporal + lastre) | Flujo 09B · r0c1, r1c1 | Happy path |
 | UPL-09B.2 | Street Hit con lastre 0 | Flujo 09B · r0c1–r0c2, r1c1 | Happy path |
 | UPL-10.1 | Subir Hit · foco en Discos + teclado | Flujo 10 · r0c1, r1c1 (x≈1030) | Happy path |
@@ -117,7 +121,7 @@ flowchart TD
 | ANI-HP | Animación «Hit publicado» (12 fotogramas + 2 de Street Hit) | Animaciones/Storyboard · Hit publicado; Documentación · Hit publicado; Animaciones · Hit publicado · iOS | — |
 
 **Total documentado: 45 ids de pantalla/estado** (sin contar UPL-09.0, que es de `ranking.md`): Flujo 09 16 ids
-(18 marcos: 09.8 y 09.9 tienen dos cada uno) · notificación 5 estados · 09B 2 · Flujo 10 7 ids (8 marcos con el
+(18 marcos: 09.8 y 09.9 tienen dos cada uno) · notificación 5 estados (8 desde el Figma del 2026-11-28) · 09B 2 · Flujo 10 7 ids (8 marcos con el
 inicial, que es UPL-09.1) + 6 casos de tarjeta · 11 1 · 12 2 · 13 1 · 14/Ajustes 05 5 · **+ la animación ANI-HP**.
 `UPL-14.2–14.5` son las mismas pantallas que `SET-05.x` de `settings.md`: aquí se especifica su comportamiento de
 subida; si las dos specs difieren, manda esta en lo relativo a subir/borrar.
@@ -358,6 +362,10 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   - Las asas no cruzan el marcador: inicio del recorte < «Inicio» ≤ fin del recorte − 1 s (B42).
 - **Android**: Media3 ExoPlayer para la previsualización; miniaturas con `MediaMetadataRetriever` (se reutiliza
   `EditVideoViewModel.generateFrames`).
+- **Modo edición** (Figma 2026-11-28, Perfil · Flujo 12; F15.3, `EditHitStartRoute`): la misma pantalla sobre un Hit
+  **publicado** desde «Editar inicio» del «Menú · Hit», con el inicio actual marcado y el botón **«Guardar cambios»**
+  en lugar de «Publicar Hit». Solo se guarda el segundo de inicio (`PATCH /v2/hits/{id}` `{segments}`) y se vuelve
+  con el Toast «Inicio del Hit guardado» (`profile.md` PRF-N12).
 
 ## UPL-09.7 — Ranking con la subida en curso
 
@@ -368,7 +376,8 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   usando la app (UPL-09.8).
 - **Android**: el chip es el de la **Live Update de Android 16** (notificación promocionada; ficha DS: «En Android 16
   es una Live Update: además aparece el chip en la barra de estado»). Lo pinta el sistema, no la app. En Android 8–15
-  no hay chip: solo el icono de la notificación en la barra de estado (Preguntas P25).
+  no hay chip: solo el icono de la notificación en la barra de estado (Preguntas P25). Hoy no hay chip (B30); **D6 →
+  F15.12** (pendiente).
 
 ## UPL-09.8 — Seguir navegando + cortina
 
@@ -377,6 +386,69 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   ejemplo viendo otros Hits.» · «Al bajar la cortina: ejercicio, peso, progreso y Cancelar.» → UPL-NOT.1 expandida.
 
 ## UPL-NOT — Notificación de subida (Android)
+
+> **Al día con el Figma del 2026-11-28 y F15.8** (8 estados). La versión de 5 estados de 2026-11-17 queda abajo como
+> histórico («Antes de F15.8»).
+
+- **Referencia**: DS/Notificacions · Notificación de subida · Android (r0c0); Ficha · Notificación de subida;
+  Animaciones · Documentación · Live Activity y notificación de subida (r1c0, r2c0); Flujo 09 r0c5, r0c7, r0c8,
+  r0c10, r0c11. **Figma 2026-11-28**: «Novedades» petición 11, página Ranking · «33 · Live Activity y notificación de
+  subida» (columna Android) y LIBRARY 11 · Notifications («Ejes de variante: Formato (4) · Estado (8). El chip solo
+  existe con la subida en curso.»).
+- **Regla del DS**: «Notificación de progreso de Android para la subida del Hit en segundo plano. La dibuja el sistema
+  con Roboto y sus formas; de HitBosss solo van el icono y el color de acento.» «El estado también va en texto, no
+  solo en el progreso.» Plantillas estándar de `NotificationCompat`: **sin `RemoteViews`**.
+- **Formatos (4)**: Contraída, Expandida, **Chip barra de estado** («El chip solo existe mientras la subida está en
+  curso.»; Live Update de Android 16) y **Alternativa a Live Activity** («La misma barra dentro de la app, para
+  teléfonos cuyo sistema no admite la actividad en directo.»: barra de 36 dp «Subiendo Hit…» con progreso de 4 dp y
+  luego «100 %»; solo Subiendo y Hit publicado).
+- **Estados** (cabecera del sistema «HitBosss · ahora»; icono pequeño = S de HitBosss con el acento, salvo Error):
+
+  | Id | Estado | Título | Texto | Progreso | Acción (expandida) | Toque | Canal (sonido) |
+  |---|---|---|---|---|---|---|---|
+  | UPL-NOT.6 | **Preparando** (nuevo) | «Sentadilla · 180 kg» | «Preparando tu vídeo» | barra a 0 % | «Cancelar» | la app | progreso (silencio) |
+  | UPL-NOT.1 | Subiendo | «Sentadilla · 180 kg» | «Subiendo tu Hit · 65 %» | barra determinada, rojo de marca | «Cancelar» | la app | progreso |
+  | UPL-NOT.7 | **Varios Hits** (nuevo) | «Subiendo 2 Hits» | «1 de 2 · 40 %» | barra del Hit en curso | «Ver» | la app | progreso |
+  | UPL-NOT.2 | Sin conexión | «Sentadilla · 180 kg» | «Esperando conexión · 65 %» | barra **gris**, congelada | «Cancelar» | la app | progreso |
+  | UPL-NOT.8 | **Detenida** (nuevo) | «Subida detenida» | «Abre HitBosss para continuar» | — | «Abrir» | la app (reanuda) | progreso |
+  | UPL-NOT.3 | Hit publicado | «Hit publicado · Puesto #9» (sin puesto: «Hit publicado») | «Sentadilla · 180 kg» | — | «Ver Hit» | el Hit | **alertas (suena)** |
+  | UPL-NOT.4 | Cancelada | «Subida cancelada» | «Tu Hit está en Hits pendientes» | — | «Ver» (Android) | Hits pendientes | progreso (silencio) |
+  | UPL-NOT.5 | Error | «No se pudo subir tu Hit» | «Lo tienes en Hits pendientes» | — | «Ver» (Android) | Hits pendientes | **alertas (suena)** |
+
+  Formato: `{Ejercicio} · {total} {unidad}`; `Puesto #{position}`; porcentaje del idioma («65 %» con espacio en es);
+  «n de m» con las cifras del idioma. Error lleva el icono (!) `content/error` en lugar de la S.
+- **Cuándo sale cada uno (F15.8)**:
+  - **Preparando**: desde que empieza la pasada hasta el primer byte del `PUT` a S3.
+  - **Varios Hits**: cuando hay más de un Hit en la cola de la pasada (`UploadBatch` en memoria): «n» = posición del
+    que sube, «m» = total. «Ver» abre la app con la subida en curso (los que suben no salen en Hits pendientes).
+  - **Detenida**: el sistema no deja la subida en primer plano (desde el principio) o la para (Android 12+). Sin
+    primer plano no hay porcentaje en la notificación.
+  - **Al tocar** (nota del Figma, igual en iOS): «Preparando, Subiendo y Sin conexión: la pantalla de la subida. Hit
+    publicado: el Hit. Cancelada y Error: Hits pendientes. Detenida: la app, que reanuda.»
+- **Notas del Figma 2026-11-28** (literales): «Sonar solo en Hit publicado y Error.» · Live Update: «Notificación en
+  curso, con título, sin vistas personalizadas. El chip lleva texto corto. Al terminar deja de ser en curso.» ·
+  Criterio de Google: «Reservada a actividades iniciadas por el usuario y urgentes. Prever siempre la notificación de
+  progreso normal.» · Permiso: «Sin permiso de notificaciones no hay aviso del sistema.» · Porcentaje: «Pendiente de
+  confirmar cómo se actualiza con la app cerrada o el móvil bloqueado. Si no se puede garantizar, no mostrar cifra.»
+  · «Antes de Android 16: Notificación de progreso normal, sin chip.»
+- **Interacción**:
+  - «Cancelar» → cancela (pipeline, paso C) y pasa a Cancelada. «Ver Hit» → la app con el modal Hit publicado
+    (UPL-09.9). «Ver» (Cancelada/Error) → Hits pendientes (UPL-14.2). «Abrir» → la app, que reanuda.
+  - «Si sales de la app, la notificación sigue en la pantalla de bloqueo.» (visibilidad pública).
+  - Error y Hit publicado salen como **aviso emergente** (canal de alertas). Cancelada va al canal silencioso, así que
+    deja de ser el aviso emergente que dibuja UPL-09.A4 (manda la nota «sonar solo en Hit publicado y Error»).
+- **Android (F15.8)**: una sola notificación que cambia de estado (`core/upload/UploadNotifications.kt`,
+  `uploadNoticeContent`); dos canales de siempre (`hit_upload_v3` progreso, silencioso; `hit_upload_alerts`, alta):
+  **Publicado pasa al de alertas y Cancelada al de progreso** (antes al revés), sin canales nuevos. `UploadPipeline`
+  sin tocar.
+  - **Pendiente**: el chip de Live Update de Android 16 (`setRequestPromotedOngoing`, texto corto «65 %») → **D6 /
+    F15.12**; la barra «Alternativa a Live Activity» frente a `HbUploadChip` (F5.6) se decide en F15.12. Hasta entonces
+    Android ≤ 16 usa `setProgress()` sin chip (B30).
+  - Varios Hits, Publicado y Cancelada solo probados en tests (probar en PRE).
+- **Diferencias con el Figma**: Cancelada y Error llevan «Ver» (a Hits pendientes) en Android; la tabla de iOS no lleva
+  acción. Detenida no tiene porcentaje.
+
+### Antes de F15.8 (histórico, Figma 2026-11-17)
 
 - **Referencia**: DS/Notificacions · Notificación de subida · Android (r0c0); Ficha · Notificación de subida;
   Animaciones · Documentación · Live Activity y notificación de subida (r1c0, r2c0); Flujo 09 r0c5, r0c7, r0c8,
@@ -621,6 +693,8 @@ animaciones del sistema a 0 (`Settings.Global.ANIMATOR_DURATION_SCALE`). La fras
 
 - **Referencia**: Flujo 09 · r0c11.
 - **Estructura**: aviso emergente con la S de HitBosss, «Subida cancelada», «Tu Hit está en Hits pendientes».
+  **Superado en parte (F15.8)**: Cancelada va al canal silencioso («sonar solo en Hit publicado y Error», Figma
+  2026-11-28): se actualiza la notificación, sin aviso emergente.
 - **Notas del Figma**: «Al pulsar Cancelar, el Hit pasa a Hits pendientes.»
 
 ---
@@ -1006,7 +1080,7 @@ publicado, D24).
 | `RecordHitScreen.kt` / `RecordHitViewModel.kt` | CameraX (Recorder HD, cambio de lente, permisos, contador, corte a 2:30); el VM tiene una subida directa v1 (`uploadHit`, `videoMidpointSeconds`) | **Se adapta**: se reutiliza el montaje de CameraX, permisos y contador; se rehace la UI (UPL-09.3–09.5: guía, HUD, Botón grabar de 3 estados, barra de dos tramos, rejilla, marco rojo) y se añaden `clientHitId`, `performedAt` y `weighInEnd`. Se borra la subida del VM |
 | `EditVideoScreen.kt` / `EditVideoViewModel.kt` | «Divide el vídeo en dos partes»: recorte + pin (`performedAt` = segundo del pin), subida, editar Hit subido, guardar para luego, descargar | **Se adapta** a Revisar Hit (UPL-09.6): se reutilizan `generateFrames`, `trimVideo` (Media3) y `ensureIosCompatible`; el pin pasa a ser **Inicio** (`segments.liftStart`, ±1 s). Fuera: contextos grupo/evento, `performedAt` como segundo, subida en el VM. Editar un Hit publicado = `PATCH /v2/hits/{id}` `{segments}` (pantalla de `profile.md`). Descargar a galería no está en el Figma |
 | `core/upload/HitUploadManager.kt` | Subida multipart v1 (`ranking/uploadhit`) con `clientRequestId`, una a la vez, espera de red, notificaciones de resultado | **Se adapta**: pipeline v2 (POST `/v2/hits` → PUT S3 con progreso → `complete`; `upload-url`, `RANK_HIT_EXPIRED`, cancelar con `DELETE ?onlyPending=true`); se mantiene una-a-la-vez y `waitForConnection`. Publica un evento para el modal (UPL-09.9) |
-| `core/upload/HitUploadService.kt` | Foreground service `dataSync`, canal `hit_upload_v3` | **Se mantiene** con notificación nueva: plantillas del sistema, `ProgressStyle` + promocionada en API 36, canal de resultados de importancia alta (heads-up). Al cambiar la config, subir el id del canal |
+| `core/upload/HitUploadService.kt` | Foreground service `dataSync`, canal `hit_upload_v3` | **Se mantiene** con notificación nueva: plantillas del sistema, `ProgressStyle` + promocionada en API 36, canal de resultados de importancia alta (heads-up). Al cambiar la config, subir el id del canal. **Hoy (4.0)**: `core/upload/UploadNotifications.kt` + `UploadWorker` (F5.2c; 8 estados y canales en F15.8). |
 | `core/upload/UploadNotification.kt` | `RemoteViews` a medida | **Se borra** (DS: «Sistema puro»; solo icono y acento) |
 | `data/local/SavedHitStore.kt` + `domain/model/SavedHit.kt` | Índice JSON + vídeo en `filesDir/saved_hits/`; `lift`, `performedAt` (segundo), contexto, `clientRequestId`, `reconcile()` | **Se adapta** a `PendingHit` (modelo de arriba): escritura atómica, estados nuevos, migración o limpieza de los guardados por la 3.x (P33) |
 | `SavedHitsScreen.kt` / `SavedHitsViewModel.kt` | «HITS guardados» con filtro por contexto, borrar, reintentar | **Se rehace** como Hits pendientes (UPL-14.2–14.5); deep link interno `hitbosss://savedhits` → nuevo destino de Hits pendientes (lo usa «Ver» de la notificación) |

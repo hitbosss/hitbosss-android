@@ -7,6 +7,9 @@
 > Comparar una foto con otra; índice del área. Consultado de apoyo: fichas DS Page Indicator, Toast, Dialog, Sheet
 > Header, Segmented Control, Empty State, Progress Bar, Stat, Alert, Tag, Button. API v1: `routes/api/metrics.js`,
 > `metricsController.js`, `metricsService.js`, `errors/catalog.js`, DAO `postgres.js`. Última revisión: 2026-11-17.
+> **Revisado contra el Figma del 2026-11-28 (F15.10)**: Flujos 01–14 sin cambios de texto ni de notas; el Figma sigue
+> sin dibujar borrar fotos de progreso. **D9 → F15.14** (pendiente): pulsación larga en una foto → reemplazar o borrar
+> con Dialog Destructive, como iOS (deja B23 en lo de borrar; ver M5).
 
 ## Resumen
 
@@ -396,6 +399,8 @@ grasa/músculo, cámara, recorte, subida en curso, borrar foto, objetivo alcanza
 - **Interacción**:
   - «+» → hoja MTF-13.2.
   - Individual: swipe horizontal entre fotos (lo sugiere el Page Indicator).
+  - Mantener pulsada una foto → reemplazar o borrar: **no está en el Figma**; D9 lo mete como iOS en **F15.14**
+    (pendiente). El API ya lo permite (`DELETE /api/metrics/progress-photos/:photoId`).
   - «Comparado» (MTF-14.2): por defecto **primera y última foto** (izquierda la más antigua, derecha la más reciente);
     seleccionadas la 1.ª y la última miniatura.
   - Tocar otra miniatura (MTF-14.3): **sustituye la foto de la izquierda** (pasa de 12 oct 2025 a 14 dic 2025); la de

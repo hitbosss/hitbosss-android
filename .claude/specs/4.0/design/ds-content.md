@@ -8,6 +8,10 @@
 > Etiqueta · componente principal (×6). Contraste con pantallas: Ranking/Flujo 02, 08 y Exploración · Tu posición fija;
 > Perfil/Flujo 01, 03 y 08; Ajustes/Flujo 04; Design System/ranking (Ranking Card, Tu posición); Foundations (Colour,
 > Typography, Space & Radius, Elevation). Última revisión: 2026-11-17.
+> **Revisado contra la LIBRARY del 2026-11-28 (F15.10)**: sin cambios de texto en estas fichas salvo que la Ficha de
+> estadísticas vuelve a pintar STREETHIT (sigue fuera, B3) y Stat pierde dos rótulos repetidos. Imágenes nuevas de la
+> página Imágenes (F15.1): una foto por ejercicio en el Hero (`ranking.md` RNK-HERO) y la textura de la cabecera de
+> Perfil y de la Ficha. Pendiente: el borde degradado de la tarjeta «Ficha · carnet» (STATUS, F15.1).
 >
 > Las «Etiqueta · componente principal» son solo rótulos («COMPONENTE PRINCIPAL · GROUP CARD», etc.): no aportan nada.
 
