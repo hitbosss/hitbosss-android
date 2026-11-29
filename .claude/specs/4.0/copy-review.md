@@ -785,7 +785,9 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_calculator_body_weight` — es: «Peso corporal» — en: «Body weight»
 - `settings_calculator_lifted_weight` — es: «Peso levantado» — en: «Lifted weight»
 - `settings_calculator_use_profile` — es: «Usar mi peso del perfil» — en: «Use my profile weight»
-- `settings_calculator_note` — es: «Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas. No hace falta elegir ejercicio.» — en: «Fair score: it takes into account your body weight and the weight you lift. No need to choose an exercise.»
+- `settings_calculator_note` — es: «Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas.» — en: «Fair score: it takes into account your body weight and the weight you lift.» — *F15.11: sin la frase «No hace falta elegir ejercicio.» del Figma, como iOS*
+- ⚠ `settings_calculator_result_description` — es: «Tus HitPoints %1$s» — en: «Your HitPoints %1$s» — ⚠ TalkBack, no dibujado
+- ⚠ `settings_calculator_result_level_description` — es: «Tus HitPoints %1$s, %2$s» — en: «Your HitPoints %1$s, %2$s» — ⚠ TalkBack, no dibujado (%2$s = nivel)
 - `settings_calculator_range_error` — es: «Introduce un peso entre %1$s y %2$s %3$s.» — en: «Enter a weight between %1$s and %2$s %3$s.»
 
 ## Legal (6 claves, 0 ⚠)

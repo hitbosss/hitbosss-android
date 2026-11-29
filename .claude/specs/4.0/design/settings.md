@@ -77,7 +77,7 @@ comentarios del código); los flujos que no existían llevan el prefijo `SET-N` 
 | 09 · Hits archivados (09.1–09.5) | SET-N09 (sustituye a SET-14.1) | F15.4 |
 | 10 · Ver las reglas de HitBosss | SET-06.x | — |
 | 11 · Guía para grabar un Hit | SET-07.x | — |
-| 12 · Usar la calculadora de HitPoints | SET-08.1 | pendiente (F15.11, D5) |
+| 12 · Usar la calculadora de HitPoints | SET-08.1 | F8.3c, F15.11 (D5) |
 | 13 · Soporte y ayuda | SET-09.1 | — |
 | 14 · Feedback y comunidad | SET-10.1 | — |
 | 15 · Invitar amigos | SET-11.1 | F15.2 (logos) |
@@ -680,8 +680,10 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
   2. Tarjeta de resultado 358×≈178 pt, esquinas ≈24 pt, fondo negro con imagen a la derecha (brazo en tensión con luz
      roja, degradado a negro hacia la izquierda): arriba a la izquierda «Tus HitPoints» (pequeño, mayúsculas, gris
      claro); debajo el número en display blanco muy grande (≈96 pt); arriba a la derecha, solo con resultado, DS
-     `Tag` oscuro con el nivel («Avanzado»). Hoy Android no lo pinta (B29); **D5 → F15.11** (pendiente): selector de
-     ejercicio (el de Subir Hit) y el Tag con `LevelTable`, como iOS. El Figma del 2026-11-28 sigue sin ejercicio.
+     `Tag` oscuro con el nivel («Avanzado»). **D5 → F15.11** (hecho, deja B29): encima de la tarjeta, el selector de
+     ejercicio de Subir Hit (`HbExerciseSelector` + hoja «Elige el ejercicio»), Sentadilla al entrar; el Tag sale de los
+     umbrales de HitPoints de `LevelTable` (ejercicio + género del Segmented), como iOS. El Figma del 2026-11-28 sigue
+     sin ejercicio (sin dibujo: «Para diseño» de STATUS).
   3. Etiqueta «Género» + `Segmented Control` «Hombre» / «Mujer».
   4. Dos bloques de entrada lado a lado (175×84 pt, esquinas ≈20 pt, fondo gris, 8 pt entre ellos): etiqueta
      «Peso corporal» / «Peso levantado» (mayúsculas, gris) y valor en display grande (≈34 pt) + unidad «KG» pequeña.
@@ -693,7 +695,7 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
      falta elegir ejercicio.»
 - **Textos**: «Calculadora de HitPoints», «Tus HitPoints», «Género», «Hombre», «Mujer», «Peso corporal», «Peso
   levantado», «KG», «Usar mi peso del perfil», «Puntuación justa: tiene en cuenta tu peso corporal y el peso que
-  levantas. No hace falta elegir ejercicio.», error «Introduce un peso entre 20 y 500 KG.»; nivel con los nombres de
+  levantas. No hace falta elegir ejercicio.» (F15.11: sin la última frase, como iOS: «Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas.»), error «Introduce un peso entre 20 y 500 KG.» (F15.11: también para el peso levantado, como iOS); nivel con los nombres de
   nivel («Principiante», «Novato», «Intermedio», «Avanzado», «Élite»).
 - **Estados**:
   - Inicial (x 1030): resultado «0», peso del perfil («60,45 KG») cargado y bloqueado, peso levantado «0» en gris.

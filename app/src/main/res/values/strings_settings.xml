@@ -343,7 +343,10 @@
     <string name="settings_calculator_body_weight">Peso corporal</string>
     <string name="settings_calculator_lifted_weight">Peso levantado</string>
     <string name="settings_calculator_use_profile">Usar mi peso del perfil</string>
-    <string name="settings_calculator_note">Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas. No hace falta elegir ejercicio.</string>
+    <string name="settings_calculator_note">Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas.</string>
+    <!-- TalkBack de la tarjeta del resultado: cifra y, con resultado, el nivel. -->
+    <string name="settings_calculator_result_description">Tus HitPoints %1$s</string>
+    <string name="settings_calculator_result_level_description">Tus HitPoints %1$s, %2$s</string>
     <!-- %1$s y %2$s: límites; %3$s: unidad en mayúsculas («KG», «LBS») -->
     <string name="settings_calculator_range_error">Introduce un peso entre %1$s y %2$s %3$s.</string>
 </resources>

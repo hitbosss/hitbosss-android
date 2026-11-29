@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,14 +71,19 @@ import com.hitbosss.core.format.formatHitPointsTrimmed
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbExerciseSelector
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSwitch
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
+import com.hitbosss.presentation.designsystem.components.HbTag
+import com.hitbosss.presentation.designsystem.components.HbTagType
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -86,6 +92,9 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.ranking.heroTitleRes
+import com.hitbosss.presentation.feature.ranking.nameRes
+import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
@@ -95,6 +104,7 @@ const val CALCULATOR_BODY_TAG = "calculator_body_weight"
 const val CALCULATOR_LIFTED_TAG = "calculator_lifted_weight"
 const val CALCULATOR_PROFILE_SWITCH_TAG = "calculator_profile_switch"
 const val CALCULATOR_ERROR_TAG = "calculator_error"
+const val CALCULATOR_EXERCISE_TAG = "calculator_exercise"
 
 @Composable
 fun CalculatorRoute(onBack: () -> Unit, viewModel: CalculatorViewModel = hiltViewModel()) {
@@ -105,10 +115,12 @@ fun CalculatorRoute(onBack: () -> Unit, viewModel: CalculatorViewModel = hiltVie
 /**
  * Calculadora de HitPoints (settings.md SET-08.1), pasiva: Header Nav sobre fondo `bg/canvas`; la tarjeta del resultado
  * (siempre oscura, con la foto del brazo); «Género» con el Segmented; los bloques «Peso corporal» y «Peso levantado»
- * (el corporal, bloqueado con el peso del perfil mientras el interruptor está encendido; con borde y aviso de error
- * fuera de 20–500 kg); la fila «Usar mi peso del perfil» con su Switch y la nota. El marcador se recalcula al escribir
- * (sin botón). Sin `Tag` de nivel (B29).
+ * (el corporal, bloqueado con el peso del perfil mientras el interruptor está encendido; cualquiera de los dos, con
+ * borde y aviso de error fuera de 20–500 kg, como iOS); la fila «Usar mi peso del perfil» con su Switch y la nota. El marcador se recalcula al escribir
+ * (sin botón). Arriba, el selector de ejercicio de Subir Hit, que abre su hoja «Elige el ejercicio» y solo cambia el `Tag`
+ * de nivel de la tarjeta (F15.11, D5; sin dibujo en el Figma: como iOS, encima de la tarjeta).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorScreen(
     state: CalculatorUiState,
@@ -137,7 +149,20 @@ fun CalculatorScreen(
                 .padding(top = HbSpacing.xs, bottom = HbSpacing.xl)
                 .navigationBarsPadding(),
         ) {
-            ResultCard(state.hitPoints?.let { formatHitPointsTrimmed(it, locale) } ?: formatHitPointsTrimmed(0.0, locale))
+            HbExerciseSelector(
+                exerciseName = stringResource(heroTitleRes(state.exercise.sport ?: Sport.Powerlifting, state.exercise)),
+                onClick = {
+                    focus.clearFocus()
+                    onAction(CalculatorAction.OpenExercises)
+                },
+                fillWidth = false,
+                modifier = Modifier.testTag(CALCULATOR_EXERCISE_TAG),
+            )
+            ResultCard(
+                value = formatHitPointsTrimmed(state.hitPoints ?: 0.0, locale),
+                level = state.level,
+                modifier = Modifier.padding(top = HbSpacing.xs),
+            )
 
             HbText(
                 text = stringResource(R.string.settings_calculator_gender),
@@ -177,7 +202,7 @@ fun CalculatorScreen(
                     unit = unitText,
                     locale = locale,
                     enabled = true,
-                    error = false,
+                    error = state.liftedWeightError,
                     onValueChange = { onAction(CalculatorAction.LiftedWeightChanged(it)) },
                     imeAction = ImeAction.Done,
                     onIme = { focus.clearFocus() },
@@ -187,8 +212,8 @@ fun CalculatorScreen(
                 )
             }
 
-            if (state.bodyWeightError) {
-                val range = state.bodyWeightRange
+            if (state.bodyWeightError || state.liftedWeightError) {
+                val range = state.weightRange
                 RangeError(
                     stringResource(
                         R.string.settings_calculator_range_error,
@@ -226,27 +251,41 @@ fun CalculatorScreen(
             }
         }
     }
+    if (state.exerciseSheet) {
+        UploadExerciseSheet(
+            selected = state.exercise,
+            onSelect = { onAction(CalculatorAction.SelectExercise(it)) },
+            onDismissRequest = { onAction(CalculatorAction.CloseExercises) },
+        )
+    }
 }
 
 /**
  * Tarjeta del resultado (358 × 178, radio 24): siempre oscura (B9), con la foto del brazo a sangre y su borde de 1;
  * arriba «Tus HitPoints» (Label/S SemiBold `content/secondary`) y debajo la cifra condensada a 96, que se encoge si no
- * cabe. Sin `Tag` de nivel (B29).
+ * cabe. Con resultado, arriba a la derecha el `Tag` del nivel (oscuro: el Inverse del tema claro, como la tarjeta de
+ * Subir Hit). TalkBack la lee entera: «Tus HitPoints 101,65, Avanzado».
  */
 @Composable
-private fun ResultCard(value: String) {
+private fun ResultCard(value: String, level: Level?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(RESULT_CARD_RADIUS)
     val label = stringResource(R.string.settings_calculator_result)
+    val levelName = level?.let { stringResource(it.nameRes()) }
+    val description = if (levelName != null) {
+        stringResource(R.string.settings_calculator_result_level_description, value, levelName)
+    } else {
+        stringResource(R.string.settings_calculator_result_description, value)
+    }
     HbTheme(darkTheme = true) {
         Box(
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .height(RESULT_CARD_HEIGHT)
                 .clip(shape)
                 .background(HbTheme.colors.bgCanvas)
                 .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
                 .testTag(CALCULATOR_RESULT_TAG)
-                .clearAndSetSemantics { contentDescription = "$label $value" },
+                .clearAndSetSemantics { contentDescription = description },
         ) {
             Image(
                 painter = painterResource(R.drawable.im_calculator_arm),
@@ -255,8 +294,14 @@ private fun ResultCard(value: String) {
                 modifier = Modifier.fillMaxSize(),
             )
             Column(Modifier.padding(horizontal = HbSpacing.lg, vertical = HbSpacing.xl)) {
-                Box(Modifier.height(RESULT_LABEL_ROW), contentAlignment = Alignment.CenterStart) {
-                    HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary)
+                Row(Modifier.fillMaxWidth().height(RESULT_LABEL_ROW), verticalAlignment = Alignment.CenterVertically) {
+                    HbText(
+                        label,
+                        HbTheme.type.labelSSemiBold,
+                        color = HbTheme.colors.contentSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (levelName != null) HbTheme(darkTheme = false) { HbTag(levelName, type = HbTagType.Inverse) }
                 }
                 FittedFigure(value, Modifier.padding(top = RESULT_FIGURE_TOP))
             }

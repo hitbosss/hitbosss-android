@@ -1,7 +1,9 @@
 package com.hitbosss.presentation.feature.settings
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
 import com.hitbosss.domain.model.PersonalInfo
@@ -17,6 +19,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -85,12 +88,10 @@ class CalculatorViewModelTest {
         val vm = viewModel()
         users.info.complete(info())
 
-        vm.lift("1")
-        val one = vm.state.value.hitPoints!!
-        vm.lift("12")
-        val twelve = vm.state.value.hitPoints!!
+        vm.lift("25")
+        val low = vm.state.value.hitPoints!!
         vm.lift("120")
-        assertTrue(one < twelve && twelve < vm.state.value.hitPoints!!)
+        assertTrue(low < vm.state.value.hitPoints!!)
 
         vm.onAction(CalculatorAction.SelectGender(Gender.Female))
         assertEquals(133.02, vm.state.value.hitPoints!!, 0.0)
@@ -165,7 +166,7 @@ class CalculatorViewModelTest {
         assertFalse(vm.state.value.bodyWeightError)
         vm.onAction(CalculatorAction.BodyWeightChanged("500"))
         assertFalse(vm.state.value.bodyWeightError)
-        assertEquals(20.0..500.0, vm.state.value.bodyWeightRange)
+        assertEquals(20.0..500.0, vm.state.value.weightRange)
 
         vm.onAction(CalculatorAction.BodyWeightChanged(""))
         assertFalse(vm.state.value.bodyWeightError)
@@ -197,7 +198,7 @@ class CalculatorViewModelTest {
         val state = vm.state.value
         assertEquals(MeasureSystem.Imperial, state.system)
         assertEquals("133.27", state.bodyWeightText)
-        assertEquals(44.0..1102.0, state.bodyWeightRange)
+        assertEquals(44.0..1102.0, state.weightRange)
 
         vm.lift("264.55")
         assertEquals(101.65, vm.state.value.hitPoints!!, 0.0)
@@ -272,5 +273,112 @@ class CalculatorViewModelTest {
         assertFalse(vm.state.value.useProfileWeight)
         assertEquals("75", vm.state.value.bodyWeightText)
         assertEquals(60.45, vm.state.value.profileWeight!!, 0.0)
+    }
+
+    // F15.11 (D5): ejercicio y nivel, como iOS.
+
+    @Test
+    fun `empieza en Sentadilla y con los datos del Figma el nivel es Avanzado`() {
+        val vm = viewModel()
+        users.info.complete(info())
+        assertEquals(ExerciseId.Squat, vm.state.value.exercise)
+        assertNull(vm.state.value.level)
+
+        vm.lift("120")
+
+        // 101,65 HitPoints con los umbrales de HitPoints de Sentadilla hombre (95 < x ≤ 110).
+        assertEquals(Level.Advanced, vm.state.value.level)
+    }
+
+    @Test
+    fun `el nivel sale de los umbrales de HitPoints del ejercicio elegido`() {
+        val vm = viewModel()
+        users.info.complete(info())
+        vm.lift("120")
+
+        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.Deadlift))
+        assertEquals(ExerciseId.Deadlift, vm.state.value.exercise)
+        assertEquals(Level.Intermediate, vm.state.value.level)
+
+        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.Snatch))
+        assertEquals(Level.Elite, vm.state.value.level)
+        // El marcador no depende del ejercicio.
+        assertEquals(101.65, vm.state.value.hitPoints!!, 0.0)
+    }
+
+    @Test
+    fun `con Mujer usa los umbrales de mujer`() {
+        val vm = viewModel()
+        users.info.complete(info(gender = "female"))
+        vm.lift("80")
+
+        // 88,68 HitPoints: Intermedio en Sentadilla mujer (65 < x ≤ 90); con los de hombre seria Avanzado.
+        assertEquals(88.68, vm.state.value.hitPoints!!, 0.0)
+        assertEquals(Level.Intermediate, vm.state.value.level)
+    }
+
+    @Test
+    fun `sin resultado no hay nivel`() {
+        val vm = viewModel()
+        users.info.complete(info())
+        vm.lift("120")
+        vm.onAction(CalculatorAction.SetUseProfileWeight(false))
+        vm.onAction(CalculatorAction.BodyWeightChanged("1200"))
+
+        assertNull(vm.state.value.hitPoints)
+        assertNull(vm.state.value.level)
+    }
+
+    @Test
+    fun `la hoja de ejercicio se abre, se cierra y al elegir se cierra`() {
+        val vm = viewModel()
+        assertFalse(vm.state.value.exerciseSheet)
+
+        vm.onAction(CalculatorAction.OpenExercises)
+        assertTrue(vm.state.value.exerciseSheet)
+        vm.onAction(CalculatorAction.CloseExercises)
+        assertFalse(vm.state.value.exerciseSheet)
+
+        vm.onAction(CalculatorAction.OpenExercises)
+        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.BenchPress))
+        assertFalse(vm.state.value.exerciseSheet)
+        assertEquals(ExerciseId.BenchPress, vm.state.value.exercise)
+    }
+
+    @Test
+    fun `peso levantado fuera de 20 a 500 kg marca el error y no hay resultado ni nivel, como iOS`() {
+        val vm = viewModel()
+        users.info.complete(info())
+
+        listOf("0", "1", "19.99", "500.01", "1200").forEach { text ->
+            vm.lift(text)
+            assertTrue(text, vm.state.value.liftedWeightError)
+            assertNull(text, vm.state.value.hitPoints)
+            assertNull(text, vm.state.value.level)
+        }
+        listOf("20", "500").forEach { text ->
+            vm.lift(text)
+            assertFalse(text, vm.state.value.liftedWeightError)
+            assertNotNull(text, vm.state.value.hitPoints)
+        }
+        vm.lift("")
+        assertFalse(vm.state.value.liftedWeightError)
+    }
+
+    @Test
+    fun `en imperial el peso levantado vale de 44 a 1102 lb`() {
+        val vm = viewModel()
+        users.info.complete(info(system = "imperial"))
+
+        vm.lift("43")
+        assertTrue(vm.state.value.liftedWeightError)
+        assertNull(vm.state.value.hitPoints)
+        vm.lift("44")
+        assertFalse(vm.state.value.liftedWeightError)
+        vm.lift("1103")
+        assertTrue(vm.state.value.liftedWeightError)
+        vm.lift("1102")
+        assertFalse(vm.state.value.liftedWeightError)
+        assertNotNull(vm.state.value.hitPoints)
     }
 }

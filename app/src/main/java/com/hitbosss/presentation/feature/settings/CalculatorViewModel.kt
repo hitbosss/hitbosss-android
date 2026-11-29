@@ -3,9 +3,14 @@ package com.hitbosss.presentation.feature.settings
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
+import com.hitbosss.domain.model.Level
+import com.hitbosss.domain.model.LevelTable
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.RankingOrder
+import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.domain.util.WilksCalculator
@@ -23,9 +28,11 @@ import kotlinx.coroutines.launch
  * Lo que pinta la Calculadora de HitPoints (SET-08.1). Los pesos van en la unidad del sistema de medida del usuario y
  * los textos de los bloques, con punto decimal (la pantalla lo pinta con el separador del idioma): [manualBodyWeight] y
  * [liftedWeight] son lo que ha escrito el usuario; [profileWeight], el último peso corporal de la ficha (`null` si no
- * hay o aún no ha llegado).
+ * hay o aún no ha llegado). [exercise] solo cuenta para el nivel (F15.11, D5); empieza en Sentadilla, como iOS.
  */
 data class CalculatorUiState(
+    val exercise: ExerciseId = ExerciseId.Squat,
+    val exerciseSheet: Boolean = false,
     val gender: Gender = Gender.Male,
     val system: MeasureSystem = MeasureSystem.Metric,
     val profileWeight: Double? = null,
@@ -42,8 +49,8 @@ data class CalculatorUiState(
     val canUseProfileWeight: Boolean
         get() = profileLoading || profileWeight != null
 
-    /** Rango admitido del peso corporal en la unidad del usuario (20–500 kg; en libras, 44–1102). */
-    val bodyWeightRange: ClosedFloatingPointRange<Double>
+    /** Rango admitido de los dos pesos en la unidad del usuario (20–500 kg; en libras, 44–1102), como iOS. */
+    val weightRange: ClosedFloatingPointRange<Double>
         get() = if (system == MeasureSystem.Imperial) MIN_BODY_LB..MAX_BODY_LB else MIN_BODY_KG..MAX_BODY_KG
 
     private val bodyWeight: Double?
@@ -51,20 +58,33 @@ data class CalculatorUiState(
 
     /** Peso corporal escrito (o del perfil) fuera de rango: bloque con borde de error y aviso debajo (Validación). */
     val bodyWeightError: Boolean
-        get() = bodyWeight?.let { it !in bodyWeightRange } ?: false
+        get() = bodyWeight?.let { it !in weightRange } ?: false
+
+    /** Peso levantado escrito fuera de rango (también 0): mismo borde y aviso que el corporal (`isLiftOutOfRange` de iOS). */
+    val liftedWeightError: Boolean
+        get() = parseWeightInput(liftedWeight)?.let { it !in weightRange } ?: false
 
     /**
      * HitPoints con la fórmula de la app y del servidor ([WilksCalculator], la misma que `hitPoints()` del API, P4/P13),
-     * en kg (en imperial se pasan las libras a kg antes, como la 3.x). `null` («0» en el marcador) sin peso levantado,
-     * con el peso corporal vacío o fuera de rango, o si la fórmula no da un resultado positivo.
+     * en kg (en imperial se pasan las libras a kg antes, como la 3.x). `null` («0» en el marcador) con cualquiera de los
+     * dos pesos vacío o fuera de rango, o si la fórmula no da un resultado positivo.
      */
     val hitPoints: Double?
         get() {
-            val body = bodyWeight?.takeIf { it in bodyWeightRange } ?: return null
-            val lifted = parseWeightInput(liftedWeight)?.takeIf { it > 0.0 } ?: return null
+            val body = bodyWeight?.takeIf { it in weightRange } ?: return null
+            val lifted = parseWeightInput(liftedWeight)?.takeIf { it in weightRange } ?: return null
             val toKg = if (system == MeasureSystem.Imperial) WilksCalculator.KG_TO_LBS else 1.0
             // El polinomio da negativos con pesos corporales altos dentro del rango (≈ 283 kg hombre, ≈ 208 kg mujer).
             return WilksCalculator.calculate(body / toKg, lifted / toKg, gender.apiName).takeIf { it > 0.0 }
+        }
+
+    /**
+     * Nivel del `Tag` de la tarjeta: los [hitPoints] con los umbrales de HitPoints de [exercise] y [gender] de la tabla
+     * local ([LevelTable], la del servidor), como la calculadora de iOS. `null` (sin Tag) mientras no hay resultado.
+     */
+    val level: Level?
+        get() = hitPoints?.let {
+            LevelTable.thresholds(exercise.sport ?: Sport.Powerlifting, exercise, gender, RankingOrder.HitPoints).levelOf(it)
         }
 
     companion object {
@@ -82,13 +102,17 @@ sealed interface CalculatorAction {
     data class SetUseProfileWeight(val use: Boolean) : CalculatorAction
     data class BodyWeightChanged(val text: String) : CalculatorAction
     data class LiftedWeightChanged(val text: String) : CalculatorAction
+    data object OpenExercises : CalculatorAction
+    data object CloseExercises : CalculatorAction
+    data class SelectExercise(val exercise: ExerciseId) : CalculatorAction
 }
 
 /**
  * Calculadora de HitPoints (SET-08.1): cálculo en vivo, sin botón. De la ficha (`GET personalInformation`) salen el
  * sistema de medida, el género (opción inicial del Segmented, sin pisar el que ya eligió el usuario) y el último peso
  * corporal, que entra bloqueado con el interruptor encendido. Sin peso en la ficha o sin ficha, el interruptor se apaga
- * para escribirlo a mano (propuesta de la spec). Sin `Tag` de nivel (B29).
+ * para escribirlo a mano (propuesta de la spec). El ejercicio de la hoja «Elige el ejercicio» solo cambia el `Tag` de
+ * nivel (F15.11).
  */
 @HiltViewModel
 class CalculatorViewModel @Inject constructor(
@@ -141,6 +165,9 @@ class CalculatorViewModel @Inject constructor(
             is CalculatorAction.LiftedWeightChanged -> _state.update { s ->
                 s.copy(liftedWeight = filterWeightInput(action.text, s.liftedWeight))
             }
+            CalculatorAction.OpenExercises -> _state.update { it.copy(exerciseSheet = true) }
+            CalculatorAction.CloseExercises -> _state.update { it.copy(exerciseSheet = false) }
+            is CalculatorAction.SelectExercise -> _state.update { it.copy(exercise = action.exercise, exerciseSheet = false) }
         }
     }
 
