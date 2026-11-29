@@ -96,7 +96,7 @@
     <!-- SET-01.1 Editar perfil (título = settings_edit_profile). Nombres de las redes: profile_social_*; Hombre/Mujer:
          common_male/common_female; foto de galería/cámara y sus errores: auth_profile_photo_*; error de formato del nombre:
          err_username_invalid; nombre cogido: auth_profile_username_taken; buscador de país: auth_profile_country_search.
-         settings_edit_social_help = literal del Figma + Threads, Snapchat y Telegram y el tope de 4 (F13.1: las 9 redes del API). -->
+         «Necesitamos tu cámara» (01.7): título y botones = upload_camera_permission_*. -->
     <string name="settings_edit_photo_section">Foto de perfil</string>
     <string name="settings_edit_photo_title">Tu foto</string>
     <string name="settings_edit_photo_note">Se muestra en tu perfil y en el ranking</string>
@@ -109,7 +109,13 @@
     <string name="settings_edit_social_placeholder">Tu usuario de %1$s</string>
     <string name="settings_edit_social_remove">Quitar %1$s</string>
     <string name="settings_edit_social_add">Añadir red social</string>
-    <string name="settings_edit_social_help">Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram. Añade solo las que quieras mostrar, hasta 4.</string>
+    <!-- Ajustes 04 (Figma nuevo). %1$d = redes añadidas, %2$d = máximo (4); el estilo lo pasa a mayúsculas. -->
+    <string name="settings_edit_social_count">%1$d de %2$d</string>
+    <!-- %1$d = máximo de redes (4). Sin redes (04.1) / con alguna (04.3–04.6) / aviso en línea con el máximo (04.5). -->
+    <string name="settings_edit_social_help_empty">Añade hasta %1$d redes para mostrarlas en tu perfil.</string>
+    <string name="settings_edit_social_help">Puedes mostrar hasta %1$d redes en tu perfil.</string>
+    <string name="settings_edit_social_limit_title">Has llegado al máximo de %1$d redes</string>
+    <string name="settings_edit_social_limit_message">Quita una para poder añadir otra.</string>
     <string name="settings_edit_personal_section">Datos personales</string>
     <string name="settings_edit_gender">Género</string>
     <string name="settings_edit_birth">Fecha de nacimiento</string>
@@ -130,6 +136,9 @@
     <string name="settings_edit_leave_title">¿Salir sin guardar?</string>
     <string name="settings_edit_leave_message">Tienes cambios sin guardar. Si sales ahora, los perderás.</string>
     <string name="settings_edit_leave_confirm">No guardar</string>
+
+    <!-- Ajustes 01.7 «Necesitamos tu cámara» (título y botones: upload_camera_permission_*) -->
+    <string name="settings_edit_camera_message">Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.</string>
 
     <!-- SET-06.1 Reglas de HitBosss (título: settings_rules) -->
     <string name="settings_rules_intro">Compite con honestidad, respeta a la comunidad y alcanza tu mejor versión.</string>

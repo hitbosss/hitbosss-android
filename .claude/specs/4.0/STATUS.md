@@ -110,7 +110,7 @@
 | F15.6 | Actualización obligatoria con In-App Updates (dependencia nueva: José) | F15.5, José | todo | `tasks/F15.md` |
 | F15.7 | Pantalla «Enlace no disponible» (perfil, Hit, sin conexión) | F15.5 | done | `feature/link/LinkUnavailableScreen` (Perfil/Hit × no disponible/sin conexión; «Ir al ranking», flecha y atrás → Ranking con `leaveLinkToRanking`). Solo por enlace (`fromLink` en la ruta; D7: formato y parseo sin tocar); desde la app, igual. Sin barra de pestañas en 04.2/04.7 (`HIDE_TAB_BAR` en el `SavedStateHandle` de la entrada). Ver Hit: solo antes de verlo. 2 vueltas. 3252 tests |
 | F15.8 | Notificación de subida: Preparando, Varios Hits, Detenida y sonidos | F15.7 | done | 8 estados del Figma: nuevos Preparando (hasta el primer byte del PUT), Varios Hits («n de m», `UploadBatch` en memoria) y Detenida (sin primer plano, desde el principio; o parada del sistema en Android 12+); sonido solo en Publicado y Error (cambia el canal de cada estado, sin canales nuevos). `UploadPipeline` sin tocar; el posible fallo de `CancellationException` en `complete()` descartado (se relanza en `problem()`). Varios Hits, Publicado y Cancelada solo en tests (probar en PRE). 1 vuelta. 3264 tests |
-| F15.9 | Editar perfil: contador «n de 4», aviso, permiso de cámara, error con Reintentar | F15.8 | todo | `tasks/F15.md` |
+| F15.9 | Editar perfil: contador «n de 4», aviso, permiso de cámara, error con Reintentar | F15.8 | done | Contador «n de 4» (cuenta campos vacíos), ayuda según el número, con 4 sin botón y `HbAlert` «Has llegado al máximo de 4 redes» (04.1/04.4/04.5); permiso de cámara (01.7) a pantalla completa con el Empty State «Permiso», como dibuja el Figma (no diálogo), con `paneTitle`; la cámara se abre una sola vez (`ResumedWithCameraPermission` idempotente); 01.8 ya estaba; datos de prueba con 4 redes (04.8). 2 vueltas. 3276 tests |
 | F15.10 | Specs de diseño al día con el Figma nuevo | F15.9 | todo | `tasks/F15.md` |
 | F15.11 | Calculadora con selector de ejercicio y nivel (como iOS) | F15.10 | todo | `tasks/F15.md` |
 | F15.12 | Live Update de la subida en Android 16 | F15.11 | todo | `tasks/F15.md` |
@@ -636,6 +636,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.9 (menores): el aviso de cámara y `canAskCameraAgain` no sobreviven a la muerte del proceso; si se cierra el primer diálogo del sistema sin contestar, «Dar permiso» va a Ajustes; 04/01.7 de Ajustes sin PDF (comparados por textos del .fig).
 
 - F15.8 (menores): `batch.positionOf()` lee todos los `meta.json` en cada cambio de % (calcularlo al empezar la pasada); `getForegroundInfo()` (expedited antes de Android 12) siempre dice Preparando; dos workers a la vez se alternan en la notificación de primer plano; sin primer plano no hay % en la notificación y abrir la app no lo pasa a primer plano. F15.10: poner al día UPL-NOT de `upload.md` con los 8 estados.
 
@@ -1557,3 +1559,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-28 | F15.5 done: sesión caducada del Flujo 10 (diálogo, Iniciar sesión con aviso y vuelta a la pantalla). 2 vueltas. 3226 tests. |
 | 2026-11-28 | F15.7 done: pantalla «Enlace no disponible» para perfil y Hit, y «Sin conexión», sin tocar los enlaces. 2 vueltas. 3252 tests. |
 | 2026-11-29 | F15.8 done: notificación de subida con los 8 estados del Figma y sonidos solo en Publicado y Error. 1 vuelta. 3264 tests. |
+| 2026-11-29 | F15.9 done: Editar perfil con contador de redes, aviso al máximo y permiso de cámara a pantalla completa. 2 vueltas. 3276 tests. |

@@ -34,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
  * oscuro, con los datos del Figma (marcos_vidal; Instagram y TikTok; Hombre; 14/03/1999; ES):
  * - SET-01.1 entera (marco largo x1030) y en 390 × 844; foto nueva elegida (x2560: anillo y «Cambiar foto»; la foto
  *   del Figma no se puede igualar, salen las iniciales); red añadida con el foco (x3580); Validación (x5620); Error de
- *   guardado con el Toast (x6130); con 4 redes, sin «Añadir red social» (sin dibujo, F13.1);
+ *   guardado con el Toast (x6130, Ajustes 01.8); Ajustes 04.1 sin redes y 04.5 con 4 (aviso en línea); Ajustes 01.7
+ *   «Necesitamos tu cámara»;
  * - SET-01.2 «Foto principal» (x1540), SET-01.4 «Añadir red social» (x3070; con las 9 redes del API), SET-01.5 «¿Salir sin guardar?» (x4090);
  * - sin dibujo: la hoja de país, cargando y el error de carga.
  */
@@ -91,14 +92,18 @@ class EditProfileScreenshotTest {
         form = figma.form.copy(socials = figma.form.socials + SocialField(SocialPlatform.Facebook, "")),
         focusSocial = SocialPlatform.Facebook,
     )
+    /** Ajustes 04.5: Instagram, TikTok, Facebook sin rellenar y YouTube. */
     private val fourSocials = figma.copy(
         form = figma.form.copy(
             socials = figma.form.socials + listOf(
-                SocialField(SocialPlatform.YouTube, "marcosvidal"),
-                SocialField(SocialPlatform.Strava, "marcosvidal"),
+                SocialField(SocialPlatform.Facebook, ""),
+                SocialField(SocialPlatform.YouTube, "marcos_vidal"),
             ),
         ),
     )
+
+    /** Ajustes 04.1. */
+    private val noSocials = figma.copy(form = figma.form.copy(socials = emptyList()))
     private val invalid = figma.copy(
         form = figma.form.copy(username = "rafabruto"),
         usernameStatus = UsernameStatus.Invalid,
@@ -140,13 +145,29 @@ class EditProfileScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun socialAddedDark() = capture(facebookAdded)
 
-    // F13.1: con 4 redes (el tope) no sale «Añadir red social».
+    // Ajustes 04.5: con 4 redes (el tope) ni «Añadir red social» ni ayuda; el aviso en línea.
 
     @Test @Config(qualifiers = LONG_LIGHT)
     fun fourSocialsLongLight() = capture(fourSocials)
 
     @Test @Config(qualifiers = LONG_DARK)
     fun fourSocialsLongDark() = capture(fourSocials)
+
+    // Ajustes 04.1: sin redes, «0 de 4» y la otra ayuda.
+
+    @Test @Config(qualifiers = LONG_LIGHT)
+    fun noSocialsLongLight() = capture(noSocials)
+
+    @Test @Config(qualifiers = LONG_DARK)
+    fun noSocialsLongDark() = capture(noSocials)
+
+    // Ajustes 01.7: «Necesitamos tu cámara».
+
+    @Test @Config(qualifiers = LIGHT)
+    fun cameraPermissionLight() = capture(figma.copy(cameraPermission = true))
+
+    @Test @Config(qualifiers = DARK)
+    fun cameraPermissionDark() = capture(figma.copy(cameraPermission = true))
 
     @Test @Config(qualifiers = LIGHT)
     fun invalidLight() = capture(invalid)

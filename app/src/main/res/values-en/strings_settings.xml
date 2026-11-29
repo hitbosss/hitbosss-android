@@ -98,7 +98,11 @@
     <string name="settings_edit_social_placeholder">Your %1$s username</string>
     <string name="settings_edit_social_remove">Remove %1$s</string>
     <string name="settings_edit_social_add">Add social network</string>
-    <string name="settings_edit_social_help">Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat or Telegram. Add only the ones you want to show, up to 4.</string>
+    <string name="settings_edit_social_count">%1$d of %2$d</string>
+    <string name="settings_edit_social_help_empty">Add up to %1$d networks to show them on your profile.</string>
+    <string name="settings_edit_social_help">You can show up to %1$d networks on your profile.</string>
+    <string name="settings_edit_social_limit_title">You\'ve reached the maximum of %1$d networks</string>
+    <string name="settings_edit_social_limit_message">Remove one to add another.</string>
     <string name="settings_edit_personal_section">Personal details</string>
     <string name="settings_edit_gender">Gender</string>
     <string name="settings_edit_birth">Date of birth</string>
@@ -119,6 +123,9 @@
     <string name="settings_edit_leave_title">Leave without saving?</string>
     <string name="settings_edit_leave_message">You have unsaved changes. If you leave now, you\'ll lose them.</string>
     <string name="settings_edit_leave_confirm">Don\'t save</string>
+
+    <!-- Settings 01.7 "We need your camera" -->
+    <string name="settings_edit_camera_message">To take your photo, HitBosss needs access to the camera. You can change this in Settings.</string>
 
     <!-- SET-06.1 HitBosss rules (title: settings_rules) -->
     <string name="settings_rules_intro">Compete honestly, respect the community and become your best self.</string>

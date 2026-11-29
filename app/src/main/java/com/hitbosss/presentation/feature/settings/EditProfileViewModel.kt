@@ -118,6 +118,8 @@ enum class EditProfileSheet {
  * @param photoUrl la foto guardada (`null` = sin foto).
  * @param newPhoto la foto recién elegida ya preparada en local (recortada y comprimida), sin guardar: anillo rojo.
  * @param usernameStatus lo que se sabe del nombre escrito; el propio sin cambios es [UsernameStatus.Available] sin consulta.
+ * @param cameraPermission «Necesitamos tu cámara» (Ajustes 01.7) encima del formulario: se negó la cámara al elegir
+ *   «Hacer una foto».
  * @param focusSocial red recién añadida cuyo campo debe tomar el foco (la pantalla lo consume con
  *   [EditProfileAction.SocialFocused]).
  * @param today hoy en UTC (límite del selector de fecha).
@@ -138,6 +140,7 @@ data class EditProfileUiState(
     val datePicker: Boolean = false,
     val leaveDialog: Boolean = false,
     val saving: Boolean = false,
+    val cameraPermission: Boolean = false,
     val focusSocial: SocialPlatform? = null,
     val today: LocalDate = LocalDate.now(ZoneOffset.UTC),
 ) {
@@ -145,9 +148,12 @@ data class EditProfileUiState(
     val hasChanges: Boolean
         get() = original != null && (newPhoto != null || !form.sameAs(original))
 
-    /** El atrás del sistema pasa por [EditProfileAction.Back]: hay cambios, una hoja o diálogo abierto, o se guarda. */
+    /**
+     * El atrás del sistema pasa por [EditProfileAction.Back]: hay cambios, una hoja, diálogo o el aviso de la cámara
+     * abierto, o se guarda.
+     */
     val interceptsBack: Boolean
-        get() = hasChanges || sheet != null || datePicker || leaveDialog || saving
+        get() = hasChanges || sheet != null || datePicker || leaveDialog || saving || cameraPermission
 
     /** Foto que pinta el avatar: la recién elegida o la guardada. */
     val shownPhoto: String? get() = newPhoto ?: photoUrl?.takeIf { it.isNotBlank() }
@@ -163,8 +169,14 @@ data class EditProfileUiState(
     /** Redes que aún se pueden añadir (las demás salen «Ya añadida» en la hoja). */
     val addedPlatforms: Set<SocialPlatform> get() = form.socials.map { it.platform }.toSet()
 
-    /** Cabe otra red: menos de [MAX_SOCIALS] campos (uno vacío también ocupa su sitio). Si no, sin «Añadir red social». */
-    val canAddSocial: Boolean get() = form.socials.size < MAX_SOCIALS
+    /** Redes del contador «n de 4» (Ajustes 04): un campo añadido y aún vacío también cuenta, como en el Figma (04.4). */
+    val socialCount: Int get() = form.socials.size
+
+    /**
+     * Cabe otra red: menos de [MAX_SOCIALS] campos (uno vacío también ocupa su sitio). Si no, sin «Añadir red social» y
+     * con el aviso en línea (Ajustes 04.5).
+     */
+    val canAddSocial: Boolean get() = socialCount < MAX_SOCIALS
 
     /** La lista de la hoja de país: todos o, buscando, los que coinciden. */
     val countryResults: List<CountryData.Country>
@@ -184,7 +196,24 @@ sealed interface EditProfileAction {
     data object TakePhoto : EditProfileAction
     data class PhotoPicked(val uri: String) : EditProfileAction
     data class CameraResult(val saved: Boolean) : EditProfileAction
-    data object CameraDenied : EditProfileAction
+    /** El sistema negó la cámara; [canAskAgain]: aún puede volver a preguntar (si no, «Dar permiso» abre Ajustes). */
+    data class CameraDenied(val canAskAgain: Boolean) : EditProfileAction
+
+    /** «Dar permiso» en «Necesitamos tu cámara». */
+    data object GrantCameraPermission : EditProfileAction
+
+    /** «Ahora no»: vuelve a Editar perfil. */
+    data object DismissCameraPermission : EditProfileAction
+
+    /** El sistema dio el permiso al pedirlo: se abre la cámara. */
+    data object CameraPermissionGranted : EditProfileAction
+
+    /**
+     * La pantalla vuelve al frente con el permiso de cámara (p. ej. desde Ajustes del sistema). Solo abre la cámara si
+     * «Necesitamos tu cámara» sigue abierto: tras [CameraPermissionGranted] (que lo cierra) no hace nada, y así la cámara
+     * no se abre dos veces.
+     */
+    data object ResumedWithCameraPermission : EditProfileAction
     data class PhotoAppMissing(val camera: Boolean) : EditProfileAction
 
     data object OpenSocialSheet : EditProfileAction
@@ -219,6 +248,12 @@ sealed interface EditProfileEvent {
     /** Cámara del sistema escribiendo en [target] (con el permiso de cámara, que pide la `Route`). */
     data class OpenCamera(val target: String) : EditProfileEvent
 
+    /** Pedir el permiso de cámara otra vez («Dar permiso» con el sistema aún preguntando). */
+    data object RequestCameraPermission : EditProfileEvent
+
+    /** Ajustes de la app en el sistema («Dar permiso» con la cámara denegada para siempre). */
+    data object OpenAppSettings : EditProfileEvent
+
     /** Selector de fotos del sistema (SET-01.3: Photo Picker, solo imágenes). */
     data object OpenGallery : EditProfileEvent
 
@@ -237,7 +272,8 @@ sealed interface EditProfileEvent {
  *   y, si vale, se pregunta `GET /v2/usernames/{u}/availability` cancelando la anterior. El nombre guardado sin cambios no
  *   se consulta (es el suyo). Guardar con el nombre cambiado y sin comprobar todavía lo comprueba antes de enviar.
  * - **Foto**: galería (Photo Picker) o cámara; se prepara en local ([ProfilePhotoRepository]: derecha, cuadrada, ≤ 1080 px,
- *   JPEG) y se sube como `profilePic` al guardar. Sin «Eliminar foto» (B25).
+ *   JPEG) y se sube como `profilePic` al guardar. Sin «Eliminar foto» (B25). Sin permiso de cámara, «Necesitamos tu
+ *   cámara» (Ajustes 01.7): «Dar permiso» lo vuelve a pedir o abre los ajustes del sistema; con permiso, a la cámara.
  * - **Redes**: la lista completa en `socialNetworks` cuando cambia (el servidor borra las que no vengan; `[]` = ninguna).
  *   La X quita la red entera, también la última (el API ya lo permite: fix v1 de 2026-11-22). Como mucho [MAX_SOCIALS].
  * - **Guardado**: bien → refresca perfil y ranking (nombre, foto, género y país salen en el ranking) y vuelve; 409
@@ -266,6 +302,9 @@ class EditProfileViewModel @Inject constructor(
     private var checkJob: Job? = null
     private var countriesJob: Job? = null
 
+    /** Lo último que dijo el sistema al negar la cámara: si aún pregunta o hay que ir a Ajustes. */
+    private var canAskCameraAgain = true
+
     init {
         load()
     }
@@ -284,7 +323,16 @@ class EditProfileViewModel @Inject constructor(
             EditProfileAction.TakePhoto -> photoAction { _events.trySend(EditProfileEvent.OpenCamera(photos.cameraTarget())) }
             is EditProfileAction.PhotoPicked -> preparePhoto(action.uri)
             is EditProfileAction.CameraResult -> if (action.saved) preparePhoto(photos.cameraTarget())
-            EditProfileAction.CameraDenied -> _events.trySend(EditProfileEvent.ErrorToast(R.string.auth_profile_photo_camera_denied))
+            is EditProfileAction.CameraDenied -> {
+                canAskCameraAgain = action.canAskAgain
+                _state.update { it.copy(cameraPermission = true) }
+            }
+            EditProfileAction.GrantCameraPermission -> _events.trySend(
+                if (canAskCameraAgain) EditProfileEvent.RequestCameraPermission else EditProfileEvent.OpenAppSettings,
+            )
+            EditProfileAction.DismissCameraPermission -> _state.update { it.copy(cameraPermission = false) }
+            EditProfileAction.CameraPermissionGranted -> openCameraWithPermission()
+            EditProfileAction.ResumedWithCameraPermission -> if (current.cameraPermission) openCameraWithPermission()
             is EditProfileAction.PhotoAppMissing -> _events.trySend(
                 EditProfileEvent.ErrorToast(
                     if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery,
@@ -378,6 +426,7 @@ class EditProfileViewModel @Inject constructor(
     private fun back() {
         val current = _state.value
         when {
+            current.cameraPermission -> _state.update { it.copy(cameraPermission = false) }
             current.sheet != null -> _state.update { it.copy(sheet = null, countryQuery = "") }
             current.hasChanges -> _state.update { it.copy(leaveDialog = true) }
             else -> _events.trySend(EditProfileEvent.Leave)
@@ -390,6 +439,11 @@ class EditProfileViewModel @Inject constructor(
         // La foto preparada sin guardar no se queda en el móvil.
         if (_state.value.newPhoto != null) viewModelScope.launch { photos.clear() }
         _events.trySend(EditProfileEvent.Leave)
+    }
+
+    private fun openCameraWithPermission() {
+        _state.update { it.copy(cameraPermission = false) }
+        _events.trySend(EditProfileEvent.OpenCamera(photos.cameraTarget()))
     }
 
     private fun addSocial(platform: SocialPlatform) {

@@ -1,8 +1,14 @@
 package com.hitbosss.presentation.feature.settings
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,23 +33,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +67,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -73,6 +83,9 @@ import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
+import com.hitbosss.presentation.designsystem.components.HbEmptyAction
+import com.hitbosss.presentation.designsystem.components.HbEmptyState
+import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
@@ -97,8 +110,9 @@ import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
 /**
- * Conecta Editar perfil con su ViewModel: la cámara (con su permiso) y el selector de fotos del sistema, los Toast de
- * error (el de guardar con «Reintentar») y la salida.
+ * Conecta Editar perfil con su ViewModel: la cámara (con su permiso: si se niega, «Necesitamos tu cámara», y al volver de
+ * Ajustes con permiso se abre la cámara) y el selector de fotos del sistema, los Toast de error (el de guardar con
+ * «Reintentar», Ajustes 01.8) y la salida.
  *
  * @param onBack salir sin guardar (sin cambios o «No guardar»).
  * @param onSaved guardado: vuelve al perfil.
@@ -117,40 +131,50 @@ fun EditProfileRoute(
     val scope = rememberCoroutineScope()
     val saveError = stringResource(R.string.err_save_profile)
     val retry = stringResource(R.string.ds_empty_retry)
-    // A dónde escribe la cámara mientras se pide el permiso (sobrevive a recrear la actividad).
-    var cameraTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         viewModel.onAction(EditProfileAction.CameraResult(ok))
     }
     val noCamera = { viewModel.onAction(EditProfileAction.PhotoAppMissing(camera = true)) }
     val noGallery = { viewModel.onAction(EditProfileAction.PhotoAppMissing(camera = false)) }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val target = cameraTarget
-        when {
-            !granted -> viewModel.onAction(EditProfileAction.CameraDenied)
-            target != null -> takePicture.launchOrElse(target.toUri(), noCamera)
+        viewModel.onAction(
+            if (granted) {
+                EditProfileAction.CameraPermissionGranted
+            } else {
+                EditProfileAction.CameraDenied(canAskAgain = context.canAskCamera())
+            },
+        )
+    }
+    // Al volver al frente (de Ajustes del sistema) con el permiso dado: el ViewModel abre la cámara solo si
+    // «Necesitamos tu cámara» sigue abierto.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && context.hasCamera()) {
+                viewModel.onAction(EditProfileAction.ResumedWithCameraPermission)
+            }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.onAction(EditProfileAction.PhotoPicked(uri.toString()))
     }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lifecycle = lifecycleOwner.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { event ->
                 when (event) {
                     EditProfileEvent.Leave -> back()
                     EditProfileEvent.Saved -> saved()
-                    is EditProfileEvent.OpenCamera -> {
-                        cameraTarget = event.target
-                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                            PackageManager.PERMISSION_GRANTED
-                        if (granted) {
-                            takePicture.launchOrElse(event.target.toUri(), noCamera)
-                        } else {
-                            cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
-                        }
+                    is EditProfileEvent.OpenCamera -> if (context.hasCamera()) {
+                        takePicture.launchOrElse(event.target.toUri(), noCamera)
+                    } else {
+                        cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
                     }
+                    EditProfileEvent.RequestCameraPermission ->
+                        cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
+                    EditProfileEvent.OpenAppSettings -> context.openAppSettings()
                     EditProfileEvent.OpenGallery ->
                         pickPhoto.launchOrElse(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), noGallery)
                     is EditProfileEvent.ErrorToast -> {
@@ -169,12 +193,36 @@ fun EditProfileRoute(
     EditProfileScreen(state = state, onAction = viewModel::onAction)
 }
 
+private fun Context.hasCamera() =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+/** El sistema aún puede preguntar por la cámara (si no, «Dar permiso» lleva a los ajustes de la app). */
+private fun Context.canAskCamera(): Boolean =
+    findActivity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun Context.openAppSettings() {
+    runCatching {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
 /**
  * Editar perfil (settings.md SET-01.1), pasiva: Header Nav y, en un solo scroll sobre `bg/canvas`, la foto (Avatar de 56,
- * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto»), el nombre de usuario, las redes (un campo por red
- * con la X que la quita y «Añadir red social», que no sale con 4), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
+ * con anillo de marca si es nueva, y «Añadir foto» / «Cambiar foto»), el nombre de usuario, las redes (contador «n de 4»,
+ * un campo por red con la X que la quita, «Añadir red social» y la ayuda; con 4, en su lugar el aviso en línea del
+ * máximo: Ajustes 04), género, fecha de nacimiento y país, el aviso de peso y altura y «Guardar
  * cambios» al final. Encima, según [EditProfileUiState]: las hojas «Foto principal» (SET-01.2), «Añadir red social»
- * (SET-01.4) y País, el selector de fecha y «¿Salir sin guardar?» (SET-01.5). Atrás del sistema = la flecha.
+ * (SET-01.4) y País, el selector de fecha, «¿Salir sin guardar?» (SET-01.5) y, a pantalla completa, «Necesitamos tu
+ * cámara» (Ajustes 01.7). Atrás del sistema = la flecha.
  *
  * Sin dibujo: cargando (Spinner), error de carga (Error State del DS con «Reintentar») y guardando (el botón gira).
  */
@@ -188,25 +236,14 @@ fun EditProfileScreen(
     HbSystemBars(style = HbStatusBarStyle.Default)
     // Solo intercepta el atrás cuando hay algo que decidir; si no, el sistema sale (y conserva el atrás predictivo).
     BackHandler(enabled = state.interceptsBack) { onAction(EditProfileAction.Back) }
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(HbTheme.colors.bgCanvas),
-    ) {
-        HbHeader(
-            title = stringResource(R.string.settings_edit_profile),
-            type = HbHeaderType.Nav,
-            onBack = { onAction(EditProfileAction.Back) },
+    Box(modifier.fillMaxSize()) {
+        EditProfileContent(
+            state,
+            onAction,
+            // Con el aviso de la cámara encima, el formulario no lo lee TalkBack.
+            if (state.cameraPermission) Modifier.clearAndSetSemantics {} else Modifier,
         )
-        when {
-            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                HbSpinner(size = HbSpinnerSize.L)
-            }
-            state.original == null -> state.loadError?.let { error ->
-                HbErrorState(error = error, onRetry = { onAction(EditProfileAction.RetryLoad) })
-            }
-            else -> EditProfileForm(state, onAction)
-        }
+        if (state.cameraPermission) CameraPermission(onAction)
     }
 
     when (state.sheet) {
@@ -236,6 +273,62 @@ fun EditProfileScreen(
 }
 
 @Composable
+private fun EditProfileContent(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit, modifier: Modifier) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(HbTheme.colors.bgCanvas),
+    ) {
+        HbHeader(
+            title = stringResource(R.string.settings_edit_profile),
+            type = HbHeaderType.Nav,
+            onBack = { onAction(EditProfileAction.Back) },
+        )
+        when {
+            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                HbSpinner(size = HbSpinnerSize.L)
+            }
+            state.original == null -> state.loadError?.let { error ->
+                HbErrorState(error = error, onRetry = { onAction(EditProfileAction.RetryLoad) })
+            }
+            else -> EditProfileForm(state, onAction)
+        }
+    }
+}
+
+/**
+ * «Necesitamos tu cámara» (Ajustes 01.7): encima de todo Editar perfil, en `bg/canvas`, el Empty State Permiso centrado
+ * (como la de Grabar Hit, con su mensaje). Coge los toques para que no lleguen al formulario de debajo. Es un panel con
+ * título: TalkBack anuncia «Necesitamos tu cámara» al aparecer.
+ */
+@Composable
+private fun CameraPermission(onAction: (EditProfileAction) -> Unit) {
+    val title = stringResource(R.string.upload_camera_permission_title)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(HbTheme.colors.bgCanvas)
+            .pointerInput(Unit) {}
+            .semantics { paneTitle = title }
+            .verticalScroll(rememberScrollState())
+            .testTag(EDIT_PROFILE_CAMERA_PERMISSION_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        HbEmptyState(
+            type = HbEmptyStateType.Permission,
+            title = title,
+            message = stringResource(R.string.settings_edit_camera_message),
+            primaryAction = HbEmptyAction(stringResource(R.string.upload_camera_permission_grant)) {
+                onAction(EditProfileAction.GrantCameraPermission)
+            },
+            secondaryAction = HbEmptyAction(stringResource(R.string.upload_camera_permission_not_now)) {
+                onAction(EditProfileAction.DismissCameraPermission)
+            },
+        )
+    }
+}
+
+@Composable
 private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAction) -> Unit) {
     Column(
         Modifier
@@ -257,10 +350,20 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
         UsernameField(state, onAction)
 
         SectionGap()
-        SectionTitle(stringResource(R.string.settings_edit_social_section))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(stringResource(R.string.settings_edit_social_section), Modifier.weight(1f))
+            HbText(
+                stringResource(R.string.settings_edit_social_count, state.socialCount, MAX_SOCIALS),
+                HbTheme.type.labelS,
+                color = HbTheme.colors.contentTertiary,
+                modifier = Modifier.testTag(EDIT_PROFILE_SOCIAL_COUNT_TAG),
+            )
+        }
         SocialFields(state, onAction)
         if (state.canAddSocial) {
-            Spacer(Modifier.height(HbSpacing.md - BUTTON_TOUCH_INSET))
+            // Sin redes, del título al botón 12 (Ajustes 04.1); tras el último campo, 16.
+            val gap = if (state.socialCount == 0) HbSpacing.sm else HbSpacing.md
+            Spacer(Modifier.height(gap - BUTTON_TOUCH_INSET))
             HbButton(
                 text = stringResource(R.string.settings_edit_social_add),
                 onClick = { onAction(EditProfileAction.OpenSocialSheet) },
@@ -272,15 +375,26 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
                     .testTag(EDIT_PROFILE_ADD_SOCIAL_TAG),
             )
             Spacer(Modifier.height(HbSpacing.sm - BUTTON_TOUCH_INSET))
+            HbText(
+                stringResource(
+                    if (state.socialCount == 0) R.string.settings_edit_social_help_empty else R.string.settings_edit_social_help,
+                    MAX_SOCIALS,
+                ),
+                HbTheme.type.bodyS,
+                color = HbTheme.colors.contentTertiary,
+            )
         } else {
-            // Con el tope de redes no hay botón (MAX_SOCIALS): la ayuda va justo debajo del último campo.
+            // Con el tope (Ajustes 04.5) ni botón ni ayuda: el aviso en línea dice qué hacer.
             Spacer(Modifier.height(HbSpacing.sm))
+            HbAlert(
+                type = HbAlertType.Info,
+                title = stringResource(R.string.settings_edit_social_limit_title, MAX_SOCIALS),
+                message = stringResource(R.string.settings_edit_social_limit_message),
+                modifier = Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag(EDIT_PROFILE_SOCIAL_LIMIT_TAG),
+            )
         }
-        HbText(
-            stringResource(R.string.settings_edit_social_help),
-            HbTheme.type.bodyS,
-            color = HbTheme.colors.contentTertiary,
-        )
 
         SectionGap()
         SectionTitle(stringResource(R.string.settings_edit_personal_section))
@@ -336,12 +450,12 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
 
 /** Título de grupo (Label/S `content/tertiary`, sin caja, como los de Ajustes: el Figma no pinta la ficha Section Header). */
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     HbText(
         text,
         HbTheme.type.labelS,
         color = HbTheme.colors.contentTertiary,
-        modifier = Modifier.semantics { heading() },
+        modifier = modifier.semantics { heading() },
     )
 }
 
@@ -503,6 +617,9 @@ internal const val EDIT_PROFILE_GENDER_TAG = "edit_profile_gender"
 internal const val EDIT_PROFILE_BIRTH_TAG = "edit_profile_birth"
 internal const val EDIT_PROFILE_COUNTRY_TAG = "edit_profile_country"
 internal const val EDIT_PROFILE_SAVE_TAG = "edit_profile_save"
+internal const val EDIT_PROFILE_SOCIAL_COUNT_TAG = "edit_profile_social_count"
+internal const val EDIT_PROFILE_SOCIAL_LIMIT_TAG = "edit_profile_social_limit"
+internal const val EDIT_PROFILE_CAMERA_PERMISSION_TAG = "edit_profile_camera_permission"
 internal fun socialFieldTag(platform: SocialPlatform) = "edit_profile_social_${platform.apiName}"
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 1220)

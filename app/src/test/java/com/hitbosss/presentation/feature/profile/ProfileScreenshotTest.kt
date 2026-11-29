@@ -189,6 +189,20 @@ class ProfileScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun resumenHpOscuro() = capture(loaded.copy(statsMode = ProfileStatsMode.HitPoints))
 
+    // Ajustes 04.8: con 4 redes caben en una fila.
+
+    private val fourSocials = ProfileUiState(
+        content = ProfileContent.Loaded(ProfileFixtures.data(user.copy(socialNetworks = ProfileFixtures.fourSocials))),
+    )
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun cuatroRedes() = capture(fourSocials)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun cuatroRedesOscuro() = capture(fourSocials)
+
     // 04.1 (el punto de partida de Ir a Ajustes: la misma ficha)
 
     @Test

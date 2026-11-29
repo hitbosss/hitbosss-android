@@ -116,6 +116,51 @@ class EditProfileScreenTest {
         assertTrue(EditProfileAction.AddSocial(SocialPlatform.Facebook) in actions)
     }
 
+    private fun withSocials(vararg platforms: SocialPlatform) =
+        figma.copy(form = figma.form.copy(socials = platforms.map { SocialField(it, "") }))
+
+    @Test
+    fun `contador n de 4, ayuda segun las redes y aviso en linea con el maximo`() {
+        var state by mutableStateOf(withSocials())
+        compose.setContent { HbTheme { EditProfileScreen(state = state, onAction = {}) } }
+
+        // Ajustes 04.1: sin redes.
+        compose.onNodeWithText("0 de 4", ignoreCase = true).assertExists()
+        compose.onNodeWithText("Añade hasta 4 redes para mostrarlas en tu perfil.").assertExists()
+        compose.onNodeWithTag(EDIT_PROFILE_ADD_SOCIAL_TAG).assertExists()
+
+        // 04.4: con 3 aún caben.
+        state = withSocials(SocialPlatform.Instagram, SocialPlatform.TikTok, SocialPlatform.Facebook)
+        compose.onNodeWithText("3 de 4", ignoreCase = true).assertExists()
+        compose.onNodeWithText("Puedes mostrar hasta 4 redes en tu perfil.").assertExists()
+        compose.onNodeWithText("Has llegado al máximo de 4 redes").assertDoesNotExist()
+
+        // 04.5: con 4, sin «Añadir red social» ni ayuda, y el aviso en línea.
+        state = withSocials(SocialPlatform.Instagram, SocialPlatform.TikTok, SocialPlatform.Facebook, SocialPlatform.YouTube)
+        compose.onNodeWithText("4 de 4", ignoreCase = true).assertExists()
+        compose.onNodeWithTag(EDIT_PROFILE_ADD_SOCIAL_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Puedes mostrar hasta 4 redes en tu perfil.").assertDoesNotExist()
+        compose.onNodeWithText("Has llegado al máximo de 4 redes").assertExists()
+        compose.onNodeWithText("Quita una para poder añadir otra.").assertExists()
+    }
+
+    @Test
+    fun `necesitamos tu camara da permiso o vuelve a editar perfil`() {
+        setScreen(figma.copy(cameraPermission = true))
+        compose.onNodeWithText("Necesitamos tu cámara", ignoreCase = true).assertExists()
+        // TalkBack lo anuncia al aparecer (panel con título).
+        compose.onNodeWithTag(EDIT_PROFILE_CAMERA_PERMISSION_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Necesitamos tu cámara"))
+        compose.onNodeWithText("Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.")
+            .assertExists()
+        // El formulario de debajo no se toca ni lo lee TalkBack.
+        compose.onNodeWithTag(EDIT_PROFILE_SAVE_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Dar permiso", ignoreCase = true).performClick()
+        compose.onNodeWithText("Ahora no", ignoreCase = true).performClick()
+
+        assertEquals(listOf(EditProfileAction.GrantCameraPermission, EditProfileAction.DismissCameraPermission), actions)
+    }
+
     @Test
     fun `salir sin guardar confirma o cancela`() {
         setScreen(figma.copy(leaveDialog = true))

@@ -49,6 +49,12 @@ internal object ProfileFixtures {
         SocialNetwork("tiktok", "https://tiktok.com/@marcos_vidal", "marcos_vidal"),
     )
 
+    /** Ajustes 04.8 «Perfil con 4 redes»: las del Figma más Facebook y YouTube. */
+    val fourSocials = socials + listOf(
+        SocialNetwork("facebook", "https://facebook.com/marcos_vidal", "marcos_vidal"),
+        SocialNetwork("youtube", "https://youtube.com/marcos_vidal", "marcos_vidal"),
+    )
+
     fun user(
         bests: List<UserBest> = ProfileFixtures.bests,
         isOwn: Boolean = true,

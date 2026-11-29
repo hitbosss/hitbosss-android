@@ -547,6 +547,80 @@ class EditProfileViewModelTest {
         assertNull(vm.state.value.newPhoto)
     }
 
+    // SET-01.7 (Figma nuevo, Ajustes · Flujo 01): sin permiso de cámara, «Necesitamos tu cámara» en vez del Toast.
+
+    @Test
+    fun `negar la camara muestra Necesitamos tu camara y Dar permiso la vuelve a pedir o abre Ajustes`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.events.test {
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = true))
+            assertTrue(vm.state.value.cameraPermission)
+            assertTrue(vm.state.value.interceptsBack)
+            vm.onAction(EditProfileAction.GrantCameraPermission)
+            assertEquals(EditProfileEvent.RequestCameraPermission, awaitItem())
+
+            // Denegado para siempre: el sistema ya no pregunta, se abren los ajustes de la app.
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = false))
+            vm.onAction(EditProfileAction.GrantCameraPermission)
+            assertEquals(EditProfileEvent.OpenAppSettings, awaitItem())
+            expectNoEvents()
+        }
+        // Sigue el aviso hasta volver con permiso o tocar «Ahora no».
+        assertTrue(vm.state.value.cameraPermission)
+    }
+
+    @Test
+    fun `Ahora no y atras cierran Necesitamos tu camara sin salir`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.events.test {
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = true))
+            vm.onAction(EditProfileAction.DismissCameraPermission)
+            assertFalse(vm.state.value.cameraPermission)
+
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = true))
+            vm.onAction(EditProfileAction.Back)
+            assertFalse(vm.state.value.cameraPermission)
+            assertFalse(vm.state.value.leaveDialog)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `con el permiso concedido se cierra el aviso y se abre la camara`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.events.test {
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = true))
+            vm.onAction(EditProfileAction.CameraPermissionGranted)
+            assertEquals(EditProfileEvent.OpenCamera(CAMERA_TARGET), awaitItem())
+        }
+        assertFalse(vm.state.value.cameraPermission)
+    }
+
+    @Test
+    fun `dar permiso y volver al frente abre la camara una sola vez`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.events.test {
+            // Sin el aviso abierto, volver al frente con permiso no abre nada.
+            vm.onAction(EditProfileAction.ResumedWithCameraPermission)
+            expectNoEvents()
+
+            // Diálogo del sistema: llega el permiso y justo después ON_RESUME.
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = true))
+            vm.onAction(EditProfileAction.CameraPermissionGranted)
+            vm.onAction(EditProfileAction.ResumedWithCameraPermission)
+            assertEquals(EditProfileEvent.OpenCamera(CAMERA_TARGET), awaitItem())
+            expectNoEvents()
+
+            // Vuelta de Ajustes del sistema con el aviso abierto: la abre (una vez).
+            vm.onAction(EditProfileAction.CameraDenied(canAskAgain = false))
+            vm.onAction(EditProfileAction.ResumedWithCameraPermission)
+            vm.onAction(EditProfileAction.ResumedWithCameraPermission)
+            assertEquals(EditProfileEvent.OpenCamera(CAMERA_TARGET), awaitItem())
+            expectNoEvents()
+        }
+        assertFalse(vm.state.value.cameraPermission)
+    }
+
     @Test
     fun `si guardar falla sale el Toast, los datos siguen y reintentar guarda lo mismo`() = runTest(dispatcher) {
         users.patchAnswer = Result.failure(IOException("sin red"))
