@@ -2,6 +2,7 @@ package com.hitbosss.presentation.feature.hit.share
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,14 +37,17 @@ import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.share.rememberOffscreenCapture
+import com.hitbosss.presentation.feature.share.toPngImage
 import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Compartir Hit sobre la pantalla que lo pide (Ver Hit, modal «Hit publicado»): la hoja «Compartir Hit» (SHR-15) con
  * «Copiar enlace» (portapapeles y háptica de éxito; el Toast «Enlace copiado», dentro de la hoja, solo hasta Android 12:
- * en 13+ avisa el sistema, Q20) y las vistas previas de los vídeos, la hoja mientras se genera el vídeo, la hoja de compartir del sistema con el MP4 y el
- * Toast de error.
+ * en 13+ avisa el sistema, Q20), las vistas previas de los vídeos, la hoja mientras se genera el vídeo, la hoja de
+ * compartir del sistema con el MP4 o con el PNG de una imagen (dibujada fuera de la pantalla, [ShareHitImageOffscreen])
+ * y el Toast de error.
  */
 @Composable
 fun ShareHitHost(viewModel: ShareHitViewModel, toastHostState: SnackbarHostState = LocalHbToastHostState.current) {
@@ -55,10 +59,16 @@ fun ShareHitHost(viewModel: ShareHitViewModel, toastHostState: SnackbarHostState
     val sheetToasts = remember { SnackbarHostState() }
     val copiedMessage = stringResource(R.string.hit_share_link_copied)
     val scope = rememberCoroutineScope()
+    val capture = rememberOffscreenCapture()
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is ShareHitEvent.Share -> context.shareVideo(event.file)
+                is ShareHitEvent.RenderImage -> scope.launch {
+                    val image = capture.capture(event.format.width, event.format.height)?.toPngImage()
+                    viewModel.onImageRendered(event.format, image)
+                }
+                is ShareHitEvent.ShareImage -> context.shareImage(event.uri)
                 is ShareHitEvent.Failed -> scope.launch { errors.show(event.error) }
                 is ShareHitEvent.CopyLink -> {
                     clipboard.setText(AnnotatedString(event.url))
@@ -71,6 +81,12 @@ fun ShareHitHost(viewModel: ShareHitViewModel, toastHostState: SnackbarHostState
         }
     }
     state.sheet?.let { sheet ->
+        // La imagen del formato abierto (o la que se está preparando), dibujada fuera de la pantalla para el PNG.
+        val image = sheet.pendingImage ?: sheet.format.image
+        val hit = sheet.hit
+        if (image != null && hit != null) {
+            ShareHitImageOffscreen(image, rememberShareHitImageContent(image, hit, sheet.rankingTotal), capture)
+        }
         val previews = rememberShareHitVideoPreviews(sheet.hit, sheet.rankingTotal, SHARE_VIDEO_TILE_WIDTH, SHARE_VIDEO_TILE_HEIGHT)
         ShareHitSheet(sheet = sheet, toasts = sheetToasts, onAction = viewModel::onAction, videoPreviews = previews)
     }
@@ -114,6 +130,16 @@ fun ShareHitPreparingSheet(progress: () -> Float, onCancel: () -> Unit) {
             )
         }
     }
+}
+
+/** `ACTION_SEND` `image/png` con el `content://` del FileProvider (provisional hasta F15.13d: la hoja del sistema). */
+private fun Context.shareImage(uri: Uri) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    runCatching { startActivity(Intent.createChooser(intent, getString(R.string.hit_share_chooser))) }
 }
 
 /** `ACTION_SEND` `video/mp4` con el `content://` del FileProvider (la carpeta `shared/` de la caché). */

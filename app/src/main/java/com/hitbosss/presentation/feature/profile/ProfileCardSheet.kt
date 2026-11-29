@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -28,36 +27,22 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
-import com.hitbosss.core.media.PngImage
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
@@ -69,10 +54,12 @@ import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.feature.hit.share.ShareDestination
 import com.hitbosss.presentation.feature.hit.share.performSuccessHaptic
+import com.hitbosss.presentation.feature.share.OffscreenCapture
+import com.hitbosss.presentation.feature.share.OffscreenImage
+import com.hitbosss.presentation.feature.share.rememberOffscreenCapture
+import com.hitbosss.presentation.feature.share.toPngImage
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Conecta [ProfileCardViewModel] con la hoja del cromo ([ProfileCardSheet]) de [card] (tu ficha, PRF-03): dibuja el cromo
@@ -87,7 +74,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?, scrim: Boolean = true) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val capture = rememberProfileCardCapture()
+    val capture = rememberOffscreenCapture()
     val sheetToasts = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -107,7 +94,7 @@ fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?
         viewModel.events.collect { event ->
             when (event) {
                 is ProfileCardEvent.Render -> scope.launch {
-                    val image = capture.capture()?.toPngImage()
+                    val image = capture.capture(PROFILE_CARD_WIDTH_PX, PROFILE_CARD_HEIGHT_PX)?.toPngImage()
                     viewModel.onAction(ProfileCardAction.Rendered(event.export, image))
                 }
                 ProfileCardEvent.Saved -> {
@@ -246,59 +233,13 @@ fun ProfileCardSheet(
     }
 }
 
-/**
- * Dibuja el cromo a 1080 × 1920 fuera de la pantalla (no ocupa sitio ni se ve: se graba en una capa) para sacar el PNG.
- * Va en la ventana de la app, no en la hoja: así se dibuja aunque la hoja se esté abriendo o cerrando.
- */
+/** Dibuja el cromo a 1080 × 1920 fuera de la pantalla ([OffscreenImage]) para sacar el PNG; espera a la foto. */
 @Composable
-fun ProfileCardOffscreen(card: HbProfileCardContent, capture: ProfileCardCapture) {
-    LaunchedEffect(card.photoUrl) { capture.photoReady = card.photoUrl == null }
-    Box(
-        Modifier
-            .layout { measurable, _ ->
-                val placeable = measurable.measure(Constraints.fixed(PROFILE_CARD_WIDTH_PX, PROFILE_CARD_HEIGHT_PX))
-                layout(0, 0) { placeable.place(0, 0) }
-            }
-            .drawWithContent { capture.layer.record { this@drawWithContent.drawContent() } }
-            .clearAndSetSemantics {},
-    ) {
-        HbProfileCard(card, Modifier.fillMaxSize(), export = true, onPhotoSettled = { capture.photoReady = true })
+fun ProfileCardOffscreen(card: HbProfileCardContent, capture: OffscreenCapture) {
+    LaunchedEffect(card.photoUrl) { capture.ready = card.photoUrl == null }
+    OffscreenImage(capture, PROFILE_CARD_WIDTH_PX, PROFILE_CARD_HEIGHT_PX) {
+        HbProfileCard(card, Modifier.fillMaxSize(), export = true, onPhotoSettled = { capture.ready = true })
     }
-}
-
-/** La capa donde se graba el cromo de [ProfileCardOffscreen] y su foto ya cargada. */
-@Stable
-class ProfileCardCapture internal constructor(internal val layer: GraphicsLayer) {
-    internal var photoReady by mutableStateOf(false)
-
-    /**
-     * El cromo a 1080 × 1920: espera a la foto (como mucho [PHOTO_WAIT_MS]; si no llega, sale sin ella) y a un fotograma
-     * dibujado. `null` si no se pudo grabar.
-     */
-    suspend fun capture(): ImageBitmap? {
-        withTimeoutOrNull(PHOTO_WAIT_MS) { snapshotFlow { photoReady }.first { it } }
-        withFrameNanos { }
-        withFrameNanos { }
-        return runCatching { layer.toImageBitmap() }.getOrNull()
-            ?.takeIf { it.width == PROFILE_CARD_WIDTH_PX && it.height == PROFILE_CARD_HEIGHT_PX }
-    }
-}
-
-@Composable
-fun rememberProfileCardCapture(): ProfileCardCapture {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { ProfileCardCapture(layer) }
-}
-
-/** PNG del cromo; una imagen en memoria de vídeo se copia antes a software (no se puede comprimir tal cual). */
-private fun ImageBitmap.toPngImage(): PngImage {
-    val source = asAndroidBitmap()
-    val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.config == Bitmap.Config.HARDWARE) {
-        source.copy(Bitmap.Config.ARGB_8888, false)
-    } else {
-        source
-    }
-    return PngImage { out -> check(bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out)) { "PNG" } }
 }
 
 /** El cromo a Instagram (Stories) o WhatsApp si están instaladas; si no, a la hoja del sistema (B26). */
@@ -339,8 +280,6 @@ private val BUTTON_TOP_GAP = 26.dp
 /** El PNG del cromo (C8). */
 internal const val PROFILE_CARD_WIDTH_PX = 1080
 internal const val PROFILE_CARD_HEIGHT_PX = 1920
-private const val PNG_QUALITY = 100
-private const val PHOTO_WAIT_MS = 3_000L
 private const val MIME_PNG = "image/png"
 private const val MIME_TEXT = "text/plain"
 private const val INSTAGRAM_PACKAGE = "com.instagram.android"

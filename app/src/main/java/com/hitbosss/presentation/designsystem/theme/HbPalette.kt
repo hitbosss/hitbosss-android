@@ -154,6 +154,25 @@ internal object HbPalette {
     /** Fondo bajo el nombre del cromo, al que funde la foto (un punto más oscuro que [Black]). */
     val ProfileCardShade = Color(0xFF0A0A0A)
 
+    // Imágenes de Compartir Hit (profile.md SHR-15, F15.13c): medidos en las vistas previas del Figma
+    // (`compartir-tarjeta-*`, `compartir-*minimal*`); no son tokens del DS. Solo los usa ShareHitImage.
+    /** Tarjeta oscura: degradado de arriba abajo y un brillo blanco desde la esquina de arriba a la derecha. */
+    val ShareCardDarkTop = Color(0xFF131313)
+    val ShareCardDarkBottom = Color(0xFF0C0C0C)
+    val ShareCardDarkGlow = Color(0x1CFFFFFF)
+
+    /** Tarjeta clara: degradado radial desde arriba, algo a la derecha del centro. */
+    val ShareCardLightTop = Color(0xFFFBFBFB)
+    val ShareCardLightBottom = Color(0xFFECECEC)
+
+    /** Minimal (PNG transparente): textos secundarios en blanco al 82 % y sombra de todos los textos. */
+    val ShareMinimalSecondary = Color(0xD1FFFFFF)
+    val ShareMinimalShadow = Color(0x59000000)
+
+    /** Cuadrícula de transparencia bajo la vista previa de Minimal en la hoja (casillas de 20 del lienzo). */
+    val ShareCheckerDark = Color(0xFF3A3A3A)
+    val ShareCheckerLight = Color(0xFF525252)
+
     /** alpha-black/100…800: 0.04, 0.08, 0.16, 0.24, 0.40, 0.56, 0.72, 0.88 (§1.1). */
     fun alphaBlack(alpha: Float): Color = Black.copy(alpha = alpha)
 

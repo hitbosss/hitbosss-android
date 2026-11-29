@@ -42,7 +42,8 @@ import org.robolectric.annotation.GraphicsMode
  * Figma Android, en claro y en oscuro: Vídeo con Épico, Limpio A y Limpio B; Imagen con Tarjeta oscura y Minimal. Y los
  * estados sin dibujo: leyendo el Hit (desde el modal «Hit publicado») y el aviso «Enlace copiado» (17.2, hasta Android
  * 12). Las vistas previas de vídeo las pinta el renderer del vídeo sobre un fotograma fijo (la foto de Press banca del
- * Figma, como sus vistas previas de Marcos); las de imagen, el hueco del DS (provisional hasta F15.13c).
+ * Figma, como sus vistas previas de Marcos); las de imagen, la misma pieza que el PNG (F15.13c). Y el Hit ya leído con
+ * las vistas previas de vídeo aún sin pintar.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,7 +68,7 @@ class ShareHitSheetScreenshotTest {
             .mapValues { it.value.asImageBitmap() }
     }
 
-    private fun capture(sheet: ShareHitSheet, toast: String? = null) {
+    private fun capture(sheet: ShareHitSheet, toast: String? = null, withPreviews: Boolean = true) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -92,7 +93,7 @@ class ShareHitSheetScreenshotTest {
                         sheet = sheet,
                         toasts = toasts,
                         onAction = {},
-                        videoPreviews = sheet.hit?.let { previews(it, sheet.rankingTotal) },
+                        videoPreviews = sheet.hit?.takeIf { withPreviews }?.let { previews(it, sheet.rankingTotal) },
                     )
                 }
             }
@@ -143,6 +144,14 @@ class ShareHitSheetScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun darkCardDark() = capture(open.copy(tab = ShareHitTab.Image))
 
+    // 15.5 Imagen · Tarjeta clara (el Figma solo dibuja la oscura en la hoja)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun lightCardLight() = capture(open.copy(tab = ShareHitTab.Image, imagePage = 1))
+
+    @Test @Config(qualifiers = DARK)
+    fun lightCardDark() = capture(open.copy(tab = ShareHitTab.Image, imagePage = 1))
+
     // 15.6 Imagen · Minimal
 
     @Test @Config(qualifiers = LIGHT)
@@ -158,6 +167,13 @@ class ShareHitSheetScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun loadingDark() = capture(ShareHitSheet(hitId = 812))
+
+    /** El Hit ya leído y las vistas previas de vídeo aún pintándose: Skeleton en las teselas de vídeo. */
+    @Test @Config(qualifiers = LIGHT)
+    fun previewsPendingLight() = capture(open, withPreviews = false)
+
+    @Test @Config(qualifiers = DARK)
+    fun previewsPendingDark() = capture(open, withPreviews = false)
 
     @Test @Config(qualifiers = LIGHT)
     fun linkCopiedLight() = capture(open, toast = "Enlace copiado")

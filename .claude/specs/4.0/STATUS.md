@@ -117,7 +117,7 @@
 | F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | en partes | Dividida en a–d (`tasks/F15.md` § «F15.13 en partes»). Fuera: música (GA-ASSETS 8/B51), vista previa del enlace y enlace diferido (web, D7), App ID de Instagram (B26) |
 | F15.13a | Hoja «Compartir Hit» | F15.12 | done | `ShareHitSheet` (Vídeo/Imagen, 6 formatos, indicador, destinos, «Copiar enlace» con `AppLink.hitUrl` — mismo formato, D7), `ShareDestination` común con el cromo; Épico genera el vídeo de F6.6 como antes; formatos sin generar con destinos desactivados (provisional hasta b–d). 1 vuelta. 3319 tests |
 | F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | done | `ShareHitVideoFormat` (Epic/CleanA/CleanB) sobre el compositor de F6.6 (Épico idéntico: verificado); Limpios = levantamiento + corte + cierre (~9,5 s, sin música); vistas previas pintadas por el renderer; total «de N» leído una vez al abrir la hoja. Generación probada con un MP4 local (el bucket da 403 con los Hits locales): repetir en PRE. 1 vuelta. 3335 tests |
-| F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | todo | |
+| F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | done | PNG con Compose fuera de pantalla (`feature/share/OffscreenImage`, común con el cromo): tarjetas 1080×1063, Minimal 1080×1193 transparente; la misma pieza es la vista previa (Minimal sobre cuadrícula); colores medidos en `HbPalette` (como el cromo). Franja/anillo por puesto con `HbAvatarRing.forRank`. Probado en el emulador (PNG reales RGBA, hoja del sistema `image/png`). Arreglado el parpadeo de las vistas previas de vídeo. 1 vuelta. 3368 tests |
 | F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | todo | |
 | F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
 | F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
@@ -643,6 +643,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.13c: confirmar con José/diseño la franja y el anillo por puesto (el Figma solo dibuja #3 en bronce); fecha «14 SEPT 2026» (abreviatura CLDR, igual que el vídeo); imports de `ShareHitImageArt.kt` sin ordenar. El emulador está al 97 % de disco (`pm trim-caches` no libera): para un e2e limpio hará falta liberar espacio (José).
 
 - F15.13b: `/summary` se pide al abrir la hoja si hay puesto (no hay caché del summary; mejora aparte: `MemoryCache` de 60 s vaciada con `RefreshCoordinator.ranking`).
 
@@ -1578,3 +1580,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.12 done: chip de Live Update de la subida en Android 16 con caída a la notificación normal. 2 vueltas. 3298 tests. Falta probarlo en el móvil. |
 | 2026-11-29 | F15.13 dividida en a–d; F15.13a done: hoja «Compartir Hit» con pestañas, formatos, destinos y «Copiar enlace». 1 vuelta. 3319 tests. |
 | 2026-11-29 | F15.13b done: vídeos Limpio A y Limpio B y vistas previas reales en la hoja. 1 vuelta. 3335 tests. |
+| 2026-11-29 | F15.13c done: formatos de imagen de Compartir Hit (tarjetas y Minimal). 1 vuelta. 3368 tests. |

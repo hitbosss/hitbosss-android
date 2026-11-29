@@ -1,9 +1,12 @@
 package com.hitbosss.presentation.feature.hit.share
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.deeplink.AppLink
+import com.hitbosss.core.media.ImageExporter
+import com.hitbosss.core.media.PngImage
 import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.core.video.VideoUnavailableException
@@ -33,18 +36,18 @@ import javax.inject.Inject
 /** Pestañas de la hoja «Compartir Hit» (SHR-15). */
 enum class ShareHitTab { Video, Image }
 
-/** Formatos de la hoja, en el orden del carrusel de su pestaña (SHR-15); [video], el vídeo que genera cada uno. */
-enum class ShareHitFormat(val tab: ShareHitTab, val video: ShareHitVideoFormat? = null) {
-    Epic(ShareHitTab.Video, ShareHitVideoFormat.Epic),
-    CleanA(ShareHitTab.Video, ShareHitVideoFormat.CleanA),
-    CleanB(ShareHitTab.Video, ShareHitVideoFormat.CleanB),
-    DarkCard(ShareHitTab.Image),
-    LightCard(ShareHitTab.Image),
-    Minimal(ShareHitTab.Image),
+/**
+ * Formatos de la hoja, en el orden del carrusel de su pestaña (SHR-15); [video], el vídeo que genera cada uno, o
+ * [image], la imagen.
+ */
+enum class ShareHitFormat(val tab: ShareHitTab, val video: ShareHitVideoFormat? = null, val image: ShareHitImageFormat? = null) {
+    Epic(ShareHitTab.Video, video = ShareHitVideoFormat.Epic),
+    CleanA(ShareHitTab.Video, video = ShareHitVideoFormat.CleanA),
+    CleanB(ShareHitTab.Video, video = ShareHitVideoFormat.CleanB),
+    DarkCard(ShareHitTab.Image, image = ShareHitImageFormat.DarkCard),
+    LightCard(ShareHitTab.Image, image = ShareHitImageFormat.LightCard),
+    Minimal(ShareHitTab.Image, image = ShareHitImageFormat.Minimal),
     ;
-
-    /** ¿Ya se genera? Los tres vídeos; las imágenes llegan con F15.13c. */
-    val generated: Boolean get() = video != null
 
     companion object {
         fun of(tab: ShareHitTab): List<ShareHitFormat> = entries.filter { it.tab == tab }
@@ -61,6 +64,7 @@ enum class ShareHitDestination { Stories, TikTok, WhatsApp, More, Save }
  * @param rankingTotal competidores «de N» del ejercicio para la tarjeta de Épico (vista previa y vídeo); `null` mientras
  *   se lee, si falla o si el Hit no está en el ranking.
  * @param videoPage formato elegido en Vídeo; [imagePage], en Imagen: cada pestaña recuerda el suyo.
+ * @param pendingImage la imagen que se está dibujando y preparando para compartir: los destinos esperan.
  */
 data class ShareHitSheet(
     val hitId: Int,
@@ -69,13 +73,14 @@ data class ShareHitSheet(
     val tab: ShareHitTab = ShareHitTab.Video,
     val videoPage: Int = 0,
     val imagePage: Int = 0,
+    val pendingImage: ShareHitImageFormat? = null,
 ) {
     val formats: List<ShareHitFormat> get() = ShareHitFormat.of(tab)
     val page: Int get() = if (tab == ShareHitTab.Video) videoPage else imagePage
     val format: ShareHitFormat get() = formats[page]
 
-    /** Los destinos hacen algo: el Hit ya leído y el formato ya se genera (provisional hasta F15.13b–c). */
-    val canShare: Boolean get() = hit != null && format.generated
+    /** Los destinos hacen algo: el Hit ya leído y ninguna imagen a medias. */
+    val canShare: Boolean get() = hit != null && pendingImage == null
 
     /** El enlace de «Copiar enlace», como hoy (D7). */
     val link: String get() = AppLink.hitUrl(hitId)
@@ -103,6 +108,12 @@ sealed interface ShareHitEvent {
     /** Abrir la hoja de compartir del sistema con el vídeo. */
     data class Share(val file: File) : ShareHitEvent
 
+    /** Dibujar [format] a su tamaño de PNG y devolverlo con [ShareHitViewModel.onImageRendered]. */
+    data class RenderImage(val format: ShareHitImageFormat) : ShareHitEvent
+
+    /** Abrir la hoja de compartir del sistema con el PNG ([uri], `content://` del FileProvider). */
+    data class ShareImage(val uri: Uri) : ShareHitEvent
+
     /** Toast de error: no se pudo leer el Hit o bajar su vídeo. */
     data class Failed(val error: UiError) : ShareHitEvent
 
@@ -115,7 +126,9 @@ sealed interface ShareHitEvent {
  * pestañas, formatos, destinos y «Copiar enlace». Al abrirla con un Hit que está en el ranking lee el total «de N» del
  * ejercicio (`GET /v2/ranking/{sport}/summary` sin filtros, H10; si falla, el puesto va sin «de N») para la tarjeta de
  * Épico (vista previa y vídeo). Con un formato de vídeo (Épico, Limpio A o B), cualquier destino cierra la hoja, genera
- * ese vídeo y lo manda a la hoja del sistema (provisional hasta F15.13d). Si el vídeo da 403 (URL firmada caducada),
+ * ese vídeo y lo manda a la hoja del sistema (provisional hasta F15.13d). Con una imagen (Tarjeta oscura o clara,
+ * Minimal), la hoja sigue abierta: la pantalla la dibuja ([ShareHitEvent.RenderImage]), aquí se deja en la caché como
+ * `hitbosss-hit-<id>-<formato>.png` y va a la hoja del sistema (provisional hasta F15.13d). Si el vídeo da 403 (URL firmada caducada),
  * relee el Hit y lo intenta una vez más. Un vídeo a la vez; cancelar para la descarga o el montaje y no comparte nada.
  */
 @HiltViewModel
@@ -123,6 +136,7 @@ class ShareHitViewModel @Inject constructor(
     private val hits: HitRepository,
     private val ranking: RankingRepository,
     private val generator: ShareHitVideoGenerator,
+    private val images: ImageExporter,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -135,6 +149,8 @@ class ShareHitViewModel @Inject constructor(
     private var job: Job? = null
 
     private var loadJob: Job? = null
+
+    private var imageJob: Job? = null
 
     /** El total «de N» del Hit de la hoja abierta: se lee una vez y lo usan la vista previa y el vídeo. */
     private var total: Pair<Int, Deferred<Int?>>? = null
@@ -177,6 +193,12 @@ class ShareHitViewModel @Inject constructor(
             }
             is ShareHitAction.ShareTo -> {
                 val hit = sheet.hit?.takeIf { sheet.canShare } ?: return
+                sheet.format.image?.let { image ->
+                    // Provisional hasta F15.13d: los cinco destinos van a la hoja del sistema con el PNG.
+                    updateSheet(sheet.hitId) { it.copy(pendingImage = image) }
+                    _events.trySend(ShareHitEvent.RenderImage(image))
+                    return
+                }
                 val format = sheet.format.video ?: return
                 // Provisional hasta F15.13d: los cinco destinos van a la hoja del sistema.
                 _state.update { it.copy(sheet = null) }
@@ -186,10 +208,32 @@ class ShareHitViewModel @Inject constructor(
             ShareHitAction.Close -> {
                 loadJob?.cancel()
                 loadJob = null
+                imageJob?.cancel()
+                imageJob = null
                 total?.second?.cancel()
                 total = null
                 _state.update { it.copy(sheet = null) }
             }
+        }
+    }
+
+    /**
+     * La imagen [format] ya dibujada ([image], `null` si no se pudo): se deja en la caché y va a la hoja del sistema; si
+     * falla, Toast de error genérico. Se ignora si la hoja ya no espera esa imagen (cerrada o es otra).
+     */
+    fun onImageRendered(format: ShareHitImageFormat, image: PngImage?) {
+        val sheet = _state.value.sheet ?: return
+        if (sheet.pendingImage != format || imageJob?.isActive == true) return
+        val hitId = sheet.hitId
+        imageJob = viewModelScope.launch {
+            val result = image?.let { images.shareableUri(format.fileName(hitId), it) }
+                ?: Result.failure(IllegalStateException("PNG not rendered"))
+            ensureActive()
+            updateSheet(hitId) { it.copy(pendingImage = null) }
+            result
+                .onSuccess { _events.send(ShareHitEvent.ShareImage(it)) }
+                // Un fallo al escribir el fichero no es «sin conexión»: siempre el genérico.
+                .onFailure { _events.send(ShareHitEvent.Failed(IllegalStateException(it).toUiError(context))) }
         }
     }
 

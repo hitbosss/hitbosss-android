@@ -1,10 +1,13 @@
 package com.hitbosss.presentation.feature.hit.share
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.hitbosss.core.media.ImageExporter
+import com.hitbosss.core.media.PngImage
 import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
@@ -66,7 +69,7 @@ class ShareHitViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private class FakeHits(var hit: Result<HitDetail> = Result.success(figmaHit())) : HitRepository {
+    private open class FakeHits(var hit: Result<HitDetail> = Result.success(figmaHit())) : HitRepository {
         val gets = mutableListOf<Int>()
         override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> {
             gets += hitId
@@ -124,8 +127,25 @@ class ShareHitViewModelTest {
         }
     }
 
-    private fun vm(hits: FakeHits = FakeHits(), ranking: FakeRanking = FakeRanking(), generator: FakeGenerator = FakeGenerator()) =
-        ShareHitViewModel(hits, ranking, generator, context).also { viewModels += it }
+    private class FakeImages(private val failure: Exception? = null) : ImageExporter {
+        val uri: Uri = Uri.parse("content://com.hitbosss.fileprovider/shared/hit.png")
+        val shared = mutableListOf<String>()
+        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Unit> = error("no usado")
+        override suspend fun shareableUri(fileName: String, image: PngImage): Result<Uri> {
+            failure?.let { return Result.failure(it) }
+            shared += fileName
+            return Result.success(uri)
+        }
+    }
+
+    private val png = PngImage { }
+
+    private fun vm(
+        hits: FakeHits = FakeHits(),
+        ranking: FakeRanking = FakeRanking(),
+        generator: FakeGenerator = FakeGenerator(),
+        images: FakeImages = FakeImages(),
+    ) = ShareHitViewModel(hits, ranking, generator, images, context).also { viewModels += it }
 
     @Test
     fun `comparte el video con el total sin filtros de su ejercicio`() = runTest(dispatcher) {
@@ -383,20 +403,119 @@ class ShareHitViewModelTest {
         }
     }
 
+    // Imágenes (F15.13c): la pantalla dibuja el PNG, aquí va a la caché y a la hoja del sistema (provisional hasta d).
+
     @Test
-    fun `los formatos de imagen aun no comparten nada`() = runTest(dispatcher) {
-        val generator = FakeGenerator()
-        val vm = vm(generator = generator)
+    fun `con una imagen cualquier destino pide dibujarla y la hoja sigue abierta sin generar video`() = runTest(dispatcher) {
+        ShareHitDestination.entries.forEach { destination ->
+            val generator = FakeGenerator()
+            val vm = vm(generator = generator)
+            vm.share(figmaHit())
+            vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+            assertTrue(vm.state.value.sheet!!.canShare)
+            vm.events.test {
+                vm.onAction(ShareHitAction.ShareTo(destination))
+                assertEquals(ShareHitEvent.RenderImage(ShareHitImageFormat.DarkCard), awaitItem())
+            }
+            val sheet = vm.state.value.sheet!!
+            assertEquals(ShareHitImageFormat.DarkCard, sheet.pendingImage)
+            assertFalse(sheet.canShare)
+            assertNull(vm.state.value.preparing)
+            assertTrue(generator.calls.isEmpty())
+        }
+    }
+
+    @Test
+    fun `la imagen dibujada va a la cache con su nombre y a la hoja del sistema`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images)
         vm.share(figmaHit())
         vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
-        assertFalse(vm.state.value.sheet!!.canShare)
+        vm.onAction(ShareHitAction.SelectPage(2))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
+            assertEquals(ShareHitEvent.RenderImage(ShareHitImageFormat.Minimal), awaitItem())
+            vm.onImageRendered(ShareHitImageFormat.Minimal, png)
+            assertEquals(ShareHitEvent.ShareImage(images.uri), awaitItem())
+        }
+        assertEquals(listOf("hitbosss-hit-812-minimal.png"), images.shared)
+        assertNull(vm.state.value.sheet!!.pendingImage)
+        assertTrue(vm.state.value.sheet!!.canShare)
+    }
+
+    @Test
+    fun `cada formato de imagen tiene su fichero`() {
+        assertEquals("hitbosss-hit-812-card-dark.png", ShareHitImageFormat.DarkCard.fileName(812))
+        assertEquals("hitbosss-hit-812-card-light.png", ShareHitImageFormat.LightCard.fileName(812))
+        assertEquals("hitbosss-hit-812-minimal.png", ShareHitImageFormat.Minimal.fileName(812))
+    }
+
+    @Test
+    fun `si no se pudo dibujar la imagen avisa con el error generico y se puede reintentar`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
         vm.events.test {
             vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            awaitItem()
+            vm.onImageRendered(ShareHitImageFormat.DarkCard, null)
+            val failed = awaitItem() as ShareHitEvent.Failed
+            assertFalse(failed.error.offline)
+        }
+        assertTrue(images.shared.isEmpty())
+        assertTrue(vm.state.value.sheet!!.canShare)
+    }
+
+    @Test
+    fun `si no se puede escribir el PNG avisa con el generico, no sin conexion`() = runTest(dispatcher) {
+        val images = FakeImages(failure = IOException("disco lleno"))
+        val vm = vm(images = images)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            awaitItem()
+            vm.onImageRendered(ShareHitImageFormat.DarkCard, png)
+            val failed = awaitItem() as ShareHitEvent.Failed
+            assertFalse(failed.error.offline)
+        }
+        assertNull(vm.state.value.sheet!!.pendingImage)
+    }
+
+    @Test
+    fun `una imagen que llega con la hoja cerrada o de otro formato no comparte nada`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            awaitItem()
+            vm.onImageRendered(ShareHitImageFormat.LightCard, png)
+            vm.onAction(ShareHitAction.Close)
+            vm.onImageRendered(ShareHitImageFormat.DarkCard, png)
             runCurrent()
             expectNoEvents()
         }
-        assertTrue(generator.calls.isEmpty())
-        assertEquals(ShareHitFormat.DarkCard, vm.state.value.sheet!!.format)
+        assertTrue(images.shared.isEmpty())
+    }
+
+    @Test
+    fun `leyendo el Hit los destinos de imagen no hacen nada`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Result<HitDetail>>()
+        val vm = vm(hits = object : FakeHits() {
+            override suspend fun getHit(hitId: Int, unit: MeasureSystem?): Result<HitDetail> = gate.await()
+        })
+        vm.share(812)
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        assertFalse(vm.state.value.sheet!!.canShare)
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            runCurrent()
+            expectNoEvents()
+        }
+        gate.complete(Result.success(figmaHit()))
     }
 
     @Test

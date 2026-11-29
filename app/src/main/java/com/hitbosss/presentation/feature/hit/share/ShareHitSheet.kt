@@ -50,7 +50,6 @@ import com.hitbosss.R
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonType
-import com.hitbosss.presentation.designsystem.components.HbImagePlaceholder
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbPageIndicator
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
@@ -71,7 +70,8 @@ import kotlin.math.absoluteValue
  * nombre (Title/S) y descripción (Body/S `content/secondary`) del formato, Page Indicator, los cinco destinos repartidos
  * a lo ancho y «Copiar enlace» (Secondary L con el icono de compartir). [toasts] son los avisos de la hoja, abajo.
  *
- * Los destinos van desactivados mientras no se pueda compartir el formato ([ShareHitSheet.canShare]).
+ * Los destinos van desactivados mientras no se pueda compartir ([ShareHitSheet.canShare]: leyendo el Hit o preparando
+ * una imagen).
  *
  * @param videoPreviews las vistas previas de los formatos de vídeo ([rememberShareHitVideoPreviews]); `null` mientras
  *   se pintan (Skeleton).
@@ -209,7 +209,7 @@ private fun FormatCarousel(
                         .border(HbBorder.thin, HbTheme.colors.borderDefault, TileShape)
                         .semantics { contentDescription = formatNames[page] },
                 ) {
-                    ShareHitFormatPreview(format, sheet.hit, videoPreviews)
+                    ShareHitFormatPreview(format, sheet.hit, sheet.rankingTotal, videoPreviews)
                 }
             }
         }
@@ -217,16 +217,26 @@ private fun FormatCarousel(
 }
 
 /**
- * Vista previa de [format]: los de vídeo, la de [videoPreviews] (Skeleton mientras se pinta); los de imagen, el hueco de
- * imagen del DS (provisional hasta F15.13c). Sin el Hit (aún leyéndolo), un Skeleton.
+ * Vista previa de [format]: los de vídeo, la de [videoPreviews] (Skeleton mientras se pinta); los de imagen, la misma
+ * pieza que el PNG ([ShareHitImage]), Minimal sobre la cuadrícula de transparencia. Sin el Hit (aún leyéndolo), un
+ * Skeleton.
  */
 @Composable
-private fun ShareHitFormatPreview(format: ShareHitFormat, hit: HitDetail?, videoPreviews: Map<ShareHitVideoFormat, ImageBitmap>?) {
+private fun ShareHitFormatPreview(
+    format: ShareHitFormat,
+    hit: HitDetail?,
+    rankingTotal: Int?,
+    videoPreviews: Map<ShareHitVideoFormat, ImageBitmap>?,
+) {
     val video = format.video
+    val image = format.image
     val preview = video?.let { videoPreviews?.get(it) }
     when {
         hit == null -> HbSkeletonBlock(width = format.tileWidth, height = format.tileHeight, shape = TileShape)
-        video == null -> HbImagePlaceholder(Modifier.fillMaxSize())
+        image != null -> {
+            if (image == ShareHitImageFormat.Minimal) ShareHitCheckerboard(Modifier.fillMaxSize())
+            ShareHitImage(image, rememberShareHitImageContent(image, hit, rankingTotal), Modifier.fillMaxSize())
+        }
         preview == null -> HbSkeletonBlock(width = format.tileWidth, height = format.tileHeight, shape = TileShape)
         else -> Image(preview, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }

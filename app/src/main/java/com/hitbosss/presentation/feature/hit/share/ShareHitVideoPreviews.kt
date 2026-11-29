@@ -78,17 +78,19 @@ fun rememberShareHitVideoPreviews(hit: HitDetail?, rankingTotal: Int?, width: Dp
     val density = LocalDensity.current
     val widthPx = with(density) { width.toPx() }.roundToInt()
     val heightPx = with(density) { height.toPx() }.roundToInt()
-    val previews by produceState<Map<ShareHitVideoFormat, ImageBitmap>?>(null, hit, rankingTotal, widthPx, heightPx) {
-        value = null
+    // Con el Hit que las pintó: al llegar el total «de N» (u otro tamaño) se quedan las de antes hasta tener las nuevas,
+    // sin volver al Skeleton (parpadeo); con otro Hit, sí.
+    val previews by produceState<Pair<Int, Map<ShareHitVideoFormat, ImageBitmap>>?>(null, hit, rankingTotal, widthPx, heightPx) {
+        if (hit == null || value?.first != hit.hitId) value = null
         if (hit == null) return@produceState
         val frame = hit.videoUrl?.let { loadShareHitFrame(context, it, widthPx, heightPx) }
         val avatar = hit.user.ref.profilePic?.let { loadShareHitAvatar(context, it) }
-        value = withContext(Dispatchers.Default) {
+        value = hit.hitId to withContext(Dispatchers.Default) {
             ShareHitVideoPreviews.render(context, hit, rankingTotal, frame, avatar, widthPx, heightPx)
                 .mapValues { it.value.asImageBitmap() }
         }
     }
-    return previews
+    return previews?.second
 }
 
 /** El fotograma de la miniatura del Hit (`coil-video`, B36); `null` si no llega. */
