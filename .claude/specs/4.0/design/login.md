@@ -941,7 +941,8 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
   `/config` (`ConfigRepositoryImpl`) o por un 503 `MAINTENANCE` (`MaintenanceInterceptor`) y apagado por `/config`. El
   splash espera y vuelve a decidir; en uso, lo abierto recarga (`RefreshCoordinator.onMaintenanceEnded`) y las subidas
   que esperaban se relanzan (`UploadScheduler.resumeAfterMaintenance`). Un 503 `MAINTENANCE` no gasta el tope de
-  reintentos de la subida. La hora sale en el formato del sistema y solo si no ha pasado. Grabando, espera; atrás cierra
+  reintentos de la subida. La hora sale en el formato del sistema y solo si no ha pasado. Si cae otro día (zona del sistema, F15.16b): «Volvemos mañana hacia las 18:00» o «Volvemos el miércoles 2 de
+  diciembre hacia las 18:00» (día de la semana + fecha sin año del locale; textos propuestos, sin Figma). Grabando, espera; atrás cierra
   la app. Al volver del segundo plano consulta enseguida.
 
 ### LOG-10.3 — Sesión caducada en mitad del uso (F15.5)

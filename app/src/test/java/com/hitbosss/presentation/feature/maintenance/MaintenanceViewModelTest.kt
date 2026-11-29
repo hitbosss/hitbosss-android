@@ -40,6 +40,8 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.TimeZone
 
 /**
  * Pantalla de mantenimiento (Login/Flujo 10.2): visible mientras el monitor lo diga; con la pantalla a la vista consulta
@@ -106,8 +108,13 @@ class MaintenanceViewModelTest {
         refresh.clearWithRanking { rankingReloads++ }
     }
 
+    private val defaultZone = TimeZone.getDefault()
+
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+        TimeZone.setDefault(defaultZone)
+    }
 
     private val viewModels = mutableListOf<MaintenanceViewModel>()
 
@@ -294,7 +301,74 @@ class MaintenanceViewModelTest {
         assertNull(vm.state.value.returnAt)
     }
 
+    // El día de la vuelta (F15.16b): se cuenta en la zona del sistema, no en UTC.
+
+    /** Un instante en hora de Madrid (UTC+1 en invierno: el día local no es el de UTC cerca de medianoche). */
+    private fun madrid(day: Int, hour: Int, minute: Int = 0): Long =
+        ZonedDateTime.of(2026, 12, day, hour, minute, 0, 0, MADRID).toEpochSecond()
+
+    private fun TestScope.returnDayFor(now: Long, until: Long): ReturnDay? {
+        TimeZone.setDefault(TimeZone.getTimeZone(MADRID))
+        nowS = now
+        val vm = viewModel()
+        monitor.enter(until = until)
+        runCurrent()
+        assertEquals(until, vm.state.value.returnAt)
+        return vm.state.value.returnDay
+    }
+
+    @Test
+    fun `vuelta hoy`() = test {
+        assertEquals(ReturnDay.Today, returnDayFor(now = madrid(1, 10), until = madrid(1, 18)))
+    }
+
+    @Test
+    fun `vuelta manana`() = test {
+        assertEquals(ReturnDay.Tomorrow, returnDayFor(now = madrid(1, 10), until = madrid(2, 18)))
+    }
+
+    @Test
+    fun `vuelta dentro de 3 dias`() = test {
+        assertEquals(ReturnDay.Later, returnDayFor(now = madrid(1, 10), until = madrid(4, 18)))
+    }
+
+    @Test
+    fun `sin hora de vuelta no hay dia`() = test {
+        val vm = viewModel()
+        monitor.enter(until = null)
+        runCurrent()
+        assertNull(vm.state.value.returnDay)
+    }
+
+    @Test
+    fun `cruce de medianoche - en hora local es manana aunque en UTC sea el mismo dia`() = test {
+        // 23:30 y 00:30 de Madrid = 22:30 y 23:30 UTC del día 1.
+        assertEquals(ReturnDay.Tomorrow, returnDayFor(now = madrid(1, 23, 30), until = madrid(2, 0, 30)))
+    }
+
+    @Test
+    fun `cruce de medianoche - al pasar las 00 la consulta siguiente dice hoy`() = test {
+        TimeZone.setDefault(TimeZone.getTimeZone(MADRID))
+        nowS = madrid(1, 23, 59)
+        val until = madrid(2, 0, 30)
+        config.until = until
+        monitor.enter(until = until)
+        val vm = viewModel()
+        vm.onStart()
+        runCurrent()
+        assertEquals(ReturnDay.Tomorrow, vm.state.value.returnDay)
+
+        nowS = madrid(2, 0, 0) + 30
+        advanceTimeBy(60_000)
+        runCurrent()
+
+        assertEquals(1, config.calls)
+        assertEquals(until, vm.state.value.returnAt)
+        assertEquals(ReturnDay.Today, vm.state.value.returnDay)
+    }
+
     private companion object {
         const val NOW_S = 1_800_000_000L
+        val MADRID: ZoneId = ZoneId.of("Europe/Madrid")
     }
 }

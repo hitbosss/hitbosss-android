@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -25,8 +27,16 @@ import kotlin.time.Duration.Companion.seconds
  *
  * @param visible el API está en mantenimiento ([MaintenanceMonitor]).
  * @param returnAt hora prevista de vuelta (Unix s), solo si aún no ha pasado; `null` = el mensaje sin hora.
+ * @param returnDay el día de [returnAt] respecto a hoy en la zona del sistema (F15.16b); `null` sin [returnAt].
  */
-data class MaintenanceUiState(val visible: Boolean = false, val returnAt: Long? = null)
+data class MaintenanceUiState(
+    val visible: Boolean = false,
+    val returnAt: Long? = null,
+    val returnDay: ReturnDay? = null,
+)
+
+/** El día de la vuelta: hoy («hacia las 18:00»), mañana o más tarde (con el día de la semana y la fecha). */
+enum class ReturnDay { Today, Tomorrow, Later }
 
 /**
  * La pantalla de mantenimiento: se ve mientras [MaintenanceMonitor] diga que el API está en mantenimiento. Con la
@@ -138,14 +148,30 @@ class MaintenanceViewModel @Inject constructor(
         }
     }
 
-    private fun Maintenance?.toUiState() = MaintenanceUiState(
-        visible = this != null,
-        returnAt = this?.until?.takeIf { it > clock.millis() / MS_PER_SECOND },
-    )
+    private fun Maintenance?.toUiState(): MaintenanceUiState {
+        val now = clock.instant()
+        val returnAt = this?.until?.takeIf { it > now.epochSecond }
+        return MaintenanceUiState(
+            visible = this != null,
+            returnAt = returnAt,
+            returnDay = returnAt?.let { returnDay(now, Instant.ofEpochSecond(it)) },
+        )
+    }
+
+    /** En la zona del sistema de ahora (el reloj inyectado va en UTC); se recalcula en cada consulta de 60 s. */
+    private fun returnDay(now: Instant, until: Instant): ReturnDay {
+        val zone = ZoneId.systemDefault()
+        val today = now.atZone(zone).toLocalDate()
+        val day = until.atZone(zone).toLocalDate()
+        return when (day) {
+            today -> ReturnDay.Today
+            today.plusDays(1) -> ReturnDay.Tomorrow
+            else -> ReturnDay.Later
+        }
+    }
 
     companion object {
         /** Figma 10.2: «reintenta solo cada 60 s mientras la pantalla está abierta». */
         val RETRY_INTERVAL = 60.seconds
-        private const val MS_PER_SECOND = 1000L
     }
 }

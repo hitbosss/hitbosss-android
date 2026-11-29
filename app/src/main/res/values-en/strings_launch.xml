@@ -15,4 +15,8 @@
     <string name="launch_maintenance_title">We\'re under maintenance</string>
     <string name="launch_maintenance_message">We\'re improving HitBosss.</string>
     <string name="launch_maintenance_message_until">We\'re improving HitBosss. We\'ll be back around %1$s.</string>
+    <!-- Back another day (F15.16b, no Figma copy). %1$s = time. -->
+    <string name="launch_maintenance_message_until_tomorrow">We\'re improving HitBosss. We\'ll be back tomorrow around %1$s.</string>
+    <!-- %1$s = weekday (Tuesday), %2$s = locale date without year (December 2), %3$s = time (6:00 PM). -->
+    <string name="launch_maintenance_message_until_day">We\'re improving HitBosss. We\'ll be back on %1$s, %2$s around %3$s.</string>
 </resources>

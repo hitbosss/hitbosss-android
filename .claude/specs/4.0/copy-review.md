@@ -2,8 +2,8 @@
 
 Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **880 claves** (867 nuevas y
-13 cambiadas) y **243 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **886 claves** (873 nuevas y
+13 cambiadas) y **245 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -24,18 +24,18 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 
 | Área | Claves | ⚠ |
 |---|---|---|
-| Auth | 107 | 23 |
+| Auth | 112 | 25 |
 | Ranking | 52 | 4 |
 | Ver Hit | 79 | 23 |
 | Subida | 114 | 26 |
 | Perfil | 87 | 11 |
 | Progreso | 177 | 68 |
-| Ajustes | 134 | 22 |
+| Ajustes | 135 | 22 |
 | Legal | 6 | 0 |
 | Tutoriales | 21 | 1 |
 | DS | 55 | 17 |
 | Errores | 48 | 48 |
-| **Total** | **880** | **243** |
+| **Total** | **886** | **245** |
 
 Áreas por fichero: Auth = `strings_auth`, `strings_launch`, `strings_whatsnew`; Ver Hit = `strings_hit` +
 `strings_report`; Perfil = `strings_profile` + `strings_link` («Enlace no disponible», común a Perfil y Ver Hit); Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
@@ -83,7 +83,7 @@ las erratas ya anotadas en STATUS «Hallazgos» F8.3a (correos `administracin@`/
 domicilio sin rellenar en inglés, intro de los términos en español, política es/en con contenidos distintos, `**`
 suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces y avisos legales de la app.
 
-## Auth (107 claves, 23 ⚠)
+## Auth (109 claves, 25 ⚠)
 
 - `auth_access_offline_message` — es: «Necesitamos internet para cargar el ranking la primera vez. Revisa tu conexión.» — en: «We need an internet connection to load the ranking the first time. Check your connection.»
 - `auth_email_placeholder` — es: «tucorreo@email.com» — en: «youremail@email.com»
@@ -186,6 +186,11 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `launch_update_title` — es: «Actualiza HitBosss» — en: «Update HitBosss» — ⚠ sin diseño en el Figma: textos de la 3.x (B6)
 - ⚠ `launch_update_message` — es: «Necesitas la última versión para seguir compitiendo.» — en: «You need the latest version to keep competing.» — ⚠ sin diseño en el Figma: textos de la 3.x (B6)
 - ⚠ `launch_update_action` — es: «Actualizar» — en: «Update» — ⚠ sin diseño en el Figma: textos de la 3.x (B6)
+- `launch_maintenance_title` — es: «Estamos en mantenimiento» — en: «We're under maintenance»
+- `launch_maintenance_message` — es: «Estamos mejorando HitBosss.» — en: «We're improving HitBosss.»
+- `launch_maintenance_message_until` — es: «Estamos mejorando HitBosss. Volvemos hacia las %1$s.» — en: «We're improving HitBosss. We'll be back around %1$s.»
+- ⚠ `launch_maintenance_message_until_tomorrow` — es: «Estamos mejorando HitBosss. Volvemos mañana hacia las %1$s.» — en: «We're improving HitBosss. We'll be back tomorrow around %1$s.» — ⚠ sin Figma (F15.16b): propuesto a partir de LOG-10.2
+- ⚠ `launch_maintenance_message_until_day` — es: «Estamos mejorando HitBosss. Volvemos el %1$s %2$s hacia las %3$s.» — en: «We're improving HitBosss. We'll be back on %1$s, %2$s around %3$s.» — ⚠ sin Figma (F15.16b): propuesto; %1$s = día de la semana, %2$s = fecha sin año del locale («miércoles 2 de diciembre» / «Wednesday, December 2»), %3$s = hora
 - `whatsnew_progress_title` — es: «Descubre «Progreso»» — en: «Discover “Progress”»
 - `whatsnew_progress_message` — es: «Mide cómo mejoras en cada ejercicio, semana a semana.» — en: «Track how you improve in each exercise, week by week.»
 - `auth_session_expired_title` — es: «Tu sesión ha caducado» — en: «Your session has expired»
@@ -768,6 +773,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_edit_photo_section` — es: «Foto de perfil» — en: «Profile photo»
 - `settings_edit_photo_title` — es: «Tu foto» — en: «Your photo»
 - `settings_edit_photo_note` — es: «Se muestra en tu perfil y en el ranking» — en: «Shown on your profile and in the ranking»
+- `settings_edit_photo_remove` — es: «Eliminar foto» — en: «Remove photo»
 - `settings_edit_photo_add` — es: «Añadir foto» — en: «Add photo»
 - `settings_edit_photo_change` — es: «Cambiar foto» — en: «Change photo»
 - `settings_edit_profile_section` — es: «Perfil» — en: «Profile»
