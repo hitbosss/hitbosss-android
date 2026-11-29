@@ -48,7 +48,7 @@ Nunca saltar capas: un Composable no llama a un repositorio; un ViewModel no toc
 | `presentation/navigation/` | 4.0 (F2): `Routes.kt` (rutas `@Serializable` en `object Routes`), `AppNavHost` (compone los grafos `feature/<área>/<Área>Graph.kt`), `AppShell` + `MainScaffold` (barra de 3 pestañas, FAB solo en Ranking, `HbToastHost` global), `MainTabNavigation` (`navigateToTab`, `leaveMainTo`), `SessionViewModel` + `SessionExpiry` (sesión caducada), `AppLinks` + `AppLinksViewModel` (enlaces) — TODA la navegación |
 | `presentation/designsystem/theme/` | DS 4.0 (ADR-007): `HbTheme` (claro/oscuro), `HbColors`/`HbPalette`, `HbTypography` + `HbText` (caja de línea propia: usar siempre `HbText`), `HbDimens` (espacio, radio, borde, elevación, motion), `HbWindowLayout` — única fuente de tipografía/color |
 | `presentation/designsystem/icons/` | 4.0: `HbIcons` (Material Symbols como `@DrawableRes`, `symbols.py`), `HbBrand`, `HbFlags` (201 banderas, `flags.py`) |
-| `presentation/designsystem/components/` | Los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking, `HbCoachMark`, `HbLineChart`); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`). El DS 3.x (`Hit*`, `HitPopup`) se borró en F10.1 |
+| `presentation/designsystem/components/` | Los `Hb*` del Figma (acciones, formularios, listas, tarjetas, navegación, avisos, estados, ranking, `HbCoachMark`, `HbLineChart`, `HbSocialNetworkButton` y `HbFloatingMenu` de F15); `HbInteraction` (`hbFocusRing`, `hbRipple`), `HbSystemBars` (+ `HbEdgeToEdgeDialogWindow`). El DS 3.x (`Hit*`, `HitPopup`) se borró en F10.1 |
 | `presentation/designsystem/catalog/` | 4.0, solo `DEV_HOOKS`: catálogo de todos los `Hb*` (`adb shell am start --activity-clear-task -n com.hitbosss/.MainActivity --ez dev_ds_catalog true`); R8 lo quita de release |
 | `presentation/feature/<x>/` | `XScreen` + `XViewModel` (+ `XUi`/`XState`) por feature |
 
@@ -120,6 +120,17 @@ en la raíz, velo en ventana `Dialog` propia, tarjeta con `ActionRow`, `hbTouchH
 `TutorialRepository` (prefs `hitbosss_tutorials`, claves `_v4`). Recorridos en Ranking (tras «Novedades», oculto con «Hit
 publicado»), Mi perfil y Ver Hit. Error de `HbTextField` como nodo propio; TalkBack lo anuncia por `error()` del campo (sin
 región viva). Lista del inglés para revisar en `.claude/specs/4.0/copy-review.md`.
+
+### Añadido en F14–F15 (2026-11-28/29)
+
+- `feature/link/` — pantalla «Enlace no disponible» (perfil, Hit y sin conexión) solo si se llega por enlace (`fromLink` en la ruta); sin barra de pestañas con `HIDE_TAB_BAR` en el `SavedStateHandle` de la entrada.
+- `feature/share/` — piezas comunes de compartir (`OffscreenImage`, `ShareDestination`, `GalleryPermission`), usadas por el cromo de perfil y por Compartir Hit.
+- `feature/hit/share/` — «Compartir un Hit»: hoja con 6 formatos (vídeos Épico/Limpio A/B con el compositor de F6.6; imágenes Tarjeta oscura/clara y Minimal como PNG), destinos (`core/media/ShareApps`), ficheros en `files/shared/` con purga de 24 h y fuera de la copia de seguridad (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`).
+- `feature/settings/ArchivedHits*` — Hits archivados en Ajustes › Competir (D1: no cuentan en el ranking).
+- `navigation/SessionViewModel` + `SessionExpiry` — sesión caducada con diálogo, Iniciar sesión encima y vuelta a la pantalla (`RefreshCoordinator.onSessionRestored`).
+- `core/upload/UploadNotifications` — 8 estados, Live Update en Android 16 (`ProgressStyle`, extra `android.requestPromotedOngoing`) con caída a la notificación normal; `UploadBatch` para «n de m».
+- `core/dev/` — ganchos DEV_HOOKS `DevSessionExpiry` (`dev_expire_session`) y `DevShareHitSample` (`dev_share_hit_format`).
+- `maestro/` + `.claude/tools/checklist-auto.sh` — checklist de pruebas automatizado (F14).
 
 ## Wiring / infraestructura
 - **Networking** (`core/di/NetworkModule.kt`): Retrofit + `retrofit2-kotlinx-serialization-converter`.

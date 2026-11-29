@@ -6,7 +6,7 @@
 ## Resumen
 
 La migración iOS→Android (3.x) está **terminada** y publicada desde `develop`. El trabajo actual es la **4.0**
-(rama `feature/4.0-android`): rediseño del Figma sobre el API v2, con claro y oscuro. F0–F10, F12.1–F12.2 y F13 hechas salvo F9.4
+(rama `feature/4.0-android`): rediseño del Figma sobre el API v2, con claro y oscuro. F0–F10, F12.1–F12.2, F13, F14.1–F14.2 y F15 (salvo F15.6, F15.15 y F15.16, pendientes de puertas) hechas, salvo F9.4
 (analítica, bloqueada por GA-ANALYTICS); F12.3–F12.4 descartadas (la optimización no cambia el API); falta la puerta GA-PRE (subida real en PRE y release interna en Play). La
 versión vive en `app/build.gradle.kts` (local, ignorado; en la rama 4.0: 4.0.0 / versionCode 10; en `develop`:
 3.0.2 / 9). `release` va **ofuscado con R8** (ADR-004).
@@ -118,5 +118,11 @@ Pendiente de la 3.x: localización por fases (ADR-005); renumeración del rankin
 - **F13 Al día con el API del 2026-11-25** (F13.1–F13.2, F13.fix-1): Editar perfil con las 9 redes de la migración 0013
   y máximo 4 (errores `USER_SOCIALS_*` sin «Reintentar»); Ver Hit con carrusel de los Hits que cuentan del dueño
   (`ownerBests`, igual que iOS), vecinas sin fotograma para no descargar su vídeo (`4.0/e2e/F13.md`).
+- **F14 Checklist automatizado con Maestro** (F14.1–F14.2): `maestro/` y `.claude/tools/checklist-auto.sh` lanzan el checklist de
+  `docs/checklist-pruebas-4.0.md` en el móvil por USB con la build de los testers (PRE), solo lectura; informe ✅/❌/👤 por punto.
+- **F15 Al día con el Figma del 2026-11-28** (F15.1–F15.5, F15.7–F15.14, F15.fix-1; decisiones D1–D10 en `4.0/tasks/F15.md`):
+  imágenes nuevas, botón de red social, menú flotante del Hit (`HbFloatingMenu`), Hits archivados, sesión caducada, enlace no
+  disponible, notificación de subida con 8 estados y Live Update en Android 16, Editar perfil con contador, calculadora como
+  iOS, «Compartir un Hit» rediseñado (6 formatos y destinos) y fotos de progreso con reemplazar y borrar (`4.0/e2e/F15.md`).
 - La API 3.0.0 está en PRO (rama `main` de `hitbosss-api`, desplegada). `MINIMUM_VERSION` de PRO sigue en
   2.1.0 a propósito hasta que la 3.x esté descargable en la tienda.

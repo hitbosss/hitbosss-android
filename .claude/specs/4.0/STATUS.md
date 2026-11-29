@@ -5,7 +5,7 @@
 > van en orden: una empieza cuando la anterior tiene tag). Todo en secuencia. Las tareas con una puerta GA-G2 o
 > GA-DESIGN se hacen con su criterio provisional y quedan `done` (A26).
 
-**Rama**: `feature/4.0-android` · **Fase actual**: F13 · **Último tag**: `a4-f13-done` · **Siguiente**: assets de la rama iOS `feature/4.0.0` (pendiente de José) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
+**Rama**: `feature/4.0-android` · **Fase actual**: F15 · **Último tag**: `a4-f15-done` · **Siguiente**: F15.6 (visto bueno de José a In-App Updates), F15.15/F15.16 (API F6.15/F6.16), F14.3 (escrituras en PRE: permiso de José) · puertas de José (GA-PRE, GA-COPY, GA-ASSETS, GA-DESIGN; F9.4 bloqueada: GA-ANALYTICS; F11 solo con GA-ADAPTIVE) ·
 **Puertas abiertas**: GA-ASSETS, GA-G2, GA-DESIGN, GA-LINKS, GA-ANALYTICS, GA-ADAPTIVE (ver abajo).
 
 ## Tareas
@@ -1593,3 +1593,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.13d done: destinos de verdad de Compartir Hit, «Preparando», error con Reintentar, copia de seguridad acotada. F15.13 terminada. 2 vueltas. 3388 tests. |
 | 2026-11-29 | F15.14 done: borrar y reemplazar fotos de progreso como iOS. 1 vuelta. 3418 tests. |
 | 2026-11-29 | F15.fix-1 done: copy-review al día con F15, `HbFloatingMenu` en el DS y barra sin parpadeo en «Perfil no disponible». 1 vuelta. 3429 tests. |
+| 2026-11-29 | Cierre F15 (F15.1–F15.5, F15.7–F15.14, F15.fix-1): 3429 tests con `--rerun-tasks`, Roborazzi OK, lint 0 errores, assemble OK; revisor de fase → F15.fix-1 aprobado; `e2e/F15.md`. Pendientes por puertas: F15.6, F15.15, F15.16. Tag `a4-f15-done`. |
