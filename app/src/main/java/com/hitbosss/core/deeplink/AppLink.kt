@@ -20,8 +20,8 @@ sealed interface AppLink {
     data class Profile(val username: String) : AppLink
 
     /**
-     * `https://hitbosss.app/hit/<hitId>`. **Provisional**: ni el Figma ni el API definen un enlace de Hit (el Figma lo
-     * comparte como vídeo, ANI-SH); si no lo va a haber, se borra.
+     * `https://hitbosss.app/hit/<hitId>`: el enlace de Hit vigente (D7, José: el formato no se toca). Lo copia «Copiar
+     * enlace» de Compartir Hit (F15.13a, [hitUrl]).
      */
     data class Hit(val hitId: Int) : AppLink
 
@@ -68,6 +68,9 @@ sealed interface AppLink {
          * con sus mayúsculas (el API lo busca exacto, H16). Con `https://` también al copiarlo (Q20).
          */
         fun profileUrl(username: String): String = "https://$WEB_HOST/$username"
+
+        /** Enlace de un Hit (`https://hitbosss.app/hit/<hitId>`, el que ya abre [Hit]; D7: el formato no cambia). */
+        fun hitUrl(hitId: Int): String = "https://$WEB_HOST/$HIT_PATH/$hitId"
 
         /** Extras del intent de «Ver Hit» ([PublishedHit]). */
         const val EXTRA_PUBLISHED_HIT_ID = "com.hitbosss.extra.PUBLISHED_HIT_ID"

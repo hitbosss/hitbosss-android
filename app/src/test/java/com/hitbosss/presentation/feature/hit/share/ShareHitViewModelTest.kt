@@ -126,7 +126,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator()
         val vm = vm(ranking = ranking, generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
         }
         assertEquals(listOf(RankingQuery(Sport.Powerlifting, ExerciseId.Squat)), ranking.queries)
@@ -138,7 +138,7 @@ class ShareHitViewModelTest {
     fun `mientras se genera la hoja enseña el avance`() = runTest(dispatcher) {
         val generator = FakeGenerator().apply { gate = CompletableDeferred() }
         val vm = vm(generator = generator)
-        vm.share(figmaHit())
+        vm.shareEpic(figmaHit())
         assertEquals(0f, vm.state.value.preparing)
         runCurrent()
         assertEquals(0.4f, vm.state.value.preparing)
@@ -152,7 +152,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator()
         val vm = vm(ranking = FakeRanking(Result.failure(IOException("sin red"))), generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             assertTrue(awaitItem() is ShareHitEvent.Share)
         }
         assertNull(generator.calls.single().second)
@@ -163,19 +163,29 @@ class ShareHitViewModelTest {
         val ranking = FakeRanking()
         val vm = vm(ranking = ranking)
         vm.events.test {
-            vm.share(figmaHit().copy(position = null))
+            vm.shareEpic(figmaHit().copy(position = null))
             assertTrue(awaitItem() is ShareHitEvent.Share)
         }
         assertTrue(ranking.queries.isEmpty())
     }
 
     @Test
-    fun `desde el modal se lee el Hit por id`() = runTest(dispatcher) {
+    fun `desde el modal la hoja se abre al momento y lee el Hit por id`() = runTest(dispatcher) {
         val hits = FakeHits()
         val generator = FakeGenerator()
         val vm = vm(hits = hits, generator = generator)
+        vm.share(812)
+        val loading = vm.state.value.sheet!!
+        assertEquals(812, loading.hitId)
+        assertNull(loading.hit)
+        assertFalse(loading.canShare)
+        // Mientras lee, los destinos no hacen nada.
+        vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+        runCurrent()
+        assertEquals(figmaHit(), vm.state.value.sheet!!.hit)
+        assertTrue(generator.calls.isEmpty())
         vm.events.test {
-            vm.share(812)
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
             assertTrue(awaitItem() is ShareHitEvent.Share)
         }
         assertEquals(listOf(812), hits.gets)
@@ -183,15 +193,29 @@ class ShareHitViewModelTest {
     }
 
     @Test
-    fun `si no se puede leer el Hit avisa del error y no genera nada`() = runTest(dispatcher) {
+    fun `si no se puede leer el Hit cierra la hoja, avisa del error y no genera nada`() = runTest(dispatcher) {
         val generator = FakeGenerator()
         val vm = vm(hits = FakeHits(Result.failure(IOException("sin red"))), generator = generator)
         vm.events.test {
             vm.share(812)
             assertTrue(awaitItem() is ShareHitEvent.Failed)
         }
+        assertNull(vm.state.value.sheet)
         assertTrue(generator.calls.isEmpty())
         assertNull(vm.state.value.preparing)
+    }
+
+    @Test
+    fun `cerrar mientras lee el Hit no avisa de nada`() = runTest(dispatcher) {
+        val hits = FakeHits()
+        val vm = vm(hits = hits)
+        vm.events.test {
+            vm.share(812)
+            vm.onAction(ShareHitAction.Close)
+            runCurrent()
+            assertNull(vm.state.value.sheet)
+            expectNoEvents()
+        }
     }
 
     @Test
@@ -205,7 +229,7 @@ class ShareHitViewModelTest {
             val generator = FakeGenerator().apply { failure = unavailable }
             val vm = vm(hits = hits, generator = generator)
             vm.events.test {
-                vm.share(figmaHit())
+                vm.shareEpic(figmaHit())
                 val failed = awaitItem() as ShareHitEvent.Failed
                 assertFalse(failed.error.offline)
             }
@@ -221,7 +245,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator().apply { failure = IOException("timeout") }
         val vm = vm(generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             val failed = awaitItem() as ShareHitEvent.Failed
             assertTrue(failed.error.offline)
         }
@@ -235,7 +259,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator().apply { failures += VideoUnavailableException(403, "HTTP 403") }
         val vm = vm(hits = hits, generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
         }
         assertEquals(listOf(812), hits.gets)
@@ -249,7 +273,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator().apply { failure = VideoUnavailableException(403, "HTTP 403") }
         val vm = vm(hits = hits, generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             val failed = awaitItem() as ShareHitEvent.Failed
             assertFalse(failed.error.offline)
         }
@@ -263,7 +287,7 @@ class ShareHitViewModelTest {
         val generator = FakeGenerator().apply { gate = CompletableDeferred() }
         val vm = vm(generator = generator)
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             runCurrent()
             vm.cancel()
             runCurrent()
@@ -277,9 +301,9 @@ class ShareHitViewModelTest {
     fun `un segundo toque mientras se genera no empieza otro video`() = runTest(dispatcher) {
         val generator = FakeGenerator().apply { gate = CompletableDeferred() }
         val vm = vm(generator = generator)
-        vm.share(figmaHit())
+        vm.shareEpic(figmaHit())
         runCurrent()
-        vm.share(figmaHit())
+        vm.shareEpic(figmaHit())
         runCurrent()
         assertEquals(1, generator.calls.size)
     }
@@ -288,14 +312,123 @@ class ShareHitViewModelTest {
     fun `tras cancelar se puede volver a compartir`() = runTest(dispatcher) {
         val generator = FakeGenerator().apply { gate = CompletableDeferred() }
         val vm = vm(generator = generator)
-        vm.share(figmaHit())
+        vm.shareEpic(figmaHit())
         runCurrent()
         vm.cancel()
         generator.gate = null
         vm.events.test {
-            vm.share(figmaHit())
+            vm.shareEpic(figmaHit())
             assertTrue(awaitItem() is ShareHitEvent.Share)
         }
         assertEquals(2, generator.calls.size)
+    }
+
+    // Hoja «Compartir Hit» (F15.13a, SHR-15)
+
+    @Test
+    fun `compartir abre la hoja en Video con Epico y no genera nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator)
+        vm.share(figmaHit())
+        runCurrent()
+        val sheet = vm.state.value.sheet!!
+        assertEquals(ShareHitTab.Video, sheet.tab)
+        assertEquals(ShareHitFormat.Epic, sheet.format)
+        assertEquals(listOf(ShareHitFormat.Epic, ShareHitFormat.CleanA, ShareHitFormat.CleanB), sheet.formats)
+        assertTrue(sheet.canShare)
+        assertNull(vm.state.value.preparing)
+        assertTrue(generator.calls.isEmpty())
+    }
+
+    @Test
+    fun `cada pestana recuerda su formato`() = runTest(dispatcher) {
+        val vm = vm()
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectPage(1))
+        assertEquals(ShareHitFormat.CleanA, vm.state.value.sheet!!.format)
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        assertEquals(ShareHitFormat.DarkCard, vm.state.value.sheet!!.format)
+        assertEquals(
+            listOf(ShareHitFormat.DarkCard, ShareHitFormat.LightCard, ShareHitFormat.Minimal),
+            vm.state.value.sheet!!.formats,
+        )
+        vm.onAction(ShareHitAction.SelectPage(2))
+        assertEquals(ShareHitFormat.Minimal, vm.state.value.sheet!!.format)
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Video))
+        assertEquals(ShareHitFormat.CleanA, vm.state.value.sheet!!.format)
+        // Fuera de rango, el último.
+        vm.onAction(ShareHitAction.SelectPage(9))
+        assertEquals(ShareHitFormat.CleanB, vm.state.value.sheet!!.format)
+    }
+
+    @Test
+    fun `con Epico cualquier destino cierra la hoja y manda el video a la hoja del sistema`() = runTest(dispatcher) {
+        ShareHitDestination.entries.forEach { destination ->
+            val generator = FakeGenerator()
+            val vm = vm(generator = generator)
+            vm.share(figmaHit())
+            vm.events.test {
+                vm.onAction(ShareHitAction.ShareTo(destination))
+                assertNull(vm.state.value.sheet)
+                assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+            }
+            assertEquals(1, generator.calls.size)
+        }
+    }
+
+    @Test
+    fun `los formatos que aun no se generan no comparten nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectPage(1))
+        assertFalse(vm.state.value.sheet!!.canShare)
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        assertFalse(vm.state.value.sheet!!.canShare)
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            runCurrent()
+            expectNoEvents()
+        }
+        assertTrue(generator.calls.isEmpty())
+        assertEquals(ShareHitFormat.DarkCard, vm.state.value.sheet!!.format)
+    }
+
+    @Test
+    fun `copiar enlace manda el enlace del Hit y la hoja sigue abierta`() = runTest(dispatcher) {
+        val vm = vm()
+        vm.share(figmaHit())
+        vm.events.test {
+            vm.onAction(ShareHitAction.CopyLink)
+            assertEquals(ShareHitEvent.CopyLink("https://hitbosss.app/hit/812"), awaitItem())
+        }
+        assertTrue(vm.state.value.sheet != null)
+    }
+
+    @Test
+    fun `desde el modal se puede copiar el enlace mientras lee el Hit`() = runTest(dispatcher) {
+        val vm = vm()
+        vm.events.test {
+            vm.share(812)
+            vm.onAction(ShareHitAction.CopyLink)
+            assertEquals(ShareHitEvent.CopyLink("https://hitbosss.app/hit/812"), awaitItem())
+        }
+    }
+
+    @Test
+    fun `cerrar la hoja no comparte nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.Close)
+        assertNull(vm.state.value.sheet)
+        runCurrent()
+        assertTrue(generator.calls.isEmpty())
+    }
+
+    /** Lo de antes de la hoja: abrirla y pulsar «Más» con Épico. */
+    private fun ShareHitViewModel.shareEpic(hit: HitDetail) {
+        share(hit)
+        onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
     }
 }

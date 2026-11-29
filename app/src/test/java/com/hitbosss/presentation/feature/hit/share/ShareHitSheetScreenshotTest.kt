@@ -1,0 +1,172 @@
+package com.hitbosss.presentation.feature.hit.share
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil.Coil
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.hitbosss.R
+import com.hitbosss.presentation.designsystem.components.HbToastType
+import com.hitbosss.presentation.designsystem.components.showHbToast
+import com.hitbosss.presentation.designsystem.hbTestImageLoader
+import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.hit.HitDetailScreen
+import com.hitbosss.presentation.feature.hit.StillHitVideo
+import com.hitbosss.presentation.feature.hit.figmaHit
+import com.hitbosss.presentation.feature.hit.loaded
+import com.hitbosss.presentation.navigation.MainScaffold
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Hoja «Compartir Hit» (Sharering · Flujo 15 Android, marcos 15.2–15.6 de 390 × 844) sobre Ver Hit, con los insets del
+ * Figma Android, en claro y en oscuro: Vídeo con Épico, Limpio A y Limpio B; Imagen con Tarjeta oscura y Minimal. Y los
+ * estados sin dibujo: leyendo el Hit (desde el modal «Hit publicado») y el aviso «Enlace copiado» (17.2, hasta Android
+ * 12). Las vistas previas de vídeo son un fotograma fijo (el Figma pinta las de Marcos); las de imagen, el hueco del DS
+ * (provisional hasta F15.13c).
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ShareHitSheetScreenshotTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun setUpCoil() = Coil.setImageLoader(hbTestImageLoader(ApplicationProvider.getApplicationContext()))
+
+    @After
+    fun resetCoil() = Coil.reset()
+
+    private val open = ShareHitSheet(hitId = 812, hit = figmaHit())
+
+    private fun capture(sheet: ShareHitSheet, toast: String? = null) {
+        compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
+        compose.setContent {
+            HbTheme {
+                HbWindow {
+                    MainScaffold(
+                        selectedTab = null,
+                        onSelectTab = {},
+                        showUploadHit = false,
+                        onUploadHit = {},
+                        toastHostState = remember { SnackbarHostState() },
+                    ) {
+                        HitDetailScreen(
+                            state = loaded(),
+                            onAction = {},
+                            onBack = {},
+                            video = { _, start, _ -> remember(start) { StillHitVideo(progress = 0.33f) } },
+                        )
+                    }
+                    val toasts = remember { SnackbarHostState() }
+                    if (toast != null) LaunchedEffect(Unit) { toasts.showHbToast(HbToastType.Success, toast) }
+                    ShareHitSheet(
+                        sheet = sheet,
+                        toasts = toasts,
+                        onAction = {},
+                        preview = { format, hit ->
+                            if (hit != null && format.tab == ShareHitTab.Video) {
+                                Image(
+                                    painterResource(R.drawable.im_hero_squat),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                ShareHitFormatPreview(format, hit)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        compose.runOnUiThread {
+            val decor = compose.activity.window.decorView
+            val density = decor.resources.displayMetrics.density
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (40 * density).toInt(), 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (16 * density).toInt()))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(decor, insets)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        captureScreenRoboImage()
+    }
+
+    // 15.2 Vídeo · Épico
+
+    @Test @Config(qualifiers = LIGHT)
+    fun epicLight() = capture(open)
+
+    @Test @Config(qualifiers = DARK)
+    fun epicDark() = capture(open)
+
+    // 15.3 Vídeo · Limpio A
+
+    @Test @Config(qualifiers = LIGHT)
+    fun cleanALight() = capture(open.copy(videoPage = 1))
+
+    @Test @Config(qualifiers = DARK)
+    fun cleanADark() = capture(open.copy(videoPage = 1))
+
+    // 15.4 Vídeo · Limpio B
+
+    @Test @Config(qualifiers = LIGHT)
+    fun cleanBLight() = capture(open.copy(videoPage = 2))
+
+    @Test @Config(qualifiers = DARK)
+    fun cleanBDark() = capture(open.copy(videoPage = 2))
+
+    // 15.5 Imagen · Tarjeta oscura
+
+    @Test @Config(qualifiers = LIGHT)
+    fun darkCardLight() = capture(open.copy(tab = ShareHitTab.Image))
+
+    @Test @Config(qualifiers = DARK)
+    fun darkCardDark() = capture(open.copy(tab = ShareHitTab.Image))
+
+    // 15.6 Imagen · Minimal
+
+    @Test @Config(qualifiers = LIGHT)
+    fun minimalLight() = capture(open.copy(tab = ShareHitTab.Image, imagePage = 2))
+
+    @Test @Config(qualifiers = DARK)
+    fun minimalDark() = capture(open.copy(tab = ShareHitTab.Image, imagePage = 2))
+
+    // Sin dibujo: leyendo el Hit (desde el modal) y «Enlace copiado» (17.2)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun loadingLight() = capture(ShareHitSheet(hitId = 812))
+
+    @Test @Config(qualifiers = DARK)
+    fun loadingDark() = capture(ShareHitSheet(hitId = 812))
+
+    @Test @Config(qualifiers = LIGHT)
+    fun linkCopiedLight() = capture(open, toast = "Enlace copiado")
+
+    private companion object {
+        const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
+        const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
+    }
+}

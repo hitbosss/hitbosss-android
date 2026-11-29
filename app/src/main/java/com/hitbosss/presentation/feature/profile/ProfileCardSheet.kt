@@ -9,14 +9,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,17 +19,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -43,13 +33,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -62,12 +50,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -78,15 +61,14 @@ import com.hitbosss.core.media.PngImage
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
-import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbToastHost
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
-import com.hitbosss.presentation.designsystem.theme.HbText
-import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.hit.share.ShareDestination
+import com.hitbosss.presentation.feature.hit.share.performSuccessHaptic
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -219,26 +201,26 @@ fun ProfileCardSheet(
                 )
                 Spacer(Modifier.height(HbSpacing.md))
                 Row(Modifier.fillMaxWidth()) {
-                    CardAction(
+                    ShareDestination(
                         icon = HbIcons.ImageFill,
                         label = stringResource(R.string.profile_card_stories),
                         onClick = { onAction(ProfileCardAction.ShareTo(CardShareApp.Stories)) },
                         modifier = Modifier.weight(1f).testTag("profile_card_stories"),
                     )
-                    CardAction(
+                    ShareDestination(
                         icon = HbIcons.ChatBubbleFill,
                         label = stringResource(R.string.profile_card_whatsapp),
                         onClick = { onAction(ProfileCardAction.ShareTo(CardShareApp.WhatsApp)) },
                         modifier = Modifier.weight(1f).testTag("profile_card_whatsapp"),
                     )
-                    CardAction(
+                    ShareDestination(
                         icon = HbIcons.MoreHoriz,
                         label = stringResource(R.string.profile_card_more),
                         onClick = { onAction(ProfileCardAction.More) },
                         modifier = Modifier.weight(1f).testTag("profile_card_more"),
                     )
                     val saved = state.save == CardSaveState.Saved
-                    CardAction(
+                    ShareDestination(
                         icon = if (saved) HbIcons.CheckCircle else HbIcons.ArrowDownward,
                         label = stringResource(if (saved) R.string.profile_card_saved else R.string.profile_card_save),
                         onClick = { onAction(ProfileCardAction.Save) },
@@ -261,66 +243,6 @@ fun ProfileCardSheet(
             }
             HbToastHost(toasts, Modifier.align(Alignment.BottomCenter))
         }
-    }
-}
-
-/**
- * Una salida de la hoja: círculo de 56 con el icono de 24 y la etiqueta 8 debajo. [loading] = Spinner y sin toques
- * (PRF-03.2); [done] = verde de éxito y sin toques (PRF-03.3).
- */
-@Composable
-private fun CardAction(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    loading: Boolean = false,
-    done: Boolean = false,
-) {
-    val colors = HbTheme.colors
-    val enabled = !loading && !done
-    val source = remember { MutableInteractionSource() }
-    Column(
-        modifier
-            .clickable(
-                interactionSource = source,
-                indication = null,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                if (!enabled) disabled()
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier
-                .size(ACTION_DIAMETER)
-                .clip(CircleShape)
-                .background(if (done) colors.bgSuccessSubtle else colors.bgMuted)
-                .indication(source, ripple()),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (loading) {
-                HbSpinner()
-            } else {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = if (done) colors.contentSuccess else colors.contentPrimary,
-                    modifier = Modifier.size(ACTION_ICON),
-                )
-            }
-        }
-        Spacer(Modifier.height(HbSpacing.xs))
-        HbText(
-            label,
-            HbTheme.type.labelSSemiBold,
-            color = if (done) colors.contentSuccess else colors.contentSecondary,
-            maxLines = 1,
-            softWrap = false,
-        )
     }
 }
 
@@ -410,17 +332,9 @@ private fun Context.openAppSettings() {
     }
 }
 
-private fun android.view.View.performSuccessHaptic() {
-    performHapticFeedback(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CONTEXT_CLICK,
-    )
-}
-
 /** Medidas del marco PRF-03.1: el cromo justo bajo el Sheet Header del DS, etiquetas → botón 26, 32 al final. */
 private val CARD_PREVIEW_WIDTH = 198.dp
 private val BUTTON_TOP_GAP = 26.dp
-private val ACTION_DIAMETER = 56.dp
-private val ACTION_ICON = 24.dp
 
 /** El PNG del cromo (C8). */
 internal const val PROFILE_CARD_WIDTH_PX = 1080

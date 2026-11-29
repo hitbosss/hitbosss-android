@@ -50,6 +50,9 @@ class AppLinkTest {
     fun `el enlace de un Hit lleva su id`() {
         assertEquals(AppLink.Hit(123), parse("https://hitbosss.app/hit/123"))
         assertEquals(AppLink.Hit(7), parse("https://hitbosss.app/hit/7/?utm_source=whatsapp"))
+        // El que copia «Compartir Hit» (F15.13a) se abre como ese mismo Hit.
+        assertEquals("https://hitbosss.app/hit/812", AppLink.hitUrl(812))
+        assertEquals(AppLink.Hit(812), parse(AppLink.hitUrl(812)))
     }
 
     @Test

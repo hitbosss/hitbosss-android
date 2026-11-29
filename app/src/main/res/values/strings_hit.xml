@@ -48,6 +48,30 @@
     <string name="hit_share_video_of_total">de %1$s</string>
     <string name="hit_share_video_record_beaten">Superas tu récord · +%1$s</string>
     <string name="hit_share_video_new_record">Nuevo récord</string>
+    <!-- Hoja «Compartir Hit» (Sharering · Flujo 15, SHR-15; F15.13a). -->
+    <string name="hit_share_sheet_title">Compartir Hit</string>
+    <string name="hit_share_tab_video">Vídeo</string>
+    <string name="hit_share_tab_image">Imagen</string>
+    <string name="hit_share_format_epic">Épico</string>
+    <string name="hit_share_format_epic_description">Tu levantamiento y, al cortar, tus datos</string>
+    <string name="hit_share_format_clean_a">Limpio A</string>
+    <string name="hit_share_format_clean_a_description">Tu levantamiento con el logo y el cierre</string>
+    <string name="hit_share_format_clean_b">Limpio B</string>
+    <string name="hit_share_format_clean_b_description">Con tu nombre, ejercicio y peso fijos en pantalla</string>
+    <string name="hit_share_format_dark_card">Tarjeta oscura</string>
+    <string name="hit_share_format_dark_card_description">Tarjeta con tus datos y fondo oscuro</string>
+    <string name="hit_share_format_light_card">Tarjeta clara</string>
+    <!-- No dibujado: el de la oscura con «claro». -->
+    <string name="hit_share_format_light_card_description">Tarjeta con tus datos y fondo claro</string>
+    <string name="hit_share_format_minimal">Minimal</string>
+    <string name="hit_share_format_minimal_description">Solo tus datos, con fondo transparente (PNG)</string>
+    <string name="hit_share_destination_stories">Stories</string>
+    <string name="hit_share_destination_tiktok">TikTok</string>
+    <string name="hit_share_destination_whatsapp">WhatsApp</string>
+    <string name="hit_share_destination_more">Más</string>
+    <string name="hit_share_destination_save">Guardar</string>
+    <string name="hit_share_copy_link">Copiar enlace</string>
+    <string name="hit_share_link_copied">Enlace copiado</string>
     <!-- Compartir · Flujo 18 (18.2): Ver Hit abierto por un enlace y HIT_NOT_FOUND. -->
     <string name="hit_link_header">Hit</string>
     <string name="hit_link_unavailable_title">Hit no disponible</string>

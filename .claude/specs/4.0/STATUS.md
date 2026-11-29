@@ -114,7 +114,11 @@
 | F15.10 | Specs de diseño al día con el Figma nuevo | F15.9 | done | 12 specs de `design/` al día: tabla de numeración nueva por spec (ids viejos intactos; flujos nuevos con prefijo `N`), LOG-10.x, PRF-N04/N11–N13, SET-N01.7/N01.8/N02/N04/N09, SHR-15…18 (descrito; F15.13), RNK-HERO, carrusel de Ver Hit, UPL-NOT con 8 estados, ficha 2.06 Botón red social; lo sustituido marcado «Superado» sin borrar. B/A de `00-decisions.md` superadas apuntadas para José (A9, A17, A18, B4, B5, B6, B23, B25, B29, B30, B35). 1 vuelta |
 | F15.11 | Calculadora con selector de ejercicio y nivel (como iOS) | F15.10 | done | Selector de ejercicio de Subir Hit (reutilizado) encima de la tarjeta, empieza en Sentadilla; Tag de nivel por HitPoints con `LevelTable` (mismas tablas, redondeo y valores por defecto que iOS 295bc0d3: verificado); nota y validación del peso levantado 20–500 kg igual que iOS (cierra la Pregunta 16 de F8.3c); TalkBack con strings. 1 vuelta + ajustes de paridad. 3287 tests |
 | F15.12 | Live Update de la subida en Android 16 | F15.11 | done | En API 36+ y con la subida en curso, `Notification.Builder` nativo con `ProgressStyle` (rojo; gris sin conexión), `setShortCriticalText` con el % (Preparando sin cifra) y el extra `android.requestPromotedOngoing` + permiso `POST_PROMOTED_NOTIFICATIONS`; sin subir compileSdk ni core-ktx. Si falla la construcción, cae a la notificación de siempre. **Sin ejecutar en un Android 16 real**: guion en `upload.md` UPL-NOT para el móvil de José; el chip real llega con QPR1 (36.1). Antes de 36, idéntica. 2 vueltas. 3298 tests |
-| F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | todo | `tasks/F15.md` |
+| F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | en partes | Dividida en a–d (`tasks/F15.md` § «F15.13 en partes»). Fuera: música (GA-ASSETS 8/B51), vista previa del enlace y enlace diferido (web, D7), App ID de Instagram (B26) |
+| F15.13a | Hoja «Compartir Hit» | F15.12 | done | `ShareHitSheet` (Vídeo/Imagen, 6 formatos, indicador, destinos, «Copiar enlace» con `AppLink.hitUrl` — mismo formato, D7), `ShareDestination` común con el cromo; Épico genera el vídeo de F6.6 como antes; formatos sin generar con destinos desactivados (provisional hasta b–d). 1 vuelta. 3319 tests |
+| F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | todo | |
+| F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | todo | |
+| F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | todo | |
 | F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
 | F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
 | F15.16 | Pantalla de mantenimiento | API F6.16 | blocked | `tasks/F15.md` |
@@ -637,6 +641,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.13a (menores): Toast «Enlace copiado» abajo dentro de la hoja tapando «Copiar enlace» (como el cromo) frente a arriba en el Figma 17.2; descripción de «Tarjeta clara» inventada (GA-COPY); iconos de destinos elegidos por nosotros (el Figma solo tiene iconos de muestra); dependencias cruzadas entre `feature/hit/share` y `feature/profile`.
 
 - F15.12: pendiente el guion en el móvil Android 16 de José (UPL-NOT); decisión de José si conviven el chip del sistema y `HbUploadChip` con la app delante; con core 1.17, cambiar el extra literal por `setRequestPromotedOngoing`.
 
@@ -1566,3 +1572,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.10 done: specs de diseño al día con el Figma del 2026-11-28 y con F13–F15.9. 1 vuelta. Pregunta a José: actualizar A9, A17, A18, B4, B5, B6, B23, B25, B29, B30 y B35 de `00-decisions.md`. |
 | 2026-11-29 | F15.11 done: calculadora con selector de ejercicio y nivel, igual que iOS (nivel, nota y validación). 3287 tests. |
 | 2026-11-29 | F15.12 done: chip de Live Update de la subida en Android 16 con caída a la notificación normal. 2 vueltas. 3298 tests. Falta probarlo en el móvil. |
+| 2026-11-29 | F15.13 dividida en a–d; F15.13a done: hoja «Compartir Hit» con pestañas, formatos, destinos y «Copiar enlace». 1 vuelta. 3319 tests. |
