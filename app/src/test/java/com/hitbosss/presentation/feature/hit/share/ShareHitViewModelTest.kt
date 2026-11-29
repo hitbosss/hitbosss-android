@@ -94,6 +94,7 @@ class ShareHitViewModelTest {
 
     private class FakeGenerator : ShareHitVideoGenerator {
         val calls = mutableListOf<Pair<HitDetail, Int?>>()
+        val formats = mutableListOf<ShareHitVideoFormat>()
         var gate: CompletableDeferred<Unit>? = null
         var failure: Exception? = null
 
@@ -102,8 +103,14 @@ class ShareHitViewModelTest {
         var cancelled = false
         val file = File("hitbosss-hit-812.mp4")
 
-        override suspend fun generate(hit: HitDetail, rankingTotal: Int?, onProgress: (Float) -> Unit): ShareHitVideo {
+        override suspend fun generate(
+            hit: HitDetail,
+            format: ShareHitVideoFormat,
+            rankingTotal: Int?,
+            onProgress: (Float) -> Unit,
+        ): ShareHitVideo {
             calls += hit to rankingTotal
+            formats += format
             onProgress(0.4f)
             try {
                 gate?.await()
@@ -377,12 +384,10 @@ class ShareHitViewModelTest {
     }
 
     @Test
-    fun `los formatos que aun no se generan no comparten nada`() = runTest(dispatcher) {
+    fun `los formatos de imagen aun no comparten nada`() = runTest(dispatcher) {
         val generator = FakeGenerator()
         val vm = vm(generator = generator)
         vm.share(figmaHit())
-        vm.onAction(ShareHitAction.SelectPage(1))
-        assertFalse(vm.state.value.sheet!!.canShare)
         vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
         assertFalse(vm.state.value.sheet!!.canShare)
         vm.events.test {
@@ -424,6 +429,77 @@ class ShareHitViewModelTest {
         assertNull(vm.state.value.sheet)
         runCurrent()
         assertTrue(generator.calls.isEmpty())
+    }
+
+    // Limpio A y Limpio B (F15.13b)
+
+    @Test
+    fun `con Limpio A y Limpio B cualquier destino genera ese formato sin pedir el total`() = runTest(dispatcher) {
+        listOf(1 to ShareHitVideoFormat.CleanA, 2 to ShareHitVideoFormat.CleanB).forEach { (page, format) ->
+            ShareHitDestination.entries.forEach { destination ->
+                val generator = FakeGenerator()
+                val vm = vm(generator = generator)
+                vm.share(figmaHit())
+                vm.onAction(ShareHitAction.SelectPage(page))
+                assertTrue(vm.state.value.sheet!!.canShare)
+                vm.events.test {
+                    vm.onAction(ShareHitAction.ShareTo(destination))
+                    assertNull(vm.state.value.sheet)
+                    assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+                }
+                assertEquals(listOf(format), generator.formats)
+                // Los Limpios no llevan tarjeta: sin «de N».
+                assertNull(generator.calls.single().second)
+            }
+        }
+    }
+
+    @Test
+    fun `Epico genera el formato Epico`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator)
+        vm.events.test {
+            vm.shareEpic(figmaHit())
+            awaitItem()
+        }
+        assertEquals(listOf(ShareHitVideoFormat.Epic), generator.formats)
+    }
+
+    @Test
+    fun `al abrir la hoja lee el total una vez para la vista previa y el video`() = runTest(dispatcher) {
+        val ranking = FakeRanking()
+        val generator = FakeGenerator()
+        val vm = vm(ranking = ranking, generator = generator)
+        vm.share(figmaHit())
+        assertNull(vm.state.value.sheet!!.rankingTotal)
+        runCurrent()
+        assertEquals(10_482, vm.state.value.sheet!!.rankingTotal)
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            awaitItem()
+        }
+        assertEquals(1, ranking.queries.size)
+        assertEquals(10_482, generator.calls.single().second)
+    }
+
+    @Test
+    fun `desde el modal lee el total despues del Hit`() = runTest(dispatcher) {
+        val ranking = FakeRanking()
+        val vm = vm(ranking = ranking)
+        vm.share(812)
+        runCurrent()
+        assertEquals(10_482, vm.state.value.sheet!!.rankingTotal)
+        assertEquals(listOf(RankingQuery(Sport.Powerlifting, ExerciseId.Squat)), ranking.queries)
+    }
+
+    @Test
+    fun `sin puesto no lee el total al abrir`() = runTest(dispatcher) {
+        val ranking = FakeRanking()
+        val vm = vm(ranking = ranking)
+        vm.share(figmaHit().copy(position = null))
+        runCurrent()
+        assertNull(vm.state.value.sheet!!.rankingTotal)
+        assertTrue(ranking.queries.isEmpty())
     }
 
     /** Lo de antes de la hoja: abrirla y pulsar «Más» con Épico. */

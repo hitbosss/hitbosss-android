@@ -15,6 +15,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
@@ -31,18 +33,18 @@ import javax.inject.Inject
 /** Pestañas de la hoja «Compartir Hit» (SHR-15). */
 enum class ShareHitTab { Video, Image }
 
-/** Formatos de la hoja, en el orden del carrusel de su pestaña (SHR-15). */
-enum class ShareHitFormat(val tab: ShareHitTab) {
-    Epic(ShareHitTab.Video),
-    CleanA(ShareHitTab.Video),
-    CleanB(ShareHitTab.Video),
+/** Formatos de la hoja, en el orden del carrusel de su pestaña (SHR-15); [video], el vídeo que genera cada uno. */
+enum class ShareHitFormat(val tab: ShareHitTab, val video: ShareHitVideoFormat? = null) {
+    Epic(ShareHitTab.Video, ShareHitVideoFormat.Epic),
+    CleanA(ShareHitTab.Video, ShareHitVideoFormat.CleanA),
+    CleanB(ShareHitTab.Video, ShareHitVideoFormat.CleanB),
     DarkCard(ShareHitTab.Image),
     LightCard(ShareHitTab.Image),
     Minimal(ShareHitTab.Image),
     ;
 
-    /** ¿Ya se genera? Solo Épico (ANI-SH); Limpio A/B llegan con F15.13b y las imágenes con F15.13c. */
-    val generated: Boolean get() = this == Epic
+    /** ¿Ya se genera? Los tres vídeos; las imágenes llegan con F15.13c. */
+    val generated: Boolean get() = video != null
 
     companion object {
         fun of(tab: ShareHitTab): List<ShareHitFormat> = entries.filter { it.tab == tab }
@@ -56,11 +58,14 @@ enum class ShareHitDestination { Stories, TikTok, WhatsApp, More, Save }
  * La hoja «Compartir Hit» abierta.
  *
  * @param hit `null` mientras se lee (abierta desde el modal «Hit publicado», que solo tiene el id).
+ * @param rankingTotal competidores «de N» del ejercicio para la tarjeta de Épico (vista previa y vídeo); `null` mientras
+ *   se lee, si falla o si el Hit no está en el ranking.
  * @param videoPage formato elegido en Vídeo; [imagePage], en Imagen: cada pestaña recuerda el suyo.
  */
 data class ShareHitSheet(
     val hitId: Int,
     val hit: HitDetail? = null,
+    val rankingTotal: Int? = null,
     val tab: ShareHitTab = ShareHitTab.Video,
     val videoPage: Int = 0,
     val imagePage: Int = 0,
@@ -107,10 +112,11 @@ sealed interface ShareHitEvent {
 
 /**
  * Compartir Hit desde Ver Hit y desde el modal «Hit publicado»: abre la hoja «Compartir Hit» (SHR-15, F15.13a) con sus
- * pestañas, formatos, destinos y «Copiar enlace». Con Épico, cualquier destino cierra la hoja y genera el vídeo de
- * ANI-SH (provisional hasta F15.13d): lee el total «de N» del ejercicio (`GET /v2/ranking/{sport}/summary` sin filtros,
- * H10; si falla, el puesto va sin «de N»), genera el vídeo y lo manda a la hoja del sistema. Si el vídeo da 403 (URL firmada caducada), relee el Hit y lo intenta una vez más. Un vídeo a la
- * vez; cancelar para la descarga o el montaje y no comparte nada.
+ * pestañas, formatos, destinos y «Copiar enlace». Al abrirla con un Hit que está en el ranking lee el total «de N» del
+ * ejercicio (`GET /v2/ranking/{sport}/summary` sin filtros, H10; si falla, el puesto va sin «de N») para la tarjeta de
+ * Épico (vista previa y vídeo). Con un formato de vídeo (Épico, Limpio A o B), cualquier destino cierra la hoja, genera
+ * ese vídeo y lo manda a la hoja del sistema (provisional hasta F15.13d). Si el vídeo da 403 (URL firmada caducada),
+ * relee el Hit y lo intenta una vez más. Un vídeo a la vez; cancelar para la descarga o el montaje y no comparte nada.
  */
 @HiltViewModel
 class ShareHitViewModel @Inject constructor(
@@ -130,11 +136,15 @@ class ShareHitViewModel @Inject constructor(
 
     private var loadJob: Job? = null
 
+    /** El total «de N» del Hit de la hoja abierta: se lee una vez y lo usan la vista previa y el vídeo. */
+    private var total: Pair<Int, Deferred<Int?>>? = null
+
     /** Desde Ver Hit: abre la hoja con el Hit ya cargado. Mientras se genera un vídeo, nada. */
     fun share(hit: HitDetail) {
         if (job?.isActive == true) return
         loadJob?.cancel()
         _state.update { it.copy(sheet = ShareHitSheet(hit.hitId, hit)) }
+        loadTotal(hit)
     }
 
     /** Desde el modal «Hit publicado»: abre la hoja al momento y lee el Hit (con su `videoUrl` vigente). */
@@ -146,7 +156,10 @@ class ShareHitViewModel @Inject constructor(
             val result = hits.getHit(hitId)
             ensureActive()
             result
-                .onSuccess { hit -> updateSheet(hitId) { it.copy(hit = hit) } }
+                .onSuccess { hit ->
+                    updateSheet(hitId) { it.copy(hit = hit) }
+                    loadTotal(hit)
+                }
                 .onFailure { e ->
                     updateSheet(hitId) { null }
                     _events.send(ShareHitEvent.Failed(e.toUiError(context)))
@@ -164,14 +177,17 @@ class ShareHitViewModel @Inject constructor(
             }
             is ShareHitAction.ShareTo -> {
                 val hit = sheet.hit?.takeIf { sheet.canShare } ?: return
+                val format = sheet.format.video ?: return
                 // Provisional hasta F15.13d: los cinco destinos van a la hoja del sistema.
                 _state.update { it.copy(sheet = null) }
-                start { hit }
+                start(format) { hit }
             }
             ShareHitAction.CopyLink -> _events.trySend(ShareHitEvent.CopyLink(sheet.link))
             ShareHitAction.Close -> {
                 loadJob?.cancel()
                 loadJob = null
+                total?.second?.cancel()
+                total = null
                 _state.update { it.copy(sheet = null) }
             }
         }
@@ -189,7 +205,24 @@ class ShareHitViewModel @Inject constructor(
         _state.update { state -> state.sheet?.takeIf { it.hitId == hitId }?.let { state.copy(sheet = change(it)) } ?: state }
     }
 
-    private fun start(load: suspend () -> HitDetail) {
+    /** Lee el total «de N» de [hit] (solo si está en el ranking) y lo pone en la hoja. */
+    private fun loadTotal(hit: HitDetail) {
+        total?.second?.cancel()
+        total = null
+        if (hit.position == null) return
+        val deferred = viewModelScope.async {
+            rankingTotal(hit).also { value -> updateSheet(hit.hitId) { it.copy(rankingTotal = value) } }
+        }
+        total = hit.hitId to deferred
+    }
+
+    /** El total de la hoja si ya se está leyendo para este Hit; si no, se lee ahora. */
+    private suspend fun totalFor(hit: HitDetail): Int? {
+        val pending = total?.takeIf { it.first == hit.hitId && !it.second.isCancelled }?.second
+        return if (pending != null) pending.await() else rankingTotal(hit)
+    }
+
+    private fun start(format: ShareHitVideoFormat, load: suspend () -> HitDetail) {
         if (job?.isActive == true) return
         _state.update { it.copy(preparing = 0f) }
         // Perezosa: `job` ya apunta a ella cuando empieza (el despachador principal la correría al momento).
@@ -197,16 +230,17 @@ class ShareHitViewModel @Inject constructor(
             val self = coroutineContext[Job]
             try {
                 val hit = load()
-                val total = hit.position?.let { rankingTotal(hit) }
+                // Solo la tarjeta de Épico lleva «de N».
+                val total = if (format == ShareHitVideoFormat.Epic) hit.position?.let { totalFor(hit) } else null
                 val onProgress: (Float) -> Unit = { progress ->
                     if (job === self) _state.update { it.copy(preparing = progress.coerceIn(0f, 1f)) }
                 }
                 val video = try {
-                    generator.generate(hit, total, onProgress)
+                    generator.generate(hit, format, total, onProgress)
                 } catch (e: VideoUnavailableException) {
                     if (!e.isForbidden) throw e
                     // La URL firmada caducó: se relee el Hit (su `videoUrl` vigente) y se reintenta una sola vez.
-                    generator.generate(hits.getHit(hit.hitId).getOrThrow(), total, onProgress)
+                    generator.generate(hits.getHit(hit.hitId).getOrThrow(), format, total, onProgress)
                 }
                 ensureActive()
                 _events.send(ShareHitEvent.Share(video.file))

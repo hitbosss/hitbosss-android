@@ -44,8 +44,12 @@ class ShareHitStoryboardTest {
         performedAt = LocalDate.of(2026, 11, 15).atStartOfDay().toEpochSecond(ZoneOffset.UTC) + 3_600,
     )
 
-    private fun plan(hit: com.hitbosss.domain.model.HitDetail = marcos, duration: Double = 7.07, total: Int? = 10_482) =
-        ShareHitStoryboard.plan(hit, duration, total, ZoneOffset.UTC)
+    private fun plan(
+        hit: com.hitbosss.domain.model.HitDetail = marcos,
+        duration: Double = 7.07,
+        total: Int? = 10_482,
+        format: ShareHitVideoFormat = ShareHitVideoFormat.Epic,
+    ) = ShareHitStoryboard.plan(hit, duration, total, ZoneOffset.UTC, format)
 
     private fun ShareHitPlan.window(layer: ShareHitLayer) = timing(layer)!!.let { it.start to it.end }
 
@@ -171,5 +175,54 @@ class ShareHitStoryboardTest {
         assertTrue(p.isActive(Video, 3.0))
         assertFalse(p.isActive(Video, 7.07))
         assertTrue(p.isActive(Stores, 17.0))
+    }
+
+    // Limpio A y Limpio B (F15.13b)
+
+    @Test
+    fun `Limpio A - el video con el logo y al acabar el corte y el cierre con los tiempos de Epico`() {
+        val p = plan(format = ShareHitVideoFormat.CleanA)
+        assertEquals(ShareHitVideoFormat.CleanA, p.format)
+        assertEquals(7.07, p.flashAt, 1e-9)
+        // 7,07 s de levantamiento + 3,45 s de corte y cierre (17,20 − 13,75 en el vídeo de Marcos).
+        assertEquals(10.52, p.duration, 1e-9)
+        assertEquals(listOf(Video, ShareHitLayer.Logo, RedCut, ClosingBackground, Isotype, WordmarkAndMotto, Stores), p.layers.map { it.layer })
+        assertWindow(p, Video, 0.0, 7.07)
+        assertWindow(p, ShareHitLayer.Logo, 0.0, 7.32)
+        assertWindow(p, RedCut, 7.07, 7.32)
+        assertWindow(p, ClosingBackground, 7.07, 10.52)
+        assertWindow(p, Isotype, 7.32, 8.07)
+        assertWindow(p, WordmarkAndMotto, 8.07, 8.57)
+        assertWindow(p, Stores, 8.57, 10.52)
+        assertNull(p.timing(Header))
+    }
+
+    @Test
+    fun `Limpio B - la cabecera de la fase 1 fija y sin tarjeta`() {
+        val p = plan(format = ShareHitVideoFormat.CleanB)
+        assertEquals(listOf(Video, Header, RedCut, ClosingBackground, Isotype, WordmarkAndMotto, Stores), p.layers.map { it.layer })
+        assertWindow(p, Header, 0.0, 7.32)
+        assertWindow(p, Stores, 8.57, 10.52)
+        // Nombre, ejercicio y peso, sí; filas, etiqueta, flash ni velo, no.
+        assertEquals("marcos_vidal", p.username)
+        assertEquals(Weight(60.0, WeightUnit.Kg), p.total)
+        assertTrue(p.rows.isEmpty())
+        assertNull(p.tag)
+        listOf(Flash, Desaturate, Veil, WeightGrow, HitPoints, Ranking, Medal, TagAndDate).forEach { assertNull(p.timing(it)) }
+    }
+
+    @Test
+    fun `los Limpios tambien empiezan en el inicio del levantamiento`() {
+        val p = plan(marcos.copy(segments = Segments(2.0, 8.0, 11.0)), duration = 20.0, format = ShareHitVideoFormat.CleanB)
+        assertEquals(11.0, p.clipStart, 1e-9)
+        assertEquals(9.0, p.flashAt, 1e-9)
+        assertEquals(12.45, p.duration, 1e-9)
+    }
+
+    @Test
+    fun `un fichero por Hit y formato`() {
+        assertEquals("hitbosss-hit-812-epic.mp4", ShareHitVideoFormat.Epic.fileName(812))
+        assertEquals("hitbosss-hit-812-clean-a.mp4", ShareHitVideoFormat.CleanA.fileName(812))
+        assertEquals("hitbosss-hit-812-clean-b.mp4", ShareHitVideoFormat.CleanB.fileName(812))
     }
 }

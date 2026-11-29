@@ -45,6 +45,8 @@ class ShareHitFrameScreenshotTest {
         user = figmaHit().user.let { it.copy(ref = it.ref.copy(username = "Marcos Vidal")) },
         performedAt = LocalDate.of(2026, 11, 15).atStartOfDay().toEpochSecond(ZoneOffset.UTC) + 3_600,
     )
+    /** Las imágenes de Limpio A/B y Épico del Figma pintan a Marcos con 100 kg. */
+    private val marcos100 = marcos.copy(total = Weight(100.0, WeightUnit.Kg))
     private val rustam = marcos.copy(
         total = Weight(100.0, WeightUnit.Kg),
         levelWeight = Level.Advanced,
@@ -63,8 +65,14 @@ class ShareHitFrameScreenshotTest {
         performedAt = LocalDate.of(2026, 5, 27).atStartOfDay().toEpochSecond(ZoneOffset.UTC) + 3_600,
     )
 
-    private fun frame(name: String, time: Double, hit: com.hitbosss.domain.model.HitDetail = marcos, total: Int = 10_482) {
-        val plan = ShareHitStoryboard.plan(hit, videoDuration = 7.07, rankingTotal = total, zone = ZoneOffset.UTC)
+    private fun frame(
+        name: String,
+        time: Double,
+        hit: com.hitbosss.domain.model.HitDetail = marcos,
+        total: Int = 10_482,
+        format: ShareHitVideoFormat = ShareHitVideoFormat.Epic,
+    ) {
+        val plan = ShareHitStoryboard.plan(hit, videoDuration = 7.07, rankingTotal = total, zone = ZoneOffset.UTC, format = format)
         val renderer = ShareHitFrameRenderer(plan, ShareHitTexts.from(context, plan, Locale("es", "ES")), ShareHitArt.load(context), avatar = null)
         val video = ShareHitFrameRenderer.cover(BitmapFactory.decodeResource(context.resources, R.drawable.im_hero_bench))
         val out = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
@@ -76,7 +84,8 @@ class ShareHitFrameScreenshotTest {
             canvas.drawBitmap(video, 0f, 0f, null)
             canvas.drawBitmap(header, 0f, 0f, null)
         } else {
-            renderer.drawAfterFlash(canvas, time, base = video, gray = ShareHitFrameRenderer.grayscale(video))
+            val gray = if (format == ShareHitVideoFormat.Epic) ShareHitFrameRenderer.grayscale(video) else null
+            renderer.drawAfterFlash(canvas, time, base = video, gray = gray)
         }
         out.captureRoboImage("src/test/screenshots/ShareHitFrame_$name.png")
     }
@@ -112,4 +121,30 @@ class ShareHitFrameScreenshotTest {
     @Test fun f15_rustam() = frame("15_rustam", 10.60, rustam)
 
     @Test fun f16_fran() = frame("16_fran", 10.60, fran, total = 1_412)
+
+    // Limpio A y Limpio B (F15.13b): `compartir-video-limpio-a.jpg` (el vídeo con el logo) y `…-limpio-b.jpg` (la
+    // cabecera de la fase 1); al acabar el levantamiento, el corte y el cierre de Épico.
+
+    @Test fun cleanA01_video() = frame("cleanA_01_video", 0.0, marcos100, format = ShareHitVideoFormat.CleanA)
+
+    @Test fun cleanA02_corte() = frame("cleanA_02_corte", 7.20, marcos100, format = ShareHitVideoFormat.CleanA)
+
+    @Test fun cleanA03_tiendas() = frame("cleanA_03_tiendas", 9.60, marcos100, format = ShareHitVideoFormat.CleanA)
+
+    @Test fun cleanB01_video() = frame("cleanB_01_video", 0.0, marcos100, format = ShareHitVideoFormat.CleanB)
+
+    @Test fun cleanB02_finLevantamiento() = frame("cleanB_02_fin", 7.07, marcos100, format = ShareHitVideoFormat.CleanB)
+
+    @Test fun cleanB03_corte() = frame("cleanB_03_corte", 7.20, marcos100, format = ShareHitVideoFormat.CleanB)
+
+    /** La vista previa de Épico a tamaño del vídeo: la tarjeta entera, como `compartir-video-epico.jpg`. */
+    @Test
+    fun previewEpic() {
+        val plan = ShareHitStoryboard.plan(marcos100.copy(levelWeight = Level.Intermediate), 7.07, 10_482, ZoneOffset.UTC)
+        val renderer = ShareHitFrameRenderer(plan, ShareHitTexts.from(context, plan, Locale("es", "ES")), ShareHitArt.load(context), avatar = null)
+        val video = BitmapFactory.decodeResource(context.resources, R.drawable.im_hero_bench)
+        val out = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
+        renderer.drawPreview(Canvas(out), ShareHitFrameRenderer.cover(video, 432, 768))
+        out.captureRoboImage("src/test/screenshots/ShareHitFrame_preview_epic.png")
+    }
 }

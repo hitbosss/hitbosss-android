@@ -2,6 +2,7 @@ package com.hitbosss.presentation.feature.hit.share
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +62,6 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.feature.profile.HbHitVideoFrame
 import kotlin.math.absoluteValue
 
 /**
@@ -71,7 +73,8 @@ import kotlin.math.absoluteValue
  *
  * Los destinos van desactivados mientras no se pueda compartir el formato ([ShareHitSheet.canShare]).
  *
- * @param preview la vista previa de un formato en su tesela (las capturas pasan una fija).
+ * @param videoPreviews las vistas previas de los formatos de vídeo ([rememberShareHitVideoPreviews]); `null` mientras
+ *   se pintan (Skeleton).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +82,7 @@ fun ShareHitSheet(
     sheet: ShareHitSheet,
     toasts: SnackbarHostState,
     onAction: (ShareHitAction) -> Unit,
-    preview: @Composable (ShareHitFormat, HitDetail?) -> Unit = { format, hit -> ShareHitFormatPreview(format, hit) },
+    videoPreviews: Map<ShareHitVideoFormat, ImageBitmap>? = null,
 ) {
     HbModalSheet(
         onDismissRequest = { onAction(ShareHitAction.Close) },
@@ -105,7 +108,7 @@ fun ShareHitSheet(
                 )
                 // Un carrusel por pestaña: al volver a una, empieza en su formato.
                 key(sheet.tab) {
-                    FormatCarousel(sheet, onAction, preview)
+                    FormatCarousel(sheet, onAction, videoPreviews)
                 }
                 Column(
                     Modifier.fillMaxWidth(),
@@ -172,7 +175,7 @@ fun ShareHitSheet(
 private fun FormatCarousel(
     sheet: ShareHitSheet,
     onAction: (ShareHitAction) -> Unit,
-    preview: @Composable (ShareHitFormat, HitDetail?) -> Unit,
+    videoPreviews: Map<ShareHitVideoFormat, ImageBitmap>?,
 ) {
     val formats = sheet.formats
     val pager = rememberPagerState(initialPage = sheet.page) { formats.size }
@@ -206,7 +209,7 @@ private fun FormatCarousel(
                         .border(HbBorder.thin, HbTheme.colors.borderDefault, TileShape)
                         .semantics { contentDescription = formatNames[page] },
                 ) {
-                    preview(format, sheet.hit)
+                    ShareHitFormatPreview(format, sheet.hit, videoPreviews)
                 }
             }
         }
@@ -214,16 +217,18 @@ private fun FormatCarousel(
 }
 
 /**
- * Vista previa de [format] (provisional hasta F15.13b–c): los de vídeo, el fotograma del Hit; los de imagen, el hueco de
- * imagen del DS. Sin el Hit (aún leyéndolo), un Skeleton.
+ * Vista previa de [format]: los de vídeo, la de [videoPreviews] (Skeleton mientras se pinta); los de imagen, el hueco de
+ * imagen del DS (provisional hasta F15.13c). Sin el Hit (aún leyéndolo), un Skeleton.
  */
 @Composable
-fun ShareHitFormatPreview(format: ShareHitFormat, hit: HitDetail?) {
-    val videoUrl = hit?.videoUrl
+private fun ShareHitFormatPreview(format: ShareHitFormat, hit: HitDetail?, videoPreviews: Map<ShareHitVideoFormat, ImageBitmap>?) {
+    val video = format.video
+    val preview = video?.let { videoPreviews?.get(it) }
     when {
         hit == null -> HbSkeletonBlock(width = format.tileWidth, height = format.tileHeight, shape = TileShape)
-        format.tab == ShareHitTab.Video && videoUrl != null -> HbHitVideoFrame(videoUrl, Modifier.fillMaxSize())
-        else -> HbImagePlaceholder(Modifier.fillMaxSize())
+        video == null -> HbImagePlaceholder(Modifier.fillMaxSize())
+        preview == null -> HbSkeletonBlock(width = format.tileWidth, height = format.tileHeight, shape = TileShape)
+        else -> Image(preview, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
@@ -284,6 +289,10 @@ private val ShareHitDestination.label: Int
 private val CAROUSEL_HEIGHT = 256.dp
 private val CAROUSEL_GAP = 12.dp
 private val VIDEO_TILE_WIDTH = 144.dp
+
+/** Tesela de los formatos de vídeo (9:16): el tamaño al que se pintan sus vistas previas. */
+internal val SHARE_VIDEO_TILE_WIDTH = VIDEO_TILE_WIDTH
+internal val SHARE_VIDEO_TILE_HEIGHT = CAROUSEL_HEIGHT
 private val IMAGE_TILE_WIDTH = 192.dp
 private val CARD_TILE_HEIGHT = 190.dp
 private val MINIMAL_TILE_HEIGHT = 212.dp

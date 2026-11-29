@@ -42,7 +42,7 @@ import java.io.File
 /**
  * Compartir Hit sobre la pantalla que lo pide (Ver Hit, modal «Hit publicado»): la hoja «Compartir Hit» (SHR-15) con
  * «Copiar enlace» (portapapeles y háptica de éxito; el Toast «Enlace copiado», dentro de la hoja, solo hasta Android 12:
- * en 13+ avisa el sistema, Q20), la hoja mientras se genera el vídeo, la hoja de compartir del sistema con el MP4 y el
+ * en 13+ avisa el sistema, Q20) y las vistas previas de los vídeos, la hoja mientras se genera el vídeo, la hoja de compartir del sistema con el MP4 y el
  * Toast de error.
  */
 @Composable
@@ -70,7 +70,10 @@ fun ShareHitHost(viewModel: ShareHitViewModel, toastHostState: SnackbarHostState
             }
         }
     }
-    state.sheet?.let { sheet -> ShareHitSheet(sheet = sheet, toasts = sheetToasts, onAction = viewModel::onAction) }
+    state.sheet?.let { sheet ->
+        val previews = rememberShareHitVideoPreviews(sheet.hit, sheet.rankingTotal, SHARE_VIDEO_TILE_WIDTH, SHARE_VIDEO_TILE_HEIGHT)
+        ShareHitSheet(sheet = sheet, toasts = sheetToasts, onAction = viewModel::onAction, videoPreviews = previews)
+    }
     state.preparing?.let { progress -> ShareHitPreparingSheet(progress = { progress }, onCancel = viewModel::cancel) }
 }
 

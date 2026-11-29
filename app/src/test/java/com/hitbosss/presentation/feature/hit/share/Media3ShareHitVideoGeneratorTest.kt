@@ -61,6 +61,7 @@ class Media3ShareHitVideoGeneratorTest {
 
         override suspend fun make(
             hit: com.hitbosss.domain.model.HitDetail,
+            format: ShareHitVideoFormat,
             rankingTotal: Int?,
             source: File,
             workDir: File,
@@ -79,7 +80,7 @@ class Media3ShareHitVideoGeneratorTest {
                     }
                 }
             }
-            output.writeText("montado ${hit.hitId}")
+            output.writeText("montado ${hit.hitId} $format")
         }
     }
 
@@ -87,24 +88,25 @@ class Media3ShareHitVideoGeneratorTest {
 
     @Test
     fun `deja el video montado en shared y nada en la carpeta de trabajo`() = runBlocking {
-        val video = generator(Montage()).generate(figmaHit(), 10_482) {}
+        val video = generator(Montage()).generate(figmaHit(), ShareHitVideoFormat.Epic, 10_482) {}
         assertTrue(video.branded)
-        assertEquals(File(shared, "hitbosss-hit-812.mp4"), video.file)
-        assertEquals("montado 812", video.file.readText())
+        assertEquals(File(shared, "hitbosss-hit-812-epic.mp4"), video.file)
+        assertEquals("montado 812 Epic", video.file.readText())
         assertTrue(work.listFiles().orEmpty().isEmpty())
     }
 
     @Test
     fun `si el montaje falla comparte el video crudo`() = runBlocking {
-        val video = generator(Montage(fail = true)).generate(figmaHit(), null) {}
+        val video = generator(Montage(fail = true)).generate(figmaHit(), ShareHitVideoFormat.CleanA, null) {}
         assertFalse(video.branded)
+        assertEquals(File(shared, "hitbosss-hit-812-clean-a.mp4"), video.file)
         assertEquals("crudo https://cdn.test/v.mp4", video.file.readText())
     }
 
     @Test
     fun `sin video no hay nada que compartir`() = runBlocking {
         try {
-            generator(Montage()).generate(figmaHit().copy(videoUrl = null), null) {}
+            generator(Montage()).generate(figmaHit().copy(videoUrl = null), ShareHitVideoFormat.Epic, null) {}
             error("debía fallar")
         } catch (_: VideoUnavailableException) {
             // No es un fallo de red: el ViewModel no lo pinta como «Sin conexión».
@@ -114,16 +116,16 @@ class Media3ShareHitVideoGeneratorTest {
     @Test
     fun `borra el video anterior y lo que dejaba la 3x, pero no el cromo`() = runBlocking {
         shared.mkdirs()
-        val old = listOf("hitbosss-hit-7.mp4", "Hitbosss-Export-1700000000000.mp4", "Hitbosss-Source-1700000000000.mp4", "outro_1700000000000.png")
+        val old = listOf("hitbosss-hit-7.mp4", "hitbosss-hit-7-epic.mp4", "hitbosss-hit-812-clean-a.mp4", "Hitbosss-Export-1700000000000.mp4", "Hitbosss-Source-1700000000000.mp4", "outro_1700000000000.png")
             .map { File(shared, it).apply { writeText("viejo") } }
         val card = File(shared, "hitbosss-cromo-marcos_vidal.png").apply { writeText("cromo") }
         File(work, "muerto").mkdirs()
 
-        generator(Montage()).generate(figmaHit(), null) {}
+        generator(Montage()).generate(figmaHit(), ShareHitVideoFormat.CleanB, null) {}
 
         old.forEach { assertFalse(it.name, it.exists()) }
         assertTrue(card.exists())
-        assertEquals(listOf("hitbosss-cromo-marcos_vidal.png", "hitbosss-hit-812.mp4"), shared.list()!!.sorted())
+        assertEquals(listOf("hitbosss-cromo-marcos_vidal.png", "hitbosss-hit-812-clean-b.mp4"), shared.list()!!.sorted())
         assertTrue(work.listFiles().orEmpty().isEmpty())
     }
 
@@ -133,26 +135,26 @@ class Media3ShareHitVideoGeneratorTest {
         val second = Montage()
         var calls = 0
         // Un solo generador (es @Singleton): el primer vídeo cuelga, el segundo monta normal.
-        val generator = generator { hit, total, source, workDir, output, progress ->
-            (if (calls++ == 0) first else second).make(hit, total, source, workDir, output, progress)
+        val generator = generator { hit, format, total, source, workDir, output, progress ->
+            (if (calls++ == 0) first else second).make(hit, format, total, source, workDir, output, progress)
         }
 
-        val job1 = async(Dispatchers.Default) { generator.generate(figmaHit().copy(hitId = 1), null) {} }
+        val job1 = async(Dispatchers.Default) { generator.generate(figmaHit().copy(hitId = 1), ShareHitVideoFormat.Epic, null) {} }
         val firstWork = withTimeout(5_000) { first.started.await() }
         job1.cancel()
         // Sin esperar a que el primero se deshaga.
-        val video = withTimeout(5_000) { generator.generate(figmaHit().copy(hitId = 2), null) {} }
+        val video = withTimeout(5_000) { generator.generate(figmaHit().copy(hitId = 2), ShareHitVideoFormat.Epic, null) {} }
 
         try {
             job1.await()
             error("debía cancelarse")
         } catch (_: CancellationException) {
         }
-        assertEquals("montado 2", video.file.readText())
+        assertEquals("montado 2 Epic", video.file.readText())
         assertTrue(video.file.exists())
-        assertFalse(File(shared, "hitbosss-hit-1.mp4").exists())
+        assertFalse(File(shared, "hitbosss-hit-1-epic.mp4").exists())
         assertFalse(firstWork.exists())
-        assertEquals(listOf("hitbosss-hit-2.mp4"), shared.list()!!.toList())
+        assertEquals(listOf("hitbosss-hit-2-epic.mp4"), shared.list()!!.toList())
         assertTrue(work.listFiles().orEmpty().isEmpty())
     }
 }

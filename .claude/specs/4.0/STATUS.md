@@ -116,7 +116,7 @@
 | F15.12 | Live Update de la subida en Android 16 | F15.11 | done | En API 36+ y con la subida en curso, `Notification.Builder` nativo con `ProgressStyle` (rojo; gris sin conexión), `setShortCriticalText` con el % (Preparando sin cifra) y el extra `android.requestPromotedOngoing` + permiso `POST_PROMOTED_NOTIFICATIONS`; sin subir compileSdk ni core-ktx. Si falla la construcción, cae a la notificación de siempre. **Sin ejecutar en un Android 16 real**: guion en `upload.md` UPL-NOT para el móvil de José; el chip real llega con QPR1 (36.1). Antes de 36, idéntica. 2 vueltas. 3298 tests |
 | F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | en partes | Dividida en a–d (`tasks/F15.md` § «F15.13 en partes»). Fuera: música (GA-ASSETS 8/B51), vista previa del enlace y enlace diferido (web, D7), App ID de Instagram (B26) |
 | F15.13a | Hoja «Compartir Hit» | F15.12 | done | `ShareHitSheet` (Vídeo/Imagen, 6 formatos, indicador, destinos, «Copiar enlace» con `AppLink.hitUrl` — mismo formato, D7), `ShareDestination` común con el cromo; Épico genera el vídeo de F6.6 como antes; formatos sin generar con destinos desactivados (provisional hasta b–d). 1 vuelta. 3319 tests |
-| F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | todo | |
+| F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | done | `ShareHitVideoFormat` (Epic/CleanA/CleanB) sobre el compositor de F6.6 (Épico idéntico: verificado); Limpios = levantamiento + corte + cierre (~9,5 s, sin música); vistas previas pintadas por el renderer; total «de N» leído una vez al abrir la hoja. Generación probada con un MP4 local (el bucket da 403 con los Hits locales): repetir en PRE. 1 vuelta. 3335 tests |
 | F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | todo | |
 | F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | todo | |
 | F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
@@ -438,6 +438,8 @@ Notas que venían de las tareas (siguen valiendo):
 
 ## Contradicciones del Figma resueltas
 
+- F15.13b: Limpio A lleva logo (nota 15.3 «solo el logo y el cierre», A20(3)) aunque la imagen de referencia no lo tiene; mismo sitio y tamaño que la cabecera de Épico/Limpio B.
+
 - F15.5: el botón del diálogo 10.3 a todo el ancho (ficha del Dialog del DS, A20) frente a 134 del marco; sin «Continuar con Apple» en 10.4 (B12).
 
 - F13.2: carrusel de Hits del dueño en Ver Hit en la 4.0 (José, 2026-11-26), en vez de Q16/H8 de `design/ranking.md` («un solo Hit», 4.1). Indicador del DS (la barra sigue al paso activo, P1) en vez de 13 pasos fijos.
@@ -641,6 +643,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.13b: `/summary` se pide al abrir la hoja si hay puesto (no hay caché del summary; mejora aparte: `MemoryCache` de 60 s vaciada con `RefreshCoordinator.ranking`).
 
 - F15.13a (menores): Toast «Enlace copiado» abajo dentro de la hoja tapando «Copiar enlace» (como el cromo) frente a arriba en el Figma 17.2; descripción de «Tarjeta clara» inventada (GA-COPY); iconos de destinos elegidos por nosotros (el Figma solo tiene iconos de muestra); dependencias cruzadas entre `feature/hit/share` y `feature/profile`.
 
@@ -1573,3 +1577,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.11 done: calculadora con selector de ejercicio y nivel, igual que iOS (nivel, nota y validación). 3287 tests. |
 | 2026-11-29 | F15.12 done: chip de Live Update de la subida en Android 16 con caída a la notificación normal. 2 vueltas. 3298 tests. Falta probarlo en el móvil. |
 | 2026-11-29 | F15.13 dividida en a–d; F15.13a done: hoja «Compartir Hit» con pestañas, formatos, destinos y «Copiar enlace». 1 vuelta. 3319 tests. |
+| 2026-11-29 | F15.13b done: vídeos Limpio A y Limpio B y vistas previas reales en la hoja. 1 vuelta. 3335 tests. |

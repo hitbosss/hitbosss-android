@@ -144,10 +144,31 @@ class ShareHitFrameRenderer(
     private val capRatios = HashMap<Typeface, Float>()
     private val bounds = Rect()
 
-    /** La fase 1: solo la cabecera sobre transparente (la capa fija sobre el vídeo). */
+    /**
+     * La fase 1: la capa fija sobre el vídeo, sobre transparente. Épico y Limpio B, la cabecera; Limpio A, solo el logo.
+     */
     fun drawHeader(canvas: Canvas) {
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
-        drawHeaderLayer(canvas, grow = 0f)
+        drawPhaseOneLayer(canvas)
+    }
+
+    /**
+     * La vista previa del formato en el carrusel de la hoja (SHR-15) sobre [frame] (un fotograma del Hit en 9:16, del
+     * tamaño que sea): Épico, la tarjeta de datos entera como en «Recursos · Vistas previas»; los Limpios, la capa de su
+     * fase 1. El lienzo puede venir escalado: se dibuja en coordenadas del vídeo (1080 × 1920).
+     */
+    fun drawPreview(canvas: Canvas, frame: Bitmap?) {
+        if (plan.format == ShareHitVideoFormat.Epic) {
+            drawAfterFlash(canvas, plan.flashAt + ShareHitStoryboard.TAG_END, base = frame, gray = frame?.let(::grayscale))
+            return
+        }
+        canvas.drawColor(0, PorterDuff.Mode.CLEAR)
+        frame?.let { drawFull(canvas, it, 1f) }
+        drawPhaseOneLayer(canvas)
+    }
+
+    private fun drawPhaseOneLayer(canvas: Canvas) {
+        if (plan.format == ShareHitVideoFormat.CleanA) drawLogo(canvas) else drawHeaderLayer(canvas, grow = 0f)
     }
 
     /**
@@ -155,6 +176,10 @@ class ShareHitFrameRenderer(
      * lo pone el vídeo de debajo) pinta el gris de [gray], el velo, la tarjeta, el flash, el corte y el cierre.
      */
     fun drawAfterFlash(canvas: Canvas, time: Double, base: Bitmap? = null, gray: Bitmap? = null) {
+        if (plan.format != ShareHitVideoFormat.Epic) {
+            drawAfterCleanLift(canvas, time, base)
+            return
+        }
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
         base?.let { drawFull(canvas, it, 1f) }
         val rel = time - plan.flashAt
@@ -170,6 +195,18 @@ class ShareHitFrameRenderer(
         if (rel >= ShareHitStoryboard.CUT_START) drawCutAndClosing(canvas, time)
     }
 
+    /**
+     * Limpio A/B desde el fin del levantamiento: el último fotograma con su capa de la fase 1 hasta que el corte rojo
+     * acaba de barrer, y el cierre.
+     */
+    private fun drawAfterCleanLift(canvas: Canvas, time: Double, base: Bitmap?) {
+        canvas.drawColor(0, PorterDuff.Mode.CLEAR)
+        base?.let { drawFull(canvas, it, 1f) }
+        val cut = plan.timing(ShareHitLayer.RedCut) ?: return
+        if (time < cut.end) drawPhaseOneLayer(canvas)
+        if (time >= cut.start) drawCutAndClosing(canvas, time)
+    }
+
     // --- Cabecera ---
 
     /** [grow] 0 = cabecera de la fase 1; 1 = la cifra del peso como titular. */
@@ -177,8 +214,7 @@ class ShareHitFrameRenderer(
         drawAvatar(canvas)
         val nameMax = LOGO_RIGHT - art.logo.width - NAME_LOGO_GAP - NAME_X
         drawText(canvas, plan.username.uppercase(locale), art.sairaBold, NAME_CAP, NAME_X, NAME_CY + NAME_CAP / 2, WHITE, maxWidth = nameMax)
-        val logoTop = LOGO_CY - art.logo.height / 2f
-        canvas.drawBitmap(art.logo, LOGO_RIGHT - art.logo.width, logoTop, paint.cleared())
+        drawLogo(canvas)
         drawText(
             canvas, texts.exercise.uppercase(locale), art.barlowSemiBold, LABEL_CAP, MARGIN,
             EXERCISE_CY + LABEL_CAP / 2, WHITE, tracking = LABEL_TRACKING,
@@ -197,6 +233,12 @@ class ShareHitFrameRenderer(
         val baseline = lerp(WEIGHT_TOP_SMALL, WEIGHT_TOP_BIG, grow) + cap
         val digitsRight = drawText(canvas, digits, art.sairaExtraBold, cap, MARGIN, baseline, WHITE)
         drawText(canvas, unit, art.sairaExtraBold, unitCap, digitsRight + gap, baseline, WHITE)
+    }
+
+    /** El logo horizontal arriba a la derecha, alineado con el avatar (el mismo sitio en los tres formatos). */
+    private fun drawLogo(canvas: Canvas) {
+        val logoTop = LOGO_CY - art.logo.height / 2f
+        canvas.drawBitmap(art.logo, LOGO_RIGHT - art.logo.width, logoTop, paint.cleared())
     }
 
     private fun drawAvatar(canvas: Canvas) {
@@ -517,6 +559,19 @@ class ShareHitFrameRenderer(
                 colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
             }
             Canvas(out).drawBitmap(source, 0f, 0f, paint)
+            return out
+        }
+
+        /** [source] recortado para llenar [width] × [height] (la vista previa de la hoja, en 9:16 a su tamaño). */
+        fun cover(source: Bitmap, width: Int, height: Int): Bitmap {
+            val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val scale = max(width.toFloat() / source.width, height.toFloat() / source.height)
+            val w = source.width * scale
+            val h = source.height * scale
+            Canvas(out).drawBitmap(
+                source, null, RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2),
+                Paint(Paint.FILTER_BITMAP_FLAG),
+            )
             return out
         }
 

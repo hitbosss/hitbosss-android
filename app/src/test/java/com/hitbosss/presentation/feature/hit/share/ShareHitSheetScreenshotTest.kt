@@ -1,14 +1,13 @@
 package com.hitbosss.presentation.feature.hit.share
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
+import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -19,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.R
+import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.hbTestImageLoader
@@ -41,8 +41,8 @@ import org.robolectric.annotation.GraphicsMode
  * Hoja «Compartir Hit» (Sharering · Flujo 15 Android, marcos 15.2–15.6 de 390 × 844) sobre Ver Hit, con los insets del
  * Figma Android, en claro y en oscuro: Vídeo con Épico, Limpio A y Limpio B; Imagen con Tarjeta oscura y Minimal. Y los
  * estados sin dibujo: leyendo el Hit (desde el modal «Hit publicado») y el aviso «Enlace copiado» (17.2, hasta Android
- * 12). Las vistas previas de vídeo son un fotograma fijo (el Figma pinta las de Marcos); las de imagen, el hueco del DS
- * (provisional hasta F15.13c).
+ * 12). Las vistas previas de vídeo las pinta el renderer del vídeo sobre un fotograma fijo (la foto de Press banca del
+ * Figma, como sus vistas previas de Marcos); las de imagen, el hueco del DS (provisional hasta F15.13c).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +57,15 @@ class ShareHitSheetScreenshotTest {
     @After
     fun resetCoil() = Coil.reset()
 
-    private val open = ShareHitSheet(hitId = 812, hit = figmaHit())
+    private val open = ShareHitSheet(hitId = 812, hit = figmaHit(), rankingTotal = 10_482)
+
+    /** Las vistas previas de verdad (el mismo renderer que el vídeo) a 144 × 256 en xxhdpi, sin Coil. */
+    private fun previews(hit: HitDetail, total: Int?): Map<ShareHitVideoFormat, ImageBitmap> {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val frame = BitmapFactory.decodeResource(context.resources, R.drawable.im_hero_bench)
+        return ShareHitVideoPreviews.render(context, hit, total, frame, avatar = null, width = 432, height = 768)
+            .mapValues { it.value.asImageBitmap() }
+    }
 
     private fun capture(sheet: ShareHitSheet, toast: String? = null) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
@@ -84,18 +92,7 @@ class ShareHitSheetScreenshotTest {
                         sheet = sheet,
                         toasts = toasts,
                         onAction = {},
-                        preview = { format, hit ->
-                            if (hit != null && format.tab == ShareHitTab.Video) {
-                                Image(
-                                    painterResource(R.drawable.im_hero_squat),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop,
-                                )
-                            } else {
-                                ShareHitFormatPreview(format, hit)
-                            }
-                        },
+                        videoPreviews = sheet.hit?.let { previews(it, sheet.rankingTotal) },
                     )
                 }
             }

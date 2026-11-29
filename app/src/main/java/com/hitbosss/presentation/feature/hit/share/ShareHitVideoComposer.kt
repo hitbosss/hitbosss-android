@@ -35,10 +35,11 @@ import kotlin.math.roundToLong
 
 /**
  * Monta el vídeo de Compartir Hit con Media3 Transformer (profile.md ANI-SH «Cómo se genera en Android»): una secuencia
- * con (1) el vídeo del Hit desde el inicio del levantamiento, recortado para llenar 1080 × 1920 y con la cabecera encima,
- * y (2) el último fotograma congelado durante los ≈10,13 s fijos, con las capas animadas (flash, gris, velo, tarjeta,
- * corte y cierre) en un overlay que se redibuja en cada fotograma. H.264 + AAC; el audio es el del levantamiento y
- * silencio después (sin música: B51, X8).
+ * con (1) el vídeo del Hit desde el inicio del levantamiento, recortado para llenar 1080 × 1920 y con la capa de la fase 1
+ * del formato encima (cabecera en Épico y Limpio B, logo en Limpio A), y (2) el último fotograma congelado durante lo
+ * fijo del formato (≈10,13 s en Épico: flash, gris, velo, tarjeta, corte y cierre; 3,45 s en los Limpios: corte y
+ * cierre) en un overlay que se redibuja en cada fotograma. H.264 + AAC; el audio es el del levantamiento y silencio
+ * después (sin música: B51, X8).
  */
 class ShareHitVideoComposer(private val context: Context) {
 
@@ -63,7 +64,8 @@ class ShareHitVideoComposer(private val context: Context) {
             still.outputStream().use { lastFrame.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
         }
         val header = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { renderer.drawHeader(Canvas(it)) }
-        val gray = ShareHitFrameRenderer.grayscale(lastFrame)
+        // Solo Épico pasa el fotograma a gris.
+        val gray = if (plan.format == ShareHitVideoFormat.Epic) ShareHitFrameRenderer.grayscale(lastFrame) else null
         val composition = composition(source, still, plan, renderer, header, gray)
         output.delete()
         try {
@@ -84,7 +86,7 @@ class ShareHitVideoComposer(private val context: Context) {
         plan: ShareHitPlan,
         renderer: ShareHitFrameRenderer,
         header: Bitmap,
-        gray: Bitmap,
+        gray: Bitmap?,
     ): Composition {
         val fill = { Presentation.createForWidthAndHeight(WIDTH, HEIGHT, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP) }
         val clip = MediaItem.Builder()
@@ -100,7 +102,7 @@ class ShareHitVideoComposer(private val context: Context) {
                 Effects(emptyList(), listOf(fill(), OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(header))))),
             )
             .build()
-        val durationMs = (ShareHitStoryboard.AFTER_FLASH * MS).roundToLong()
+        val durationMs = (plan.afterLift * MS).roundToLong()
         val card = EditedMediaItem.Builder(
             MediaItem.Builder()
                 .setUri(Uri.fromFile(still))
@@ -169,7 +171,7 @@ class ShareHitVideoComposer(private val context: Context) {
     }
 
     /**
-     * Las capas desde el flash, redibujadas en cada fotograma según su instante. Dos lienzos alternos: la textura solo
+     * Las capas desde el fin de la fase 1, redibujadas en cada fotograma según su instante. Dos lienzos alternos: la textura solo
      * se vuelve a subir cuando cambia el bitmap. El primer instante que llega es el del flash (los tiempos de la
      * secuencia pueden venir desplazados).
      */
@@ -177,7 +179,7 @@ class ShareHitVideoComposer(private val context: Context) {
     private class CardOverlay(
         private val plan: ShareHitPlan,
         private val renderer: ShareHitFrameRenderer,
-        private val gray: Bitmap,
+        private val gray: Bitmap?,
     ) : BitmapOverlay() {
         private val buffers = Array(2) { Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888) }
         private var next = 0

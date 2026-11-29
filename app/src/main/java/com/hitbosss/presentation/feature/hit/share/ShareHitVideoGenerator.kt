@@ -27,26 +27,27 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToLong
 
-/** El vídeo listo para compartir: con las capas de ANI-SH o, si el montaje falló, el del Hit tal cual. */
+/** El vídeo listo para compartir: con las capas de su formato o, si el montaje falló, el del Hit tal cual. */
 data class ShareHitVideo(val file: File, val branded: Boolean)
 
-/** Genera el vídeo de Compartir Hit de un Hit publicado. */
+/** Genera el vídeo de Compartir Hit de un Hit publicado, en uno de sus formatos (SHR-15). */
 interface ShareHitVideoGenerator {
     /**
-     * Baja el vídeo de [hit], lo monta y lo deja en la caché que publica el FileProvider (`shared/`). Si el montaje
-     * falla, devuelve el vídeo sin capas (`branded = false`). Sin vídeo, o si el servidor no lo da (403 = URL caducada),
-     * [VideoUnavailableException]; sin red, [IOException].
+     * Baja el vídeo de [hit], lo monta en [format] y lo deja en la caché que publica el FileProvider (`shared/`, un
+     * fichero por Hit y formato). Si el montaje falla, devuelve el vídeo sin capas (`branded = false`). Sin vídeo, o si
+     * el servidor no lo da (403 = URL caducada), [VideoUnavailableException]; sin red, [IOException].
      *
-     * @param rankingTotal competidores «de N» del ejercicio (`/summary`, H10), o `null`.
+     * @param rankingTotal competidores «de N» del ejercicio (`/summary`, H10), o `null` (los Limpios no lo usan).
      * @param onProgress de 0 a 1.
      */
-    suspend fun generate(hit: HitDetail, rankingTotal: Int?, onProgress: (Float) -> Unit): ShareHitVideo
+    suspend fun generate(hit: HitDetail, format: ShareHitVideoFormat, rankingTotal: Int?, onProgress: (Float) -> Unit): ShareHitVideo
 }
 
 /** El montaje con las capas: de [source] a [output], en [workDir]. Lanza si falla (entonces va el vídeo crudo). */
 fun interface ShareHitMontage {
     suspend fun make(
         hit: HitDetail,
+        format: ShareHitVideoFormat,
         rankingTotal: Int?,
         source: File,
         workDir: File,
@@ -59,7 +60,8 @@ fun interface ShareHitMontage {
  * [ShareHitVideoGenerator] con Media3 ([ShareHitVideoComposer]). Un vídeo a la vez para toda la app (Ver Hit y el modal
  * «Hit publicado» tienen cada uno su ViewModel): el siguiente espera a que el anterior acabe o termine de deshacerse
  * al cancelarlo (la descarga para en el siguiente bloque; el Transformer se cancela antes de soltar el turno). Cada
- * vídeo trabaja en su carpeta `cache/share_hit/<uuid>/` y, al terminar, se mueve a `cache/shared/hitbosss-hit-<id>.mp4`
+ * vídeo trabaja en su carpeta `cache/share_hit/<uuid>/` y, al terminar, se mueve a
+ * `cache/shared/hitbosss-hit-<id>-<formato>.mp4`
  * (lo que publica el FileProvider): ahí nunca hay un MP4 a medias. Antes de cada vídeo se borran los anteriores, las
  * carpetas de trabajo que quedaran (un proceso muerto) y lo que dejaba el export de la 3.x (`Hitbosss-Export-*`,
  * `Hitbosss-Source-*`, `outro_*`, con marca de tiempo y sin límite): la caché no crece.
@@ -77,7 +79,12 @@ class Media3ShareHitVideoGenerator internal constructor(
     private val montage: ShareHitMontage = montage ?: ShareHitMontage(::compose)
     private val turn = Mutex()
 
-    override suspend fun generate(hit: HitDetail, rankingTotal: Int?, onProgress: (Float) -> Unit): ShareHitVideo {
+    override suspend fun generate(
+        hit: HitDetail,
+        format: ShareHitVideoFormat,
+        rankingTotal: Int?,
+        onProgress: (Float) -> Unit,
+    ): ShareHitVideo {
         val url = hit.videoUrl?.takeIf { it.isNotBlank() } ?: throw VideoUnavailableException(message = "Hit sin vídeo")
         return turn.withLock {
             val root = File(context.cacheDir, WORK_DIR)
@@ -89,12 +96,12 @@ class Media3ShareHitVideoGenerator internal constructor(
             try {
                 downloader.download(url, source)
                 onProgress(DOWNLOAD_SHARE)
-                val branded = runCatching { montage.make(hit, rankingTotal, source, workDir, exported, onProgress) }
+                val branded = runCatching { montage.make(hit, format, rankingTotal, source, workDir, exported, onProgress) }
                     .onFailure { if (it is CancellationException) throw it }
                     .isSuccess
                 // Sin capas (el montaje falló): el vídeo del Hit tal cual.
                 val ready = if (branded) exported else source
-                val output = File(sharedDir, "hitbosss-hit-${hit.hitId}.mp4")
+                val output = File(sharedDir, format.fileName(hit.hitId))
                 withContext(Dispatchers.IO) {
                     output.delete()
                     if (!ready.renameTo(output)) ready.copyTo(output, overwrite = true)
@@ -108,6 +115,7 @@ class Media3ShareHitVideoGenerator internal constructor(
 
     private suspend fun compose(
         hit: HitDetail,
+        format: ShareHitVideoFormat,
         rankingTotal: Int?,
         source: File,
         workDir: File,
@@ -115,8 +123,8 @@ class Media3ShareHitVideoGenerator internal constructor(
         onProgress: (Float) -> Unit,
     ) {
         val (duration, lastFrame) = withContext(Dispatchers.IO) { lastFrame(source) }
-        val plan = ShareHitStoryboard.plan(hit, duration, rankingTotal)
-        val avatar = plan.profilePic?.let { loadAvatar(it) }
+        val plan = ShareHitStoryboard.plan(hit, duration, rankingTotal, format = format)
+        val avatar = plan.profilePic?.let { loadShareHitAvatar(context, it) }
         // El idioma de los recursos (es/en), como `hbResourceLocale`.
         val locale = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
         val renderer = ShareHitFrameRenderer(plan, ShareHitTexts.from(context, plan, locale), ShareHitArt.load(context), avatar)
@@ -124,12 +132,6 @@ class Media3ShareHitVideoGenerator internal constructor(
             onProgress(DOWNLOAD_SHARE + (1f - DOWNLOAD_SHARE) * progress)
         }
     }
-
-    /** La foto del usuario con Coil (su caché); si no llega, el círculo con la inicial. */
-    private suspend fun loadAvatar(url: String): Bitmap? = runCatching {
-        val request = ImageRequest.Builder(context).data(url).size(AVATAR_PX).allowHardware(false).build()
-        (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
-    }.getOrNull()
 
     private fun clean(root: File, sharedDir: File) {
         root.deleteRecursively()
@@ -143,19 +145,26 @@ class Media3ShareHitVideoGenerator internal constructor(
         const val SHARED_DIR = "shared"
         const val SOURCE_NAME = "source.mp4"
         const val EXPORT_NAME = "export.mp4"
-        const val AVATAR_PX = 192
 
         /** La descarga cuenta como el primer 15 % del progreso. */
         const val DOWNLOAD_SHARE = 0.15f
 
         /** Vídeos de compartir anteriores y los ficheros del export de la 3.x. El cromo (PNG del perfil) se queda. */
         val LEFTOVERS = listOf(
-            Regex("hitbosss-hit-\\d+\\.mp4"),
+            Regex("hitbosss-hit-\\d+(-[a-z-]+)?\\.mp4"),
             Regex("Hitbosss-(Export|Source)-\\d+\\.mp4"),
             Regex("outro_\\d+\\.png"),
         )
     }
 }
+
+/** La foto del usuario con Coil (su caché); si no llega, `null` (el círculo con la inicial). */
+internal suspend fun loadShareHitAvatar(context: Context, url: String): Bitmap? = runCatching {
+    val request = ImageRequest.Builder(context).data(url).size(SHARE_AVATAR_PX).allowHardware(false).build()
+    (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
+}.getOrNull()
+
+private const val SHARE_AVATAR_PX = 192
 
 /** Duración del vídeo (s) y su último fotograma (ya girado) recortado a 1080 × 1920. */
 internal fun lastFrame(source: File): Pair<Double, Bitmap> {

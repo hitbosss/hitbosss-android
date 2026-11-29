@@ -20,6 +20,7 @@ import com.hitbosss.presentation.feature.hit.share.ShareHitArt
 import com.hitbosss.presentation.feature.hit.share.ShareHitFrameRenderer
 import com.hitbosss.presentation.feature.hit.share.ShareHitStoryboard
 import com.hitbosss.presentation.feature.hit.share.ShareHitTexts
+import com.hitbosss.presentation.feature.hit.share.ShareHitVideoFormat
 import com.hitbosss.presentation.feature.hit.share.ShareHitVideoComposer
 import com.hitbosss.presentation.feature.hit.share.lastFrame
 import kotlinx.coroutines.Dispatchers
@@ -32,11 +33,13 @@ import java.util.Locale
  * Vídeo de Compartir Hit con un MP4 local (A25), sin red ni API: con el extra [EXTRA_SAMPLE] (nombre de un fichero en
  * `Android/data/<app>/files/`, subido con `adb push`) monta el vídeo con los datos del Storyboard (Press banca 60 kg,
  * 74,2 HP, #3 de 10.482, Principiante, +5 kg) en `share-sample.mp4` y saca con `MediaMetadataRetriever` los fotogramas
- * de los instantes del Storyboard a `share-frames/`, en la misma carpeta. Solo se llama dentro de
+ * de los instantes del Storyboard a `share-frames/`, en la misma carpeta. Con [EXTRA_FORMAT] (`CleanA`, `CleanB`),
+ * monta ese formato en `share-sample-<formato>.mp4` y saca sus fotogramas a `share-frames-<formato>/`. Solo se llama dentro de
  * `if (BuildConfig.DEV_HOOKS)`: en `release` R8 la elimina.
  */
 object DevShareHitSample {
     const val EXTRA_SAMPLE = "dev_share_hit_sample"
+    const val EXTRA_FORMAT = "dev_share_hit_format"
     private const val TAG = "HitbosssDevShareHit"
 
     /** Instantes del Storyboard · Compartir Hit, relativos al flash (el vídeo de Marcos: F = 7,07 s). */
@@ -48,20 +51,23 @@ object DevShareHitSample {
     fun handle(activity: ComponentActivity, intent: Intent?) {
         val name = intent?.getStringExtra(EXTRA_SAMPLE) ?: return
         intent.removeExtra(EXTRA_SAMPLE)
+        val format = intent.getStringExtra(EXTRA_FORMAT)?.let { ShareHitVideoFormat.valueOf(it) } ?: ShareHitVideoFormat.Epic
+        intent.removeExtra(EXTRA_FORMAT)
+        val suffix = if (format == ShareHitVideoFormat.Epic) "" else "-${format.name}"
         val dir = activity.getExternalFilesDir(null) ?: return
         val source = File(dir, name)
         activity.lifecycleScope.launch {
             val started = System.currentTimeMillis()
             runCatching {
                 val (duration, frame) = withContext(Dispatchers.IO) { lastFrame(source) }
-                val plan = ShareHitStoryboard.plan(sampleHit(), duration, rankingTotal = 10_482)
+                val plan = ShareHitStoryboard.plan(sampleHit(), duration, rankingTotal = 10_482, format = format)
                 val locale = Locale.forLanguageTag(activity.getString(com.hitbosss.R.string.ds_language_tag))
                 val renderer = ShareHitFrameRenderer(plan, ShareHitTexts.from(activity, plan, locale), ShareHitArt.load(activity), null)
-                val output = File(dir, "share-sample.mp4")
+                val output = File(dir, "share-sample$suffix.mp4")
                 ShareHitVideoComposer(activity).compose(source, plan, renderer, frame, File(activity.cacheDir, "share_hit_sample"), output) {
                     Log.i(TAG, "progress ${(it * 100).toInt()}%")
                 }
-                withContext(Dispatchers.IO) { extractFrames(output, File(dir, "share-frames"), plan.flashAt) }
+                withContext(Dispatchers.IO) { extractFrames(output, File(dir, "share-frames$suffix"), plan.flashAt) }
                 plan.duration
             }.onSuccess { Log.i(TAG, "Done in ${System.currentTimeMillis() - started} ms (expected ${"%.2f".format(it)} s)") }
                 .onFailure { Log.w(TAG, "Failed: ${it.javaClass.simpleName}: ${it.message} / ${it.cause}") }

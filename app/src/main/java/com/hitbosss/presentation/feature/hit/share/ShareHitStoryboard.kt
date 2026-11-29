@@ -9,8 +9,23 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
+ * Formatos de vídeo de la hoja «Compartir Hit» (SHR-15): **Épico** (ANI-SH: el levantamiento con la cabecera, flash,
+ * tarjeta de datos y cierre), **Limpio A** (el levantamiento con el logo y el cierre) y **Limpio B** (además nombre,
+ * ejercicio y peso fijos: la cabecera de la fase 1 de Épico, sin la tarjeta). [fileName] da un fichero por Hit y formato.
+ */
+enum class ShareHitVideoFormat(private val slug: String) {
+    Epic("epic"),
+    CleanA("clean-a"),
+    CleanB("clean-b"),
+    ;
+
+    fun fileName(hitId: Int): String = "hitbosss-hit-$hitId-$slug.mp4"
+}
+
+/**
  * Capas del vídeo de Compartir Hit (profile.md ANI-SH, «Para desarrollo» punto 2). La fase 1 es el vídeo del Hit con la
- * cabecera; desde el flash (`F`) todo dura lo mismo en cada Hit (tabla «Línea de tiempo»).
+ * cabecera; desde el flash (`F`) todo dura lo mismo en cada Hit (tabla «Línea de tiempo»). Los Limpios no tienen flash
+ * ni tarjeta: al acabar el levantamiento entra el corte rojo y el mismo cierre.
  */
 enum class ShareHitLayer {
     /** El vídeo del Hit, con su audio, recortado a 9:16 (fase 1). */
@@ -18,6 +33,9 @@ enum class ShareHitLayer {
 
     /** Avatar, usuario, logo, ejercicio y peso: fija en la fase 1, titular en la 2, hasta el corte rojo. */
     Header,
+
+    /** Solo el logo arriba a la derecha, donde lo pone la cabecera (Limpio A), hasta el corte rojo. */
+    Logo,
 
     /** Un fotograma de blanco. */
     Flash,
@@ -89,10 +107,13 @@ sealed interface ShareHitTag {
  * Lo que lleva el vídeo de un Hit y cuándo (ANI-SH): de dónde se recorta el vídeo, los datos de la tarjeta y la ventana
  * de cada capa en segundos del vídeo final. Los números son los del servidor (`HitDetail` y `/summary`).
  *
+ * @property rows filas de la tarjeta (vacías en los Limpios, que no la llevan); [tag], igual.
  * @property clipStart segundo del vídeo del Hit en el que empieza la fase 1 (`segments.liftStart`, Q36).
- * @property flashAt `F`: duración de la fase 1 (= instante del flash en el vídeo final).
+ * @property flashAt `F`: duración de la fase 1 (= instante del flash en Épico; del corte rojo en los Limpios).
+ * @property afterLift lo que dura todo desde el fin de la fase 1 (el fotograma congelado con sus capas).
  */
 data class ShareHitPlan(
+    val format: ShareHitVideoFormat,
     val hitId: Int,
     val username: String,
     val profilePic: String?,
@@ -104,10 +125,11 @@ data class ShareHitPlan(
     val date: LocalDate,
     val clipStart: Double,
     val flashAt: Double,
+    val afterLift: Double,
     val layers: List<ShareHitLayerTiming>,
 ) {
-    /** Duración total: la del levantamiento más los ≈10,13 s fijos desde el flash. */
-    val duration: Double get() = flashAt + ShareHitStoryboard.AFTER_FLASH
+    /** Duración total: la del levantamiento más lo fijo de después (≈10,13 s en Épico, 3,45 s en los Limpios). */
+    val duration: Double get() = flashAt + afterLift
 
     fun timing(layer: ShareHitLayer): ShareHitLayerTiming? = layers.firstOrNull { it.layer == layer }
 
@@ -152,6 +174,12 @@ object ShareHitStoryboard {
     /** Lo que dura todo desde el flash: 17,20 − 7,07 s. */
     const val AFTER_FLASH = 10.13
 
+    /** Los Limpios, desde el fin del levantamiento: el corte y el cierre de Épico con sus mismos tiempos. */
+    const val CLEAN_CUT_END = CUT_END - CUT_START
+    const val CLEAN_ISOTYPE_END = ISOTYPE_END - CUT_START
+    const val CLEAN_WORDMARK_END = WORDMARK_END - CUT_START
+    const val CLEAN_AFTER_LIFT = AFTER_FLASH - CUT_START
+
     /** Fase 1 mínima: un «Inicio» al final del vídeo (o un dato malo) no deja un tramo vacío que haría fallar el export. */
     const val MIN_LIFT = 0.5
 
@@ -159,30 +187,35 @@ object ShareHitStoryboard {
      * @param videoDuration segundos del vídeo publicado.
      * @param rankingTotal competidores del ejercicio sin filtros (`/summary`, H10); `null` si no se pudo leer.
      * @param zone zona para la fecha del Hit (la del teléfono).
+     * @param format Épico por defecto; los Limpios no usan [rankingTotal].
      */
     fun plan(
         hit: HitDetail,
         videoDuration: Double,
         rankingTotal: Int?,
         zone: ZoneId = ZoneId.systemDefault(),
+        format: ShareHitVideoFormat = ShareHitVideoFormat.Epic,
     ): ShareHitPlan {
         val duration = videoDuration.coerceAtLeast(0.0)
         // Desde el inicio del levantamiento (Q36; los Hits viejos sin segundo traen 0).
         val clipStart = hit.segments.liftStart.coerceIn(0.0, (duration - MIN_LIFT).coerceAtLeast(0.0))
         val flashAt = (duration - clipStart).coerceAtLeast(MIN_LIFT)
+        val epic = format == ShareHitVideoFormat.Epic
         return ShareHitPlan(
+            format = format,
             hitId = hit.hitId,
             username = hit.user.ref.username,
             profilePic = hit.user.ref.profilePic,
             sport = hit.sport,
             exercise = hit.exercise,
             total = hit.total,
-            rows = rows(hit, rankingTotal),
-            tag = tag(hit),
+            rows = if (epic) rows(hit, rankingTotal) else emptyList(),
+            tag = if (epic) tag(hit) else null,
             date = Instant.ofEpochSecond(hit.performedAt).atZone(zone).toLocalDate(),
             clipStart = clipStart,
             flashAt = flashAt,
-            layers = layers(flashAt, hit.position != null),
+            afterLift = if (epic) AFTER_FLASH else CLEAN_AFTER_LIFT,
+            layers = if (epic) layers(flashAt, hit.position != null) else cleanLayers(format, flashAt),
         )
     }
 
@@ -228,5 +261,20 @@ object ShareHitStoryboard {
             add(at(ShareHitLayer.WordmarkAndMotto, ISOTYPE_END, WORDMARK_END))
             add(at(ShareHitLayer.Stores, WORDMARK_END, AFTER_FLASH))
         }
+    }
+
+    /** Limpio A/B: el vídeo con el logo (A) o la cabecera (B) y, al acabar, el corte y el cierre. */
+    private fun cleanLayers(format: ShareHitVideoFormat, liftEnd: Double): List<ShareHitLayerTiming> {
+        fun at(layer: ShareHitLayer, from: Double, to: Double) = ShareHitLayerTiming(layer, liftEnd + from, liftEnd + to)
+        val overlay = if (format == ShareHitVideoFormat.CleanA) ShareHitLayer.Logo else ShareHitLayer.Header
+        return listOf(
+            ShareHitLayerTiming(ShareHitLayer.Video, 0.0, liftEnd),
+            ShareHitLayerTiming(overlay, 0.0, liftEnd + CLEAN_CUT_END),
+            at(ShareHitLayer.RedCut, 0.0, CLEAN_CUT_END),
+            at(ShareHitLayer.ClosingBackground, 0.0, CLEAN_AFTER_LIFT),
+            at(ShareHitLayer.Isotype, CLEAN_CUT_END, CLEAN_ISOTYPE_END),
+            at(ShareHitLayer.WordmarkAndMotto, CLEAN_ISOTYPE_END, CLEAN_WORDMARK_END),
+            at(ShareHitLayer.Stores, CLEAN_WORDMARK_END, CLEAN_AFTER_LIFT),
+        )
     }
 }
