@@ -67,7 +67,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import coil.compose.AsyncImage
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -311,9 +310,8 @@ private fun ViewerPhoto(photoUrl: String, shape: Shape, label: String?, modifier
             },
     ) {
         if (failed) HbImagePlaceholder(Modifier.matchParentSize())
-        AsyncImage(
+        HbAsyncImage(
             model = photoUrl,
-            contentDescription = null,
             contentScale = ContentScale.Crop,
             onSuccess = { failed = false },
             onError = { failed = true },

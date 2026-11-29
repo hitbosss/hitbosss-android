@@ -46,8 +46,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.decode.DataSource
 import coil.request.ImageRequest
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -214,13 +212,12 @@ private fun AvatarCircle(username: String, photoUrl: String?, size: HbAvatarSize
                 // Sin el crossfade del ImageLoader de la app: el fundido lo hace el avatar sobre las iniciales.
                 ImageRequest.Builder(context).data(photoUrl).crossfade(false).build()
             }
-            AsyncImage(
+            HbAsyncImage(
                 model = request,
-                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onLoading = { photoAlpha.floatValue = 0f },
-                onSuccess = { state ->
-                    if (state.result.dataSource == DataSource.MEMORY_CACHE) {
+                onSuccess = { fromMemoryCache ->
+                    if (fromMemoryCache) {
                         photoAlpha.floatValue = 1f
                     } else {
                         // Con el reloj de la composición: respeta «Quitar animaciones» (escala de duración 0).

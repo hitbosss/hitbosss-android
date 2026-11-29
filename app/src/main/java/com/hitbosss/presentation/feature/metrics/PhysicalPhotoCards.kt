@@ -52,12 +52,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hitbosss.R
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.ProgressPhoto
 import com.hitbosss.domain.repository.ProgressPhotoRepository
+import com.hitbosss.presentation.designsystem.components.HbAsyncImage
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDialog
@@ -305,12 +305,11 @@ private fun ProgressPhotoImage(
 private fun PhotoImage(photo: ProgressPhoto, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val key = photo.id?.let { ProgressPhotoRepository.imageCacheKey(it) }
-    AsyncImage(
+    HbAsyncImage(
         model = ImageRequest.Builder(context)
             .data(photo.photoUrl)
             .apply { if (key != null) memoryCacheKey(key).diskCacheKey(key) }
             .build(),
-        contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,
     )

@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
-import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import coil.request.videoFramePercent
@@ -62,6 +61,7 @@ import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.designsystem.components.HbAsyncImage
 import com.hitbosss.presentation.designsystem.components.HbBadgeValue
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
@@ -521,13 +521,12 @@ internal fun ProfileFilterSheet(state: ProfileUiState, onAction: (ProfileAction)
 @Composable
 internal fun HbHitVideoFrame(videoUrl: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    AsyncImage(
+    HbAsyncImage(
         model = ImageRequest.Builder(context)
             .data(videoUrl)
             .videoFramePercent(THUMBNAIL_FRAME)
             .decoderFactory(VideoFrameDecoder.Factory())
             .build(),
-        contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,
     )

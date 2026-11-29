@@ -34,8 +34,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.hitbosss.R
+import com.hitbosss.presentation.designsystem.components.HbAsyncImage
 import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbLogo
 import com.hitbosss.presentation.designsystem.components.HbLogoVariant
@@ -284,9 +284,8 @@ private fun CompetitorAvatar(username: String, photo: String?, addPhotoBadge: Bo
             )
             if (photo != null) {
                 // La foto ya está preparada en local (cuadrada): tapa las iniciales en cuanto se lee.
-                AsyncImage(
+                HbAsyncImage(
                     model = photo,
-                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )

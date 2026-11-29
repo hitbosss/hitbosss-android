@@ -45,12 +45,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hitbosss.R
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.ProfileTotals
 import com.hitbosss.domain.model.UserSummary
+import com.hitbosss.presentation.designsystem.components.HbAsyncImage
 import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbLogo
 import com.hitbosss.presentation.designsystem.components.HbLogoVariant
@@ -208,6 +208,8 @@ private fun PhotoZone(content: HbProfileCardContent, export: Boolean, onPhotoSet
             .data(content.photoUrl)
             // El PNG se copia a un mapa de bits en software: una foto en memoria de vídeo no se podría leer.
             .allowHardware(!export)
+            // Sin fundido al exportar: el PNG no puede salir con la foto a medias.
+            .apply { if (export) crossfade(false) }
             .build()
     }
     Box(
@@ -216,9 +218,8 @@ private fun PhotoZone(content: HbProfileCardContent, export: Boolean, onPhotoSet
             .height(PHOTO_HEIGHT)
             .background(HbPalette.ProfileCardShade),
     ) {
-        AsyncImage(
+        HbAsyncImage(
             model = request,
-            contentDescription = null,
             contentScale = ContentScale.Crop,
             onSuccess = { onPhotoSettled() },
             onError = { onPhotoSettled() },

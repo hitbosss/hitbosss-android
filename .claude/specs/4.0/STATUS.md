@@ -127,7 +127,7 @@
 | F15.17 | Arreglos de F14.3: TalkBack y tope de 500 kg en Subir Hit, peso del Perfil al borrar | F14.3 | done | `HbWeightTile` = un nodo con nombre y «N kilos/libras» (sin NAF; con foco, el campo también dice la unidad). Tope 500 kg / 1102 lb solo en la app (José; el API no valida máximo), con pesos redondeados: Subir Hit (error en los dos tiles + línea como UPL-10.A1, Grabar y Guardar como registro desactivados), «Nuevo registro» y «Editar registro» (Subir Hit y Fuerza). Perfil: la app ya invalidaba; el peso viejo venía del Docker local sin F6.14 (test añadido). 3513 tests, 7 capturas, Figma OK (estado no dibujado, patrón 10.A1). Tope solo en Android (José 2026-11-29: ni API ni iOS). 1 vuelta + 2 menores |
 | F15.18 | Enlaces del API (sin `hitbosss.app`), `hitbosss://hit/<id>` y API F6.19 (`improvementHitPoints`, perfil sin ocultos) | F15.17 | done | Compartir Hit/perfil (copiar, Más, WhatsApp, cromo) con `<base>/api/deeplink/hit|profile/<id>` (`Environment.deeplinkBaseUrl`); entra `hitbosss://hit/<id>` (id inválido → «Hit no disponible» sin cargar ni apilar), `profile/<id>`, `savedhits`; group/event sin destino. Manifest sin App Links. Borrado lo que solo llegaba por `hitbosss.app`: «Crea una nueva contraseña» y el aviso «Contraseña cambiada» (el correo abre la página de Firebase), y la ficha por nombre (`getUserByUsername`). `improvementHitPoints` → «Nueva marca personal» en Hit publicado (`isNewPersonalHit`); B35 fuera (el API ya no trae ocultos). A17 superada y GA-LINKS sin objeto. 3451 tests (borrados los de lo eliminado), lint 0 errores, Figma OK (PRF-09.4 con el enlace del API). 2 vueltas |
 | F14.4 | Arreglos de los recorridos de Maestro tras la primera pasada en el móvil | F14.3 | todo | `tasks/F15.md` §F14.4 |
-| F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | todo | Visto en el móvil de José (4.2). `tasks/F15.md` |
+| F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | done | Causa: `AsyncImage` de Coil 2.7 en las filas del Ranking durante la transición; `HbAsyncImage` propio. Falta confirmar en el móvil (4.2). |
 
 ## Dudas para el equipo
 
@@ -1465,6 +1465,13 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `confirmPasswordReset` y sus textos; el correo abre la página de Firebase, como en la 3.x) y la ficha por nombre
   (`getUserByUsername`; `Routes.UserProfile.userId` pasa a obligatorio).
 
+- **F15.19 (2026-11-30)**: el cierre de Subir Hit no era de esa pantalla. `AsyncImage` de coil-compose 2.7 arranca la
+  carga durante la composición (`onRemembered` a mano → `snapshotFlow` → `advanceGlobalSnapshot`) y choca con el
+  `SeekableTransitionState` de NavHost al componer filas con foto del Ranking en la transición. Solo sale con fotos
+  (las cuentas del API local no tienen). `HbAsyncImage` sustituye los 7 usos; si se sube a Coil 3, valorar quitarlo.
+  Pendiente aparte: `ProgressGoalsScreenshotTest` (12 capturas) depende de la fecha de hoy (fijar el reloj);
+  `OffscreenCapture.ResetFor` (`share/OffscreenImage.kt`) escribe estado durante la composición (revisar).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1619,3 +1626,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | José: `hitbosss.app` no existe (desliz del diseño; D7 no aplica a ese dominio): se comparten los enlaces del API (`/api/deeplink/hit|profile/<id>` → `hitbosss://…`); grupos y eventos no. API F6.19 en PRE y en el Docker local (imagen reconstruida, 0014). Primera pasada de Maestro en el móvil contra PRE: 38 ✅ / 29 ❌ / 6 👤 (14 de la tanda aparte por el móvil bloqueado; ninguna publicación). |
 | 2026-11-29 | Análisis de la pasada: PRE sin cambios (el peso de 103 kg se guardó y se borró; perfil a 102; 0 Hits publicados; sin ubicación). Los 14 fallos encadenados de la tanda aparte vienen del diálogo de ubicación sin pulsar («Mientras se usa la aplicación»). Bug real: cierre al abrir Subir Hit (F15.19). Ver Hit no arrancó el vídeo solo una vez (3.2): mirar a mano. |
 | 2026-11-29 | F15.18 done (2 vueltas). Pendiente de José: ¿el tag del vídeo de Compartir (B51) sigue la regla de «Nueva marca personal» (también con mejora solo en HitPoints)? Hoy solo kg. En PRO el enlace de perfil es largo (~66 caracteres) en PRF-09.4. |
+| 2026-11-30 | F15.19 done. Revisión APROBADA; menores arreglados (intrínsecas a 0, callbacks sin observar en la medida, sin fundido en las imágenes exportadas). Confirmar en el móvil con PRE (recorrido 4.2). |

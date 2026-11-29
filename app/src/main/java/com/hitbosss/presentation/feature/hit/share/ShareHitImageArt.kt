@@ -54,10 +54,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hitbosss.R
 import com.hitbosss.domain.model.HitDetail
+import com.hitbosss.presentation.designsystem.components.HbAsyncImage
 import com.hitbosss.presentation.designsystem.components.hbInitials
 import com.hitbosss.presentation.designsystem.icons.HbBrand
 import com.hitbosss.presentation.designsystem.theme.HbPalette
@@ -304,12 +304,12 @@ private fun CardPhoto(content: ShareHitImageContent, export: Boolean, onPhotoSet
         val url = content.photoUrl ?: return@Box
         val context = LocalContext.current
         val request = remember(url, export) {
-            // El PNG se copia a un mapa de bits en software: una foto en memoria de vídeo no se podría leer.
-            ImageRequest.Builder(context).data(url).allowHardware(!export).build()
+            // El PNG se copia a un mapa de bits en software: una foto en memoria de vídeo no se podría leer. Sin fundido
+            // al exportar: el PNG no puede salir con la foto a medias.
+            ImageRequest.Builder(context).data(url).allowHardware(!export).apply { if (export) crossfade(false) }.build()
         }
-        AsyncImage(
+        HbAsyncImage(
             model = request,
-            contentDescription = null,
             contentScale = ContentScale.Crop,
             onSuccess = { onPhotoSettled() },
             onError = { onPhotoSettled() },
