@@ -1,5 +1,6 @@
 package com.hitbosss.presentation.navigation
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -36,9 +37,17 @@ fun NavDestination.mainTab(): HbMainTab? = when {
 /**
  * Clave del `SavedStateHandle` de una entrada de la pila: `true` = esa pantalla va sin barra aunque se apile en una
  * pestaña ([stacksInTab]). La pone la ficha abierta por un enlace mientras enseña «Enlace no disponible» (F15.7; el
- * Figma, 04.2 y 04.7, la dibuja sin barra). La lee el shell ([AppShell]).
+ * Figma, 04.2 y 04.7, la dibuja sin barra) y, abierta por un enlace, desde el principio ([startsWithoutTabBar]). La lee
+ * el shell ([AppShell]).
  */
 const val HIDE_TAB_BAR = "hideTabBar"
+
+/**
+ * Valor de partida de [HIDE_TAB_BAR]: la ficha abierta por un enlace (`Routes.UserProfile.fromLink`) empieza sin barra,
+ * para que no se vea mientras carga; la quita la propia ficha cuando se ve (F15.7).
+ */
+internal fun NavBackStackEntry.startsWithoutTabBar(): Boolean =
+    destination.stacksInTab() && arguments?.getBoolean(Routes.UserProfile.FROM_LINK) == true
 
 /** Pantallas que se apilan dentro de la pestaña de origen con su barra (profile.md PRF-06.1, PRF-07.1). */
 internal fun NavDestination.stacksInTab(): Boolean = hasRoute(Routes.UserProfile::class)

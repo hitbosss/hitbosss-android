@@ -1,10 +1,5 @@
 package com.hitbosss.presentation.feature.metrics
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,14 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -60,8 +52,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hitbosss.R
@@ -74,6 +64,8 @@ import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
+import com.hitbosss.presentation.designsystem.components.HbFloatingMenu
+import com.hitbosss.presentation.designsystem.components.HbFloatingMenuItem
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbListItem
@@ -88,14 +80,11 @@ import com.hitbosss.presentation.designsystem.components.HbTagType
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
-import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
-import com.hitbosss.presentation.designsystem.theme.hbShadow
-import com.hitbosss.presentation.feature.hit.OwnHitMenuPosition
 
 /**
  * M5 · «Fotos de progreso» (MTF-13.1/13.4, 14.1–14.3): cabecera con «+» (hoja MTF-13.2; mientras se sube una foto, un
@@ -402,62 +391,25 @@ internal fun AddPhotoSheet(onAction: (ProgressAction) -> Unit, replacing: Boolea
 }
 
 /**
- * Menú de una foto (D9, sin Figma: las opciones de iOS con la tarjeta de «Menú · Hit», C10): «Reemplazar foto» (icono de
- * imagen) y «Eliminar foto» (texto e icono en `content/error`), anclado a la foto como [OwnHitMenuPosition]. Mientras se
- * sube una foto, solo «Eliminar foto» (el DS no tiene fila deshabilitada; iOS la deshabilita). Tocar fuera o atrás lo
- * cierra.
+ * Menú de una foto (D9, sin Figma: las opciones de iOS con el [HbFloatingMenu] de «Menú · Hit», C10): «Reemplazar foto»
+ * (icono de imagen) y «Eliminar foto» (texto e icono en `content/error`), anclado a la foto. Mientras se sube una foto,
+ * solo «Eliminar foto» (el DS no tiene fila deshabilitada; iOS la deshabilita). Tocar fuera o atrás lo cierra.
  */
 @Composable
 internal fun PhotoMenuPopup(menu: PhotoMenu, uploading: Boolean, onAction: (ProgressAction) -> Unit) {
-    val density = LocalDensity.current
-    val position = remember(menu.anchor, density) { OwnHitMenuPosition(menu.anchor, density) }
-    Popup(
-        popupPositionProvider = position,
-        onDismissRequest = { onAction(ProgressAction.ClosePhotoMenu) },
-        properties = PopupProperties(focusable = true),
-    ) {
-        val appear = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(
-            visibleState = appear,
-            enter = fadeIn(tween(HbMotion.durationFastMs)) +
-                scaleIn(tween(HbMotion.durationFastMs), initialScale = MENU_INITIAL_SCALE, transformOrigin = TransformOrigin(0f, 0f)),
-        ) {
-            PhotoMenuCard(uploading, onAction)
-        }
-    }
-}
-
-/** La tarjeta del menú: 220 de ancho, `bg/surface`, borde `border/default`, radio 12, sombra Floating (C10). */
-@Composable
-internal fun PhotoMenuCard(uploading: Boolean, onAction: (ProgressAction) -> Unit) {
-    val colors = HbTheme.colors
-    val shape = RoundedCornerShape(HbRadius.sm)
-    Column(
-        Modifier
-            .width(PHOTO_MENU_WIDTH)
-            .hbShadow(HbElevation.Floating, shape)
-            .background(colors.bgSurface, shape)
-            .border(HbBorder.thin, colors.borderDefault, shape)
-            .padding(HbBorder.thin)
-            .padding(vertical = HbSpacing.xs),
-    ) {
+    HbFloatingMenu(anchor = menu.anchor, onDismissRequest = { onAction(ProgressAction.ClosePhotoMenu) }) {
         if (!uploading) {
-            HbListItem(
+            HbFloatingMenuItem(
                 label = stringResource(R.string.metrics_photos_replace),
-                onClick = { onAction(ProgressAction.ReplacePhoto) },
                 icon = painterResource(HbIcons.ImageFill),
-                showChevron = false,
-                showDivider = false,
+                onClick = { onAction(ProgressAction.ReplacePhoto) },
             )
         }
-        HbListItem(
+        HbFloatingMenuItem(
             label = stringResource(R.string.metrics_photos_delete),
-            onClick = { onAction(ProgressAction.AskDeletePhoto) },
             icon = painterResource(HbIcons.DeleteFill),
+            onClick = { onAction(ProgressAction.AskDeletePhoto) },
             type = HbListItemType.Destructive,
-            iconTint = colors.contentError,
-            showChevron = false,
-            showDivider = false,
         )
     }
 }
@@ -480,6 +432,3 @@ private val INDIVIDUAL_HEIGHT = 300.dp
 private val COMPARED_HEIGHT = 240.dp
 private const val THUMBNAILS_IN_VIEW = 6
 
-/** Medidas de la tarjeta de «Menú · Hit» (C10). */
-private val PHOTO_MENU_WIDTH = 220.dp
-private const val MENU_INITIAL_SCALE = 0.9f

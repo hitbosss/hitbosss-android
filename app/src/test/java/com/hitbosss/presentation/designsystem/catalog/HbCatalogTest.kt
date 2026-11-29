@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -17,11 +18,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
@@ -151,6 +154,19 @@ class HbCatalogTest {
         compose.onNodeWithText("CANCELAR").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("¿DE VERDAD QUIERES ELIMINAR TU CUENTA?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `el menu flotante se abre desde Feedback y una opcion lo cierra`() {
+        showCatalog()
+        openSection(CatalogSection.Feedback)
+        compose.onNodeWithTag(CatalogTags.OPEN_FLOATING_MENU).performScrollTo().performClick()
+        compose.waitForIdle()
+        // Las dos tarjetas sueltas del catálogo y la del menú abierto.
+        compose.onAllNodesWithText("Archivar").assertCountEquals(2)
+        compose.onAllNodesWithText("Archivar")[1].performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Archivar").assertCountEquals(1)
     }
 
     @Test

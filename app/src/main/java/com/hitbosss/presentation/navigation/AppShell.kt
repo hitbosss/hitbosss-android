@@ -57,9 +57,9 @@ internal fun AppShell(
     val visibleEntries by navController.visibleEntries.collectAsState()
     val splashShown = visibleEntries.any { it.isLaunch() }
     // La ficha apilada (`Routes.UserProfile`) lleva la barra con la pestaña de origen (la raíz de debajo), salvo que la
-    // propia pantalla pida ir sin ella ([HIDE_TAB_BAR]: «Enlace no disponible», F15.7).
+    // propia pantalla pida ir sin ella ([HIDE_TAB_BAR]: «Enlace no disponible» y, por enlace, mientras carga; F15.7).
     val barHiddenFlow = remember(currentEntry) {
-        currentEntry?.savedStateHandle?.getStateFlow(HIDE_TAB_BAR, false) ?: MutableStateFlow(false)
+        currentEntry?.let { it.savedStateHandle.getStateFlow(HIDE_TAB_BAR, it.startsWithoutTabBar()) } ?: MutableStateFlow(false)
     }
     val barHidden by barHiddenFlow.collectAsState()
     val currentTab = currentEntry?.let { navController.tabOf(it.destination) }?.takeUnless { splashShown || barHidden }

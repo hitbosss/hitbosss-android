@@ -120,6 +120,7 @@
 | F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | done | PNG con Compose fuera de pantalla (`feature/share/OffscreenImage`, común con el cromo): tarjetas 1080×1063, Minimal 1080×1193 transparente; la misma pieza es la vista previa (Minimal sobre cuadrícula); colores medidos en `HbPalette` (como el cromo). Franja/anillo por puesto con `HbAvatarRing.forRank`. Probado en el emulador (PNG reales RGBA, hoja del sistema `image/png`). Arreglado el parpadeo de las vistas previas de vídeo. 1 vuelta. 3368 tests |
 | F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | done | Stories → Instagram con `ACTION_SEND` sin App ID (B26, como el cromo; con App ID, editor de Stories), TikTok/WhatsApp directos si están (`<queries>`), Más → hoja del sistema con `ClipData`, Guardar → MediaStore con «Ver» (permiso en 8–9); diálogo «Preparando tu vídeo» (16.2) y error 16.6 con «Reintentar»; ficheros en `files/shared/` (purga de 24 h) y `shared/` + `pending/` fuera de la copia de seguridad (`backup_rules`, `data_extraction_rules`); `ShareDestination`/`GalleryPermission` en `feature/share`; arreglos de a–c. Vídeo de punta a punta pendiente en PRE. 2 vueltas. 3388 tests |
 | F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | done | Como iOS (d60ae15c): pulsación larga en Individual, Comparado y miniaturas → menú C10 «Reemplazar foto» (misma hoja cámara/galería, `PATCH` multipart que conserva id, fecha y composición) / «Eliminar foto» (Dialog Destructive, `DELETE`; 404 = ya borrada); Toast de éxito; caché de Coil invalidada por `progress-photo-<id>`; textos literales de iOS. Sin e2e (§3.2). 1 vuelta. 3418 tests |
+| F15.fix-1 | Arreglos de la revisión de fase F15 | F15.14 | done | `copy-review.md` al día con F15 (880 claves: 867 nuevas + 13 cambiadas, 243 ⚠; cuadra con los XML por script); `HbFloatingMenu` en el DS (menú C10 común a Hit propio y fotos; capturas idénticas a HEAD); sin parpadeo de la barra en «Perfil no disponible» (`tabBarHidden` en el VM + `startsWithoutTabBar`). 1 vuelta. 3429 tests |
 | F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
 | F15.16 | Pantalla de mantenimiento | API F6.16 | blocked | `tasks/F15.md` |
 
@@ -404,25 +405,25 @@ punto 10).
 
 ## Inglés por revisar (GA-COPY)
 
-Lista completa (F9.3, 2026-11-25): **[`copy-review.md`](copy-review.md)**. José corrige ahí; lo que cambie entra como
-`F9.fix-copy`. Leída de los `strings*.xml` reales (es + en) frente a la 3.x (`42a0d64`): **829 claves** nuevas o
-cambiadas (815 + 14), **250 ⚠** (el Figma no las trae o ya eran dudosas). Aparte: 67 sin traducir, 68 sin cambios
-desde la 3.x, 472 borradas.
+Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
+José corrige ahí; lo que cambie entra como `F9.fix-copy`. Leída de los `strings*.xml` reales (es + en) frente a la 3.x
+(`42a0d64`): **880 claves** nuevas o cambiadas (867 + 13), **243 ⚠** (el Figma no las trae o ya eran dudosas). Aparte:
+62 sin traducir, 61 sin cambios desde la 3.x, 472 borradas en F9.3 y 14 después.
 
 | Área | Claves | ⚠ | | Área | Claves | ⚠ |
 |---|---|---|---|---|---|---|
-| Auth | 103 | 23 | | Ajustes | 131 | 27 |
+| Auth | 107 | 23 | | Ajustes | 134 | 22 |
 | Ranking | 52 | 4 | | Legal | 6 | 0 |
-| Ver Hit | 54 | 32 | | Tutoriales | 21 | 1 |
-| Subida | 108 | 26 | | DS | 55 | 17 |
-| Perfil | 82 | 10 | | Errores | 45 | 45 |
-| Progreso | 169 | 60 | | | | |
+| Ver Hit | 79 | 23 | | Tutoriales | 21 | 1 |
+| Subida | 114 | 26 | | DS | 55 | 17 |
+| Perfil | 87 | 11 | | Errores | 48 | 48 |
+| Progreso | 177 | 68 | | | | |
 
 ⚠ más importantes (detalle en `copy-review.md`): «registro» = «entry» en Físico y «record» en Fuerza y Subida
-(«récord» = «best»): unificar · `tutorial_ranking_exercises_text` «%1$d rankings» sin plural · `settings_guide_reference`
+(«récord» = «best»): unificar · `settings_guide_reference`
 «Updated 12/03/25» (fecha ambigua) · «Noob» y abreviaturas de nivel en inglés · los 45 errores, los motivos de
-denuncia y los textos propios sin diseño (`hit_own_*`, `settings_hidden_*`, `hit_share_preparing_*`,
-`launch_update_*`, avisos de recuperar contraseña) · `auth_profile_username_hint` sin el «.» de D14 ·
+denuncia y los textos propios sin diseño (`hit_own_*`, `launch_update_*`, avisos de recuperar contraseña; de F15: el
+menú de las fotos de progreso con textos de iOS y las descripciones de los formatos de Compartir Hit) · `auth_profile_username_hint` sin el «.» de D14 ·
 `auth_forgot_password` (3.x) → propuesta «Forgot your password?».
 
 Textos legales (`LegalTexts.kt`, de iOS, B28): no van en la lista; se revisan en el xcstrings de iOS con las erratas
@@ -645,6 +646,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.fix-1 (menores): tras la muerte del proceso con la ficha por enlace ya cargada, la barra parpadea una vez al restaurar; el Apéndice C de `copy-review.md` mezcla borradas de la 3.x y de la 4.0 (las de F15.4 no están listadas).
 
 - F15.14 (menores): el menú flotante de C10 está duplicado entre Hit propio y fotos de progreso (extraer `HbFloatingMenu` al DS); `result.exceptionOrNull()!!` en ProgressViewModel; `forgetImage` sin test; mientras se sube otra foto Android oculta «Reemplazar» e iOS la deshabilita (diseño); la imagen sintética de los tests deja un filo rojo en las capturas de Individual.
 
@@ -1589,3 +1592,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.13c done: formatos de imagen de Compartir Hit (tarjetas y Minimal). 1 vuelta. 3368 tests. |
 | 2026-11-29 | F15.13d done: destinos de verdad de Compartir Hit, «Preparando», error con Reintentar, copia de seguridad acotada. F15.13 terminada. 2 vueltas. 3388 tests. |
 | 2026-11-29 | F15.14 done: borrar y reemplazar fotos de progreso como iOS. 1 vuelta. 3418 tests. |
+| 2026-11-29 | F15.fix-1 done: copy-review al día con F15, `HbFloatingMenu` en el DS y barra sin parpadeo en «Perfil no disponible». 1 vuelta. 3429 tests. |

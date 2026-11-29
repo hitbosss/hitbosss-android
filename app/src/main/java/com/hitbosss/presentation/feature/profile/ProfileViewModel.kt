@@ -39,9 +39,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -182,6 +185,12 @@ data class ProfileUiState(
             (content as? ProfileContent.Error)?.error?.offline == true -> LinkProblem.Offline
             else -> null
         }
+
+    /**
+     * Si la barra de pestañas va fuera: con «Enlace no disponible» ([linkProblem]) sí; mientras carga, como estaba
+     * ([wasHidden]), para que no aparezca y desaparezca al abrir un enlace o al «Reintentar»; con la ficha a la vista, no.
+     */
+    fun tabBarHidden(wasHidden: Boolean): Boolean = if (content is ProfileContent.Loading) wasHidden else linkProblem != null
 
     /** Ficha propia: acciones Compartir · Editar · Ajustes y tabla «Mejores marcas». */
     val isOwn: Boolean get() = (content as? ProfileContent.Loaded)?.data?.user?.isOwn ?: ownRoute
@@ -366,6 +375,14 @@ class ProfileViewModel @Inject constructor(
         ),
     )
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
+
+    /**
+     * Barra de pestañas fuera (F15.7, [ProfileUiState.tabBarHidden]): abierta por un enlace, empieza sin barra y no sale
+     * hasta que se ve la ficha (ni al cargar ni al «Reintentar» de «Enlace no disponible»).
+     */
+    val tabBarHidden: StateFlow<Boolean> = _state
+        .scan(_state.value.fromLink) { hidden, state -> state.tabBarHidden(hidden) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.fromLink)
 
     private val _events = Channel<ProfileEvent>(Channel.BUFFERED)
     val events: Flow<ProfileEvent> = _events.receiveAsFlow()

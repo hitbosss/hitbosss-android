@@ -167,10 +167,11 @@ fun ProfileRoute(
         }
     }
     LaunchedEffect(viewModel) { viewModel.onAction(ProfileAction.Appear) }
-    // «Enlace no disponible» (F15.7) a pantalla entera: el shell quita la barra de pestañas mientras se ve.
-    val linkScreen = state.linkProblem != null
+    // «Enlace no disponible» (F15.7) a pantalla entera: el shell quita la barra de pestañas mientras se ve (y, abierta por
+    // un enlace, mientras carga).
+    val tabBarHidden by viewModel.tabBarHidden.collectAsStateWithLifecycle()
     val currentOnTabBarHidden by rememberUpdatedState(onTabBarHidden)
-    LaunchedEffect(linkScreen) { currentOnTabBarHidden(linkScreen) }
+    LaunchedEffect(tabBarHidden) { currentOnTabBarHidden(tabBarHidden) }
     val edit by rememberUpdatedState(onEditProfile)
     val settings by rememberUpdatedState(onOpenSettings)
     val back by rememberUpdatedState(onBack)

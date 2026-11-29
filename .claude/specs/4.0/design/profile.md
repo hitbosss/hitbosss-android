@@ -341,7 +341,7 @@ perfil», «Inicio del Hit guardado», «Hit eliminado».
   Floating; opciones = `List Item` sin chevron ni divisor (56 de alto, icono 20). Se abre a la izquierda de lo que lo
   abrió (a la derecha en RTL) sin salirse de la ventana. Tocar fuera o atrás lo cierra.
 - **Accesibilidad**: la miniatura lleva la acción personalizada «Opciones del Hit» para TalkBack.
-- **Código**: `feature/hit/OwnHitActionsSheets.kt` (`OwnHitActionsHost`, `OwnHitMenuPosition`),
+- **Código**: `designsystem/components/HbFloatingMenu.kt` (`HbFloatingMenu`, `HbFloatingMenuItem`, `HbFloatingMenuPosition`; F15.fix-1) y `feature/hit/OwnHitActionsSheets.kt` (`OwnHitActionsHost`),
   `OwnHitActionsViewModel.kt`. Iconos `archive`/`unarchive`: Material Symbols Sharp rellenos (el Figma dice que aún
   no están en la LIBRARY).
 

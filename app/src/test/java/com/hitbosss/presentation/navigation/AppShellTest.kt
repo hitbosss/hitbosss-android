@@ -72,6 +72,9 @@ class AppShellTest {
                             Counter("ranking") {
                                 Button(onClick = { nav.navigate(Routes.Settings) }) { Text("ajustes") }
                                 Button(onClick = { nav.navigate(Routes.UserProfile("u1", origin = "Ranking")) }) { Text("ficha") }
+                                Button(onClick = { nav.navigate(Routes.UserProfile(username = "u1", fromLink = true)) }) {
+                                    Text("enlace")
+                                }
                             }
                         }
                     }
@@ -235,6 +238,19 @@ class AppShellTest {
         back()
         tab("Ranking").assertIsSelected()
         compose.onNodeWithContentDescription("Subir Hit").assertExists()
+    }
+
+    @Test
+    fun `la ficha abierta por un enlace empieza sin barra hasta que la pide`() {
+        showShell()
+        compose.onNodeWithText("enlace").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("pantalla ficha").assertExists()
+        tab("Ranking").assertDoesNotExist()
+
+        compose.onNodeWithText("con barra").performClick()
+        compose.waitForIdle()
+        tab("Ranking").assertIsSelected()
     }
 
     @Test

@@ -339,6 +339,22 @@ class OtherProfileViewModelTest {
     }
 
     @Test
+    fun `por enlace la barra empieza fuera y vuelve con la ficha o con un error que no es del enlace`() = runTest(dispatcher) {
+        val loaded = viewModel(FakeProfiles(Result.success(jorge)), fromLink)
+        val server = viewModel(FakeProfiles(Result.failure(httpError(500, "INTERNAL_ERROR"))), fromLink)
+        val offline = viewModel(FakeProfiles(Result.failure(IOException("sin red"))), fromLink)
+        val inApp = viewModel(FakeProfiles(Result.success(jorge)), fromRanking)
+        assertTrue(loaded.tabBarHidden.value)
+        assertFalse(inApp.tabBarHidden.value)
+        advanceUntilIdle()
+
+        assertFalse(loaded.tabBarHidden.value)
+        assertFalse(server.tabBarHidden.value)
+        assertTrue(offline.tabBarHidden.value)
+        assertFalse(inApp.tabBarHidden.value)
+    }
+
+    @Test
     fun `por enlace, sin conexion con el perfil ya a la vista no tapa nada`() = runTest(dispatcher) {
         val profiles = FakeProfiles(Result.success(jorge))
         val vm = viewModel(profiles, fromLink)

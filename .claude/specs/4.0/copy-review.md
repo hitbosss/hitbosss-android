@@ -1,9 +1,9 @@
 # 4.0 Android — Inglés por revisar (GA-COPY)
 
-Generado el 2026-11-25 (F9.3) a partir de `app/src/main/res/values/strings*.xml` (español) y
+Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **829 claves** (815 nuevas y
-14 cambiadas) y **250 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **880 claves** (867 nuevas y
+13 cambiadas) y **243 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -24,21 +24,21 @@ Generado el 2026-11-25 (F9.3) a partir de `app/src/main/res/values/strings*.xml`
 
 | Área | Claves | ⚠ |
 |---|---|---|
-| Auth | 103 | 23 |
+| Auth | 107 | 23 |
 | Ranking | 52 | 4 |
-| Ver Hit | 54 | 32 |
-| Subida | 108 | 26 |
-| Perfil | 82 | 10 |
-| Progreso | 169 | 60 |
-| Ajustes | 131 | 27 |
+| Ver Hit | 79 | 23 |
+| Subida | 114 | 26 |
+| Perfil | 87 | 11 |
+| Progreso | 177 | 68 |
+| Ajustes | 134 | 22 |
 | Legal | 6 | 0 |
 | Tutoriales | 21 | 1 |
 | DS | 55 | 17 |
-| Errores | 45 | 45 |
-| **Total** | **826** | **245** |
+| Errores | 48 | 48 |
+| **Total** | **880** | **243** |
 
 Áreas por fichero: Auth = `strings_auth`, `strings_launch`, `strings_whatsnew`; Ver Hit = `strings_hit` +
-`strings_report`; Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
+`strings_report`; Perfil = `strings_profile` + `strings_link` («Enlace no disponible», común a Perfil y Ver Hit); Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
 (`auth_access_legal`, `auth_accept_*`, `auth_terms_sheet_message`, `settings_privacy_intro`, `settings_terms_of_use`);
 DS = `strings_ds`.
 
@@ -48,18 +48,18 @@ DS = `strings_ds`.
    `metrics_record_*` «Add/Edit/Delete … entry») y Fuerza **«record»** (`metrics_strength_legend_record`,
    `metrics_strength_record_*`, `metrics_record_view` «View record»); en Subida «récord» = «best» y «registro» =
    «record» (`upload_save_as_record`, `upload_record_*`). «record» en inglés suena a «récord»: elegir un término.
-2. **`tutorial_ranking_exercises_text`** «%1$d rankings to measure…» no es plural: con 1 diría «1 rankings» (hoy
-   siempre son varios; pasarlo a `plurals` si puede ser 1). El Figma dice «12 rankings… y STREETHIT» (sin StreetHIT, B3).
+2. **`tutorial_ranking_exercises_text`**: ya es `plurals` (la forma `[one]` «1 ranking… Explóralo.» es copy propio). El
+   Figma dice «12 rankings… y STREETHIT» (sin StreetHIT, B3).
 3. **`settings_guide_reference`** «Updated 12/03/25» (es «Actualizado el 03/12/25»): fecha ambigua en inglés;
    proponer «Updated Dec 3, 2025» o formato ISO.
 4. **Niveles**: `ds_level_noob` «Noob» y abreviaturas `ds_level_*_short` en inglés (ELT/ADV/INT/NOV/BEG; el Figma en
    español: ELT/AVZ/INT/NOV/PRI): confirmar con un Figma en inglés.
-5. **Errores (45)**: ninguno está en el Figma; los `err_title_*`/`err_*` del contrato v2 llevan su inglés literal,
+5. **Errores (48)**: ninguno está en el Figma; los `err_title_*`/`err_*` del contrato v2 llevan su inglés literal,
    el resto es copy propio.
 6. **Denuncias**: `report_reason_*` (motivos, notas en inglés propias), `report_hit_title` «Report Hit» (no dibujado,
    Q18) y `report_comment_*` (Q28).
 7. **Sin diseño, textos propios en los dos idiomas**: gestionar un Hit propio (`hit_own_*`, `hit_edit_start_*`, B5),
-   Hits archivados (`settings_archived_*`, F15.4: ya en el Figma salvo `settings_archived_note`, D1), «Preparando el vídeo» (`hit_share_preparing_*`), actualización obligatoria
+   Hits archivados (`settings_archived_*`, F15.4: ya en el Figma salvo `settings_archived_note`, D1), actualización obligatoria
    (`launch_update_*`, textos de la 3.x), avisos de recuperar contraseña (`auth_recover_sent_*`, `auth_link_expired_*`,
    `auth_password_changed_other_account_message`).
 8. **`auth_profile_username_hint`** «Letters, numbers and underscores»: literal del Figma que no menciona el «.» que
@@ -69,6 +69,11 @@ DS = `strings_ds`.
    (`settings_guide_{bench,deadlift,sumo,clean,clean_jerk}_*`, adaptada de la 3.x).
 10. **Sin cambios desde la 3.x pero señalada**: `auth_forgot_password` «Have you forgotten your password?» → propuesta
     «Forgot your password?» (ver apéndice).
+11. **F15, sin dibujo o derivados**: menú de las fotos de progreso con los textos de iOS (`metrics_photos_replace*`,
+    `metrics_photos_delete*`, `metrics_photos_replaced`/`_deleted`, D9), descripciones de los formatos de Compartir Hit
+    (`hit_share_format_*_description`, escritas a partir de las notas del Figma; la de «Tarjeta clara», inventada) y
+    los Toast de Guardar (`hit_share_video_saved`/`_image_saved`, `hit_share_settings`). «Preparando tu vídeo»
+    (`hit_share_preparing_*`) ya es literal del Figma (16.2).
 
 ## Textos legales
 
@@ -78,7 +83,7 @@ las erratas ya anotadas en STATUS «Hallazgos» F8.3a (correos `administracin@`/
 domicilio sin rellenar en inglés, intro de los términos en español, política es/en con contenidos distintos, `**`
 suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces y avisos legales de la app.
 
-## Auth (103 claves, 23 ⚠)
+## Auth (107 claves, 23 ⚠)
 
 - `auth_access_offline_message` — es: «Necesitamos internet para cargar el ranking la primera vez. Revisa tu conexión.» — en: «We need an internet connection to load the ranking the first time. Check your connection.»
 - `auth_email_placeholder` — es: «tucorreo@email.com» — en: «youremail@email.com»
@@ -183,6 +188,10 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `launch_update_action` — es: «Actualizar» — en: «Update» — ⚠ sin diseño en el Figma: textos de la 3.x (B6)
 - `whatsnew_progress_title` — es: «Descubre «Progreso»» — en: «Discover “Progress”»
 - `whatsnew_progress_message` — es: «Mide cómo mejoras en cada ejercicio, semana a semana.» — en: «Track how you improve in each exercise, week by week.»
+- `auth_session_expired_title` — es: «Tu sesión ha caducado» — en: «Your session has expired»
+- `auth_session_expired_dialog_message` — es: «Por seguridad, vuelve a iniciar sesión. Si estabas subiendo un Hit, lo tienes en Hits pendientes.» — en: «For your security, please sign in again. If you were uploading a Hit, you'll find it in Pending Hits.»
+- `auth_session_expired_alert_message` — es: «Vuelve a entrar para seguir donde lo dejaste.» — en: «Sign in again to pick up where you left off.»
+- `auth_session_expired_alert_google` — es: «Vuelve a entrar con Google» — en: «Sign in again with Google»
 
 ## Ranking (52 claves, 4 ⚠)
 
@@ -239,7 +248,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `ranking_search_no_results_message` — es: «Ningún competidor coincide con «%1$s». Prueba con otro nombre.» — en: «No competitor matches “%1$s”. Try another name.» — ⚠ sin fuente: copy propio (Q30)
 - `ranking_photo_rank` — es: «#%1$d en %2$s» — en: «#%1$d in %2$s»
 
-## Ver Hit (54 claves, 32 ⚠)
+## Ver Hit (79 claves, 23 ⚠)
 
 - `hit_detail_hits_uploaded` (plural) — es: «[one] %1$s Hit subido · [other] %1$s Hits subidos» — en: «[one] %1$s Hit uploaded · [other] %1$s Hits uploaded»
 - `hit_detail_view_profile` — es: «Ver perfil» — en: «View profile»
@@ -267,8 +276,8 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `hit_own_not_found` — es: «Este Hit ya no existe.» — en: «This Hit no longer exists.» — ⚠ no dibujado
 - `hit_edit_start_saved` — es: «Inicio del Hit guardado» — en: «Hit start saved»
 - `hit_detail_action_share` — es: «Compartir» — en: «Share»
-- ⚠ `hit_share_preparing_title` — es: «Preparando el vídeo» — en: «Preparing the video» — ⚠ hoja «Preparando el vídeo» no dibujada (B6/Q38)
-- ⚠ `hit_share_preparing_message` — es: «Montamos tu Hit con sus datos para que lo compartas.» — en: «We're putting your Hit together with its stats so you can share it.» — ⚠ hoja «Preparando el vídeo» no dibujada (B6/Q38)
+- `hit_share_preparing_title` — es: «Preparando tu vídeo» — en: «Preparing your video»
+- `hit_share_preparing_message` — es: «Estamos generando tu Hit en alta calidad. Solo tarda unos segundos.» — en: «We're creating your Hit in high quality. It only takes a few seconds.»
 - `hit_share_chooser` — es: «Compartir Hit» — en: «Share Hit»
 - `hit_share_video_ranking` — es: «Ranking global» — en: «Global ranking»
 - `hit_share_video_level` — es: «Nivel» — en: «Level»
@@ -289,8 +298,39 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `report_sent` — es: «Denuncia enviada. Gracias por avisarnos.» — en: «Report sent. Thanks for letting us know.»
 - ⚠ `report_comment_label` — es: «Comentario (opcional)» — en: «Comment (optional)» — ⚠ comentario opcional no dibujado (Q28): etiqueta propia
 - ⚠ `report_comment_placeholder` — es: «Escribe un comentario…» — en: «Write a comment…» — ⚠ comentario opcional no dibujado (Q28): etiqueta propia
+- `hit_share_sheet_title` — es: «Compartir Hit» — en: «Share Hit»
+- `hit_share_tab_video` — es: «Vídeo» — en: «Video»
+- `hit_share_tab_image` — es: «Imagen» — en: «Image»
+- `hit_share_format_epic` — es: «Épico» — en: «Epic»
+- ⚠ `hit_share_format_epic_description` — es: «Tu levantamiento y, al cortar, tus datos» — en: «Your lift and, at the cut, your stats» — ⚠ descripción nuestra a partir de la nota del Figma (15.x), no literal
+- `hit_share_format_clean_a` — es: «Limpio A» — en: «Clean A»
+- ⚠ `hit_share_format_clean_a_description` — es: «Tu levantamiento con el logo y el cierre» — en: «Your lift with the logo and the closing» — ⚠ descripción nuestra a partir de la nota del Figma (15.x), no literal
+- `hit_share_format_clean_b` — es: «Limpio B» — en: «Clean B»
+- ⚠ `hit_share_format_clean_b_description` — es: «Con tu nombre, ejercicio y peso fijos en pantalla» — en: «With your name, exercise and weight on screen» — ⚠ descripción nuestra a partir de la nota del Figma (15.x), no literal
+- `hit_share_format_dark_card` — es: «Tarjeta oscura» — en: «Dark card»
+- ⚠ `hit_share_format_dark_card_description` — es: «Tarjeta con tus datos y fondo oscuro» — en: «Card with your stats on a dark background» — ⚠ descripción nuestra a partir de la nota del Figma (15.x), no literal
+- ⚠ `hit_share_format_light_card` — es: «Tarjeta clara» — en: «Light card» — ⚠ nombre propio: el Figma dibuja una Tarjeta que «se desliza entre fondo oscuro y claro»
+- ⚠ `hit_share_format_light_card_description` — es: «Tarjeta con tus datos y fondo claro» — en: «Card with your stats on a light background» — ⚠ no dibujado: la de la Tarjeta oscura con «claro» (copy propio)
+- `hit_share_format_minimal` — es: «Minimal» — en: «Minimal»
+- ⚠ `hit_share_format_minimal_description` — es: «Solo tus datos, con fondo transparente (PNG)» — en: «Just your stats, on a transparent background (PNG)» — ⚠ descripción nuestra a partir de la nota del Figma (15.x), no literal
+- `hit_share_destination_stories` — es: «Stories» — en: «Stories»
+- `hit_share_destination_tiktok` — es: «TikTok» — en: «TikTok»
+- `hit_share_destination_whatsapp` — es: «WhatsApp» — en: «WhatsApp»
+- `hit_share_destination_more` — es: «Más» — en: «More»
+- `hit_share_destination_save` — es: «Guardar» — en: «Save»
+- `hit_share_copy_link` — es: «Copiar enlace» — en: «Copy link»
+- `hit_share_link_copied` — es: «Enlace copiado» — en: «Link copied»
+- `hit_share_prepare_error` — es: «No se pudo preparar el vídeo. Inténtalo de nuevo.» — en: «Couldn't prepare the video. Please try again.»
+- ⚠ `hit_share_video_saved` — es: «Vídeo guardado en la galería» — en: «Video saved to your gallery» — ⚠ Toast 16.7: copy propio (el del cromo con «Vídeo»)
+- ⚠ `hit_share_image_saved` — es: «Imagen guardada en la galería» — en: «Image saved to your gallery» — ⚠ Toast 16.7: copy propio (el del cromo con «Imagen»)
+- `hit_share_save_error` — es: «No se pudo guardar. Reinténtalo» — en: «Couldn't save. Try again»
+- `hit_share_view` — es: «Ver» — en: «View»
+- ⚠ `hit_share_settings` — es: «Ajustes» — en: «Settings» — ⚠ acción «Ajustes» del aviso de permiso de galería (Android 8–9, Q19): no dibujada
+- `hit_link_header` — es: «Hit» — en: «Hit»
+- `hit_link_unavailable_title` — es: «Hit no disponible» — en: «Hit unavailable»
+- `hit_link_unavailable_message` — es: «No podemos mostrar este Hit. Comprueba el enlace o descubre otros Hits en el ranking.» — en: «We can't show this Hit. Check the link or discover other Hits in the ranking.»
 
-## Subida (108 claves, 26 ⚠)
+## Subida (114 claves, 26 ⚠)
 
 - `upload_notif_uploading` — es: «Subiendo tu Hit · %1$s» — en: «Uploading your Hit · %1$s»
 - `upload_notif_waiting_network` — es: «Esperando conexión · %1$s» — en: «Waiting for connection · %1$s»
@@ -400,8 +440,14 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `upload_record_edit_note_title` — es: «Sigue siendo un registro» — en: «It's still a record»
 - `upload_record_edit_note_text` — es: «Si cambias los pesos, se actualiza tu gráfica. No afecta al ranking.» — en: «If you change the weight, your chart is updated. It doesn't affect the ranking.»
 - `upload_record_updated` — es: «Registro actualizado» — en: «Record updated»
+- `upload_notif_preparing` — es: «Preparando tu vídeo» — en: «Preparing your video»
+- `upload_notif_many_title` — es: «Subiendo %1$s Hits» — en: «Uploading %1$s Hits»
+- `upload_notif_many_text` — es: «%1$s de %2$s · %3$s» — en: «%1$s of %2$s · %3$s»
+- `upload_notif_stopped_title` — es: «Subida detenida» — en: «Upload stopped»
+- `upload_notif_stopped_text` — es: «Abre HitBosss para continuar» — en: «Open HitBosss to continue»
+- `upload_notif_open` — es: «Abrir» — en: «Open»
 
-## Perfil (82 claves, 10 ⚠)
+## Perfil (87 claves, 11 ⚠)
 
 - `profile_title` — es: «Perfil» — en: «Profile»
 - `profile_action_share` — es: «Compartir perfil» — en: «Share profile»
@@ -413,7 +459,6 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `profile_height` — es: «Altura» — en: «Height»
 - `profile_age` — es: «Edad» — en: «Age»
 - `profile_age_years` (plural) — es: «[one] año · [other] años» — en: «[one] year · [other] years»
-- `profile_social_open` — es: «Abrir %1$s» — en: «Open %1$s»
 - `profile_tab_summary` — es: «Resumen» — en: «Summary»
 - `profile_tab_hits` — es: «Hits» — en: «Hits» — *cambiada; antes es: «HITS» / en: «HITS»*
 - `profile_tab_progress` — es: «Progreso» — en: «Progress»
@@ -485,8 +530,14 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `profile_card_first_hit` — es: «Primer Hit / en camino» — en: «First Hit / on its way»
 - ⚠ `profile_card_description` — es: «Cromo de %1$s» — en: «%1$s's card» — ⚠ TalkBack, sin Figma
 - `profile_card_share_text` — es: «Mira mi perfil en HitBosss: %1$s» — en: «Check out my profile on HitBosss: %1$s»
+- `link_go_to_ranking` — es: «Ir al ranking» — en: «Go to ranking»
+- `link_offline_header` — es: «Enlace» — en: «Link»
+- `link_offline_message` — es: «No hemos podido abrir el enlace. Revisa tu internet.» — en: «We couldn't open the link. Check your internet connection.»
+- ⚠ `profile_social_account` — es: «%1$s de %2$s» — en: «%2$s on %1$s» — ⚠ solo TalkBack (red y cuenta del botón de red social): sin Figma
+- `profile_link_unavailable_title` — es: «Perfil no disponible» — en: «Profile unavailable»
+- `profile_link_unavailable_message` — es: «No podemos mostrar este perfil. Comprueba el enlace o busca al competidor.» — en: «We can't show this profile. Check the link or search for the competitor.»
 
-## Progreso (169 claves, 60 ⚠)
+## Progreso (177 claves, 68 ⚠)
 
 - `metrics_title` — es: «Progreso» — en: «Progress»
 - `metrics_segment_physical` — es: «Físico» — en: «Physical»
@@ -657,8 +708,16 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `metrics_strength_record_plates_placeholder` — es: «Ej. 160» — en: «E.g. 160» — ⚠ dudosa: «registro» = «record» en Fuerza (Físico dice «entry»); «record» choca con «récord»
 - ⚠ `metrics_strength_record_note` — es: «Suma a tu progreso, pero no entra en el ranking. Para competir, sube un Hit con vídeo.» — en: «It counts towards your progress, but not the ranking. To compete, upload a Hit with video.» — ⚠ dudosa: «registro» = «record» en Fuerza (Físico dice «entry»); «record» choca con «récord»
 - ⚠ `metrics_strength_record_view_title` — es: «Registro» — en: «Record» — ⚠ dudosa: «registro» = «record» en Fuerza (Físico dice «entry»); «record» choca con «récord»
+- ⚠ `metrics_photos_options` — es: «Opciones de la foto» — en: «Photo options» — ⚠ solo TalkBack (acción de mantener pulsada una foto, D9): sin Figma
+- ⚠ `metrics_photos_replace` — es: «Reemplazar foto» — en: «Replace photo» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_delete` — es: «Eliminar foto» — en: «Delete photo» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_replace_description` — es: «Haz una foto o elige una de tu galería. Mantendrá la fecha, el peso, la grasa y el músculo de la foto que sustituye.» — en: «Take a photo or choose one from your gallery. It keeps the date, weight, fat and muscle of the photo it replaces.» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_delete_title` — es: «¿Eliminar esta foto?» — en: «Delete this photo?» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_delete_message` — es: «Se eliminará la foto del %1$s. No se puede deshacer.» — en: «The photo from %1$s will be deleted. This can't be undone.» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_replaced` — es: «Foto reemplazada» — en: «Photo replaced» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
+- ⚠ `metrics_photos_deleted` — es: «Foto eliminada» — en: «Photo deleted» — ⚠ sin Figma (D9, F15.14): texto literal de iOS
 
-## Ajustes (131 claves, 27 ⚠)
+## Ajustes (134 claves, 22 ⚠)
 
 - `settings_section_account` — es: «Cuenta» — en: «Account»
 - `settings_section_compete` — es: «Competir» — en: «Compete»
@@ -718,7 +777,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `settings_edit_social_placeholder` — es: «Tu usuario de %1$s» — en: «Your %1$s username»
 - `settings_edit_social_remove` — es: «Quitar %1$s» — en: «Remove %1$s»
 - `settings_edit_social_add` — es: «Añadir red social» — en: «Add social network»
-- ⚠ `settings_edit_social_help` — es: «Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram. Añade solo las que quieras mostrar, hasta 4.» — en: «Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat or Telegram. Add only the ones you want to show, up to 4.» — ⚠ literal del Figma + Threads, Snapchat, Telegram y «hasta 4»: copy propio (F13.1)
+- `settings_edit_social_help` — es: «Puedes mostrar hasta %1$d redes en tu perfil.» — en: «You can show up to %1$d networks on your profile.»
 - `settings_edit_personal_section` — es: «Datos personales» — en: «Personal details»
 - `settings_edit_gender` — es: «Género» — en: «Gender»
 - `settings_edit_birth` — es: «Fecha de nacimiento» — en: «Date of birth»
@@ -789,6 +848,11 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `settings_calculator_result_description` — es: «Tus HitPoints %1$s» — en: «Your HitPoints %1$s» — ⚠ TalkBack, no dibujado
 - ⚠ `settings_calculator_result_level_description` — es: «Tus HitPoints %1$s, %2$s» — en: «Your HitPoints %1$s, %2$s» — ⚠ TalkBack, no dibujado (%2$s = nivel)
 - `settings_calculator_range_error` — es: «Introduce un peso entre %1$s y %2$s %3$s.» — en: «Enter a weight between %1$s and %2$s %3$s.»
+- `settings_edit_social_count` — es: «%1$d de %2$d» — en: «%1$d of %2$d»
+- `settings_edit_social_help_empty` — es: «Añade hasta %1$d redes para mostrarlas en tu perfil.» — en: «Add up to %1$d networks to show them on your profile.»
+- `settings_edit_social_limit_title` — es: «Has llegado al máximo de %1$d redes» — en: «You've reached the maximum of %1$d networks»
+- `settings_edit_social_limit_message` — es: «Quita una para poder añadir otra.» — en: «Remove one to add another.»
+- `settings_edit_camera_message` — es: «Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.» — en: «To take your photo, HitBosss needs access to the camera. You can change this in Settings.»
 
 ## Legal (6 claves, 0 ⚠)
 
@@ -807,7 +871,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `tutorial_welcome_message` — es: «Sube tu Hit y compite.» — en: «Upload your Hit and compete.»
 - `tutorial_welcome_start` — es: «Empezar» — en: «Get started»
 - `tutorial_ranking_exercises_title` — es: «Elige tu ejercicio» — en: «Choose your exercise»
-- ⚠ `tutorial_ranking_exercises_text` — es: «%1$d rankings donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralos.» — en: «%1$d rankings to measure your strength in POWERHIT and CROSSHIT. Explore them.» — ⚠ dudosa: «%1$d rankings» no es plural (con 1 dice «1 rankings»)
+- ⚠ `tutorial_ranking_exercises_text` (plural) — es: «[one] %1$d ranking donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralo. · [other] %1$d rankings donde medir tu fuerza en POWERHIT y CROSSHIT. Explóralos.» — en: «[one] %1$d ranking to measure your strength in POWERHIT and CROSSHIT. Explore it. · [other] %1$d rankings to measure your strength in POWERHIT and CROSSHIT. Explore them.» — ⚠ ya es plural: `[one]` es copy propio (el Figma solo trae el plural)
 - `tutorial_ranking_upload_title` — es: «Sube tu primer Hit» — en: «Upload your first Hit»
 - `tutorial_ranking_upload_text` — es: «Un Hit es un levantamiento en vídeo que entra en el ranking. Súbelo.» — en: «A Hit is a lift on video that enters the ranking. Upload it.»
 - `tutorial_ranking_list_title` — es: «Escala puestos del ranking» — en: «Climb the ranking»
@@ -881,7 +945,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `ds_coachmark_done` — es: «Entendido» — en: «Got it»
 - ⚠ `ds_coachmark_step` — es: «Paso %1$d de %2$d» — en: «Step %1$d of %2$d» — ⚠ TalkBack, sin Figma
 
-## Errores (45 claves, 45 ⚠)
+## Errores (48 claves, 48 ⚠)
 
 - ⚠ `err_offline_toast` — es: «Sin conexión. Revisa tu red e inténtalo de nuevo» — en: «No connection. Check your network and try again» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 - ⚠ `err_delete_account` — es: «No se ha podido eliminar la cuenta. Inténtalo más tarde» — en: «Couldn't delete the account. Try again later» — *cambiada; antes es: «No se pudo eliminar la cuenta» / en: «Couldn't delete the account»* — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
@@ -933,21 +997,27 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `err_username_invalid` — es: «Usa de 3 a 16 letras o números. Puedes poner . o _ en medio, sin repetirlos.» — en: «Use 3 to 16 letters or numbers. You can put . or _ in the middle, not twice in a row.» — ⚠ error del API: el Figma no trae errores (copy del contrato v2 o propio)
 
 
-## Apéndice A — Sin traducir (`translatable="false"`, 67)
+## Apéndice A — Sin traducir (`translatable="false"`, 62)
 
 Formatos, unidades, símbolos y marcas: iguales en los dos idiomas; no se revisan salvo que alguno deba traducirse.
-`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_whatsapp_mark`, `settings_invite_instagram_mark`, `settings_invite_facebook_mark`, `settings_invite_tiktok_mark`, `settings_invite_x_mark`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_chip_retrying_short`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
+`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_chip_retrying_short`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
 
-## Apéndice B — Sin cambios desde la 3.x (68)
+## Apéndice B — Sin cambios desde la 3.x (61)
 
 Se movieron de fichero o se reutilizan sin cambiar el texto (la 3.x ya tenía su inglés). Solo una está señalada:
 
 - ⚠ `auth_forgot_password` — es: «¿Has olvidado tu contraseña?» — en: «Have you forgotten your password?» — ⚠ dudosa
   (F3.2): propuesta «Forgot your password?»
 
-Resto: `common_cancel`, `common_accept`, `common_continue`, `common_delete`, `common_something_wrong`, `common_male`, `common_female`, `common_or`, `legal_privacy_policy`, `legal_terms`, `err_invalid_email`, `err_email_in_use`, `err_network`, `err_too_many_requests`, `ranking_search`, `filter_sort_by`, `order_lift`, `loc_perm_title`, `loc_perm_msg`, `level_elite`, `level_advanced`, `level_intermediate`, `level_noob`, `level_beginner`, `common_back`, `common_close`, `common_select`, `common_description`, `exercise_squat`, `exercise_bench`, `exercise_deadlift_sumo`, `exercise_snatch`, `exercise_clean`, `exercise_clean_jerk`, `common_save_changes`, `exercise_deadlift`, `exercise_sumo`, `category_official`, `common_all`, `common_unexpected_error`, `common_unexpected_error_msg`, `onboarding_username_taken`, `common_edit`, `err_no_session`, `err_verify_account`, `error_conn_ranking`, `error_conn_refresh`, `err_generic_action`, `metrics_photo_needs_update_title`, `metrics_photo_needs_update`, `metrics_photo_limit`, `auth_create_account`, `auth_email`, `auth_password`, `auth_passwords_no_match`, `auth_sign_in`, `auth_forgot_password`, `metrics_bmi`, `settings_title`, `settings_edit_profile`, `settings_language`, `settings_privacy`, `settings_feedback`, `settings_support`, `settings_logout`, `settings_delete_account`, `settings_deleting_account`, `settings_logout_title`.
+Resto: `common_cancel`, `common_accept`, `common_continue`, `common_delete`, `common_something_wrong`, `common_male`, `common_female`, `common_or`, `legal_privacy_policy`, `legal_terms`, `err_invalid_email`, `err_email_in_use`, `err_network`, `err_too_many_requests`, `ranking_search`, `filter_sort_by`, `order_lift`, `loc_perm_title`, `loc_perm_msg`, `common_back`, `common_close`, `common_select`, `common_description`, `exercise_squat`, `exercise_bench`, `exercise_deadlift_sumo`, `exercise_snatch`, `exercise_clean`, `exercise_clean_jerk`, `common_save_changes`, `exercise_deadlift`, `exercise_sumo`, `category_official`, `common_all`, `common_unexpected_error`, `common_unexpected_error_msg`, `onboarding_username_taken`, `common_edit`, `err_no_session`, `err_verify_account`, `err_generic_action`, `metrics_photo_needs_update_title`, `metrics_photo_needs_update`, `metrics_photo_limit`, `auth_create_account`, `auth_email`, `auth_password`, `auth_passwords_no_match`, `auth_sign_in`, `auth_forgot_password`, `metrics_bmi`, `settings_title`, `settings_edit_profile`, `settings_language`, `settings_privacy`, `settings_feedback`, `settings_support`, `settings_logout`, `settings_delete_account`, `settings_deleting_account`, `settings_logout_title`.
 
 ## Apéndice C — Borradas
 
 La 4.0 quitó 472 claves de la 3.x que ya no se usan (es y en; detalle por tarea en STATUS «Registro» y
 `git diff 42a0d64 -- app/src/main/res/values*/strings*.xml`). No se revisan.
+
+Borradas después de F9.3 (ya no están en los XML; quitadas de esta lista en F15.fix-1): `profile_social_open` (F15.2),
+`settings_invite_whatsapp_mark`, `settings_invite_instagram_mark`, `settings_invite_facebook_mark`,
+`settings_invite_tiktok_mark`, `settings_invite_x_mark` (apéndice A), `settings_hidden_hits` (F15.4, sustituida por
+`settings_archived_hits`), `error_conn_ranking`, `error_conn_refresh`, `level_elite`, `level_advanced`,
+`level_intermediate`, `level_noob` y `level_beginner` (apéndice B).

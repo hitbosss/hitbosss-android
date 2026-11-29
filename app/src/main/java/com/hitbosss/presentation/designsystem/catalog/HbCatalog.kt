@@ -166,7 +166,7 @@ internal enum class CatalogSection(val title: String, val components: String) {
     Lists("Lists", "Avatar, List Item, Section Header, Divider, hueco de imagen"),
     Cards("Cards", "Stat, Ficha de estadísticas, Gráfica de evolución, Hero, Visor · Foto de perfil"),
     Navigation("Navigation", "Header, Sheet Header, Modal Sheet, Tab Bar, Page Indicator, Status Bar"),
-    Feedback("Feedback", "Alert, Toast, Dialog, Empty State, Fantasma, Skeleton, Spinner, Progress Bar"),
+    Feedback("Feedback", "Alert, Toast, Dialog, Empty State, Fantasma, Skeleton, Spinner, Progress Bar, Menú · Hit"),
     Ranking("Ranking", "Ranking Card, País, Nivel, Banderas, Tu posición"),
     Brand("Brand e iconos", "Logo, Isotipo, Icono de app, Ilustración, HbIcons"),
 }
@@ -195,6 +195,7 @@ internal object CatalogTags {
     const val OPEN_DIALOG = "catalog_open_dialog"
     const val OPEN_DIALOG_DESTRUCTIVE = "catalog_open_dialog_destructive"
     const val OPEN_DIALOG_SINGLE = "catalog_open_dialog_single"
+    const val OPEN_FLOATING_MENU = "catalog_open_floating_menu"
     const val OPEN_SHEET = "catalog_open_sheet"
     const val OPEN_SHEET_PLAIN = "catalog_open_sheet_plain"
     const val OPEN_VIEWER_RANKING = "catalog_open_viewer_ranking"

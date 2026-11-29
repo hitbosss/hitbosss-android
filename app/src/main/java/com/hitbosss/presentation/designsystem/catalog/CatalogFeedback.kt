@@ -15,9 +15,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import com.hitbosss.presentation.designsystem.components.HbAlert
 import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -29,7 +33,11 @@ import com.hitbosss.presentation.designsystem.components.HbEmptyGhost
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateDefaults
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
+import com.hitbosss.presentation.designsystem.components.HbFloatingMenu
+import com.hitbosss.presentation.designsystem.components.HbFloatingMenuCard
+import com.hitbosss.presentation.designsystem.components.HbFloatingMenuItem
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
+import com.hitbosss.presentation.designsystem.components.HbListItemType
 import com.hitbosss.presentation.designsystem.components.HbProgressBar
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
@@ -45,7 +53,10 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import kotlinx.coroutines.launch
 
-/** Feedback (ds-navigation-feedback.md): Alert, Toast, Dialog, Empty State, Fantasma, Skeleton, Spinner, Progress Bar. */
+/**
+ * Feedback (ds-navigation-feedback.md): Alert, Toast, Dialog, Empty State, Fantasma, Skeleton, Spinner, Progress Bar y
+ * Menú · Hit (C10).
+ */
 @Composable
 internal fun CatalogFeedback() {
     CatalogComponent("Alert") {
@@ -233,6 +244,41 @@ internal fun CatalogFeedback() {
                 type = HbButtonType.Tertiary)
         }
     }
+
+    CatalogComponent("Menú · Hit") {
+        CatalogVariant("Perfil y Ver Hit · Archivados (Eliminar en rojo)") {
+            CatalogMenuCard(archived = false)
+            CatalogMenuCard(archived = true)
+        }
+        var anchor by remember { mutableStateOf<IntRect?>(null) }
+        var open by remember { mutableStateOf(false) }
+        CatalogVariant("Otra ventana anclada al botón (36 por debajo de su borde superior): tocar fuera o atrás cierra") {
+            HbButton("Abrir menú", onClick = { open = true }, type = HbButtonType.Secondary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { anchor = it.boundsInWindow().roundToIntRect() }
+                    .testTag(CatalogTags.OPEN_FLOATING_MENU))
+        }
+        if (open) {
+            HbFloatingMenu(anchor = anchor, onDismissRequest = { open = false }) { CatalogMenuItems(archived = false) { open = false } }
+        }
+    }
+}
+
+@Composable
+private fun CatalogMenuCard(archived: Boolean) {
+    HbFloatingMenuCard { CatalogMenuItems(archived) {} }
+}
+
+@Composable
+private fun CatalogMenuItems(archived: Boolean, onClick: () -> Unit) {
+    if (archived) {
+        HbFloatingMenuItem("Mostrar en el perfil", painterResource(HbIcons.UnarchiveFill), onClick)
+    } else {
+        HbFloatingMenuItem("Editar inicio", painterResource(HbIcons.EditFill), onClick)
+        HbFloatingMenuItem("Archivar", painterResource(HbIcons.ArchiveFill), onClick)
+    }
+    HbFloatingMenuItem("Eliminar", painterResource(HbIcons.DeleteFill), onClick, type = HbListItemType.Destructive)
 }
 
 private enum class CatalogDialog { Default, Destructive, Single }
