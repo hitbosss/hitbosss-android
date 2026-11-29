@@ -8,10 +8,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Resources
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.util.Log
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
@@ -118,7 +122,18 @@ data class UploadNoticeContent(
     val ongoing: Boolean,
     @DrawableRes val smallIcon: Int,
     @ColorInt val color: Int,
+    /** Texto corto del chip de Android 16 («65 %»); `null` = chip solo con el icono (Preparando) o sin chip (finales). */
+    val chipText: String? = null,
+    /** Color de la barra en el `ProgressStyle` de Android 16: rojo de marca; gris en Sin conexión (UPL-NOT.2). */
+    @ColorInt val progressColor: Int = color,
 )
+
+/**
+ * ¿Se pide la Live Update de Android 16 (notificación promocionada con chip en la barra de estado)? Solo en API 36+ y
+ * con la subida en curso (fija y con barra); antes de Android 16, y en los estados finales, la notificación normal.
+ */
+fun requestsLiveUpdate(content: UploadNoticeContent, sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+    sdkInt >= Build.VERSION_CODES.BAKLAVA && content.ongoing && content.progress != null
 
 /**
  * Título, texto, progreso y acciones de cada estado (función pura sobre los recursos; la prueba la cubre en es y en).
@@ -130,7 +145,15 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
     val brand = LightHbColors.bgBrand.toArgb()
     return when (notice) {
         is UploadNotice.Preparing ->
-            inProgress(hitLabel(notice.hit, null, res, locale), res.getString(R.string.upload_notif_preparing), 0, res)
+            inProgress(
+                hitLabel(notice.hit, null, res, locale),
+                res.getString(R.string.upload_notif_preparing),
+                percent = 0,
+                locale = locale,
+                res = res,
+                // Sin cifra en el chip (solo el icono): el porcentaje aún no está garantizado (nota del Figma).
+                showChipPercent = false,
+            )
         is UploadNotice.Uploading -> percentInProgress(notice.hit, notice.fraction, R.string.upload_notif_uploading, res, locale)
         is UploadNotice.UploadingMany -> {
             val percent = percentOf(notice.fraction)
@@ -143,6 +166,7 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
                     percentText(percent, locale),
                 ),
                 percent = percent,
+                locale = locale,
                 res = res,
                 // «Ver»: la app con la subida en curso (los Hits que se suben no salen en Hits pendientes).
                 action = UploadNoticeAction(res.getString(R.string.upload_notif_view), UploadNoticeTarget.OpenApp),
@@ -150,6 +174,7 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
         }
         is UploadNotice.WaitingNetwork ->
             percentInProgress(notice.hit, notice.fraction, R.string.upload_notif_waiting_network, res, locale)
+                .copy(progressColor = LightHbColors.contentTertiary.toArgb())
         is UploadNotice.Published -> {
             val detail = notice.hit.published
             val position = detail?.position
@@ -210,16 +235,24 @@ private fun percentInProgress(
     locale: Locale,
 ): UploadNoticeContent {
     val percent = percentOf(fraction)
-    return inProgress(hitLabel(hit, null, res, locale), res.getString(textRes, percentText(percent, locale)), percent, res)
+    return inProgress(
+        hitLabel(hit, null, res, locale),
+        res.getString(textRes, percentText(percent, locale)),
+        percent,
+        locale,
+        res,
+    )
 }
 
-/** En curso: fija, con barra y, salvo que se diga otra cosa, «Cancelar». */
+/** En curso: fija, con barra, chip de Android 16 con el porcentaje y, salvo que se diga otra cosa, «Cancelar». */
 private fun inProgress(
     title: String,
     text: String,
     percent: Int,
+    locale: Locale,
     res: Resources,
     action: UploadNoticeAction = UploadNoticeAction(res.getString(R.string.common_cancel), UploadNoticeTarget.Cancel),
+    showChipPercent: Boolean = true,
 ) = UploadNoticeContent(
     channel = UploadNoticeChannel.Progress,
     title = title,
@@ -230,6 +263,7 @@ private fun inProgress(
     ongoing = true,
     smallIcon = R.drawable.ic_stat_hitbosss,
     color = LightHbColors.bgBrand.toArgb(),
+    chipText = if (showChipPercent) percentText(percent, locale) else null,
 )
 
 private fun percentText(percent: Int, locale: Locale): String =
@@ -281,7 +315,9 @@ private fun exerciseNameRes(exercise: ExerciseId): Int? = when (exercise) {
 
 /**
  * La notificación de la subida (B30): **una** por Hit que cambia de estado, con la plantilla del sistema (icono
- * pequeño monocromo + acento), sin Live Update. Mientras sube es la del servicio en primer plano de WorkManager
+ * pequeño monocromo + acento). En Android 16, mientras está en curso, es una Live Update (D6, [buildLiveUpdate]): pide
+ * la promoción y el sistema añade el chip de la barra de estado con el porcentaje; si el usuario la quita o el sistema
+ * no la concede, queda como notificación de progreso normal. Mientras sube es la del servicio en primer plano de WorkManager
  * ([foregroundInfo], id [FOREGROUND_ID]); WorkManager la quita al acabar el trabajo, así que los demás estados
  * (esperando red, detenida, publicada, cancelada, error) van con su propio id y la etiqueta del Hit ([show]); al volver a subir se
  * quita ([dismiss]). Se ve una sola a la vez.
@@ -297,6 +333,17 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
         val channelId = when (content.channel) {
             UploadNoticeChannel.Progress -> PROGRESS_CHANNEL_ID
             UploadNoticeChannel.Alerts -> ALERTS_CHANNEL_ID
+        }
+        if (requestsLiveUpdate(content, sdkInt)) {
+            // Si la Live Update falla al construirse, la notificación normal: la subida nunca pierde por esto el
+            // primer plano (es la notificación de `foregroundInfo`).
+            try {
+                return liveUpdateBuilder(content, notice.clientHitId, channelId)
+            } catch (e: Exception) {
+                Log.w(TAG, "Live Update not built, falling back to the standard notification: ${e.javaClass.name}")
+            } catch (e: LinkageError) { // NoSuchMethodError / NoClassDefFoundError en una ROM sin la API 36 completa
+                Log.w(TAG, "Live Update not built, falling back to the standard notification: ${e.javaClass.name}")
+            }
         }
         return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(content.smallIcon)
@@ -320,6 +367,52 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
                 else NotificationCompat.PRIORITY_DEFAULT,
             )
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
+    /** API del dispositivo; los tests la cambian para forzar el camino de Android 16. */
+    internal var sdkInt: Int = Build.VERSION.SDK_INT
+
+    /** Construye la Live Update; los tests lo cambian para simular un fallo. Fuera de API 36+ falla (y cae a la normal). */
+    internal var liveUpdateBuilder: (UploadNoticeContent, String, String) -> Notification = { content, clientHitId, channelId ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            buildLiveUpdate(content, clientHitId, channelId)
+        } else {
+            throw IllegalStateException("Live Update needs API 36")
+        }
+    }
+
+    /**
+     * Android 16, en curso: `Notification.Builder` nativo (core-ktx 1.15 no trae `setShortCriticalText` ni
+     * `ProgressStyle`). Requisitos de la promoción: fija, con título, sin vistas personalizadas ni `setColorized`,
+     * `ProgressStyle` y canal que no sea de importancia mínima (el de progreso es `DEFAULT`). Mismo contenido, toque y
+     * acción que la normal; la barra va por segmento para poder ser gris en Sin conexión.
+     */
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    private fun buildLiveUpdate(content: UploadNoticeContent, clientHitId: String, channelId: String): Notification {
+        val style = Notification.ProgressStyle()
+            .setProgressSegments(listOf(Notification.ProgressStyle.Segment(PROGRESS_MAX).setColor(content.progressColor)))
+            .setProgress(content.progress ?: 0)
+        return Notification.Builder(context, channelId)
+            .setSmallIcon(content.smallIcon)
+            .setColor(content.color)
+            .setContentTitle(content.title)
+            .setContentText(content.text)
+            .setStyle(style)
+            .setShortCriticalText(content.chipText)
+            .setContentIntent(pendingIntent(content.tap, clientHitId))
+            .apply {
+                content.action?.let {
+                    addAction(Notification.Action.Builder(null as Icon?, it.label, pendingIntent(it.target, clientHitId)).build())
+                }
+            }
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
             .build()
     }
 
@@ -428,7 +521,15 @@ class UploadNotifications @Inject constructor(@ApplicationContext private val co
         /** Las de estado, con la etiqueta = `clientHitId`. */
         const val STATUS_ID = 2002
 
+        /**
+         * Petición de promoción (Live Update). Es el valor de `Notification.EXTRA_REQUEST_PROMOTED_ONGOING` (API 36.1)
+         * y de `NotificationCompat.setRequestPromotedOngoing` (core 1.17), que el `android.jar` de la API 36 y core-ktx
+         * 1.15 aún no exponen.
+         */
+        const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+
         private const val PROGRESS_MAX = 100
+        private const val TAG = "UploadNotifications"
         private const val PENDING_HITS_URI = "hitbosss://savedhits"
     }
 }

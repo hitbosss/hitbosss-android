@@ -441,9 +441,31 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   `uploadNoticeContent`); dos canales de siempre (`hit_upload_v3` progreso, silencioso; `hit_upload_alerts`, alta):
   **Publicado pasa al de alertas y Cancelada al de progreso** (antes al revés), sin canales nuevos. `UploadPipeline`
   sin tocar.
-  - **Pendiente**: el chip de Live Update de Android 16 (`setRequestPromotedOngoing`, texto corto «65 %») → **D6 /
-    F15.12**; la barra «Alternativa a Live Activity» frente a `HbUploadChip` (F5.6) se decide en F15.12. Hasta entonces
-    Android ≤ 16 usa `setProgress()` sin chip (B30).
+  - **Live Update de Android 16 (F15.12, D6)**: en API 36+ los estados en curso (Preparando, Subiendo, Varios Hits,
+    Sin conexión) se construyen con `Notification.Builder` nativo + `ProgressStyle` (un segmento: rojo de marca; gris
+    `content/tertiary` en Sin conexión), `setShortCriticalText` con el porcentaje del idioma («65 %»; en Preparando sin cifra, chip solo
+    con el icono: «si no se puede garantizar, no mostrar cifra») y la petición de promoción (extra
+    `android.requestPromotedOngoing`; permiso `POST_PROMOTED_NOTIFICATIONS`). Los finales no la piden (dejan de ser en
+    curso). Si la construcción de la Live Update lanza, se cae a la notificación normal (log sin datos personales): la
+    subida no pierde el primer plano por esto. Antes de Android 16, `NotificationCompat` con `setProgress()` y sin chip,
+    como antes. El color del chip lo pone el sistema (el Figma lo pinta rojo en Subiendo y negro en Sin conexión).
+    `HbUploadChip` (F5.6) no cambia.
+  - **Sin probar en dispositivo** (no hay AVD de API 36; Robolectric 4.14 llega a la 35). **Guion en el móvil Android 16**
+    (build `debug` contra el API local o `staging` contra PRE; un Hit de prueba):
+    0. Durante toda la prueba, `adb logcat -s UploadNotifications`: no debe salir «Live Update not built…» (si sale, el nombre de la excepción dice qué falló y la app ha usado la notificación normal).
+    1. Subir un Hit y, con la subida en curso, `adb shell dumpsys notification --noredact` → la entrada de
+       `com.hitbosss` con `id=2001`: canal `hit_upload_v3`, flags con `FLAG_FOREGROUND_SERVICE` (0x40) y
+       `FLAG_ONGOING_EVENT`, `template=android.app.Notification$ProgressStyle`, acción «Cancelar»,
+       `android.requestPromotedOngoing=true`, `android.shortCriticalText` con el %.
+    2. Con Android 16 QPR1 (36.1) o posterior: flags con `FLAG_PROMOTED_ONGOING` (0x40000 = 262144) y el chip en la
+       barra de estado con el logo y «65 %». En Preparando, chip solo con el icono. Si no sale `FLAG_PROMOTED_ONGOING`:
+       mirar Ajustes › Notificaciones › HitBosss (promoción permitida) y `canPostPromotedNotifications()`.
+    3. «Cancelar» desde la notificación expandida → Cancelada (no fija, sin promoción).
+    4. Sin conexión (modo avión a mitad del `PUT`): notificación de estado (`id=2002`, etiqueta = `clientHitId`) con la
+       barra **gris** congelada, sigue promocionada y el chip con el último %.
+    5. Al publicar: «Hit publicado · Puesto #n» en `hit_upload_alerts`, suena, sin `FLAG_ONGOING_EVENT` ni
+       `FLAG_PROMOTED_ONGOING`, sin chip.
+    6. Con la app delante durante la subida: ¿se ven a la vez el chip del sistema y `HbUploadChip`? (decisión de José).
   - Varios Hits, Publicado y Cancelada solo probados en tests (probar en PRE).
 - **Diferencias con el Figma**: Cancelada y Error llevan «Ver» (a Hits pendientes) en Android; la tabla de iOS no lleva
   acción. Detenida no tiene porcentaje.

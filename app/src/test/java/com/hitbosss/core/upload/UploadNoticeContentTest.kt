@@ -196,6 +196,65 @@ class UploadNoticeContentTest {
         assertEquals("Open", stopped.action?.label)
     }
 
+    @Test
+    fun `Subiendo y Varios Hits llevan el porcentaje corto en el chip y la barra en rojo de marca`() {
+        val uploading = uploadNoticeContent(UploadNotice.Uploading(hit, 0.656f), res)
+        assertEquals("65 %", uploading.chipText)
+        assertEquals(brand, uploading.progressColor)
+
+        val many = uploadNoticeContent(UploadNotice.UploadingMany(hit, 0.404f, index = 1, total = 2), res)
+        assertEquals("40 %", many.chipText)
+        assertEquals(brand, many.progressColor)
+    }
+
+    @Test
+    fun `Preparando pide la Live Update pero sin cifra en el chip`() {
+        val preparing = uploadNoticeContent(UploadNotice.Preparing(hit), res)
+
+        assertNull(preparing.chipText)
+        assertEquals(brand, preparing.progressColor)
+        assertTrue(requestsLiveUpdate(preparing, sdkInt = 36))
+    }
+
+    @Test
+    fun `Sin conexion lleva el chip con el porcentaje congelado y la barra gris`() {
+        val content = uploadNoticeContent(UploadNotice.WaitingNetwork(hit, 0.65f), res)
+
+        assertEquals("65 %", content.chipText)
+        assertEquals(LightHbColors.contentTertiary.toArgb(), content.progressColor)
+    }
+
+    @Test
+    fun `los estados finales no llevan chip`() {
+        val finals = listOf(
+            UploadNotice.Published(hit.copy(published = published())),
+            UploadNotice.Cancelled(UploadTestKit.ID),
+            UploadNotice.Stopped(UploadTestKit.ID),
+            UploadNotice.Failed(UploadTestKit.ID),
+        )
+        finals.forEach { assertNull(it.toString(), uploadNoticeContent(it, res).chipText) }
+    }
+
+    @Test
+    fun `solo se pide la Live Update en Android 16 y con la subida en curso`() {
+        val uploading = uploadNoticeContent(UploadNotice.Uploading(hit, 0.65f), res)
+        val waiting = uploadNoticeContent(UploadNotice.WaitingNetwork(hit, 0.65f), res)
+        val published = uploadNoticeContent(UploadNotice.Published(hit.copy(published = published())), res)
+        val stopped = uploadNoticeContent(UploadNotice.Stopped(UploadTestKit.ID), res)
+
+        assertTrue(requestsLiveUpdate(uploading, sdkInt = 36))
+        assertTrue(requestsLiveUpdate(waiting, sdkInt = 37))
+        assertFalse(requestsLiveUpdate(uploading, sdkInt = 35))
+        assertFalse(requestsLiveUpdate(published, sdkInt = 36))
+        assertFalse(requestsLiveUpdate(stopped, sdkInt = 36))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `en ingles el chip lleva el porcentaje del ingles`() {
+        assertEquals("65%", uploadNoticeContent(UploadNotice.Uploading(hit, 0.65f), res).chipText)
+    }
+
     private fun published(): HitDetailDto =
         NetworkModule.provideJson().decodeFromString(OpenApiFixtures.read("completeHit.200.published.json"))
 }
