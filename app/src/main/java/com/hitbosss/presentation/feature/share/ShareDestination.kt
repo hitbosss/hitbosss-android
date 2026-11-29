@@ -1,4 +1,4 @@
-package com.hitbosss.presentation.feature.hit.share
+package com.hitbosss.presentation.feature.share
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -39,7 +39,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  * DS y sin toques.
  */
 @Composable
-internal fun ShareDestination(
+fun ShareDestination(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
@@ -110,7 +110,7 @@ internal fun ShareDestination(
 }
 
 /** Háptica de éxito (copiar el enlace, guardar en la galería). */
-internal fun View.performSuccessHaptic() {
+fun View.performSuccessHaptic() {
     performHapticFeedback(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CONTEXT_CLICK,
     )
@@ -119,4 +119,4 @@ internal fun View.performSuccessHaptic() {
 /** Medidas de «Compartir / Destino»: círculo de 56, icono de 24 (ancho del destino, 64). */
 private val DESTINATION_DIAMETER = 56.dp
 private val DESTINATION_ICON = 24.dp
-internal val SHARE_DESTINATION_WIDTH = 64.dp
+val SHARE_DESTINATION_WIDTH = 64.dp

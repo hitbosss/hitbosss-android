@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +67,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.share.OffscreenCapture
 import com.hitbosss.presentation.feature.share.OffscreenImage
+import com.hitbosss.presentation.feature.share.ResetFor
 
 /**
  * Una imagen de Compartir Hit (SHR-15, F15.13c) a cualquier tamaño: la vista previa del carrusel y el PNG son el mismo
@@ -117,7 +117,7 @@ fun rememberShareHitImageContent(format: ShareHitImageFormat, hit: HitDetail, ra
 /** Dibuja [format] a su tamaño de PNG fuera de la pantalla ([OffscreenImage]); espera a la foto del avatar. */
 @Composable
 fun ShareHitImageOffscreen(format: ShareHitImageFormat, content: ShareHitImageContent, capture: OffscreenCapture) {
-    LaunchedEffect(format, content.photoUrl) { capture.ready = content.photoUrl == null }
+    capture.ResetFor(format to content.photoUrl, waitForPhoto = content.photoUrl != null)
     OffscreenImage(capture, format.width, format.height) {
         ShareHitImage(format, content, Modifier.fillMaxSize(), export = true, onPhotoSettled = { capture.ready = true })
     }

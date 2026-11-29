@@ -68,6 +68,19 @@ class OffscreenCapture internal constructor(internal val layer: GraphicsLayer) {
     }
 }
 
+/**
+ * Al componer con otro [key] (otra imagen u otra foto), [OffscreenCapture.ready] vuelve a `!waitForPhoto`. Se hace al
+ * componer y no en un efecto: Coil avisa de una foto que ya tiene en memoria al aplicar la composición, antes de que
+ * corra un `LaunchedEffect`, y el efecto lo pisaría (la captura esperaría sus 3 s).
+ */
+@Composable
+fun OffscreenCapture.ResetFor(key: Any?, waitForPhoto: Boolean) {
+    remember(this, key) {
+        ready = !waitForPhoto
+        key
+    }
+}
+
 @Composable
 fun rememberOffscreenCapture(): OffscreenCapture {
     val layer = rememberGraphicsLayer()

@@ -40,8 +40,8 @@
     <string name="hit_edit_start_saved">Inicio del Hit guardado</string>
     <!-- Compartir Hit (profile.md ANI-SH): botón de Ver Hit, hoja mientras se genera (no dibujada, B6/Q38) y textos del vídeo. -->
     <string name="hit_detail_action_share">Compartir</string>
-    <string name="hit_share_preparing_title">Preparando el vídeo</string>
-    <string name="hit_share_preparing_message">Montamos tu Hit con sus datos para que lo compartas.</string>
+    <string name="hit_share_preparing_title">Preparando tu vídeo</string>
+    <string name="hit_share_preparing_message">Estamos generando tu Hit en alta calidad. Solo tarda unos segundos.</string>
     <string name="hit_share_chooser">Compartir Hit</string>
     <string name="hit_share_video_ranking">Ranking global</string>
     <string name="hit_share_video_level">Nivel</string>
@@ -72,6 +72,12 @@
     <string name="hit_share_destination_save">Guardar</string>
     <string name="hit_share_copy_link">Copiar enlace</string>
     <string name="hit_share_link_copied">Enlace copiado</string>
+    <string name="hit_share_prepare_error">No se pudo preparar el vídeo. Inténtalo de nuevo.</string>
+    <string name="hit_share_video_saved">Vídeo guardado en la galería</string>
+    <string name="hit_share_image_saved">Imagen guardada en la galería</string>
+    <string name="hit_share_save_error">No se pudo guardar. Reinténtalo</string>
+    <string name="hit_share_view">Ver</string>
+    <string name="hit_share_settings">Ajustes</string>
     <!-- Compartir · Flujo 18 (18.2): Ver Hit abierto por un enlace y HIT_NOT_FOUND. -->
     <string name="hit_link_header">Hit</string>
     <string name="hit_link_unavailable_title">Hit no disponible</string>

@@ -51,7 +51,10 @@ object DevShareHitSample {
     fun handle(activity: ComponentActivity, intent: Intent?) {
         val name = intent?.getStringExtra(EXTRA_SAMPLE) ?: return
         intent.removeExtra(EXTRA_SAMPLE)
-        val format = intent.getStringExtra(EXTRA_FORMAT)?.let { ShareHitVideoFormat.valueOf(it) } ?: ShareHitVideoFormat.Epic
+        // Un nombre que no existe no tumba la app: Épico.
+        val format = intent.getStringExtra(EXTRA_FORMAT)
+            ?.let { name -> ShareHitVideoFormat.entries.firstOrNull { it.name == name } }
+            ?: ShareHitVideoFormat.Epic
         intent.removeExtra(EXTRA_FORMAT)
         val suffix = if (format == ShareHitVideoFormat.Epic) "" else "-${format.name}"
         val dir = activity.getExternalFilesDir(null) ?: return

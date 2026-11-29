@@ -10,7 +10,7 @@
 > Última revisión: 2026-11-17.
 > **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`) y con F13.2, F15.2–F15.4
 > y F15.7: numeración nueva (abajo), flujos nuevos PRF-N04 (abrir un enlace), PRF-N11–N13 (archivar, editar el inicio,
-> eliminar), componente «Menú · Hit» (C10) y la página Sharering (SHR, pendiente de F15.13).
+> eliminar), componente «Menú · Hit» (C10) y la página Sharering (SHR, hecha en F15.13).
 
 ## Resumen
 
@@ -30,7 +30,7 @@ Estructura común: cabecera oscura (foto, usuario, país · género, redes, peso
 - **Compartir un Hit**: no es una pantalla; es un **vídeo** 1080×1920 que la app genera desde un Hit (vídeo + cabecera
   → flash → tarjeta de resultado → cierre de marca) y que se comparte con la hoja del sistema (§ANI-SH).
   **Cambia con el Figma del 2026-11-28** (página Sharering): pasa a ser una hoja «Compartir Hit» con varios formatos
-  de vídeo e imagen (§SHR). Entra en la 4.0.0 (D8) con **F15.13**, aún sin hacer: hasta entonces vale ANI-SH.
+  de vídeo e imagen (§SHR). Entra en la 4.0.0 (D8) con **F15.13** (hecha: a–d).
 
 ### Qué dibuja el Figma frente a lo que entra en la 4.0.0
 
@@ -71,7 +71,7 @@ flowchart LR
   MH -->|Archivar| AR[PRF-N11.3 Toast Hit archivado · Deshacer]
   MH -->|Eliminar| DEL[PRF-N13.2 ¿Eliminar este Hit?]
   LNK -->|no disponible / sin conexión| LU[PRF-N04.2 / 04.7 Enlace no disponible]
-  HV -->|Compartir| VID[ANI-SH Vídeo de Compartir Hit → hoja del sistema · SHR con F15.13]
+  HV -->|Compartir| VID[SHR Hoja «Compartir Hit» → destinos · F15.13]
 ```
 
 ### Numeración del Figma del 2026-11-28
@@ -930,10 +930,25 @@ VIDAL» (sin «_») y en el de Fran «FRAN_06H12»: se usa `username` tal cual.
   tiendas, música (licencia), tajo rojo. Hoy hay `im_outro_bg` (manAndWoman), `im_logo_color_white`,
   `im_badge_app_store`, `im_badge_google_play` (recreado, no oficial): el cierre nuevo no los usa salvo el logo.
 
-## SHR — Compartir un Hit (página Sharering del Figma del 2026-11-28) — pendiente (F15.13)
+## SHR — Compartir un Hit (página Sharering del Figma del 2026-11-28) — hecho (F15.13a–d)
 
-> Solo descripción. Entra en la 4.0.0 (D8) con **F15.13**, que se dividirá en partes al empezar; hasta entonces
-> Compartir sigue con ANI-SH (vídeo Épico → hoja del sistema, F6.6). El enlace, como está hoy (D7).
+> Hecho en **F15.13a–d** (D8). El enlace, como está hoy (D7). Fuera: música (B51), vista previa Open Graph y enlace
+> diferido (D7) y el «Facebook App ID» de Instagram (B26).
+>
+> **Cómo quedó en Android (F15.13d)**: `feature/hit/share/ShareHitViewModel` + `ShareHitHost`. Destinos: **Stories**
+> → Instagram (con App ID, `com.instagram.share.ADD_TO_STORY` con el vídeo o la tarjeta de fondo y Minimal como sticker
+> `interactive_asset_uri`; **sin App ID, que es lo de hoy, `ACTION_SEND` a Instagram como el cromo**, B26; sin
+> Instagram, la hoja del sistema); **TikTok** (`com.zhiliaoapp.musically` o `com.ss.android.ugc.trill`) y **WhatsApp**
+> (`com.whatsapp`), el archivo directo si están (`<queries>` en el manifiesto); si no, la hoja del sistema; **Más**, la
+> hoja del sistema (con `ClipData` y título para su vista previa); **Guardar**, MediaStore (`Movies/HitBosss` o
+> `Pictures/HitBosss`; en Android 8–9 pide `WRITE_EXTERNAL_STORAGE` como el cromo, y denegado avisa con «Ajustes»). Con
+> un vídeo: diálogo «Preparando tu vídeo» (16.2, la hoja se oculta y vuelve al acabar, al cancelar o con el error);
+> error 16.6 = la hoja con el Toast «No se pudo preparar el vídeo. Inténtalo de nuevo.» + «Reintentar» (repite formato y
+> destino; sin conexión, el texto de sin conexión). 16.7 = Toast «Vídeo guardado en la galería» / «Imagen guardada en
+> la galería» (copy propio) + «Ver» (abre el archivo guardado). Los Toast van abajo dentro de la hoja (B31; el Figma los
+> pinta arriba). La barra de 16.2 es la del DS (4 de alto, A20). «Ver» del Toast «Enlace copiado» (17.2): descartado
+> (no hay nada que abrir: el enlace es el del Hit que ya estás viendo). Los archivos que se comparten van a
+> `files/shared/` (fuera de la caché, que el sistema vacía con el disco casi lleno al abrir la hoja).
 
 - **SHR-15 · Compartir un Hit** (15.1–15.6): «Compartir» en Ver Hit abre una **hoja «Compartir Hit»** con dos
   pestañas. «Dos decisiones: qué compartir (pestaña y carrusel) y dónde (fila de destinos). El enlace siempre está

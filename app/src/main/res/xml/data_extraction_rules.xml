@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad y paso a otro móvil en Android 12+ (API 31+). Lo mismo que backup_rules.xml: fuera
+     files/shared/ (lo que se comparte con otras apps) y files/pending/ (vídeos de los Hits pendientes). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="shared/" />
+        <exclude domain="file" path="pending/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="shared/" />
+        <exclude domain="file" path="pending/" />
+    </device-transfer>
+</data-extraction-rules>

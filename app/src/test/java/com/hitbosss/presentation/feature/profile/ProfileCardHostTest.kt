@@ -30,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 /**
  * La hoja del cromo con su ViewModel y el exportador falso (PRF-03): «Más» abre la hoja del sistema con el enlace de tu
@@ -52,11 +53,15 @@ class ProfileCardHostTest {
     private class FakeImages : ImageExporter {
         val saved = mutableListOf<Pair<String, ByteArray>>()
 
-        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Unit> {
+        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Uri?> {
             val bytes = ByteArrayOutputStream().also { image.writePng(it) }.toByteArray()
             saved += fileName to bytes
-            return Result.success(Unit)
+            return Result.success(null)
         }
+
+        override suspend fun saveVideoToGallery(fileName: String, file: File): Result<Uri?> = error("no usado")
+
+        override suspend fun pruneShared() = Unit
 
         override suspend fun shareableUri(fileName: String, image: PngImage): Result<Uri> =
             Result.success(Uri.parse("content://com.hitbosss.fileprovider/shared/$fileName"))

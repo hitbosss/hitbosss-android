@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 
 /**
@@ -49,14 +50,18 @@ class ProfileCardViewModelTest {
     private class FakeImages : ImageExporter {
         val saved = mutableListOf<String>()
         val shared = mutableListOf<String>()
-        var saveResult: Result<Unit> = Result.success(Unit)
+        var saveResult: Result<Uri?> = Result.success(null)
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Unit> {
+        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Uri?> {
             saved += fileName
             gate?.await()
             return saveResult
         }
+
+        override suspend fun saveVideoToGallery(fileName: String, file: File): Result<Uri?> = error("no usado")
+
+        override suspend fun pruneShared() = Unit
 
         override suspend fun shareableUri(fileName: String, image: PngImage): Result<Uri> {
             shared += fileName

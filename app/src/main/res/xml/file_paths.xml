@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="hit_videos" path="hit_videos/" />
-    <cache-path name="shared" path="shared/" />
+    <!-- Lo que se comparte con otra app (vídeos e imágenes de Compartir Hit, el cromo): fuera de la caché, que el
+         sistema vacía con el disco casi lleno al abrir la hoja de compartir (F15.13d). -->
+    <files-path name="shared" path="shared/" />
     <!-- Foto de progreso que hace la cámara del sistema (MTF-13.2). -->
     <cache-path name="progress" path="progress/" />
     <!-- Foto de la ficha de competición que hace la cámara del sistema (LOG-06.5). -->

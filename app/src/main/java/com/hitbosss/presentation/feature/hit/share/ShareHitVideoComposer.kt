@@ -63,9 +63,12 @@ class ShareHitVideoComposer(private val context: Context) {
         withContext(Dispatchers.IO) {
             still.outputStream().use { lastFrame.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
         }
-        val header = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { renderer.drawHeader(Canvas(it)) }
-        // Solo Épico pasa el fotograma a gris.
-        val gray = if (plan.format == ShareHitVideoFormat.Epic) ShareHitFrameRenderer.grayscale(lastFrame) else null
+        // Pintar la cabecera y el gris es trabajo de CPU: fuera del hilo principal (el Transformer sí va en él).
+        val (header, gray) = withContext(Dispatchers.Default) {
+            val header = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { renderer.drawHeader(Canvas(it)) }
+            // Solo Épico pasa el fotograma a gris.
+            header to if (plan.format == ShareHitVideoFormat.Epic) ShareHitFrameRenderer.grayscale(lastFrame) else null
+        }
         val composition = composition(source, still, plan, renderer, header, gray)
         output.delete()
         try {

@@ -61,6 +61,8 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.share.SHARE_DESTINATION_WIDTH
+import com.hitbosss.presentation.feature.share.ShareDestination
 import kotlin.math.absoluteValue
 
 /**

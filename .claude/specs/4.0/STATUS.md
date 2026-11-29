@@ -114,11 +114,11 @@
 | F15.10 | Specs de diseño al día con el Figma nuevo | F15.9 | done | 12 specs de `design/` al día: tabla de numeración nueva por spec (ids viejos intactos; flujos nuevos con prefijo `N`), LOG-10.x, PRF-N04/N11–N13, SET-N01.7/N01.8/N02/N04/N09, SHR-15…18 (descrito; F15.13), RNK-HERO, carrusel de Ver Hit, UPL-NOT con 8 estados, ficha 2.06 Botón red social; lo sustituido marcado «Superado» sin borrar. B/A de `00-decisions.md` superadas apuntadas para José (A9, A17, A18, B4, B5, B6, B23, B25, B29, B30, B35). 1 vuelta |
 | F15.11 | Calculadora con selector de ejercicio y nivel (como iOS) | F15.10 | done | Selector de ejercicio de Subir Hit (reutilizado) encima de la tarjeta, empieza en Sentadilla; Tag de nivel por HitPoints con `LevelTable` (mismas tablas, redondeo y valores por defecto que iOS 295bc0d3: verificado); nota y validación del peso levantado 20–500 kg igual que iOS (cierra la Pregunta 16 de F8.3c); TalkBack con strings. 1 vuelta + ajustes de paridad. 3287 tests |
 | F15.12 | Live Update de la subida en Android 16 | F15.11 | done | En API 36+ y con la subida en curso, `Notification.Builder` nativo con `ProgressStyle` (rojo; gris sin conexión), `setShortCriticalText` con el % (Preparando sin cifra) y el extra `android.requestPromotedOngoing` + permiso `POST_PROMOTED_NOTIFICATIONS`; sin subir compileSdk ni core-ktx. Si falla la construcción, cae a la notificación de siempre. **Sin ejecutar en un Android 16 real**: guion en `upload.md` UPL-NOT para el móvil de José; el chip real llega con QPR1 (36.1). Antes de 36, idéntica. 2 vueltas. 3298 tests |
-| F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | en partes | Dividida en a–d (`tasks/F15.md` § «F15.13 en partes»). Fuera: música (GA-ASSETS 8/B51), vista previa del enlace y enlace diferido (web, D7), App ID de Instagram (B26) |
+| F15.13 | «Compartir un Hit» rediseñado (Sharering 15–17) | F15.12 | done (a–d) | Dividida en a–d (`tasks/F15.md` § «F15.13 en partes»). Fuera: música (GA-ASSETS 8/B51), vista previa del enlace y enlace diferido (web, D7), App ID de Instagram (B26) |
 | F15.13a | Hoja «Compartir Hit» | F15.12 | done | `ShareHitSheet` (Vídeo/Imagen, 6 formatos, indicador, destinos, «Copiar enlace» con `AppLink.hitUrl` — mismo formato, D7), `ShareDestination` común con el cromo; Épico genera el vídeo de F6.6 como antes; formatos sin generar con destinos desactivados (provisional hasta b–d). 1 vuelta. 3319 tests |
 | F15.13b | Limpio A y Limpio B + vistas previas reales | F15.13a | done | `ShareHitVideoFormat` (Epic/CleanA/CleanB) sobre el compositor de F6.6 (Épico idéntico: verificado); Limpios = levantamiento + corte + cierre (~9,5 s, sin música); vistas previas pintadas por el renderer; total «de N» leído una vez al abrir la hoja. Generación probada con un MP4 local (el bucket da 403 con los Hits locales): repetir en PRE. 1 vuelta. 3335 tests |
 | F15.13c | Tarjeta oscura/clara y Minimal | F15.13b | done | PNG con Compose fuera de pantalla (`feature/share/OffscreenImage`, común con el cromo): tarjetas 1080×1063, Minimal 1080×1193 transparente; la misma pieza es la vista previa (Minimal sobre cuadrícula); colores medidos en `HbPalette` (como el cromo). Franja/anillo por puesto con `HbAvatarRing.forRank`. Probado en el emulador (PNG reales RGBA, hoja del sistema `image/png`). Arreglado el parpadeo de las vistas previas de vídeo. 1 vuelta. 3368 tests |
-| F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | todo | |
+| F15.13d | Destinos de verdad, «Preparando» y error | F15.13c | done | Stories → Instagram con `ACTION_SEND` sin App ID (B26, como el cromo; con App ID, editor de Stories), TikTok/WhatsApp directos si están (`<queries>`), Más → hoja del sistema con `ClipData`, Guardar → MediaStore con «Ver» (permiso en 8–9); diálogo «Preparando tu vídeo» (16.2) y error 16.6 con «Reintentar»; ficheros en `files/shared/` (purga de 24 h) y `shared/` + `pending/` fuera de la copia de seguridad (`backup_rules`, `data_extraction_rules`); `ShareDestination`/`GalleryPermission` en `feature/share`; arreglos de a–c. Vídeo de punta a punta pendiente en PRE. 2 vueltas. 3388 tests |
 | F15.14 | Borrar o reemplazar fotos de progreso con pulsación larga | F15.13 | todo | `tasks/F15.md` |
 | F15.15 | «Eliminar foto» en Editar perfil | API F6.15 | blocked | `tasks/F15.md` |
 | F15.16 | Pantalla de mantenimiento | API F6.16 | blocked | `tasks/F15.md` |
@@ -438,6 +438,7 @@ Notas que venían de las tareas (siguen valiendo):
 
 ## Contradicciones del Figma resueltas
 
+- F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
 - F15.13b: Limpio A lleva logo (nota 15.3 «solo el logo y el cierre», A20(3)) aunque la imagen de referencia no lo tiene; mismo sitio y tamaño que la cabecera de Épico/Limpio B.
 
 - F15.5: el botón del diálogo 10.3 a todo el ancho (ficha del Dialog del DS, A20) frente a 134 del marco; sin «Continuar con Apple» en 10.4 (B12).
@@ -643,6 +644,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
 ## Hallazgos
+
+- F15.13d: un Hit sin publicar no se restaura en un móvil nuevo (`pending/` fuera de la copia de seguridad; antes tampoco funcionaba por el tope de 25 MB) → apuntarlo junto a ADR-006; confirmar con José que Stories sin App ID va a Instagram (B26) y no a la hoja del sistema; probar en PRE Guardar, Más y WhatsApp con un vídeo real.
 
 - F15.13c: confirmar con José/diseño la franja y el anillo por puesto (el Figma solo dibuja #3 en bronce); fecha «14 SEPT 2026» (abreviatura CLDR, igual que el vídeo); imports de `ShareHitImageArt.kt` sin ordenar. El emulador está al 97 % de disco (`pm trim-caches` no libera): para un e2e limpio hará falta liberar espacio (José).
 
@@ -1581,3 +1584,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.13 dividida en a–d; F15.13a done: hoja «Compartir Hit» con pestañas, formatos, destinos y «Copiar enlace». 1 vuelta. 3319 tests. |
 | 2026-11-29 | F15.13b done: vídeos Limpio A y Limpio B y vistas previas reales en la hoja. 1 vuelta. 3335 tests. |
 | 2026-11-29 | F15.13c done: formatos de imagen de Compartir Hit (tarjetas y Minimal). 1 vuelta. 3368 tests. |
+| 2026-11-29 | F15.13d done: destinos de verdad de Compartir Hit, «Preparando», error con Reintentar, copia de seguridad acotada. F15.13 terminada. 2 vueltas. 3388 tests. |

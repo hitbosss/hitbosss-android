@@ -26,7 +26,6 @@ import com.hitbosss.domain.model.Segments
 import com.hitbosss.presentation.designsystem.hbTestImageLoader
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
-import com.hitbosss.presentation.feature.hit.share.ShareHitPreparingSheet
 import com.hitbosss.presentation.feature.report.ReportFormState
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.After
@@ -63,10 +62,9 @@ class HitDetailScreenshotTest {
     private fun capture(
         state: HitDetailUiState,
         own: OwnHitActionsUiState? = null,
-        sharing: Float? = null,
         video: () -> StillHitVideo = { StillHitVideo(progress = 0.33f) },
     ) {
-        val sheet = state.sheet != null || state.notFound || own != null || sharing != null
+        val sheet = state.sheet != null || state.notFound || own != null
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -85,7 +83,6 @@ class HitDetailScreenshotTest {
                             video = { _, start, _ -> remember(start) { video() } },
                         )
                         ownState?.let { OwnHitActionsSheets(state = it, onAction = {}) }
-                        sharing?.let { ShareHitPreparingSheet(progress = { it }, onCancel = {}) }
                     }
                 }
             }
@@ -152,14 +149,6 @@ class HitDetailScreenshotTest {
 
     @Test @Config(qualifiers = LIGHT)
     fun playingLight() = capture(loaded()) { StillHitVideo(playing = true, progress = 0.6f) }
-
-    // F6.6 (B6/Q38, sin dibujo): la hoja mientras se genera el vídeo de Compartir Hit
-
-    @Test @Config(qualifiers = LIGHT)
-    fun sharePreparingLight() = capture(loaded(), sharing = 0.4f)
-
-    @Test @Config(qualifiers = DARK)
-    fun sharePreparingDark() = capture(loaded(), sharing = 0.4f)
 
     // 06.3: tu Hit, sin «Denunciar»; con el ⋯ de gestionar (F6.4, B5: sin dibujo)
 

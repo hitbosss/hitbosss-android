@@ -8,6 +8,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.core.media.ImageExporter
 import com.hitbosss.core.media.PngImage
+import com.hitbosss.core.media.ShareApp
+import com.hitbosss.core.media.ShareApps
 import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.HitDetail
@@ -44,9 +46,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Compartir Hit: el total «de N» de `/summary` sin filtros (y sin él si falla o el Hit no cuenta), el vídeo a la hoja del
- * sistema, el avance mientras se genera, cancelar y los errores (Hit que no se lee, sin vídeo, sin red; un 403 relee el
- * Hit y reintenta una vez).
+ * Compartir Hit: el total «de N» de `/summary` sin filtros (y sin él si falla o el Hit no cuenta), el vídeo a su
+ * destino, el avance mientras se genera, cancelar y los errores (Hit que no se lee, sin vídeo, sin red; un 403 relee el
+ * Hit y reintenta una vez). Y los destinos (F15.13d): la app si está, si no la hoja del sistema; Stories con o sin App ID;
+ * Guardar en la galería (vídeo e imagen, con y sin permiso); «Reintentar» tras el error.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -127,14 +130,45 @@ class ShareHitViewModelTest {
         }
     }
 
-    private class FakeImages(private val failure: Exception? = null) : ImageExporter {
+    private class FakeImages(private val failure: Exception? = null, private val saveFailure: Exception? = null) : ImageExporter {
         val uri: Uri = Uri.parse("content://com.hitbosss.fileprovider/shared/hit.png")
+        val galleryUri: Uri = Uri.parse("content://media/external/images/media/7")
         val shared = mutableListOf<String>()
-        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Unit> = error("no usado")
+        val saved = mutableListOf<String>()
+        val savedVideos = mutableListOf<Pair<String, File>>()
+        override suspend fun saveToGallery(fileName: String, image: PngImage): Result<Uri?> {
+            saveFailure?.let { return Result.failure(it) }
+            saved += fileName
+            return Result.success(galleryUri)
+        }
+
+        override suspend fun saveVideoToGallery(fileName: String, file: File): Result<Uri?> {
+            saveFailure?.let { return Result.failure(it) }
+            savedVideos += fileName to file
+            return Result.success(galleryUri)
+        }
+
+        var pruned = 0
+        override suspend fun pruneShared() {
+            pruned++
+        }
+
         override suspend fun shareableUri(fileName: String, image: PngImage): Result<Uri> {
             failure?.let { return Result.failure(it) }
             shared += fileName
             return Result.success(uri)
+        }
+    }
+
+    /** Las apps del teléfono: [installed] por app (el paquete) y el App ID de Instagram. */
+    private class FakeApps(
+        private val installed: Map<ShareApp, String> = emptyMap(),
+        override val instagramAppId: String? = null,
+    ) : ShareApps {
+        val asked = mutableListOf<Pair<ShareApp, String>>()
+        override fun packageFor(app: ShareApp, mimeType: String): String? {
+            asked += app to mimeType
+            return installed[app]
         }
     }
 
@@ -145,7 +179,12 @@ class ShareHitViewModelTest {
         ranking: FakeRanking = FakeRanking(),
         generator: FakeGenerator = FakeGenerator(),
         images: FakeImages = FakeImages(),
-    ) = ShareHitViewModel(hits, ranking, generator, images, context).also { viewModels += it }
+        apps: FakeApps = FakeApps(),
+    ) = ShareHitViewModel(hits, ranking, generator, images, apps, context).also { viewModels += it }
+
+    /** El vídeo a la hoja del sistema. */
+    private fun systemVideo(generator: FakeGenerator) =
+        ShareHitEvent.Send(ShareHitMedia.Video(generator.file), ShareHitTarget.System)
 
     @Test
     fun `comparte el video con el total sin filtros de su ejercicio`() = runTest(dispatcher) {
@@ -154,7 +193,7 @@ class ShareHitViewModelTest {
         val vm = vm(ranking = ranking, generator = generator)
         vm.events.test {
             vm.shareEpic(figmaHit())
-            assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+            assertEquals(systemVideo(generator), awaitItem())
         }
         assertEquals(listOf(RankingQuery(Sport.Powerlifting, ExerciseId.Squat)), ranking.queries)
         assertEquals(10_482, generator.calls.single().second)
@@ -180,7 +219,7 @@ class ShareHitViewModelTest {
         val vm = vm(ranking = FakeRanking(Result.failure(IOException("sin red"))), generator = generator)
         vm.events.test {
             vm.shareEpic(figmaHit())
-            assertTrue(awaitItem() is ShareHitEvent.Share)
+            assertTrue(awaitItem() is ShareHitEvent.Send)
         }
         assertNull(generator.calls.single().second)
     }
@@ -191,7 +230,7 @@ class ShareHitViewModelTest {
         val vm = vm(ranking = ranking)
         vm.events.test {
             vm.shareEpic(figmaHit().copy(position = null))
-            assertTrue(awaitItem() is ShareHitEvent.Share)
+            assertTrue(awaitItem() is ShareHitEvent.Send)
         }
         assertTrue(ranking.queries.isEmpty())
     }
@@ -213,7 +252,7 @@ class ShareHitViewModelTest {
         assertTrue(generator.calls.isEmpty())
         vm.events.test {
             vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
-            assertTrue(awaitItem() is ShareHitEvent.Share)
+            assertTrue(awaitItem() is ShareHitEvent.Send)
         }
         assertEquals(listOf(812), hits.gets)
         assertEquals(figmaHit(), generator.calls.single().first)
@@ -257,7 +296,7 @@ class ShareHitViewModelTest {
             val vm = vm(hits = hits, generator = generator)
             vm.events.test {
                 vm.shareEpic(figmaHit())
-                val failed = awaitItem() as ShareHitEvent.Failed
+                val failed = awaitItem() as ShareHitEvent.PrepareFailed
                 assertFalse(failed.error.offline)
             }
             // Solo un 403 relee el Hit.
@@ -273,7 +312,7 @@ class ShareHitViewModelTest {
         val vm = vm(generator = generator)
         vm.events.test {
             vm.shareEpic(figmaHit())
-            val failed = awaitItem() as ShareHitEvent.Failed
+            val failed = awaitItem() as ShareHitEvent.PrepareFailed
             assertTrue(failed.error.offline)
         }
         assertNull(vm.state.value.preparing)
@@ -287,7 +326,7 @@ class ShareHitViewModelTest {
         val vm = vm(hits = hits, generator = generator)
         vm.events.test {
             vm.shareEpic(figmaHit())
-            assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+            assertEquals(systemVideo(generator), awaitItem())
         }
         assertEquals(listOf(812), hits.gets)
         assertEquals(listOf(figmaHit(), fresh), generator.calls.map { it.first })
@@ -301,7 +340,7 @@ class ShareHitViewModelTest {
         val vm = vm(hits = hits, generator = generator)
         vm.events.test {
             vm.shareEpic(figmaHit())
-            val failed = awaitItem() as ShareHitEvent.Failed
+            val failed = awaitItem() as ShareHitEvent.PrepareFailed
             assertFalse(failed.error.offline)
         }
         assertEquals(listOf(812), hits.gets)
@@ -320,6 +359,8 @@ class ShareHitViewModelTest {
             runCurrent()
             assertTrue(generator.cancelled)
             assertNull(vm.state.value.preparing)
+            // Vuelve la hoja, sin aviso.
+            assertTrue(vm.state.value.sheet != null)
             expectNoEvents()
         }
     }
@@ -345,7 +386,7 @@ class ShareHitViewModelTest {
         generator.gate = null
         vm.events.test {
             vm.shareEpic(figmaHit())
-            assertTrue(awaitItem() is ShareHitEvent.Share)
+            assertTrue(awaitItem() is ShareHitEvent.Send)
         }
         assertEquals(2, generator.calls.size)
     }
@@ -389,21 +430,25 @@ class ShareHitViewModelTest {
     }
 
     @Test
-    fun `con Epico cualquier destino cierra la hoja y manda el video a la hoja del sistema`() = runTest(dispatcher) {
-        ShareHitDestination.entries.forEach { destination ->
+    fun `sin las apps los destinos de video van a la hoja del sistema y la hoja vuelve al acabar`() = runTest(dispatcher) {
+        SENDING.forEach { destination ->
             val generator = FakeGenerator()
             val vm = vm(generator = generator)
             vm.share(figmaHit())
             vm.events.test {
                 vm.onAction(ShareHitAction.ShareTo(destination))
-                assertNull(vm.state.value.sheet)
-                assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+                // «Preparando»: la hoja sigue en el estado (oculta) y vuelve al acabar.
+                assertEquals(0f, vm.state.value.preparing)
+                assertTrue(vm.state.value.sheet != null)
+                assertEquals(systemVideo(generator), awaitItem())
             }
             assertEquals(1, generator.calls.size)
+            assertNull(vm.state.value.preparing)
+            assertEquals(ShareHitFormat.Epic, vm.state.value.sheet!!.format)
         }
     }
 
-    // Imágenes (F15.13c): la pantalla dibuja el PNG, aquí va a la caché y a la hoja del sistema (provisional hasta d).
+    // Imágenes (F15.13c): la pantalla dibuja el PNG; aquí va a `files/shared/` o a la galería.
 
     @Test
     fun `con una imagen cualquier destino pide dibujarla y la hoja sigue abierta sin generar video`() = runTest(dispatcher) {
@@ -426,7 +471,7 @@ class ShareHitViewModelTest {
     }
 
     @Test
-    fun `la imagen dibujada va a la cache con su nombre y a la hoja del sistema`() = runTest(dispatcher) {
+    fun `la imagen dibujada va a files shared con su nombre y sin Instagram a la hoja del sistema`() = runTest(dispatcher) {
         val images = FakeImages()
         val vm = vm(images = images)
         vm.share(figmaHit())
@@ -436,7 +481,10 @@ class ShareHitViewModelTest {
             vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
             assertEquals(ShareHitEvent.RenderImage(ShareHitImageFormat.Minimal), awaitItem())
             vm.onImageRendered(ShareHitImageFormat.Minimal, png)
-            assertEquals(ShareHitEvent.ShareImage(images.uri), awaitItem())
+            assertEquals(
+                ShareHitEvent.Send(ShareHitMedia.Image(images.uri, ShareHitImageFormat.Minimal), ShareHitTarget.System),
+                awaitItem(),
+            )
         }
         assertEquals(listOf("hitbosss-hit-812-minimal.png"), images.shared)
         assertNull(vm.state.value.sheet!!.pendingImage)
@@ -555,7 +603,7 @@ class ShareHitViewModelTest {
     @Test
     fun `con Limpio A y Limpio B cualquier destino genera ese formato sin pedir el total`() = runTest(dispatcher) {
         listOf(1 to ShareHitVideoFormat.CleanA, 2 to ShareHitVideoFormat.CleanB).forEach { (page, format) ->
-            ShareHitDestination.entries.forEach { destination ->
+            SENDING.forEach { destination ->
                 val generator = FakeGenerator()
                 val vm = vm(generator = generator)
                 vm.share(figmaHit())
@@ -563,8 +611,7 @@ class ShareHitViewModelTest {
                 assertTrue(vm.state.value.sheet!!.canShare)
                 vm.events.test {
                     vm.onAction(ShareHitAction.ShareTo(destination))
-                    assertNull(vm.state.value.sheet)
-                    assertEquals(ShareHitEvent.Share(generator.file), awaitItem())
+                    assertEquals(systemVideo(generator), awaitItem())
                 }
                 assertEquals(listOf(format), generator.formats)
                 // Los Limpios no llevan tarjeta: sin «de N».
@@ -621,9 +668,253 @@ class ShareHitViewModelTest {
         assertTrue(ranking.queries.isEmpty())
     }
 
+    // Destinos de verdad (F15.13d, SHR-15/16, B26)
+
+    @Test
+    fun `TikTok y WhatsApp mandan el video directo a su app si esta`() = runTest(dispatcher) {
+        val apps = FakeApps(mapOf(ShareApp.TikTok to "com.zhiliaoapp.musically", ShareApp.WhatsApp to "com.whatsapp"))
+        listOf(
+            ShareHitDestination.TikTok to "com.zhiliaoapp.musically",
+            ShareHitDestination.WhatsApp to "com.whatsapp",
+        ).forEach { (destination, packageName) ->
+            val generator = FakeGenerator()
+            val vm = vm(generator = generator, apps = apps)
+            vm.share(figmaHit())
+            vm.events.test {
+                vm.onAction(ShareHitAction.ShareTo(destination))
+                assertEquals(
+                    ShareHitEvent.Send(ShareHitMedia.Video(generator.file), ShareHitTarget.App(packageName)),
+                    awaitItem(),
+                )
+            }
+        }
+        // Se pregunta por el tipo que se manda.
+        assertEquals(listOf(ShareApp.TikTok to "video/mp4", ShareApp.WhatsApp to "video/mp4"), apps.asked)
+    }
+
+    @Test
+    fun `Mas va siempre a la hoja del sistema aunque esten las apps`() = runTest(dispatcher) {
+        val apps = FakeApps(ShareApp.entries.associateWith { "pkg.${it.name}" }, instagramAppId = "123")
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator, apps = apps)
+        vm.events.test {
+            vm.shareEpic(figmaHit())
+            assertEquals(systemVideo(generator), awaitItem())
+        }
+        assertTrue(apps.asked.isEmpty())
+    }
+
+    @Test
+    fun `Stories sin App ID manda el archivo a Instagram como el cromo y sin Instagram a la hoja del sistema`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val vm = vm(generator = generator, apps = FakeApps(mapOf(ShareApp.Instagram to "com.instagram.android")))
+        vm.share(figmaHit())
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
+            assertEquals(
+                ShareHitEvent.Send(ShareHitMedia.Video(generator.file), ShareHitTarget.App("com.instagram.android")),
+                awaitItem(),
+            )
+        }
+        val without = vm(generator = generator)
+        without.share(figmaHit())
+        without.events.test {
+            without.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
+            assertEquals(systemVideo(generator), awaitItem())
+        }
+    }
+
+    @Test
+    fun `Stories con App ID abre el editor de Stories con el video y con Minimal como sticker`() = runTest(dispatcher) {
+        val apps = FakeApps(mapOf(ShareApp.Instagram to "com.instagram.android"), instagramAppId = "123")
+        val story = ShareHitTarget.InstagramStory("com.instagram.android", "123")
+        val generator = FakeGenerator()
+        val images = FakeImages()
+        val vm = vm(generator = generator, images = images, apps = apps)
+        vm.share(figmaHit())
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
+            assertEquals(ShareHitEvent.Send(ShareHitMedia.Video(generator.file), story), awaitItem())
+            vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+            vm.onAction(ShareHitAction.SelectPage(2))
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Stories))
+            assertEquals(ShareHitEvent.RenderImage(ShareHitImageFormat.Minimal), awaitItem())
+            vm.onImageRendered(ShareHitImageFormat.Minimal, png)
+            assertEquals(ShareHitEvent.Send(ShareHitMedia.Image(images.uri, ShareHitImageFormat.Minimal), story), awaitItem())
+        }
+        assertEquals(ShareApp.Instagram to "image/png", apps.asked.last())
+    }
+
+    @Test
+    fun `una imagen va directa a WhatsApp si esta`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images, apps = FakeApps(mapOf(ShareApp.WhatsApp to "com.whatsapp")))
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.WhatsApp))
+            awaitItem()
+            vm.onImageRendered(ShareHitImageFormat.DarkCard, png)
+            assertEquals(
+                ShareHitEvent.Send(ShareHitMedia.Image(images.uri, ShareHitImageFormat.DarkCard), ShareHitTarget.App("com.whatsapp")),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `Guardar un video lo genera con Preparando y lo deja en la galeria con su aviso`() = runTest(dispatcher) {
+        val generator = FakeGenerator().apply { gate = CompletableDeferred() }
+        val images = FakeImages()
+        val vm = vm(generator = generator, images = images)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectPage(2))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            runCurrent()
+            assertEquals(0.4f, vm.state.value.preparing)
+            generator.gate!!.complete(Unit)
+            assertEquals(ShareHitEvent.Saved(video = true, uri = images.galleryUri), awaitItem())
+        }
+        assertEquals(listOf(ShareHitVideoFormat.CleanB), generator.formats)
+        assertEquals(listOf("hitbosss-hit-812.mp4" to generator.file), images.savedVideos)
+        assertTrue(images.shared.isEmpty())
+        assertNull(vm.state.value.preparing)
+        assertTrue(vm.state.value.sheet != null)
+    }
+
+    @Test
+    fun `si no se puede guardar el video avisa sin Ajustes`() = runTest(dispatcher) {
+        val vm = vm(images = FakeImages(saveFailure = IOException("sin espacio")))
+        vm.share(figmaHit())
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            assertEquals(ShareHitEvent.SaveFailed(permissionDenied = false), awaitItem())
+        }
+        assertNull(vm.state.value.preparing)
+    }
+
+    @Test
+    fun `Guardar una imagen la deja en la galeria con su aviso y no la comparte`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.onAction(ShareHitAction.SelectPage(1))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            assertEquals(ShareHitEvent.RenderImage(ShareHitImageFormat.LightCard), awaitItem())
+            vm.onImageRendered(ShareHitImageFormat.LightCard, png)
+            assertEquals(ShareHitEvent.Saved(video = false, uri = images.galleryUri), awaitItem())
+        }
+        assertEquals(listOf("hitbosss-hit-812-card-light.png"), images.saved)
+        assertTrue(images.shared.isEmpty())
+        assertTrue(vm.state.value.sheet!!.canShare)
+    }
+
+    @Test
+    fun `si no se puede guardar la imagen avisa y se puede volver a intentar`() = runTest(dispatcher) {
+        val vm = vm(images = FakeImages(saveFailure = IOException("sin espacio")))
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            awaitItem()
+            vm.onImageRendered(ShareHitImageFormat.DarkCard, png)
+            assertEquals(ShareHitEvent.SaveFailed(permissionDenied = false), awaitItem())
+        }
+        assertTrue(vm.state.value.sheet!!.canShare)
+    }
+
+    @Test
+    fun `sin permiso de la galeria avisa con Ajustes y no guarda nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator()
+        val images = FakeImages()
+        val vm = vm(generator = generator, images = images)
+        vm.share(figmaHit())
+        vm.events.test {
+            vm.onAction(ShareHitAction.SavePermissionDenied)
+            assertEquals(ShareHitEvent.SaveFailed(permissionDenied = true), awaitItem())
+        }
+        assertTrue(generator.calls.isEmpty())
+        assertTrue(images.saved.isEmpty() && images.savedVideos.isEmpty())
+    }
+
+    @Test
+    fun `si falla el video vuelve la hoja con el error y Reintentar repite el mismo formato y destino`() = runTest(dispatcher) {
+        val generator = FakeGenerator().apply { failures += IOException("Media3") }
+        val vm = vm(generator = generator, apps = FakeApps(mapOf(ShareApp.TikTok to "tiktok")))
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.SelectPage(1))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.TikTok))
+            assertTrue(awaitItem() is ShareHitEvent.PrepareFailed)
+            assertNull(vm.state.value.preparing)
+            assertTrue(vm.state.value.sheet != null)
+            // El usuario pasa a otro formato antes de tocar «Reintentar»: se repite el que falló.
+            vm.onAction(ShareHitAction.SelectPage(0))
+            vm.onAction(ShareHitAction.Retry)
+            assertEquals(ShareHitEvent.Send(ShareHitMedia.Video(generator.file), ShareHitTarget.App("tiktok")), awaitItem())
+        }
+        assertEquals(listOf(ShareHitVideoFormat.CleanA, ShareHitVideoFormat.CleanA), generator.formats)
+    }
+
+    @Test
+    fun `Reintentar sin un error antes o tras cerrar la hoja no hace nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator().apply { failures += IOException("Media3") }
+        val vm = vm(generator = generator)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.Retry)
+        runCurrent()
+        assertTrue(generator.calls.isEmpty())
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+            awaitItem()
+        }
+        vm.onAction(ShareHitAction.Close)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.Retry)
+        runCurrent()
+        assertEquals(1, generator.calls.size)
+    }
+
+    @Test
+    fun `mientras se prepara un video los destinos no hacen nada`() = runTest(dispatcher) {
+        val generator = FakeGenerator().apply { gate = CompletableDeferred() }
+        val vm = vm(generator = generator)
+        vm.share(figmaHit())
+        vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+        runCurrent()
+        vm.onAction(ShareHitAction.SelectTab(ShareHitTab.Image))
+        vm.events.test {
+            vm.onAction(ShareHitAction.ShareTo(ShareHitDestination.Save))
+            runCurrent()
+            expectNoEvents()
+        }
+        assertEquals(1, generator.calls.size)
+    }
+
+    @Test
+    fun `abrir la hoja limpia lo compartido hace mas de un dia`() = runTest(dispatcher) {
+        val images = FakeImages()
+        val vm = vm(images = images)
+        vm.share(figmaHit())
+        runCurrent()
+        assertEquals(1, images.pruned)
+        vm.onAction(ShareHitAction.Close)
+        vm.share(812)
+        runCurrent()
+        assertEquals(2, images.pruned)
+    }
+
     /** Lo de antes de la hoja: abrirla y pulsar «Más» con Épico. */
     private fun ShareHitViewModel.shareEpic(hit: HitDetail) {
         share(hit)
         onAction(ShareHitAction.ShareTo(ShareHitDestination.More))
+    }
+
+    private companion object {
+        /** Los destinos que mandan el archivo a otra app (todos menos Guardar). */
+        val SENDING = ShareHitDestination.entries - ShareHitDestination.Save
     }
 }

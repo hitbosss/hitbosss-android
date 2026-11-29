@@ -27,19 +27,21 @@ import java.io.IOException
 
 /**
  * El generador de Compartir Hit sin Media3 (montaje falso): un vídeo a la vez, carpeta de trabajo propia, el MP4 en
- * `shared/` solo al terminar, el vídeo crudo si el montaje falla y, sobre todo, «cancelar y volver a compartir
+ * `files/shared/` solo al terminar (fuera de la caché, F15.13d), el vídeo crudo si el montaje falla y, sobre todo, «cancelar y volver a compartir
  * enseguida»: el segundo acaba bien aunque el primero tarde en deshacerse, y del primero no queda nada.
  */
 @RunWith(AndroidJUnit4::class)
 class Media3ShareHitVideoGeneratorTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val shared get() = File(context.cacheDir, "shared")
+    private val shared get() = File(context.filesDir, "shared")
+    private val legacyShared get() = File(context.cacheDir, "shared")
     private val work get() = File(context.cacheDir, "share_hit")
 
     @Before
     fun clean() {
         shared.deleteRecursively()
+        legacyShared.deleteRecursively()
         work.deleteRecursively()
     }
 
@@ -114,15 +116,18 @@ class Media3ShareHitVideoGeneratorTest {
     }
 
     @Test
-    fun `borra el video anterior y lo que dejaba la 3x, pero no el cromo`() = runBlocking {
+    fun `borra el video anterior, la carpeta de la cache de antes y lo que dejaba la 3x, pero no el cromo`() = runBlocking {
         shared.mkdirs()
         val old = listOf("hitbosss-hit-7.mp4", "hitbosss-hit-7-epic.mp4", "hitbosss-hit-812-clean-a.mp4", "Hitbosss-Export-1700000000000.mp4", "Hitbosss-Source-1700000000000.mp4", "outro_1700000000000.png")
             .map { File(shared, it).apply { writeText("viejo") } }
         val card = File(shared, "hitbosss-cromo-marcos_vidal.png").apply { writeText("cromo") }
         File(work, "muerto").mkdirs()
+        // Lo que se compartía antes en la caché.
+        File(legacyShared.apply { mkdirs() }, "hitbosss-hit-5-epic.mp4").writeText("viejo")
 
         generator(Montage()).generate(figmaHit(), ShareHitVideoFormat.CleanB, null) {}
 
+        assertFalse(legacyShared.exists())
         old.forEach { assertFalse(it.name, it.exists()) }
         assertTrue(card.exists())
         assertEquals(listOf("hitbosss-cromo-marcos_vidal.png", "hitbosss-hit-812-clean-b.mp4"), shared.list()!!.sorted())

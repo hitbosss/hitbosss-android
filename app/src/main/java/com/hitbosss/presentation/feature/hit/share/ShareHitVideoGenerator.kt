@@ -9,6 +9,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.hitbosss.R
+import com.hitbosss.core.media.AndroidImageExporter
 import com.hitbosss.core.video.PublishedVideoDownloader
 import com.hitbosss.core.video.VideoUnavailableException
 import com.hitbosss.domain.model.HitDetail
@@ -33,7 +34,7 @@ data class ShareHitVideo(val file: File, val branded: Boolean)
 /** Genera el vídeo de Compartir Hit de un Hit publicado, en uno de sus formatos (SHR-15). */
 interface ShareHitVideoGenerator {
     /**
-     * Baja el vídeo de [hit], lo monta en [format] y lo deja en la caché que publica el FileProvider (`shared/`, un
+     * Baja el vídeo de [hit], lo monta en [format] y lo deja en `files/shared/` (la publica el FileProvider; un
      * fichero por Hit y formato). Si el montaje falla, devuelve el vídeo sin capas (`branded = false`). Sin vídeo, o si
      * el servidor no lo da (403 = URL caducada), [VideoUnavailableException]; sin red, [IOException].
      *
@@ -61,10 +62,10 @@ fun interface ShareHitMontage {
  * «Hit publicado» tienen cada uno su ViewModel): el siguiente espera a que el anterior acabe o termine de deshacerse
  * al cancelarlo (la descarga para en el siguiente bloque; el Transformer se cancela antes de soltar el turno). Cada
  * vídeo trabaja en su carpeta `cache/share_hit/<uuid>/` y, al terminar, se mueve a
- * `cache/shared/hitbosss-hit-<id>-<formato>.mp4`
- * (lo que publica el FileProvider): ahí nunca hay un MP4 a medias. Antes de cada vídeo se borran los anteriores, las
- * carpetas de trabajo que quedaran (un proceso muerto) y lo que dejaba el export de la 3.x (`Hitbosss-Export-*`,
- * `Hitbosss-Source-*`, `outro_*`, con marca de tiempo y sin límite): la caché no crece.
+ * `files/shared/hitbosss-hit-<id>-<formato>.mp4` (lo que publica el FileProvider, fuera de la caché para que el
+ * sistema no lo borre con el disco casi lleno): ahí nunca hay un MP4 a medias. Antes de cada vídeo se borran los
+ * anteriores, las carpetas de trabajo que quedaran (un proceso muerto), la carpeta `cache/shared/` de antes y lo que
+ * dejaba el export de la 3.x (`Hitbosss-Export-*`, `Hitbosss-Source-*`, `outro_*`): no crece.
  */
 @Singleton
 class Media3ShareHitVideoGenerator internal constructor(
@@ -88,8 +89,8 @@ class Media3ShareHitVideoGenerator internal constructor(
         val url = hit.videoUrl?.takeIf { it.isNotBlank() } ?: throw VideoUnavailableException(message = "Hit sin vídeo")
         return turn.withLock {
             val root = File(context.cacheDir, WORK_DIR)
-            val sharedDir = File(context.cacheDir, SHARED_DIR)
-            withContext(Dispatchers.IO) { clean(root, sharedDir) }
+            val sharedDir = AndroidImageExporter.shareDir(context)
+            withContext(Dispatchers.IO) { clean(root, sharedDir, File(context.cacheDir, LEGACY_SHARED_DIR)) }
             val workDir = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
             val source = File(workDir, SOURCE_NAME)
             val exported = File(workDir, EXPORT_NAME)
@@ -127,22 +128,28 @@ class Media3ShareHitVideoGenerator internal constructor(
         val avatar = plan.profilePic?.let { loadShareHitAvatar(context, it) }
         // El idioma de los recursos (es/en), como `hbResourceLocale`.
         val locale = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
-        val renderer = ShareHitFrameRenderer(plan, ShareHitTexts.from(context, plan, locale), ShareHitArt.load(context), avatar)
+        // Decodificar los dibujos de la marca es trabajo de CPU: fuera del hilo principal.
+        val renderer = withContext(Dispatchers.Default) {
+            ShareHitFrameRenderer(plan, ShareHitTexts.from(context, plan, locale), ShareHitArt.load(context), avatar)
+        }
         ShareHitVideoComposer(context).compose(source, plan, renderer, lastFrame, workDir, output) { progress ->
             onProgress(DOWNLOAD_SHARE + (1f - DOWNLOAD_SHARE) * progress)
         }
     }
 
-    private fun clean(root: File, sharedDir: File) {
+    private fun clean(root: File, sharedDir: File, legacySharedDir: File) {
         root.deleteRecursively()
         root.mkdirs()
         sharedDir.mkdirs()
         sharedDir.listFiles()?.filter { file -> LEFTOVERS.any { it.matches(file.name) } }?.forEach { it.delete() }
+        // Lo que compartían las versiones anteriores, en la caché.
+        legacySharedDir.deleteRecursively()
     }
 
     internal companion object {
         const val WORK_DIR = "share_hit"
-        const val SHARED_DIR = "shared"
+        /** Donde se compartía hasta F15.13d (`cache/shared/`): se borra entero. */
+        const val LEGACY_SHARED_DIR = "shared"
         const val SOURCE_NAME = "source.mp4"
         const val EXPORT_NAME = "export.mp4"
 

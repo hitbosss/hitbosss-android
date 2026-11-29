@@ -4,10 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -40,7 +37,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -52,10 +48,13 @@ import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
-import com.hitbosss.presentation.feature.hit.share.ShareDestination
-import com.hitbosss.presentation.feature.hit.share.performSuccessHaptic
 import com.hitbosss.presentation.feature.share.OffscreenCapture
 import com.hitbosss.presentation.feature.share.OffscreenImage
+import com.hitbosss.presentation.feature.share.ResetFor
+import com.hitbosss.presentation.feature.share.ShareDestination
+import com.hitbosss.presentation.feature.share.needsGalleryPermission
+import com.hitbosss.presentation.feature.share.openAppSettings
+import com.hitbosss.presentation.feature.share.performSuccessHaptic
 import com.hitbosss.presentation.feature.share.rememberOffscreenCapture
 import com.hitbosss.presentation.feature.share.toPngImage
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
@@ -236,7 +235,7 @@ fun ProfileCardSheet(
 /** Dibuja el cromo a 1080 × 1920 fuera de la pantalla ([OffscreenImage]) para sacar el PNG; espera a la foto. */
 @Composable
 fun ProfileCardOffscreen(card: HbProfileCardContent, capture: OffscreenCapture) {
-    LaunchedEffect(card.photoUrl) { capture.ready = card.photoUrl == null }
+    capture.ResetFor(card.photoUrl, waitForPhoto = card.photoUrl != null)
     OffscreenImage(capture, PROFILE_CARD_WIDTH_PX, PROFILE_CARD_HEIGHT_PX) {
         HbProfileCard(card, Modifier.fillMaxSize(), export = true, onPhotoSettled = { capture.ready = true })
     }
@@ -258,18 +257,6 @@ private fun Context.shareCardImage(event: ProfileCardEvent.ShareImage, text: Str
         startActivity(Intent(intent).setPackage(app))
     } catch (_: ActivityNotFoundException) {
         runCatching { startActivity(Intent.createChooser(intent, null)) }
-    }
-}
-
-/** Android 8–9 sin el permiso de escribir en la galería (en 10+ MediaStore no lo pide). */
-private fun Context.needsGalleryPermission(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-        ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-
-/** Ajustes del sistema de la app, para conceder el permiso denegado (PRF-03.4). */
-private fun Context.openAppSettings() {
-    runCatching {
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
 }
 

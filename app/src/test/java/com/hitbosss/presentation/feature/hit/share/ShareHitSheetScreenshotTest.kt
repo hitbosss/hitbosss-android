@@ -43,7 +43,8 @@ import org.robolectric.annotation.GraphicsMode
  * estados sin dibujo: leyendo el Hit (desde el modal «Hit publicado») y el aviso «Enlace copiado» (17.2, hasta Android
  * 12). Las vistas previas de vídeo las pinta el renderer del vídeo sobre un fotograma fijo (la foto de Press banca del
  * Figma, como sus vistas previas de Marcos); las de imagen, la misma pieza que el PNG (F15.13c). Y el Hit ya leído con
- * las vistas previas de vídeo aún sin pintar.
+ * las vistas previas de vídeo aún sin pintar. Y el Flujo 16: «Preparando tu vídeo» (16.2), el error con «Reintentar»
+ * (16.6) y «Vídeo guardado en la galería» (16.7).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,7 +69,15 @@ class ShareHitSheetScreenshotTest {
             .mapValues { it.value.asImageBitmap() }
     }
 
-    private fun capture(sheet: ShareHitSheet, toast: String? = null, withPreviews: Boolean = true) {
+    /** Un aviso de la hoja: tipo, texto y acción. */
+    private data class Toast(val type: HbToastType, val message: String, val action: String? = null)
+
+    private fun capture(
+        sheet: ShareHitSheet,
+        toast: Toast? = null,
+        withPreviews: Boolean = true,
+        preparing: Float? = null,
+    ) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             HbTheme {
@@ -88,13 +97,18 @@ class ShareHitSheetScreenshotTest {
                         )
                     }
                     val toasts = remember { SnackbarHostState() }
-                    if (toast != null) LaunchedEffect(Unit) { toasts.showHbToast(HbToastType.Success, toast) }
-                    ShareHitSheet(
-                        sheet = sheet,
-                        toasts = toasts,
-                        onAction = {},
-                        videoPreviews = sheet.hit?.takeIf { withPreviews }?.let { previews(it, sheet.rankingTotal) },
-                    )
+                    if (toast != null) LaunchedEffect(Unit) { toasts.showHbToast(toast.type, toast.message, toast.action) }
+                    if (preparing != null) {
+                        // 16.2: el diálogo sobre Ver Hit; la hoja, oculta mientras.
+                        ShareHitPreparingDialog(progress = { preparing }, onCancel = {})
+                    } else {
+                        ShareHitSheet(
+                            sheet = sheet,
+                            toasts = toasts,
+                            onAction = {},
+                            videoPreviews = sheet.hit?.takeIf { withPreviews }?.let { previews(it, sheet.rankingTotal) },
+                        )
+                    }
                 }
             }
         }
@@ -176,9 +190,33 @@ class ShareHitSheetScreenshotTest {
     fun previewsPendingDark() = capture(open, withPreviews = false)
 
     @Test @Config(qualifiers = LIGHT)
-    fun linkCopiedLight() = capture(open, toast = "Enlace copiado")
+    fun linkCopiedLight() = capture(open, toast = Toast(HbToastType.Success, "Enlace copiado"))
+
+    // Flujo 16 (F15.13d): 16.2 «Preparando tu vídeo» (la barra a 150 de 252, como el Figma), 16.6 error con
+    // «Reintentar» y 16.7 «Vídeo guardado en la galería» con «Ver», las dos sobre la hoja en Limpio B.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun preparingLight() = capture(open, preparing = PREPARING)
+
+    @Test @Config(qualifiers = DARK)
+    fun preparingDark() = capture(open, preparing = PREPARING)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun prepareErrorLight() = capture(open.copy(videoPage = 2), toast = PREPARE_ERROR)
+
+    @Test @Config(qualifiers = DARK)
+    fun prepareErrorDark() = capture(open.copy(videoPage = 2), toast = PREPARE_ERROR)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun videoSavedLight() = capture(open.copy(videoPage = 2), toast = VIDEO_SAVED)
+
+    @Test @Config(qualifiers = DARK)
+    fun videoSavedDark() = capture(open.copy(videoPage = 2), toast = VIDEO_SAVED)
 
     private companion object {
+        const val PREPARING = 150f / 252f
+        val PREPARE_ERROR = Toast(HbToastType.Error, "No se pudo preparar el vídeo. Inténtalo de nuevo.", "Reintentar")
+        val VIDEO_SAVED = Toast(HbToastType.Success, "Vídeo guardado en la galería", "Ver")
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
     }
