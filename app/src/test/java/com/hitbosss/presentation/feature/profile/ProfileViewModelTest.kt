@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.hitbosss.R
 import com.hitbosss.core.RefreshCoordinator
+import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.ExerciseProgress
@@ -286,6 +287,33 @@ class ProfileViewModelTest {
 
         assertEquals(2, profiles.userCalls.size)
     }
+
+    @Test
+    fun `tras borrar o editar un peso la ficha enseña el nuevo sin reabrir, tambien con una carga en curso (F15-17)`() =
+        runTest(dispatcher) {
+            val profiles = FakeProfiles()
+            val vm = viewModel(profiles)
+            advanceUntilIdle()
+            assertEquals(Weight(92.4, WeightUnit.Kg), vm.state.value.loaded().user.weight)
+
+            // Editar en Físico › Más detalles (Body) mientras ya hay una carga en camino con el peso de antes.
+            val gate = CompletableDeferred<Unit>()
+            profiles.userGate = gate
+            refresh.onHitUploaded()
+            advanceUntilIdle()
+            refresh.invalidateProfile(RefreshReason.Body)
+            profiles.userGate = null
+            profiles.user = Result.success(ProfileFixtures.user().copy(weight = Weight(90.0, WeightUnit.Kg)))
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(Weight(90.0, WeightUnit.Kg), vm.state.value.loaded().user.weight)
+
+            // Borrar el peso (Body) sin otra carga: se vuelve a pedir y se pinta.
+            profiles.user = Result.success(ProfileFixtures.user().copy(weight = Weight(88.5, WeightUnit.Kg)))
+            refresh.invalidateProfile(RefreshReason.Body)
+            advanceUntilIdle()
+            assertEquals(Weight(88.5, WeightUnit.Kg), vm.state.value.loaded().user.weight)
+        }
 
     @Test
     fun `sin sesión no pide nada y enseña el error`() = runTest(dispatcher) {

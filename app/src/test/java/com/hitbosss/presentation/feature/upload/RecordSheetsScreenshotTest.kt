@@ -123,6 +123,14 @@ class RecordSheetsScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun editDark() { setScreen(figma(UploadHitSheet.EditRecord)); capture() }
 
+    // F15.17 (sin Figma): total por encima del tope, campo en error y «Guardar cambios» desactivado.
+
+    @Test @Config(qualifiers = LIGHT)
+    fun editOverMaxLight() { setScreen(figma(UploadHitSheet.EditRecord, editTotal = "5600")); capture() }
+
+    @Test @Config(qualifiers = DARK)
+    fun editOverMaxDark() { setScreen(figma(UploadHitSheet.EditRecord, editTotal = "5600")); capture() }
+
     @Test @Config(qualifiers = LIGHT)
     fun editErrorLight() {
         setScreen(figma(UploadHitSheet.EditRecord, editError = "Sin conexión. Revisa tu conexión a internet."))
@@ -150,6 +158,7 @@ class RecordSheetsScreenshotTest {
             mark: RecordMark? = RecordMark.NewBest(Weight(7.5, kg)),
             trainingId: Long? = 31,
             editError: String? = null,
+            editTotal: String = "180",
         ): UploadHitUiState {
             val record = SavedRecord(
                 exercise = ExerciseId.Squat,
@@ -176,7 +185,7 @@ class RecordSheetsScreenshotTest {
                 pendingCount = 2,
                 sheet = sheet,
                 savedRecord = record.takeIf { sheet != null },
-                recordEdit = RecordEdit(total = "180", date = JUNE_30, error = editError)
+                recordEdit = RecordEdit(total = editTotal, date = JUNE_30, error = editError)
                     .takeIf { sheet == UploadHitSheet.EditRecord },
             )
         }

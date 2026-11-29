@@ -307,6 +307,70 @@ class UploadHitViewModelTest {
     }
 
     @Test
+    fun `por encima de 500 kg hay error, ni nivel ni tag, y no se graba ni se guarda el registro (F15-17)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository()
+        val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
+        val vm = viewModel(hits, metrics = metrics)
+        advanceUntilIdle()
+
+        // 480 + 20 = 500: justo el tope, vale.
+        vm.type(WeightField.Plates, "480")
+        assertFalse(vm.state.value.overMax)
+        assertTrue(vm.state.value.canRecord)
+        // 481 se redondea a 480 al grabar: tampoco pasa (se mira como se mandará).
+        vm.type(WeightField.Plates, "481")
+        assertFalse(vm.state.value.overMax)
+        // 5600 (el hallazgo de F14.3): error también mientras se escribe, con el foco en Discos.
+        vm.onAction(UploadHitAction.FocusChanged(WeightField.Plates, focused = true))
+        vm.type(WeightField.Plates, "5600")
+        val s = vm.state.value
+        assertTrue(s.overMax)
+        assertEquals(Weight(500.0, kg), s.maxTotal)
+        assertFalse(s.canRecord)
+        assertFalse(s.canSaveRecord)
+        assertNull(s.level)
+        assertNull(s.comparison)
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            vm.onAction(UploadHitAction.SaveAsRecord)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertTrue(metrics.created.isEmpty())
+        assertNull(vm.state.value.sheet)
+        // También la barra cuenta: 480 + 22,5 pasa el tope.
+        vm.type(WeightField.Plates, "480")
+        vm.type(WeightField.Bar, "22,5")
+        assertTrue(vm.state.value.overMax)
+    }
+
+    @Test
+    fun `en libras el tope es 1102 lb`() = runTest(dispatcher) {
+        val users = FakeUsers(system = "imperial", user = Result.success(summary(unit = WeightUnit.Lbs, record = null)))
+        val vm = viewModel(users = users)
+        advanceUntilIdle()
+
+        assertEquals(Weight(1102.0, WeightUnit.Lbs), vm.state.value.maxTotal)
+        // 1055 + 45 = 1100: vale; 1060 + 45 = 1105: no.
+        vm.type(WeightField.Plates, "1055")
+        assertTrue(vm.state.value.canRecord)
+        vm.type(WeightField.Plates, "1060")
+        assertTrue(vm.state.value.overMax)
+        assertFalse(vm.state.value.canRecord)
+    }
+
+    @Test
+    fun `un registro de mas de 500 kg que se convierte en Hit abre con el error`() = runTest(dispatcher) {
+        val vm = viewModel(
+            args = mapOf(Routes.UploadHit.UNIT to "kg", Routes.UploadHit.BAR to "20", Routes.UploadHit.PLATES to "600"),
+        )
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.overMax)
+        assertFalse(vm.state.value.canRecord)
+    }
+
+    @Test
     fun `Grabar redondea y pasa a grabar con el total y el desglose`() = runTest(dispatcher) {
         val hits = FakeHits().apply { lastLoads[ExerciseId.Squat] = load(20.0, 160.0) }
         val vm = viewModel(hits)
@@ -608,6 +672,29 @@ class UploadHitViewModelTest {
         assertEquals(load(20.0, 160.0).getOrThrow(), metrics.updates.last().load)
         val sentAt = metrics.updates.last().performedAt!!
         assertTrue(kotlin.math.abs(sentAt - (performedAt - 86_400)) <= 3_700)
+    }
+
+    @Test
+    fun `editar el total por encima de 500 kg no se guarda (F15-17)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+
+        vm.onAction(UploadHitAction.ChangeRecordTotal("501"))
+        // 501 se guardaría como 500: vale.
+        assertFalse(vm.state.value.recordEdit!!.exceedsMax(kg))
+        vm.onAction(UploadHitAction.ChangeRecordTotal("5600"))
+        assertTrue(vm.state.value.recordEdit!!.exceedsMax(kg))
+        vm.events.test {
+            vm.onAction(UploadHitAction.SaveRecordEdit)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertTrue(metrics.updates.isEmpty())
+        assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
+        assertFalse(vm.state.value.recordEdit!!.saving)
     }
 
     @Test

@@ -46,10 +46,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +66,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.core.format.formatWeightValue
+import com.hitbosss.core.format.symbol
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.hbRipple
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -74,9 +81,11 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
  * Desglose del peso de Subir Hit (upload.md «Componentes propios del área», UPL-09.1, UPL-10): tarjeta con borde y
  * radio 20, cabecera «Desglose del peso» con la «i» (abre la ayuda, UPL-10.A2) y los dos campos, Discos + Barra
  * ([HbWeightTile]). Discos pasa a Barra con «Siguiente» y Barra cierra el teclado con «Listo» (UPL-10.1–10.5). Con
- * [platesError], el tile de Discos con el borde de error y la línea «Añade el peso de los discos» (UPL-10.A1).
+ * [platesError], el tile de Discos con el borde de error y la línea «Añade el peso de los discos» (UPL-10.A1). Con
+ * [maxError] (el total pasa del tope, F15.17, sin Figma), los dos tiles con el borde de error y esa línea, igual que
+ * UPL-10.A1.
  *
- * @param unit «kg»/«lbs» (en mayúsculas por el estilo).
+ * @param unit la del usuario: su símbolo («kg»/«lbs», en mayúsculas por el estilo) y, para TalkBack, su nombre.
  * @param onFocusChange un campo gana o pierde el foco (el ViewModel redondea al perderlo).
  * @param onDone «Listo» en Barra: quien llama quita el foco.
  */
@@ -84,8 +93,9 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 internal fun HbWeightBreakdown(
     plates: String,
     bar: String,
-    unit: String,
+    unit: WeightUnit,
     platesError: Boolean,
+    maxError: String?,
     onWeightChange: (WeightField, String) -> Unit,
     onFocusChange: (WeightField, Boolean) -> Unit,
     onInfo: () -> Unit,
@@ -96,6 +106,8 @@ internal fun HbWeightBreakdown(
     val shape = RoundedCornerShape(CARD_RADIUS)
     val barFocus = remember { FocusRequester() }
     val infoLabel = stringResource(R.string.upload_help_title)
+    val symbol = unit.symbol
+    val platesRequired = stringResource(R.string.upload_plates_required)
     Column(
         modifier
             .fillMaxWidth()
@@ -129,11 +141,12 @@ internal fun HbWeightBreakdown(
         ) {
             HbWeightTile(
                 text = plates,
-                unit = unit,
+                unit = symbol,
                 label = stringResource(R.string.upload_plates),
+                valueDescription = spokenValue(plates, unit),
                 image = painterResource(R.drawable.im_upload_plates),
                 imageWidth = PLATES_WIDTH,
-                error = platesError,
+                errorMessage = if (platesError) platesRequired else maxError,
                 imeAction = ImeAction.Next,
                 onImeAction = { barFocus.requestFocus() },
                 onTextChange = { onWeightChange(WeightField.Plates, it) },
@@ -149,11 +162,12 @@ internal fun HbWeightBreakdown(
             )
             HbWeightTile(
                 text = bar,
-                unit = unit,
+                unit = symbol,
                 label = stringResource(R.string.upload_bar),
+                valueDescription = spokenValue(bar, unit),
                 image = painterResource(R.drawable.im_upload_bar),
                 imageWidth = BAR_WIDTH,
-                error = false,
+                errorMessage = maxError,
                 imeAction = ImeAction.Done,
                 onImeAction = onDone,
                 onTextChange = { onWeightChange(WeightField.Bar, it) },
@@ -162,33 +176,54 @@ internal fun HbWeightBreakdown(
                 modifier = Modifier.weight(1f).testTag(UPLOAD_BAR_TAG),
             )
         }
-        if (platesError) {
-            Row(
-                Modifier.padding(top = HbSpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(HbIcons.Error), contentDescription = null, tint = c.contentError, modifier = Modifier.size(ERROR_ICON))
-                HbText(stringResource(R.string.upload_plates_required), HbTheme.type.bodyS, color = c.contentError)
-            }
-        }
+        if (platesError) ErrorLine(platesRequired)
+        if (maxError != null) ErrorLine(maxError)
+    }
+}
+
+/** Línea de error bajo los tiles (UPL-10.A1): icono (!) y el texto en color de error; TalkBack la lee al salir. */
+@Composable
+private fun ErrorLine(message: String) {
+    val c = HbTheme.colors
+    Row(
+        Modifier.padding(top = HbSpacing.sm).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(HbIcons.Error), contentDescription = null, tint = c.contentError, modifier = Modifier.size(ERROR_ICON))
+        HbText(message, HbTheme.type.bodyS, color = c.contentError)
+    }
+}
+
+/** Lo que dice TalkBack del valor de un tile: la cifra escrita (vacío, «0», como se ve) y la unidad hablada. */
+@Composable
+private fun spokenValue(text: String, unit: WeightUnit): String {
+    val value = text.ifEmpty { formatWeightValue(0.0, hbResourceLocale()) }
+    return when (unit) {
+        WeightUnit.Kg -> stringResource(R.string.upload_weight_tile_value_kg, value)
+        WeightUnit.Lbs -> stringResource(R.string.upload_weight_tile_value_lbs, value)
     }
 }
 
 /**
  * Un campo del desglose (Discos o Barra): tile gris de radio 16 con la imagen arriba, el valor (Figure/XL) con la
  * unidad y la etiqueta abajo. Se toca el tile entero: gana el foco con el valor seleccionado, para que la primera
- * tecla lo sustituya (UPL-10.1); borde azul de 2 con el foco y rojo-anaranjado con [error]. Vacío, «0» en gris.
+ * tecla lo sustituya (UPL-10.1); borde azul de 2 con el foco y rojo-anaranjado con [errorMessage]. Vacío, «0» en gris.
  * Teclado numérico con separador decimal.
+ *
+ * TalkBack (F15.17): sin foco, el tile es un solo nodo con [label] de nombre, [valueDescription] de valor, el error y
+ * la acción de tocar (da el foco al campo); la capa que recibe el toque y lo de dentro no salen aparte. Con el foco, el
+ * campo de texto (nombre [label], su texto, [valueDescription] con la unidad y el error).
  */
 @Composable
 internal fun HbWeightTile(
     text: String,
     unit: String,
     label: String,
+    valueDescription: String,
     image: Painter,
     imageWidth: Dp,
-    error: Boolean,
+    errorMessage: String?,
     imeAction: ImeAction,
     onImeAction: () -> Unit,
     onTextChange: (String) -> Unit,
@@ -204,18 +239,27 @@ internal fun HbWeightTile(
     if (field.text != text) field = TextFieldValue(text, TextRange(text.length))
     val borderColor = when {
         focused -> c.borderFocus
-        error -> c.borderError
+        errorMessage != null -> c.borderError
         else -> null
     }
     val figure = HbTheme.type.figureXl.style
-    Box(modifier.height(TILE_HEIGHT)) {
+    val tileSemantics = if (focused) {
+        Modifier
+    } else {
+        Modifier.clearAndSetSemantics {
+            contentDescription = label
+            stateDescription = valueDescription
+            if (errorMessage != null) error(errorMessage)
+            onClick { focusRequester.requestFocus(); true }
+        }
+    }
+    Box(modifier.height(TILE_HEIGHT).then(tileSemantics)) {
         Column(
             Modifier
                 .matchParentSize()
                 .clip(shape)
                 .background(c.bgMuted, shape)
-                .then(if (borderColor != null) Modifier.border(HbBorder.thick, borderColor, shape) else Modifier)
-                .semantics { if (error) error(label) },
+                .then(if (borderColor != null) Modifier.border(HbBorder.thick, borderColor, shape) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.padding(top = IMAGE_TOP).height(IMAGE_HEIGHT), contentAlignment = Alignment.Center) {
@@ -243,7 +287,12 @@ internal fun HbWeightTile(
                                         onFocusChange(state.isFocused)
                                     }
                                 }
-                                .semantics { contentDescription = label },
+                                .semantics {
+                                    contentDescription = label
+                                    // La cifra la lee TalkBack del texto; la unidad, de aquí («172,5 kilos»).
+                                    stateDescription = valueDescription
+                                    if (errorMessage != null) error(errorMessage)
+                                },
                             textStyle = figure.copy(color = c.contentPrimary),
                             singleLine = true,
                             cursorBrush = SolidColor(c.contentBrand),
@@ -258,11 +307,22 @@ internal fun HbWeightTile(
                         )
                     }
                     Spacer(Modifier.width(HbSpacing.xs2))
-                    HbText(unit, HbTheme.type.labelMSemiBold, color = c.contentSecondary, modifier = Modifier.alignByBaseline())
+                    HbText(
+                        unit,
+                        HbTheme.type.labelMSemiBold,
+                        color = c.contentSecondary,
+                        modifier = Modifier.alignByBaseline().clearAndSetSemantics {},
+                    )
                 }
             }
             Spacer(Modifier.weight(1f))
-            HbText(label, HbTheme.type.labelSSemiBold, color = c.contentSecondary, modifier = Modifier.padding(bottom = LABEL_BOTTOM))
+            // El nombre ya lo lleva el tile (sin foco) o el campo (con foco).
+            HbText(
+                label,
+                HbTheme.type.labelSSemiBold,
+                color = c.contentSecondary,
+                modifier = Modifier.padding(bottom = LABEL_BOTTOM).clearAndSetSemantics {},
+            )
         }
         // Sin foco, el tile entero recibe el toque (y no el campo: así no coloca el cursor y se queda todo seleccionado).
         if (!focused) {
@@ -321,9 +381,9 @@ private val LABEL_BOTTOM = 10.dp
 private fun HbWeightBreakdownPreview() {
     HbTheme {
         Column(Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md)) {
-            HbWeightBreakdown("160", "20", "kg", platesError = false, { _, _ -> }, { _, _ -> }, {}, {})
+            HbWeightBreakdown("160", "20", WeightUnit.Kg, platesError = false, maxError = null, { _, _ -> }, { _, _ -> }, {}, {})
             Spacer(Modifier.height(HbSpacing.md))
-            HbWeightBreakdown("", "20", "kg", platesError = true, { _, _ -> }, { _, _ -> }, {}, {})
+            HbWeightBreakdown("", "20", WeightUnit.Kg, platesError = true, maxError = null, { _, _ -> }, { _, _ -> }, {}, {})
         }
     }
 }

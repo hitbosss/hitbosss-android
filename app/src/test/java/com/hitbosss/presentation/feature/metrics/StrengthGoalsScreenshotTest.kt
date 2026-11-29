@@ -158,6 +158,18 @@ class StrengthGoalsScreenshotTest {
     fun hojaNuevoRegistroEscrita() =
         capture(bench.copy(sheet = StrengthSheet.NewRecord(form(ExerciseId.Squat, plates = "160", date = june30))), sheet = true)
 
+    // F15.17 (sin Figma): por encima del tope del Hit, Discos en error y «Guardar registro» desactivado.
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun hojaNuevoRegistroTope() =
+        capture(bench.copy(sheet = StrengthSheet.NewRecord(form(ExerciseId.Squat, plates = "5600", date = june30))), sheet = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun hojaNuevoRegistroTopeOscuro() =
+        capture(bench.copy(sheet = StrengthSheet.NewRecord(form(ExerciseId.Squat, plates = "5600", date = june30))), sheet = true)
+
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
     fun registroGuardado() = capture(bench.copy(sheet = StrengthSheet.Saved(saved)), sheet = true)

@@ -29,6 +29,9 @@
     <string name="upload_plates">Plates</string>
     <string name="upload_bar">Bar</string>
     <string name="upload_plates_required">Add the weight of the plates</string>
+    <string name="upload_weight_max">Total weight can\'t be more than %1$s</string>
+    <string name="upload_weight_tile_value_kg">%1$s kilos</string>
+    <string name="upload_weight_tile_value_lbs">%1$s pounds</string>
     <string name="upload_tag_beats">You beat your best · +%1$s</string>
     <string name="upload_tag_equals">You match your best</string>
     <string name="upload_tag_below">Below your best · −%1$s</string>

@@ -44,6 +44,11 @@
     <string name="upload_bar">Barra</string>
     <string name="upload_plus" translatable="false">+</string>
     <string name="upload_plates_required">Añade el peso de los discos</string>
+    <!-- Tope del peso de un Hit (F15.17, sin Figma). %1$s = el tope con su unidad («500 kg», «1102 lbs»). -->
+    <string name="upload_weight_max">El peso total no puede pasar de %1$s</string>
+    <!-- TalkBack: valor de las casillas Discos y Barra (F15.17). %1$s = la cifra («160», «0» si está vacía). -->
+    <string name="upload_weight_tile_value_kg">%1$s kilos</string>
+    <string name="upload_weight_tile_value_lbs">%1$s libras</string>
     <!-- Tags de la tarjeta Peso total (C1–C6). %1$s = diferencia con su unidad («7,5 kg»); el signo menos es U+2212. -->
     <string name="upload_tag_beats">Superas tu récord · +%1$s</string>
     <string name="upload_tag_equals">Igualas tu récord</string>

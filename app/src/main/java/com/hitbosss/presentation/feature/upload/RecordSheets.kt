@@ -43,6 +43,7 @@ import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbAlert
 import com.hitbosss.presentation.designsystem.components.HbAlertType
@@ -225,6 +226,8 @@ internal fun EditRecordSheet(
 ) {
     val dateText = edit.date.format(FIELD_DATE)
     val dateLabel = stringResource(R.string.upload_record_edit_date)
+    val overMax = edit.exceedsMax(unit)
+    val locale = hbResourceLocale()
     HbModalSheet(
         onDismissRequest = actions.onDismiss,
         title = stringResource(R.string.upload_record_edit_title),
@@ -248,7 +251,12 @@ internal fun EditRecordSheet(
             HbTextField(
                 value = edit.total,
                 onValueChange = actions.onTotalChange,
-                label = stringResource(R.string.upload_record_edit_total, unit.symbol.uppercase(hbResourceLocale())),
+                label = stringResource(R.string.upload_record_edit_total, unit.symbol.uppercase(locale)),
+                errorText = if (overMax) {
+                    stringResource(R.string.upload_weight_max, formatWeight(Weight(UploadWeights.maxTotal(unit), unit), locale))
+                } else {
+                    null
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.testTag(UPLOAD_RECORD_TOTAL_TAG),
             )
@@ -271,7 +279,7 @@ internal fun EditRecordSheet(
             HbButton(
                 text = stringResource(R.string.common_save_changes),
                 onClick = actions.onSave,
-                enabled = edit.totalValue != null,
+                enabled = edit.totalValue != null && !overMax,
                 loading = edit.saving,
                 modifier = Modifier.fillMaxWidth().testTag(UPLOAD_RECORD_SAVE_EDIT_TAG),
             )

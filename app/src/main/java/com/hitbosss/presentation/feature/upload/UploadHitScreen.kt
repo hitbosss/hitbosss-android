@@ -120,7 +120,7 @@ fun UploadHitRoute(
  * Subir Hit (upload.md UPL-09.1), pasiva, a pantalla completa sin barra de pestañas: cabecera con × y «Subir Hit»,
  * el ejercicio con su flecha (abre UPL-09.2), «Cómo grabar tu Hit», la tarjeta «Peso total» ([HbTotalWeightCard]) y el
  * desglose ([HbWeightBreakdown]); debajo, el aviso de Hits sin subir si hay alguno (UPL-14.1), «Grabar Hit» (gris con
- * el error de discos, UPL-10.A1), «Guardar como registro» y el texto de ayuda. Con el teclado abierto el contenido se
+ * el error de discos, UPL-10.A1, o con el total por encima del tope, F15.17), «Guardar como registro» y el texto de ayuda. Con el teclado abierto el contenido se
  * desplaza para que se vea el campo (UPL-10.1); tocar fuera de los campos cierra el teclado. Hojas: [UploadExerciseSheet]
  * y [WeightHelpSheet], «Registro guardado» ([RecordSavedSheet]) y «Editar registro» ([EditRecordSheet]); aviso de peso
  * corporal (B40) con el Dialog del DS.
@@ -137,7 +137,6 @@ fun UploadHitScreen(
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
     val focusManager = LocalFocusManager.current
-    val unit = state.unit.symbol
     Column(
         modifier
             .fillMaxSize()
@@ -166,8 +165,13 @@ fun UploadHitScreen(
             HbWeightBreakdown(
                 plates = state.plates,
                 bar = state.bar,
-                unit = unit,
+                unit = state.unit,
                 platesError = state.platesError,
+                maxError = if (state.overMax) {
+                    stringResource(R.string.upload_weight_max, formatWeight(state.maxTotal, hbResourceLocale()))
+                } else {
+                    null
+                },
                 onWeightChange = { field, text -> onAction(UploadHitAction.ChangeWeight(field, text)) },
                 onFocusChange = { field, focused -> onAction(UploadHitAction.FocusChanged(field, focused)) },
                 onInfo = { onAction(UploadHitAction.OpenWeightHelp) },

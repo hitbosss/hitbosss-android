@@ -2,8 +2,8 @@
 
 Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **886 claves** (873 nuevas y
-13 cambiadas) y **245 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **889 claves** (876 nuevas y
+13 cambiadas) y **248 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -27,7 +27,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Auth | 112 | 25 |
 | Ranking | 52 | 4 |
 | Ver Hit | 79 | 23 |
-| Subida | 114 | 26 |
+| Subida | 117 | 29 |
 | Perfil | 87 | 11 |
 | Progreso | 177 | 68 |
 | Ajustes | 135 | 22 |
@@ -35,7 +35,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Tutoriales | 21 | 1 |
 | DS | 55 | 17 |
 | Errores | 48 | 48 |
-| **Total** | **886** | **245** |
+| **Total** | **889** | **248** |
 
 Áreas por fichero: Auth = `strings_auth`, `strings_launch`, `strings_whatsnew`; Ver Hit = `strings_hit` +
 `strings_report`; Perfil = `strings_profile` + `strings_link` («Enlace no disponible», común a Perfil y Ver Hit); Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
@@ -358,6 +358,9 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `upload_plates` — es: «Discos» — en: «Plates»
 - `upload_bar` — es: «Barra» — en: «Bar»
 - `upload_plates_required` — es: «Añade el peso de los discos» — en: «Add the weight of the plates»
+- ⚠ `upload_weight_max` — es: «El peso total no puede pasar de %1$s» — en: «Total weight can't be more than %1$s» — ⚠ sin Figma (F15.17): tope de 500 kg / 1102 lbs en Subir Hit y en «Nuevo registro»; %1$s = «500 kg»
+- ⚠ `upload_weight_tile_value_kg` — es: «%1$s kilos» — en: «%1$s kilos» — ⚠ TalkBack sin Figma (F15.17): valor de las casillas Discos y Barra
+- ⚠ `upload_weight_tile_value_lbs` — es: «%1$s libras» — en: «%1$s pounds» — ⚠ TalkBack sin Figma (F15.17)
 - `upload_tag_beats` — es: «Superas tu récord · +%1$s» — en: «You beat your best · +%1$s»
 - `upload_tag_equals` — es: «Igualas tu récord» — en: «You match your best»
 - `upload_tag_below` — es: «No superas tu récord · −%1$s» — en: «Below your best · −%1$s»

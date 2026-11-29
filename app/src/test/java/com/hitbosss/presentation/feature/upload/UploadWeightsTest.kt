@@ -4,7 +4,9 @@ import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
@@ -54,6 +56,19 @@ class UploadWeightsTest {
         assertEquals("20", UploadWeights.format(20.0, es))
         assertEquals("0", UploadWeights.format(0.0, es))
         assertEquals("60.45", UploadWeights.format(60.45, Locale.ENGLISH))
+    }
+
+    @Test
+    fun `tope de 500 kg o 1102 lb contado con los pesos redondeados (F15-17)`() {
+        assertEquals(500.0, UploadWeights.maxTotal(kg), 0.0)
+        assertEquals(1102.0, UploadWeights.maxTotal(WeightUnit.Lbs), 0.0)
+        assertFalse(UploadWeights.exceedsMax(480.0, 20.0, kg))
+        // 481,2 se queda en 480 al redondear: vale; 481,25 sube a 482,5: no.
+        assertFalse(UploadWeights.exceedsMax(481.2, 20.0, kg))
+        assertTrue(UploadWeights.exceedsMax(481.25, 20.0, kg))
+        assertTrue(UploadWeights.exceedsMax(5600.0, 20.0, kg))
+        assertFalse(UploadWeights.exceedsMax(1055.0, 45.0, WeightUnit.Lbs))
+        assertTrue(UploadWeights.exceedsMax(1060.0, 45.0, WeightUnit.Lbs))
     }
 
     @Test

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
+import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.ExerciseId
@@ -92,7 +93,8 @@ internal fun StrengthGoalSheet(
  * abre «Elige el ejercicio»), la caja «Peso total · Discos + barra» con el total que se recalcula al escribir («—» sin
  * discos), «Discos» («Ej. 160») y «Barra» lado a lado, «Fecha» (abre el selector de fecha del sistema, hasta hoy), el
  * aviso Info «Es un registro, no un Hit» y «Guardar registro» (Primary L; desactivado sin discos, B45; cargando mientras
- * guarda).
+ * guarda). Por encima del tope del Hit (F15.17), «Discos» en error con «El peso total no puede pasar de 500 kg» y
+ * «Guardar registro» desactivado.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +131,7 @@ internal fun NewRecordSheet(form: NewRecordForm, onAction: (StrengthAction) -> U
                     onValueChange = { onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, it)) },
                     label = stringResource(R.string.metrics_strength_record_plates, unit),
                     placeholder = stringResource(R.string.metrics_strength_record_plates_placeholder),
+                    errorText = if (form.overMax) stringResource(R.string.upload_weight_max, formatWeight(form.maxTotal, locale)) else null,
                     enabled = !form.saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     modifier = Modifier.weight(1f).testTag(STRENGTH_RECORD_PLATES_TAG),

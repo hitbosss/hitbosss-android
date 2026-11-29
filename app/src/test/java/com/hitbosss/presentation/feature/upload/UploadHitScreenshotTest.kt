@@ -52,7 +52,7 @@ import org.robolectric.annotation.GraphicsMode
  * de estado de 40 y gestos de 16), en claro y oscuro, con los datos del Figma (sentadilla, récord 172,5 kg, 2 Hits sin
  * subir): 09.1, 09.2 (hoja), 10.1–10.5 (foco, escribir y cerrar el teclado: el teclado del sistema no sale en JVM),
  * 10.A1 (discos vacíos), 10.A2 (hoja de ayuda), 14.1 (aviso de pendientes; sin él, aparte), las seis tarjetas C1–C6,
- * libras y el aviso de B40. Las teclas pasan por un reductor mínimo (texto y foco), sin ViewModel.
+ * libras, el aviso de B40 y el total por encima del tope (F15.17). Las teclas pasan por un reductor mínimo (texto y foco), sin ViewModel.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -187,6 +187,20 @@ class UploadHitScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun platesErrorDark() { setScreen(figma(plates = "")); capture() }
+
+    // F15.17 (sin Figma; como 10.A1): el total pasa del tope de 500 kg (los 5600 de F14.3).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun overMaxLight() { setScreen(figma(plates = "5600")); capture() }
+
+    @Test @Config(qualifiers = DARK)
+    fun overMaxDark() { setScreen(figma(plates = "5600")); capture() }
+
+    @Test @Config(qualifiers = LIGHT)
+    fun overMaxPoundsLight() {
+        setScreen(figma(plates = "1100", bar = "45", unit = WeightUnit.Lbs, record = Weight(380.0, WeightUnit.Lbs)))
+        capture()
+    }
 
     // 10.A2
 

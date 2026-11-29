@@ -604,6 +604,27 @@ class StrengthViewModelTest {
     }
 
     @Test
+    fun `un registro de mas de 500 kg no se guarda, como en Subir Hit (F15-17)`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthAction.AddRecord)
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "480"))
+        assertTrue((vm.state.value.sheet as StrengthSheet.NewRecord).form.canSave)
+        vm.onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, "5600"))
+        val form = (vm.state.value.sheet as StrengthSheet.NewRecord).form
+        assertTrue(form.overMax)
+        assertEquals(500.0, form.maxTotal.value, 0.0)
+        assertEquals(false, form.canSave)
+        vm.onAction(StrengthAction.SaveRecord)
+        advanceUntilIdle()
+
+        assertTrue(metrics.trainingCreates.isEmpty())
+        assertTrue(vm.state.value.sheet is StrengthSheet.NewRecord)
+    }
+
+    @Test
     fun `guardar el registro manda el desglose redondeado en la unidad del usuario y abre registro guardado`() = runTest(dispatcher) {
         val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
         val vm = viewModel(metrics)

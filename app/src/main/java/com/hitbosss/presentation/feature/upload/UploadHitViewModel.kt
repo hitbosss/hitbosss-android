@@ -95,23 +95,33 @@ data class UploadHitUiState(
     /** Error de discos vacíos a la vista: no mientras se escriben (UPL-10.A1). */
     val platesError: Boolean get() = platesMissing && focused != WeightField.Plates
 
-    /** «Grabar Hit» activo: discos > 0 y barra ≥ 0 (el API exige total > 0 y pesos ≥ 0, P11). */
-    val canRecord: Boolean get() = !platesMissing
+    /** Tope del total en la unidad del usuario (F15.17: 500 kg / 1102 lb, solo en la app). */
+    val maxTotal: Weight get() = Weight(UploadWeights.maxTotal(unit), unit)
+
+    /**
+     * Discos + barra (redondeados como se mandarán) por encima de [maxTotal]: error en los dos tiles, también mientras
+     * se escribe (así se ve por qué «Grabar Hit» no avanza).
+     */
+    val overMax: Boolean get() = UploadWeights.exceedsMax(platesValue, barValue, unit)
+
+    /** «Grabar Hit» activo: discos > 0, barra ≥ 0 (el API exige total > 0 y pesos ≥ 0, P11) y sin pasar el tope. */
+    val canRecord: Boolean get() = !platesMissing && !overMax
 
     /**
      * «Guardar como registro» activo: la misma regla que «Grabar Hit» (P15: con los discos vacíos o a 0 no se guarda,
-     * como marca el error de UPL-10.A1) y sin otro guardado en curso.
+     * como marca el error de UPL-10.A1; tampoco por encima del tope) y sin otro guardado en curso.
      */
     val canSaveRecord: Boolean get() = canRecord && !savingRecord
 
     /**
      * Nivel del total escrito (B18, tabla local); `null` sin perfil o con los discos vacíos o a 0, también mientras se
-     * escriben (solo con la barra saldría «Principiante · Bajas de nivel»): como UPL-10.A1, sin nivel ni tag.
+     * escriben (solo con la barra saldría «Principiante · Bajas de nivel»): como UPL-10.A1, sin nivel ni tag. Por
+     * encima del tope ([overMax]) tampoco: es el mismo estado de error.
      */
     val level: Level?
         get() {
             val user = user ?: return null
-            if (platesMissing || total.value <= 0.0) return null
+            if (platesMissing || overMax || total.value <= 0.0) return null
             return LevelTable.levelFor(total, sport, exercise, user.gender ?: Gender.Male)
         }
 
@@ -400,7 +410,7 @@ class UploadHitViewModel @Inject constructor(
         val s = _state.value
         val record = s.savedRecord ?: return
         val edit = s.recordEdit ?: return
-        if (edit.saving || edit.totalValue == null || record.trainingId == null) return
+        if (edit.saving || edit.totalValue == null || edit.exceedsMax(record.total.unit) || record.trainingId == null) return
         updateEdit { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             val result = metricsRepository.updateSavedRecord(record, edit) ?: return@launch

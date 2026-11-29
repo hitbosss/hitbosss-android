@@ -15,7 +15,7 @@ import java.util.Locale
  */
 internal object UploadWeights {
 
-    /** Cifras enteras y decimales que admite un campo (600 kg de récord del mundo caben de sobra; 2 decimales del API). */
+    /** Cifras enteras y decimales que admite un campo (el tope del total es [maxTotal]; 2 decimales del API). */
     private const val MAX_INTEGER_DIGITS = 4
     private const val MAX_DECIMALS = 2
 
@@ -65,6 +65,25 @@ internal object UploadWeights {
         val step = BigDecimal.valueOf(step(unit))
         return BigDecimal.valueOf(value).divide(step, 0, RoundingMode.HALF_UP).multiply(step).toDouble()
     }
+
+    /**
+     * Tope del peso de un Hit en la app (F15.17; el API no pone máximo): 500 kg o, en libras, 1102 (500 kg = 1102,31 lb,
+     * redondeado al entero como la calculadora).
+     */
+    fun maxTotal(unit: WeightUnit): Double = when (unit) {
+        WeightUnit.Kg -> MAX_TOTAL_KG
+        WeightUnit.Lbs -> MAX_TOTAL_LB
+    }
+
+    /**
+     * Discos + barra por encima de [maxTotal], contados como se mandarán (cada uno redondeado a su paso, [round]): 501
+     * kg escritos se quedan en 500 al salir del campo y valen.
+     */
+    fun exceedsMax(plates: Double, bar: Double, unit: WeightUnit): Boolean =
+        sum(round(plates, unit), round(bar, unit)) > maxTotal(unit)
+
+    private const val MAX_TOTAL_KG = 500.0
+    private const val MAX_TOTAL_LB = 1102.0
 
     /** Barra por defecto sin HIT previo (B39): 20 kg o 45 lb. */
     fun defaultBar(unit: WeightUnit): Double = when (unit) {

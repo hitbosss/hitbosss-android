@@ -228,8 +228,8 @@ sección (`s1`, `s2`…).
 
 ## Notas
 
-- Subir Hit: las casillas Discos y Barra no tienen texto ni descripción para TalkBack hasta que se tocan (una capa
-  encima recibe el toque). Los recorridos las tocan por su sitio, a los lados del «+».
+- Subir Hit: las casillas Discos y Barra son un nodo cada una con su nombre y su valor para TalkBack (F15.17): los
+  recorridos las tocan por el nombre («Discos»).
 - `common/skip-intro.yaml` solo pulsa el «Aceptar» que está debajo del título de Novedades («Descubre «…»»): no
   acepta otros diálogos.
 

@@ -2,7 +2,17 @@ package com.hitbosss.presentation.feature.upload
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +24,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -81,6 +92,59 @@ class UploadHitScreenTest {
         compose.onNodeWithText("Añade el peso de los discos").assertExists()
         compose.onNodeWithTag(UPLOAD_RECORD_TAG).performClick()
         assertTrue(actions.none { it == UploadHitAction.Record })
+    }
+
+    @Test
+    fun `Discos y Barra tienen nombre y valor para TalkBack y la accion de tocar (F15-17)`() {
+        setScreen(state(plates = "172,5"))
+
+        compose.onNodeWithTag(UPLOAD_PLATES_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Discos")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "172,5 kilos"))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+            .assertHasClickAction()
+        compose.onNodeWithTag(UPLOAD_BAR_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Barra")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "20 kilos"))
+        // Un solo nodo por tile: ni la capa del toque ni el texto de dentro salen aparte.
+        compose.onAllNodesWithContentDescription("Discos").assertCountEquals(1)
+        compose.onAllNodesWithText("Discos").assertCountEquals(0)
+
+        // La acción de TalkBack (doble toque) da el foco al campo.
+        compose.onNodeWithTag(UPLOAD_PLATES_TAG).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(UploadHitAction.FocusChanged(WeightField.Plates, focused = true), actions.last())
+        // Con el foco, el campo de texto dice también la unidad.
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(UPLOAD_PLATES_TAG)))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Discos")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "172,5 kilos"))
+    }
+
+    @Test
+    fun `vacios dicen 0 y en libras, libras`() {
+        setScreen(state(plates = "").copy(unit = WeightUnit.Lbs, bar = "45"))
+
+        compose.onNodeWithTag(UPLOAD_PLATES_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "0 libras"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Añade el peso de los discos"))
+        compose.onNodeWithTag(UPLOAD_BAR_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "45 libras"))
+    }
+
+    @Test
+    fun `por encima del tope sale el error en los dos tiles y Grabar Hit no avanza (F15-17)`() {
+        setScreen(state(plates = "5600"))
+
+        compose.onNodeWithText("El peso total no puede pasar de 500 kg").assertExists()
+        listOf(UPLOAD_PLATES_TAG, UPLOAD_BAR_TAG).forEach { tag ->
+            compose.onNodeWithTag(tag)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "El peso total no puede pasar de 500 kg"))
+        }
+        compose.onNodeWithTag(UPLOAD_RECORD_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(UPLOAD_SAVE_RECORD_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(UPLOAD_RECORD_TAG).performClick()
+        compose.onNodeWithTag(UPLOAD_SAVE_RECORD_TAG).performClick()
+        assertTrue(actions.none { it == UploadHitAction.Record || it == UploadHitAction.SaveAsRecord })
     }
 
     @Test

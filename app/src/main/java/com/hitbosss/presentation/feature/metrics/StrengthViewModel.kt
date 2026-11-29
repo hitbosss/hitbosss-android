@@ -100,8 +100,17 @@ data class NewRecordForm(
     /** Discos + barra; sin discos, `null` (la caja pinta «—»). */
     val total: Double? get() = UploadWeights.sum(platesValue, barValue).takeIf { platesValue > 0.0 }
 
-    /** «Guardar registro» activo (B45): discos > 0 (como «Guardar como registro», P15) y sin otro guardado en curso. */
-    val canSave: Boolean get() = platesValue > 0.0 && !saving
+    /** Tope del total, el de Subir Hit (F15.17: 500 kg / 1102 lb): el registro se puede convertir en Hit. */
+    val maxTotal: Weight get() = Weight(UploadWeights.maxTotal(unit), unit)
+
+    /** Discos + barra (redondeados como se guardarán) por encima de [maxTotal]: error en Discos y no se guarda. */
+    val overMax: Boolean get() = UploadWeights.exceedsMax(platesValue, barValue, unit)
+
+    /**
+     * «Guardar registro» activo (B45): discos > 0 (como «Guardar como registro», P15), sin pasar el tope y sin otro
+     * guardado en curso.
+     */
+    val canSave: Boolean get() = platesValue > 0.0 && !overMax && !saving
 }
 
 /** Hojas de Fuerza además de «Elige el ejercicio» y las «i». */
@@ -709,7 +718,7 @@ class StrengthViewModel @Inject constructor(
     /** «Guardar cambios» (como en Subir Hit, [updateSavedRecord]): bien → cierra y Toast; mal → el error en la hoja. */
     private fun saveSavedEdit() {
         val sheet = _state.value.sheet as? StrengthSheet.Edit ?: return
-        if (!sheet.edit.canSave || sheet.record.trainingId == null) return
+        if (!sheet.edit.canSave || sheet.edit.exceedsMax(sheet.record.total.unit) || sheet.record.trainingId == null) return
         updateEdit { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             val result = metricsRepository.updateSavedRecord(sheet.record, sheet.edit) ?: return@launch

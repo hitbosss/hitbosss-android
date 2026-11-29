@@ -300,6 +300,7 @@ class StrengthEvolutionViewModel @Inject constructor(
         val edit = editing.edit
         if (edit.saving) return
         val value = edit.totalValue ?: return
+        if (edit.exceedsMax(system.weightUnit)) return
         val trainingId = editing.record.mark.trainingId ?: return
         val weight = UploadWeights.round(value, system.weightUnit).takeIf { it > 0.0 } ?: value
         val performedAt = edit.performedAt(editing.record.mark.performedAt, zone)

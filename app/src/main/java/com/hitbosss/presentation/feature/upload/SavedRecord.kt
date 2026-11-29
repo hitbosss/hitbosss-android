@@ -60,8 +60,15 @@ data class RecordEdit(
 ) {
     val totalValue: Double? get() = UploadWeights.parse(total)?.takeIf { it > 0.0 }
 
-    /** «Guardar cambios» activo (B45): total > 0 y sin otra petición en curso. */
+    /** «Guardar cambios» activo (B45): total > 0 y sin otra petición en curso (el tope se mira con [exceedsMax]). */
     val canSave: Boolean get() = totalValue != null && !saving
+
+    /**
+     * El total, redondeado como se guardará, pasa del tope del Hit en [unit] (F15.17: 500 kg / 1102 lb; el registro se
+     * puede convertir en Hit): error en el campo y «Guardar cambios» desactivado.
+     */
+    fun exceedsMax(unit: WeightUnit): Boolean =
+        totalValue?.let { UploadWeights.round(it, unit) > UploadWeights.maxTotal(unit) } ?: false
 }
 
 /** Reglas de B19 para el registro recién guardado (puras; las prueba `SavedRecordsTest`). */
