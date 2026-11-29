@@ -319,6 +319,74 @@ class UploadWorkerTest {
         assertEquals(context.getString(R.string.upload_notif_failed_title), notification.title())
     }
 
+    /**
+     * API en mantenimiento (F6.16): cada llamada da 503 `MAINTENANCE` durante horas. El Hit nunca pasa a `Failed` ni se
+     * borra su vídeo: se reintenta con espera, sin gastar el tope, y conserva el paso.
+     */
+    @Test
+    fun `un 503 MAINTENANCE al crear no gasta el tope ni da el Hit por fallido`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        repeat(UploadWorker.MAX_NETWORK_RETRIES * 2) { attempt ->
+            api.enqueue(maintenance())
+            assertEquals(ListenableWorker.Result.retry(), worker(runAttemptCount = attempt).doWork())
+        }
+
+        val hit = store.get(ID)!!
+        assertEquals(PendingHitState.Creating, hit.state)
+        assertEquals(0, hit.networkRetries)
+        assertEquals("MAINTENANCE", hit.lastError?.errorCode)
+        assertTrue(store.videoFile(ID).exists())
+        assertEquals(null, statusNotification())
+    }
+
+    @Test
+    fun `un 503 MAINTENANCE en complete deja el Hit en Completing con su video`() = runBlocking<Unit> {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        repeat(UploadWorker.MAX_NETWORK_RETRIES * 2) { attempt ->
+            api.enqueue(maintenance())
+            assertEquals(ListenableWorker.Result.retry(), worker(runAttemptCount = attempt).doWork())
+        }
+
+        val hit = store.get(ID)!!
+        assertEquals(PendingHitState.Completing, hit.state)
+        assertEquals(0, hit.networkRetries)
+        assertTrue(store.videoFile(ID).exists())
+        assertTrue(api.takeRequest().path!!.endsWith("/v2/hits/812/complete"))
+    }
+
+    /**
+     * La pasada no arrastra el aviso de mantenimiento de la anterior: si acabara en `Retry` sin error propio (un fallo
+     * de disco), contaría para el tope y no reintentaría para siempre. Se mira el `meta` cuando llega la llamada.
+     */
+    @Test
+    fun `cada pasada empieza sin el aviso de mantenimiento de la anterior`() = runBlocking<Unit> {
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Creating).copy(lastError = PendingError("MAINTENANCE", "maintenance")),
+            UploadTestKit.finalVideo(context.cacheDir),
+        )
+        val seen = CopyOnWriteArrayList<PendingError?>()
+        api.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                seen += store.get(ID)!!.lastError
+                return MockResponse().setResponseCode(503)
+            }
+        }
+
+        assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+
+        assertEquals(listOf<PendingError?>(null), seen)
+        // Un 503 que no es de mantenimiento sí cuenta.
+        assertEquals(1, store.get(ID)!!.networkRetries)
+    }
+
+    /** `components/examples/MAINTENANCE` del OpenAPI v2 (hitbosss-api F6.16), con su `Retry-After`. */
+    private fun maintenance() = MockResponse().setResponseCode(503).setHeader("Content-Type", "application/json")
+        .setHeader("Retry-After", "60")
+        .setBody(
+            """{"error":"The service is under maintenance, please try again later.","code":9001,""" +
+                """"errorCode":"MAINTENANCE","requestId":"3e9a0b6c","details":{"until":1900000000}}""",
+        )
+
     @Test
     fun `sin servicio en primer plano, Subida detenida con Abrir, tambien tras pararla el sistema`() {
         store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))

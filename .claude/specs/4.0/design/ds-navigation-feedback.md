@@ -83,7 +83,7 @@
 
   | Figma | Qué es | Piezas | Spec · tarea |
   |---|---|---|---|
-  | Pantalla / Bloqueo | Actualización obligatoria y mantenimiento: pantalla completa sin X ni atrás, con isotipo | Isotipo + bloque de texto + Button Primary | `login.md` LOG-10.1 (pendiente, F15.6), LOG-10.2 (pendiente, F15.16) |
+  | Pantalla / Bloqueo | Actualización obligatoria y mantenimiento: pantalla completa sin X ni atrás, con isotipo | Isotipo + bloque de texto + Button Primary | `login.md` LOG-10.1 (F15.6 descartada: sigue `ForceUpdateScreen`), LOG-10.2 (F15.16: `MaintenanceScreen`, Empty State con `showEmblem = false`) |
   | Pantalla / Iniciar sesión · capa «Aviso · Sesión caducada» | Aviso en línea en Iniciar sesión | **Alert** Info | `login.md` LOG-10.4 (F15.5) |
   | Sesión caducada en mitad del uso | Diálogo sobre la pantalla en uso | **Dialog** Default | `login.md` LOG-10.3 (F15.5) |
   | Pantalla / Enlace no disponible | Perfil o Hit por enlace no disponible y sin conexión | Header Nav + **Empty State** (Invitado / Sin conexión) | `profile.md` PRF-N04, SHR-18 (F15.7) |

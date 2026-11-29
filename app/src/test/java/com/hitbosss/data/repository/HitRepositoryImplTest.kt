@@ -1,5 +1,7 @@
 package com.hitbosss.data.repository
 
+import com.hitbosss.core.network.MaintenanceInterceptor
+import com.hitbosss.core.network.MaintenanceMonitor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
@@ -45,6 +47,7 @@ class HitRepositoryImplTest {
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
+            MaintenanceInterceptor(MaintenanceMonitor()),
         )
         val baseUrl = server.url("/api/").toString()
         return HitRepositoryImpl(apiV2 = NetworkModule.hitbosssApiV2(apiBaseUrl = baseUrl, json = json, client = client))

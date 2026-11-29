@@ -367,6 +367,35 @@ class UploadSchedulerTest {
         assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("ajeno")).get().isEmpty())
     }
 
+    @Test
+    fun `al acabar el mantenimiento relanza ya los Hits activos que esperaban por el`() = runBlocking<Unit> {
+        val video = { UploadTestKit.finalVideo(context.cacheDir) }
+        val maintenance = PendingError("MAINTENANCE", "The service is under maintenance, please try again later.")
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812).copy(lastError = maintenance), video())
+        store.create(UploadTestKit.prepared(PendingHitState.Creating).copy(clientHitId = "red", lastError = PendingError(message = "HTTP 500")), video())
+        store.create(UploadTestKit.prepared(PendingHitState.Failed).copy(clientHitId = "fallido", lastError = maintenance), video())
+        store.create(
+            UploadTestKit.prepared(PendingHitState.Creating).copy(clientHitId = "ajeno", uid = "otra", lastError = maintenance),
+            video(),
+        )
+        scheduler.enqueue(ID)
+        val waiting = infos().single()
+
+        val resumed = scheduler.resumeAfterMaintenance(UploadTestKit.UID)
+
+        assertEquals(1, resumed)
+        // `REPLACE`: el que esperaba su backoff arranca ya, en el mismo paso.
+        val now = workManager.getWorkInfosForUniqueWork(UploadScheduler.workName(ID)).get().filter { !it.state.isFinished }
+        assertNotEquals(waiting.id, now.single().id)
+        assertEquals(PendingHitState.Completing, store.get(ID)!!.state)
+        // Sin el aviso: los fallos de la pasada nueva cuentan para el tope.
+        assertEquals(null, store.get(ID)!!.lastError)
+        assertEquals("HTTP 500", store.get("red")!!.lastError?.message)
+        assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("red")).get().isEmpty())
+        assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("fallido")).get().isEmpty())
+        assertTrue(workManager.getWorkInfosForUniqueWork(UploadScheduler.workName("ajeno")).get().isEmpty())
+    }
+
     // ── Ayudas ──────────────────────────────────────────────────────────────────────────────────────────────────
 
     private fun infos(): List<WorkInfo> =

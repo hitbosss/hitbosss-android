@@ -1,6 +1,7 @@
 package com.hitbosss.presentation.feature.launch
 
 import com.hitbosss.core.SessionEvents
+import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.domain.model.AppConfig
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.LoginResult
@@ -105,9 +106,19 @@ class LaunchViewModelTest {
     private val auth = FakeAuth(user)
     private val events = SessionEvents()
     private val whatsNew = FakeWhatsNew()
+    private val maintenance = MaintenanceMonitor()
 
     private fun viewModel(gate: SplashIntroGate = SplashIntroGate()) =
-        LaunchViewModel(CheckMinimumVersionUseCase(config), login, GetCurrentUserUseCase(auth), auth, events, gate, whatsNew)
+        LaunchViewModel(
+            CheckMinimumVersionUseCase(config),
+            login,
+            GetCurrentUserUseCase(auth),
+            auth,
+            maintenance,
+            events,
+            gate,
+            whatsNew,
+        )
 
     /**
      * B16: cada arranque pide fijar la instalación (el repositorio solo la escribe la primera vez), vaya a donde vaya
@@ -332,6 +343,74 @@ class LaunchViewModelTest {
         assertEquals(LaunchTarget.MAIN, vm.target.value)
     }
 
+    // ── Mantenimiento (Login/Flujo 10.2): `/config` lo anuncia (el repositorio enciende el monitor) ──────────────
+
+    @Test
+    fun `con el API en mantenimiento espera en el splash y al acabar decide de nuevo y entra`() = runTest(dispatcher) {
+        maintenance.enter(until = null)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+        assertEquals(1, config.calls)
+        assertEquals(0, login.calls)
+
+        maintenance.exit()
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.MAIN, vm.target.value)
+        assertEquals(2, config.calls)
+        assertEquals(1, login.calls)
+    }
+
+    @Test
+    fun `un 503 MAINTENANCE en GET login no deja entrar ni manda a la ficha y al acabar vuelve a preguntar`() =
+        runTest(dispatcher) {
+            login.result = Result.failure(HttpException(Response.error<Any>(503, MAINTENANCE_BODY.toResponseBody())))
+            login.gate = CompletableDeferred()
+            val vm = viewModel()
+            runCurrent()
+            // El interceptor lo ve mientras `/login` contesta.
+            maintenance.enter(until = 1900000000)
+            login.gate!!.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(LaunchTarget.LOADING, vm.target.value)
+            assertEquals(0, auth.signOuts)
+
+            login.gate = null
+            login.result = unregistered
+            maintenance.exit()
+            advanceUntilIdle()
+
+            assertEquals(LaunchTarget.COMPLETE_PROFILE, vm.target.value)
+            assertEquals(2, login.calls)
+        }
+
+    @Test
+    fun `sin sesion y con el API en mantenimiento no va al acceso hasta que acaba`() = runTest(dispatcher) {
+        auth.user = null
+        maintenance.enter(until = null)
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertEquals(LaunchTarget.LOADING, vm.target.value)
+
+        maintenance.exit()
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.ACCESS, vm.target.value)
+    }
+
+    @Test
+    fun `la actualizacion obligatoria va antes que el mantenimiento`() = runTest(dispatcher) {
+        config.result = Result.success(AppConfig("99.0.0"))
+        maintenance.enter(until = null)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(LaunchTarget.FORCE_UPDATE, vm.target.value)
+    }
+
     @Test
     fun `la animacion de entrada se pide una vez por proceso`() = runTest(dispatcher) {
         val gate = SplashIntroGate()
@@ -343,5 +422,11 @@ class LaunchViewModelTest {
         // Otra apertura con el proceso vivo (ViewModel nuevo, mismo proceso), tampoco.
         assertFalse(viewModel(gate).takeIntro())
         advanceUntilIdle()
+    }
+
+    private companion object {
+        /** `components/examples/MAINTENANCE` del OpenAPI v2 (hitbosss-api F6.16). */
+        const val MAINTENANCE_BODY = """{"error":"The service is under maintenance, please try again later.",""" +
+            """"code":9001,"errorCode":"MAINTENANCE","requestId":"3e9a0b6c","details":{"until":1900000000}}"""
     }
 }

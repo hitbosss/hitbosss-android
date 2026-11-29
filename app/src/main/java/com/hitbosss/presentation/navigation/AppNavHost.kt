@@ -18,6 +18,9 @@ import com.hitbosss.presentation.feature.auth.authGraph
 import com.hitbosss.presentation.feature.hit.hitGraph
 import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.launch.launchGraph
+import com.hitbosss.presentation.feature.maintenance.MaintenanceHost
+import com.hitbosss.presentation.feature.maintenance.MaintenanceViewModel
+import com.hitbosss.presentation.feature.maintenance.maintenanceShown
 import com.hitbosss.presentation.feature.metrics.metricsGraph
 import com.hitbosss.presentation.feature.profile.profileGraph
 import com.hitbosss.presentation.feature.ranking.rankingGraph
@@ -32,7 +35,8 @@ import com.hitbosss.presentation.feature.upload.uploadGraph
  * Grafo de la app: el shell ([AppShell]: barra, FAB, Toast) con un grafo por área (A6). Arranca en Launch, que decide
  * el destino. Si caduca la sesión, el diálogo «Tu sesión ha caducado» lleva a Iniciar sesión ([SessionExpiryEffect]).
  * Los enlaces (`hitbosss.app` y los `hitbosss://` de la 3.x) se abren con el usuario en la app ([AppLinksEffect]). La
- * subida en segundo plano se ve encima de todo ([UploadStatusHost]).
+ * subida en segundo plano se ve encima del shell ([UploadStatusHost]) y, con el API en mantenimiento, la pantalla de
+ * mantenimiento encima de todo ([MaintenanceHost]).
  */
 @Composable
 fun AppNavHost(
@@ -41,17 +45,19 @@ fun AppNavHost(
     links: AppLinksViewModel = hiltViewModel(),
     uploads: UploadStatusViewModel = hiltViewModel(),
     shareHit: ShareHitViewModel = hiltViewModel(),
+    maintenance: MaintenanceViewModel = hiltViewModel(),
 ) {
     val toastHostState = remember { SnackbarHostState() }
     AppLinksEffect(navController, links, onPublishedHit = uploads::onOpenPublished)
     SessionExpiryEffect(navController, session)
     val uploadState by uploads.state.collectAsStateWithLifecycle()
+    val maintenanceShown = maintenanceShown(navController, maintenance)
     // Lo que pueden resaltar los tutoriales (TUT): la pantalla, el FAB del shell y las hojas.
     val coachMarkTargets = remember { HbCoachMarkTargets() }
     CompositionLocalProvider(LocalHbCoachMarkTargets provides coachMarkTargets) {
         Box {
             // Con el modal «Hit publicado» abierto, TalkBack no recorre ni activa lo de debajo.
-            BehindPublishedModal(hidden = uploadState.published != null) {
+            BehindPublishedModal(hidden = uploadState.published != null || maintenanceShown) {
                 AppShell(
                     navController = navController,
                     startDestination = Routes.Launch,
@@ -62,7 +68,11 @@ fun AppNavHost(
                 }
             }
             // Encima del shell (01-architecture §3, upload.md UPL-09.9): chip de la subida y modal «Hit publicado».
-            UploadStatusHost(navController, toastHostState, uploads, shareHit)
+            BehindPublishedModal(hidden = maintenanceShown) {
+                UploadStatusHost(navController, toastHostState, uploads, shareHit)
+            }
+            // Encima de todo (Login/Flujo 10.2): la pantalla de mantenimiento mientras el API lo esté.
+            MaintenanceHost(maintenance, shown = maintenanceShown)
         }
     }
 }

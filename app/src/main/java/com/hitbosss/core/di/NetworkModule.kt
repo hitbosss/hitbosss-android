@@ -3,6 +3,7 @@ package com.hitbosss.core.di
 import com.hitbosss.BuildConfig
 import com.hitbosss.core.dev.FakeS3Interceptor
 import com.hitbosss.core.network.AuthInterceptor
+import com.hitbosss.core.network.MaintenanceInterceptor
 import com.hitbosss.core.network.Environment
 import com.hitbosss.core.network.NullBodyConverterFactory
 import com.hitbosss.core.network.TokenAuthenticator
@@ -35,17 +36,23 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: AuthInterceptor, tokenAuthenticator: TokenAuthenticator): OkHttpClient =
-        apiOkHttpClient(authInterceptor, tokenAuthenticator)
+    fun provideOkHttpClient(
+        authInterceptor: AuthInterceptor,
+        tokenAuthenticator: TokenAuthenticator,
+        maintenanceInterceptor: MaintenanceInterceptor,
+    ): OkHttpClient = apiOkHttpClient(authInterceptor, tokenAuthenticator, maintenanceInterceptor = maintenanceInterceptor)
 
     /**
      * El OkHttp del API (v1 y v2): token en cada petición ([AuthInterceptor]) y, ante un 401, token nuevo y una
-     * repetición ([TokenAuthenticator], A9). [logger] se sustituye en los tests para leer lo que se loguea.
+     * repetición ([TokenAuthenticator], A9). Un 503 `MAINTENANCE` pone la app en mantenimiento
+     * ([MaintenanceInterceptor], el primero: ve la respuesta final, también la de una repetición). [logger] se sustituye
+     * en los tests para leer lo que se loguea.
      */
     fun apiOkHttpClient(
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
         logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
+        maintenanceInterceptor: MaintenanceInterceptor? = null,
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor(logger).apply {
             // HEADERS (no BODY): loguear el cuerpo lee el RequestBody entero, lo que en la subida del
@@ -56,6 +63,7 @@ object NetworkModule {
             redactHeader("Authorization")
         }
         return OkHttpClient.Builder()
+            .apply { maintenanceInterceptor?.let(::addInterceptor) }
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)
             .authenticator(tokenAuthenticator)

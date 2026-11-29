@@ -91,6 +91,24 @@ open class UploadScheduler @Inject constructor(
     }
 
     /**
+     * Ha terminado el mantenimiento del API (F6.16): los Hits activos de [uid] cuya última pasada acabó en 503
+     * `MAINTENANCE` se relanzan ya ([retry]: `REPLACE` si no están `RUNNING`), sin esperar al backoff exponencial, que tras
+     * horas de mantenimiento puede ir por otra hora. Devuelve cuántos.
+     */
+    open suspend fun resumeAfterMaintenance(uid: String): Int {
+        val waiting = withContext(Dispatchers.IO) { store.list(uid) }
+            .filter { it.state.isActive && it.lastError.isMaintenance() }
+        waiting.forEach { hit ->
+            // Se quita el aviso: la pasada nueva ya no espera por el mantenimiento y sus fallos cuentan para el tope.
+            withContext(Dispatchers.IO) {
+                store.update(hit.clientHitId) { if (it.lastError.isMaintenance()) it.copy(lastError = null) else it }
+            }
+            retry(hit.clientHitId)
+        }
+        return waiting.size
+    }
+
+    /**
      * Cancelar (UPL-09.A4): **primero** [UploadPipeline.cancel] (marca `Cancelled` y `DELETE ?onlyPending=true`) y
      * **después** se para el trabajo; al revés, un `POST /v2/hits` en vuelo se cortaría sin guardar el `hitId` y el
      * pendiente quedaría huérfano en el servidor. La copia local se queda en Hits pendientes.

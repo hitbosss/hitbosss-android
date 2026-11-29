@@ -27,7 +27,8 @@ import kotlinx.coroutines.withContext
  * Si se va la red (WorkManager para el trabajo por la restricción, o la pasada acaba en `Retry` sin red), «Esperando
  * conexión» con el último %, sin límite. Un `Retry` con red (5xx, `RANK_VIDEO_NOT_RECEIVED`…) se reintenta con espera
  * hasta [MAX_NETWORK_RETRIES] veces ([PendingHit.networkRetries]); después pasa a `Failed` («reintentos
- * agotados», upload.md) y sale en Hits pendientes.
+ * agotados», upload.md) y sale en Hits pendientes. Un 503 `MAINTENANCE` (el API en mantenimiento) no gasta el tope: nunca
+ * da el Hit por fallido.
  *
  * `onStopped` es `final` en `CoroutineWorker`: al parar el trabajo (Cancelar, tope de 6 h de `dataSync` en Android 15,
  * restricciones) llega una `CancellationException`; el estado ya está guardado por la pasada (retoma por `state`) y
@@ -109,9 +110,11 @@ class UploadWorker @AssistedInject constructor(
                 if (!connectivity.isOnline.value) {
                     notifications.show(UploadNotice.WaitingNetwork(outcome.hit, lastFraction))
                 } else {
-                    // Cuenta propia (no `runAttemptCount`, que también sube con cada corte de red).
+                    // Cuenta propia (no `runAttemptCount`, que también sube con cada corte de red). El mantenimiento
+                    // del API (503 `MAINTENANCE`, F6.16) no cuenta: puede durar horas y el Hit no ha fallado; se
+                    // reintenta con la espera de siempre y, al acabar, la app lo relanza (`resumeAfterMaintenance`).
                     val counted = store.update(id) {
-                        if (it.state !in RUNNING_STATES) return@update it
+                        if (it.state !in RUNNING_STATES || it.lastError.isMaintenance()) return@update it
                         val retries = it.networkRetries + 1
                         if (retries >= MAX_NETWORK_RETRIES) it.copy(state = PendingHitState.Failed, networkRetries = retries)
                         else it.copy(networkRetries = retries)

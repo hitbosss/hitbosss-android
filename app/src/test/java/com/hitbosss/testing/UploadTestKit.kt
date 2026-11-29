@@ -1,5 +1,7 @@
 package com.hitbosss.testing
 
+import com.hitbosss.core.network.MaintenanceInterceptor
+import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
@@ -40,6 +42,7 @@ object UploadTestKit {
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
+            MaintenanceInterceptor(MaintenanceMonitor()),
         )
         return UploadPipeline(
             store = store,

@@ -1,5 +1,7 @@
 package com.hitbosss.core.upload
 
+import com.hitbosss.core.network.MaintenanceInterceptor
+import com.hitbosss.core.network.MaintenanceMonitor
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,6 +88,7 @@ class UploadPipelineTest {
         val client = NetworkModule.provideOkHttpClient(
             AuthInterceptor { "token-falso" },
             TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = sessionEvents),
+            MaintenanceInterceptor(MaintenanceMonitor()),
         )
         return UploadPipeline(
             store = store,

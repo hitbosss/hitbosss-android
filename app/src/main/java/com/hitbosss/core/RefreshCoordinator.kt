@@ -94,6 +94,12 @@ class RefreshCoordinator @Inject constructor() {
         invalidateMetrics()
     }
 
+    /**
+     * Ha terminado el mantenimiento del API (Login/Flujo 10.2): lo que quedó abierto debajo de la pantalla de
+     * mantenimiento (quizá con el error del 503) recarga en silencio, igual que al recuperar la sesión.
+     */
+    fun onMaintenanceEnded() = onSessionRestored()
+
     /** Tras guardar, editar o borrar un entrenamiento: métricas y la pestaña Progreso del perfil. */
     fun onTrainingsChanged() {
         invalidateMetrics()

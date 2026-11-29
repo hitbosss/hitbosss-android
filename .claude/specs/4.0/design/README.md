@@ -107,7 +107,7 @@ no tienen PDF en `Scope-ref`: sus textos salen del `.fig`.
 
 | Spec | Qué entró |
 |---|---|
-| `login.md` | LOG-10.1–10.4 (sesión caducada F15.5; actualización obligatoria F15.6 y mantenimiento F15.16, pendientes) |
+| `login.md` | LOG-10.1–10.4 (sesión caducada F15.5; mantenimiento F15.16; actualización obligatoria F15.6, descartada) |
 | `ranking.md` | RNK-HERO (fotos, F15.1), RNK-LA (→ `upload.md`), carrusel de Ver Hit (F13.2, F13.fix-1), menú de tu Hit (F15.3), enlace no disponible (F15.7) |
 | `upload.md` | UPL-NOT con 8 estados y sonidos (F15.8); Revisar Hit en modo edición (F15.3) |
 | `profile.md` | Numeración nueva, PRF-N04 (F15.7), PRF-N11–N13 y C10 «Menú · Hit» (F15.3/F15.4), SHR (Sharering, F15.13 pendiente) |

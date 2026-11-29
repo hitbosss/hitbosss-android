@@ -111,7 +111,12 @@ class UploadPipeline @Inject constructor(
         if (stored.state == PendingHitState.Published) return finalize(stored, stored.published)
         if (stored.state !in RUNNABLE) return UploadOutcome.Skipped(SkipReason.NotQueued)
         return try {
-            Pass(persist(clientHitId) { it.copy(attempts = it.attempts + 1) }, onProgress).execute()
+            // El aviso de mantenimiento de la pasada anterior no se arrastra: si esta acaba en `Retry` sin error propio
+            // (disco), debe contar para el tope de reintentos del worker.
+            val started = persist(clientHitId) {
+                it.copy(attempts = it.attempts + 1, lastError = it.lastError.takeUnless { e -> e.isMaintenance() })
+            }
+            Pass(started, onProgress).execute()
         } catch (e: HitGone) {
             UploadOutcome.Skipped(SkipReason.NotFound)
         } catch (e: CancelledMeanwhile) {

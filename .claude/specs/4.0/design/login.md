@@ -9,8 +9,8 @@
 > Última revisión: 2026-11-17.
 > **Puesta al día (F15.10, 2026-11-29)** con el Figma del 2026-11-28 (`figma-2026-11-28.md`, peticiones 01–03): el
 > **Flujo 10 · Sesión caducada y bloqueos** (LOG-10.1–10.4) ya existe y sustituye a «Actualización obligatoria (sin
-> diseño exportado)». Sesión caducada hecha en F15.5; actualización obligatoria en F15.6 y mantenimiento en F15.16
-> (pendientes). Los Flujos 01–09 no cambian.
+> diseño exportado)». Sesión caducada hecha en F15.5; actualización obligatoria en F15.6 (descartada) y mantenimiento
+> en F15.16. Los Flujos 01–09 no cambian.
 
 ## Resumen
 
@@ -925,7 +925,7 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
   y A24); comprobación en el arranque y con `ProcessLifecycleOwner` al volver. Hoy sigue `ForceUpdateScreen` (Empty
   State con los textos de la 3.x, solo al arrancar; sección histórica de abajo).
 
-### LOG-10.2 — Mantenimiento (pendiente: F15.16, espera a API F6.16)
+### LOG-10.2 — Mantenimiento (F15.16)
 
 - **Estructura**: «Pantalla / Bloqueo» con el bloque «Aviso · Mantenimiento».
 - **Textos**: «Estamos en mantenimiento» · «Estamos mejorando HitBosss. Volvemos hacia las 18:00.» (la hora es
@@ -933,6 +933,16 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 - **Qué ocurre**: «El servidor está en mantenimiento. La hora de vuelta es opcional. «Reintentar» vuelve a consultar
   y, al terminar, la app entra sola.» Reintenta solo cada 60 s mientras la pantalla está abierta.
 - **Datos (D4)**: `/config.maintenance` (con la hora de vuelta) y 503 `MAINTENANCE` en cualquier llamada (API F6.16).
+- **Medidas del .fig** (`Plataforma=Android, Tipo=Mantenimiento`): «Contenido» 390 × 804 bajo la barra de estado, pila
+  vertical centrada con 16 a los lados y 48 abajo; Isotipo 64 (Marca / Isotipo), 24, y el Empty State `Type=Invitado`
+  con el emblema y el botón secundario ocultos (358 × 232).
+- **Android (F15.16)**: `feature/maintenance/MaintenanceScreen` (`HbEmptyState(showEmblem = false)`) encima de toda
+  la app (`MaintenanceHost` en `AppNavHost`, no es destino del `NavHost`), con `MaintenanceMonitor` encendido por
+  `/config` (`ConfigRepositoryImpl`) o por un 503 `MAINTENANCE` (`MaintenanceInterceptor`) y apagado por `/config`. El
+  splash espera y vuelve a decidir; en uso, lo abierto recarga (`RefreshCoordinator.onMaintenanceEnded`) y las subidas
+  que esperaban se relanzan (`UploadScheduler.resumeAfterMaintenance`). Un 503 `MAINTENANCE` no gasta el tope de
+  reintentos de la subida. La hora sale en el formato del sistema y solo si no ha pasado. Grabando, espera; atrás cierra
+  la app. Al volver del segundo plano consulta enseguida.
 
 ### LOG-10.3 — Sesión caducada en mitad del uso (F15.5)
 

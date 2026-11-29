@@ -1,5 +1,7 @@
 package com.hitbosss.data.remote
 
+import com.hitbosss.core.network.MaintenanceInterceptor
+import com.hitbosss.core.network.MaintenanceMonitor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.BuildConfig
 import com.hitbosss.core.di.NetworkModule
@@ -44,6 +46,7 @@ class HitbosssApiV2Test {
             client = NetworkModule.provideOkHttpClient(
                 AuthInterceptor { token },
                 TokenAuthenticator(refreshToken = { refreshed }, sessionEvents = SessionEvents()),
+                MaintenanceInterceptor(MaintenanceMonitor()),
             ),
         )
 

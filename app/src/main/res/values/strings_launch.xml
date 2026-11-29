@@ -11,4 +11,10 @@
     <string name="launch_update_title">Actualiza HitBosss</string>
     <string name="launch_update_message">Necesitas la última versión para seguir compitiendo.</string>
     <string name="launch_update_action">Actualizar</string>
+
+    <!-- Mantenimiento (login.md LOG-10.2, Login/Flujo 10; «Aviso · Mantenimiento»). La hora de vuelta es opcional:
+         sin ella, launch_maintenance_message. %1$s = hora prevista de vuelta (18:00). El botón es ds_empty_retry. -->
+    <string name="launch_maintenance_title">Estamos en mantenimiento</string>
+    <string name="launch_maintenance_message">Estamos mejorando HitBosss.</string>
+    <string name="launch_maintenance_message_until">Estamos mejorando HitBosss. Volvemos hacia las %1$s.</string>
 </resources>

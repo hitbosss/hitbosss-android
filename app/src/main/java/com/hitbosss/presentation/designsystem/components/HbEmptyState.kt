@@ -65,6 +65,8 @@ data class HbEmptyAction(val label: String, val onClick: () -> Unit)
  * @param primaryAction obligatoria en Error y Sin conexión (accesibilidad de la ficha: «siempre con texto y una
  *   acción»).
  * @param secondaryAction debajo del primario, con contorno (Permiso: «Ahora no»; Invitado: «Iniciar sesión»).
+ * @param showEmblem `false` quita el emblema (o el fantasma) y su hueco: el bloque empieza en el título. Lo usa
+ *   «Pantalla / Bloqueo» (Login/Flujo 10), que oculta el emblema y pone el isotipo encima del bloque.
  */
 @Composable
 fun HbEmptyState(
@@ -76,6 +78,7 @@ fun HbEmptyState(
     systemIcon: Painter? = null,
     primaryAction: HbEmptyAction? = null,
     secondaryAction: HbEmptyAction? = null,
+    showEmblem: Boolean = true,
 ) {
     // Solo en debug: en release, una pantalla de error sin acción se pinta sin botón en vez de tumbar la app.
     if (BuildConfig.DEBUG) {
@@ -88,13 +91,15 @@ fun HbEmptyState(
         modifier = modifier.padding(horizontal = HbSpacing.xl, vertical = HbSpacing.xl3),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val emblem = systemEmblem(type)
-        if (emblem == null) {
-            HbEmptyGhost(content = ghost, showSearchBadge = type == HbEmptyStateType.NoResults)
-        } else {
-            SystemEmblem(icon = systemIcon ?: painterResource(emblem), error = type == HbEmptyStateType.Error)
+        if (showEmblem) {
+            val emblem = systemEmblem(type)
+            if (emblem == null) {
+                HbEmptyGhost(content = ghost, showSearchBadge = type == HbEmptyStateType.NoResults)
+            } else {
+                SystemEmblem(icon = systemIcon ?: painterResource(emblem), error = type == HbEmptyStateType.Error)
+            }
+            Spacer(Modifier.height(EMBLEM_TO_TITLE))
         }
-        Spacer(Modifier.height(EMBLEM_TO_TITLE))
         HbText(
             text = title,
             style = HbTheme.type.titleL,

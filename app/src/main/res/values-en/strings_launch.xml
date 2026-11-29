@@ -10,4 +10,9 @@
     <string name="launch_update_title">Update HitBosss</string>
     <string name="launch_update_message">You need the latest version to keep competing.</string>
     <string name="launch_update_action">Update</string>
+
+    <!-- Maintenance (LOG-10.2). %1$s = expected time back (6:00 PM). -->
+    <string name="launch_maintenance_title">We\'re under maintenance</string>
+    <string name="launch_maintenance_message">We\'re improving HitBosss.</string>
+    <string name="launch_maintenance_message_until">We\'re improving HitBosss. We\'ll be back around %1$s.</string>
 </resources>

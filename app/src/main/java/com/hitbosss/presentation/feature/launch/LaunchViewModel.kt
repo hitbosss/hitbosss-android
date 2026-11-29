@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.BuildConfig
 import com.hitbosss.core.SessionEvents
+import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.LoginRepository
 import com.hitbosss.domain.repository.WhatsNewRepository
@@ -59,6 +60,9 @@ class SplashIntroGate @Inject constructor() {
  * ([expiredSession]) en lugar de entrar en la app (allí no se podría hacer nada). Un fallo de `/login` sin ese aviso
  * (red, 5xx, tiempo agotado) sigue dejando entrar.
  *
+ * Mantenimiento del API (Login/Flujo 10.2, [MaintenanceMonitor]): el destino espera a que termine y se vuelve a
+ * decidir (ver [decide]).
+ *
  * Además fija la instalación para las novedades ([WhatsNewRepository.recordInstall]) en el primer arranque, vaya a
  * donde vaya: si la app se instala de cero y se actualiza antes de llegar al Ranking (sin sesión, en la ficha, con
  * actualización obligatoria), sigue contando como instalación nueva.
@@ -69,6 +73,7 @@ class LaunchViewModel @Inject constructor(
     private val loginRepository: LoginRepository,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val authRepository: AuthRepository,
+    private val maintenance: MaintenanceMonitor,
     sessionEvents: SessionEvents,
     introGate: SplashIntroGate,
     whatsNew: WhatsNewRepository,
@@ -99,39 +104,55 @@ class LaunchViewModel @Inject constructor(
      */
     fun takeIntro(): Boolean = introPending.also { introPending = false }
 
+    /**
+     * Decide el destino. Con el API en mantenimiento (Login/Flujo 10.2: `/config` lo anuncia o `/login` da 503
+     * `MAINTENANCE`), el splash se queda debajo de la pantalla de mantenimiento y, cuando termina, se vuelve a decidir
+     * desde el principio (la app entra sola). La actualización obligatoria va antes: se resuelve en la tienda.
+     */
     private fun decide() {
         viewModelScope.launch {
-            // 1) Versión mínima (si la API falla o no contesta a tiempo, no bloquea; mismo criterio que iOS).
-            val version = checkMinimumVersion(BuildConfig.VERSION_NAME)
-            if (version == VersionCheck.FORCE_UPDATE) {
-                _target.value = LaunchTarget.FORCE_UPDATE
-                return@launch
-            }
-
-            // 2) ¿Sesión Firebase? Sin ella y sin respuesta del API, Acceso sin conexión (LOG-01.A).
-            val user = getCurrentUser()
-            if (user == null) {
-                _target.value = if (version == VersionCheck.OFFLINE) LaunchTarget.ACCESS_OFFLINE else LaunchTarget.ACCESS
-                return@launch
-            }
-
-            // 3) ¿Registrado en la DB? Si la API falla o no contesta a tiempo NO asumimos que no lo está: lo dejamos
-            //    pasar.
-            (withTimeoutOrNull(LOGIN_TIMEOUT) { loginRepository.checkUserExists() } ?: Result.failure(LoginTimeout()))
-                .onSuccess { result ->
-                    _target.value = if (result.isUserInApi) LaunchTarget.MAIN else LaunchTarget.COMPLETE_PROFILE
-                }
-                .onFailure {
-                    if (sessionExpired) {
-                        // 10.4: la sesión ya no vale; se cierra (y con ella las cachés) y se vuelve a entrar.
-                        expiredSession = user.toExpiredSession()
-                        authRepository.signOut()
-                        _target.value = LaunchTarget.SIGN_IN_EXPIRED
-                    } else {
-                        _target.value = LaunchTarget.MAIN
-                    }
-                }
+            while (!decideOnce()) maintenance.awaitEnd()
         }
+    }
+
+    /** Una pasada de la decisión; `false` si el mantenimiento del API la ha parado. */
+    private suspend fun decideOnce(): Boolean {
+        // 1) Versión mínima (si la API falla o no contesta a tiempo, no bloquea; mismo criterio que iOS).
+        val version = checkMinimumVersion(BuildConfig.VERSION_NAME)
+        if (version == VersionCheck.FORCE_UPDATE) {
+            _target.value = LaunchTarget.FORCE_UPDATE
+            return true
+        }
+        if (maintenance.isActive) return false
+
+        // 2) ¿Sesión Firebase? Sin ella y sin respuesta del API, Acceso sin conexión (LOG-01.A).
+        val user = getCurrentUser()
+        if (user == null) {
+            _target.value = if (version == VersionCheck.OFFLINE) LaunchTarget.ACCESS_OFFLINE else LaunchTarget.ACCESS
+            return true
+        }
+
+        // 3) ¿Registrado en la DB? Si la API falla o no contesta a tiempo NO asumimos que no lo está: lo dejamos
+        //    pasar.
+        val login = withTimeoutOrNull(LOGIN_TIMEOUT) { loginRepository.checkUserExists() }
+            ?: Result.failure(LoginTimeout())
+        login.onSuccess { result ->
+            _target.value = if (result.isUserInApi) LaunchTarget.MAIN else LaunchTarget.COMPLETE_PROFILE
+        }
+        login.onFailure {
+            when {
+                sessionExpired -> {
+                    // 10.4: la sesión ya no vale; se cierra (y con ella las cachés) y se vuelve a entrar.
+                    expiredSession = user.toExpiredSession()
+                    authRepository.signOut()
+                    _target.value = LaunchTarget.SIGN_IN_EXPIRED
+                }
+                // 503 `MAINTENANCE`: no se sabe si está registrado; se vuelve a preguntar al acabar.
+                maintenance.isActive -> return false
+                else -> _target.value = LaunchTarget.MAIN
+            }
+        }
+        return true
     }
 
     private class LoginTimeout : Exception("GET /login sin respuesta en $LOGIN_TIMEOUT")

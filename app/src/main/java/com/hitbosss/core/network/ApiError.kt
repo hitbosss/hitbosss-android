@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import retrofit2.HttpException
 
 /**
@@ -16,7 +17,8 @@ import retrofit2.HttpException
  * - `errorCode` = clave estable (SCREAMING_SNAKE) que el cliente localiza — ver [apiErrorMessageRes].
  * - `code`   = código numérico del catálogo del servidor.
  * - `requestId` = correlación con los logs del servidor (útil para soporte).
- * - `details` = solo en 4xx; objeto abierto (se lee a mano para que una forma nueva no tumbe el resto).
+ * - `details` = en 4xx y en el 503 `MAINTENANCE`; objeto abierto (se lee a mano para que una forma nueva no tumbe el
+ *   resto).
  */
 @Serializable
 private data class ApiErrorBody(
@@ -27,7 +29,7 @@ private data class ApiErrorBody(
     val details: JsonElement? = null,
 )
 
-/** `details` de un 4xx: qué campo, parámetro o motivo ha fallado. */
+/** `details` de un 4xx (qué campo, parámetro o motivo ha fallado) o del 503 `MAINTENANCE` ([until]). */
 data class ApiErrorDetails(
     /** Campo no válido (`VALIDATION_ERROR`), p. ej. `performedAt`, `video.contentType`. */
     val field: String? = null,
@@ -37,6 +39,8 @@ data class ApiErrorDetails(
     val param: String? = null,
     /** Campos que faltan (`MISSING_FIELDS`). */
     val missing: List<String> = emptyList(),
+    /** Hora prevista de vuelta del mantenimiento (Unix s; `MAINTENANCE`, F6.16), o `null` si no la da. */
+    val until: Long? = null,
 )
 
 data class ApiError(
@@ -74,6 +78,7 @@ private fun JsonObject.toDetails() = ApiErrorDetails(
     missing = (get("missing") as? JsonArray)
         ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
         .orEmpty(),
+    until = (get("until") as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull,
 )
 
 private fun JsonObject.string(key: String): String? =

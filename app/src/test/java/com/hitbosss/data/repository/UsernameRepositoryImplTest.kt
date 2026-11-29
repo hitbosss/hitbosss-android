@@ -1,5 +1,7 @@
 package com.hitbosss.data.repository
 
+import com.hitbosss.core.network.MaintenanceInterceptor
+import com.hitbosss.core.network.MaintenanceMonitor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.core.SessionEvents
 import com.hitbosss.core.di.NetworkModule
@@ -41,6 +43,7 @@ class UsernameRepositoryImplTest {
             client = NetworkModule.provideOkHttpClient(
                 AuthInterceptor { "token-falso" },
                 TokenAuthenticator(refreshToken = { TokenRefresh.NoSession }, sessionEvents = SessionEvents()),
+                MaintenanceInterceptor(MaintenanceMonitor()),
             ),
         ),
     )

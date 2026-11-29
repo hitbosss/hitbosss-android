@@ -1,5 +1,6 @@
 package com.hitbosss.core.upload
 
+import com.hitbosss.core.network.MaintenanceInterceptor
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.MeasureSystem
@@ -81,6 +82,9 @@ data class PendingVideo(
 
 @Serializable
 data class PendingError(val errorCode: String? = null, val message: String? = null)
+
+/** La última pasada acabó en un 503 `MAINTENANCE`: el API estaba en mantenimiento (F6.16), no es un fallo del Hit. */
+fun PendingError?.isMaintenance(): Boolean = this?.errorCode == MaintenanceInterceptor.ERROR_CODE
 
 /** Estados locales (01-architecture §5). Un valor desconocido al leer se lee como [Draft]: nunca se pierde el Hit. */
 @Serializable
