@@ -31,6 +31,7 @@ open class UploadScheduler @Inject constructor(
     private val workManager: WorkManager,
     private val pipeline: UploadPipeline,
     private val store: PendingHitStore,
+    private val notifications: UploadNotifications,
 ) {
     /** Publicar: encola la subida; si ya hay un trabajo de ese Hit (en curso o esperando), se deja (`KEEP`). */
     open fun enqueue(clientHitId: String) {
@@ -75,7 +76,11 @@ open class UploadScheduler @Inject constructor(
      */
     open suspend fun discard(clientHitId: String) {
         val discarded = withContext(Dispatchers.IO) { pipeline.discard(clientHitId) }
-        if (discarded) workManager.cancelUniqueWork(workName(clientHitId)).await()
+        if (discarded) {
+            workManager.cancelUniqueWork(workName(clientHitId)).await()
+            // Quitar un trabajo en espera no ejecuta el worker: su «Reintentando…» o «Esperando conexión» se quedaría fija.
+            notifications.dismiss(clientHitId)
+        }
     }
 
     /**
@@ -130,6 +135,8 @@ open class UploadScheduler @Inject constructor(
         val hits = withContext(Dispatchers.IO) { store.list(uid) }
         hits.forEach { workManager.cancelUniqueWork(workName(it.clientHitId)).await() }
         withContext(Dispatchers.IO) { hits.forEach { store.delete(it.clientHitId) } }
+        // Ninguna notificación de estado de esos Hits queda huérfana (un trabajo en espera no llega a ejecutarse).
+        hits.forEach { notifications.dismiss(it.clientHitId) }
         return hits.size
     }
 

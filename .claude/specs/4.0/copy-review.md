@@ -27,7 +27,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Auth | 112 | 25 |
 | Ranking | 52 | 4 |
 | Ver Hit | 79 | 23 |
-| Subida | 117 | 29 |
+| Subida | 118 | 30 |
 | Perfil | 87 | 11 |
 | Progreso | 177 | 68 |
 | Ajustes | 135 | 22 |
@@ -35,7 +35,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Tutoriales | 21 | 1 |
 | DS | 55 | 17 |
 | Errores | 48 | 48 |
-| **Total** | **889** | **248** |
+| **Total** | **890** | **249** |
 
 Áreas por fichero: Auth = `strings_auth`, `strings_launch`, `strings_whatsnew`; Ver Hit = `strings_hit` +
 `strings_report`; Perfil = `strings_profile` + `strings_link` («Enlace no disponible», común a Perfil y Ver Hit); Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
@@ -325,6 +325,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 
 - `upload_notif_uploading` — es: «Subiendo tu Hit · %1$s» — en: «Uploading your Hit · %1$s»
 - `upload_notif_waiting_network` — es: «Esperando conexión · %1$s» — en: «Waiting for connection · %1$s»
+- ⚠ `upload_notif_retrying` — es: «Reintentando…» — en: «Retrying…» — ⚠ sin Figma (F15.34): notificación entre intentos de subida con red (5xx, mantenimiento)
 - `upload_notif_published_position` — es: «Hit publicado · Puesto #%1$s» — en: «Hit published · Rank #%1$s»
 - `upload_notif_published` — es: «Hit publicado» — en: «Hit published»
 - `upload_notif_cancelled_title` — es: «Subida cancelada» — en: «Upload canceled»

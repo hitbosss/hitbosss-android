@@ -6,6 +6,8 @@
     <!-- %1$s = porcentaje del idioma («65 %»). -->
     <string name="upload_notif_uploading">Subiendo tu Hit · %1$s</string>
     <string name="upload_notif_waiting_network">Esperando conexión · %1$s</string>
+    <!-- Reintentando (F15.34, sin Figma): entre intentos con red, hasta que WorkManager lance el siguiente. -->
+    <string name="upload_notif_retrying">Reintentando…</string>
     <!-- Preparando (LIBRARY «11 · Notifications»): antes del PUT. -->
     <string name="upload_notif_preparing">Preparando tu vídeo</string>
     <!-- Varios Hits: «Subiendo 2 Hits» · «1 de 2 · 40 %». %1$s/%2$s = cifras del idioma, %3$s = porcentaje. -->

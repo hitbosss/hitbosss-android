@@ -299,7 +299,7 @@ class UploadWorkerTest {
     }
 
     @Test
-    fun `un Retry con red reintenta sin notificacion de estado y suma uno a la cuenta propia`() = runBlocking<Unit> {
+    fun `un Retry con red reintenta con Reintentando y suma uno a la cuenta propia`() = runBlocking<Unit> {
         store.create(
             UploadTestKit.prepared(PendingHitState.Creating).copy(networkRetries = UploadWorker.MAX_NETWORK_RETRIES - 2),
             UploadTestKit.finalVideo(context.cacheDir),
@@ -310,10 +310,52 @@ class UploadWorkerTest {
         val result = worker(runAttemptCount = 20).doWork()
 
         assertEquals(ListenableWorker.Result.retry(), result)
-        assertEquals(null, statusNotification())
+        assertRetrying(statusNotification())
         assertEquals(PendingHitState.Creating, store.get(ID)!!.state)
         assertEquals(UploadWorker.MAX_NETWORK_RETRIES - 1, store.get(ID)!!.networkRetries)
     }
+
+    /**
+     * F15.34: entre intentos la notificación de estado dice «Reintentando…» (fija, con Cancelar); el intento siguiente
+     * la quita antes de ir a primer plano y, al publicar, queda solo «Hit publicado». Una sola activa en todo momento.
+     */
+    @Test
+    fun `Reintentando entre intentos, el siguiente vuelve a primer plano y al publicar queda Hit publicado`() =
+        runBlocking<Unit> {
+            store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+            val manager = context.getSystemService(NotificationManager::class.java)
+            api.enqueue(MockResponse().setResponseCode(503))
+
+            assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+
+            val waiting = shadowOf(manager).activeNotifications
+            assertEquals(1, waiting.size)
+            assertEquals(ID, waiting.single().tag)
+            assertEquals(UploadNotifications.STATUS_ID, waiting.single().id)
+            assertRetrying(waiting.single().notification)
+
+            foregrounds.clear()
+            enqueueApi(createdWithRealBucketUrl(), 201)
+            enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+            val statusWhileForeground = CopyOnWriteArrayList<Notification?>()
+
+            val result = worker(runAttemptCount = 1, foreground = ForegroundUpdater { _, _, info ->
+                foregrounds += info
+                statusWhileForeground += statusNotification()
+                ImmediateFuture(null)
+            }).doWork()
+
+            assertEquals(ListenableWorker.Result.success(workDataOf(UploadWorker.KEY_OUTCOME to "published")), result)
+            // En el intento siguiente, solo la de primer plano: «Preparando» y después «Subiendo».
+            assertTrue(foregrounds.size > 1)
+            foregrounds.forEach { assertEquals(UploadNotifications.FOREGROUND_ID, it.notificationId) }
+            assertEquals(context.getString(R.string.upload_notif_preparing), foregrounds.first().notification.text())
+            assertTrue(statusWhileForeground.all { it == null })
+            val posted = shadowOf(manager).activeNotifications
+            assertEquals(1, posted.size)
+            assertEquals(UploadNotifications.STATUS_ID, posted.single().id)
+            assertTrue(posted.single().notification.title().startsWith(context.getString(R.string.upload_notif_published)))
+        }
 
     @Test
     fun `Retry sin red y paradas por conectividad no gastan el tope`() = runBlocking<Unit> {
@@ -369,7 +411,8 @@ class UploadWorkerTest {
         assertEquals(0, hit.networkRetries)
         assertEquals("MAINTENANCE", hit.lastError?.errorCode)
         assertTrue(store.videoFile(ID).exists())
-        assertEquals(null, statusNotification())
+        // Mientras dura el mantenimiento, «Reintentando…» (F15.34).
+        assertRetrying(statusNotification())
     }
 
     @Test
@@ -384,6 +427,10 @@ class UploadWorkerTest {
         assertEquals(PendingHitState.Completing, hit.state)
         assertEquals(0, hit.networkRetries)
         assertTrue(store.videoFile(ID).exists())
+        // «Reintentando…» con la barra llena: el vídeo ya estaba entregado (como su «Subiendo · 100 %»).
+        val notification = statusNotification()
+        assertRetrying(notification)
+        assertEquals(100, notification!!.extras.getInt(Notification.EXTRA_PROGRESS))
         assertTrue(api.takeRequest().path!!.endsWith("/v2/hits/812/complete"))
     }
 
@@ -459,6 +506,25 @@ class UploadWorkerTest {
         val until = System.currentTimeMillis() + 5_000
         while (statusNotification() == null && System.currentTimeMillis() < until) Thread.sleep(10)
         assertEquals(context.getString(R.string.upload_notif_stopped_title), statusNotification()!!.title())
+    }
+
+    /**
+     * F15.34: la app quita el trabajo (borrar el Hit, cuenta eliminada) con una llamada en vuelo que la pasada devuelve
+     * como `Retry`: no hay intento siguiente, así que no se deja «Reintentando…».
+     */
+    @Test
+    fun `parado por la app con la pasada acabando en Retry no deja Reintentando`() {
+        store.create(UploadTestKit.prepared(PendingHitState.Completing, hitId = 812), UploadTestKit.finalVideo(context.cacheDir))
+        api.enqueue(MockResponse().setResponseCode(503).setHeadersDelay(1, TimeUnit.SECONDS))
+        val worker = worker(online = true)
+
+        val future = worker.startWork()
+        api.takeRequest(5, TimeUnit.SECONDS)!!
+        // Solo `stop`: la pasada sigue hasta su 503 y acaba en `Retry` con el trabajo ya parado.
+        worker.stop(androidx.work.WorkInfo.STOP_REASON_CANCELLED_BY_APP)
+
+        assertEquals(ListenableWorker.Result.retry(), future.get(5, TimeUnit.SECONDS))
+        assertEquals(null, statusNotification())
     }
 
     @Test
@@ -567,6 +633,15 @@ class UploadWorkerTest {
             Thread.sleep(10)
         }
         store.update(ID) { it.copy(state = PendingHitState.Creating) }
+    }
+
+    /** «Reintentando…» (F15.34): fija, en el canal de progreso, con Cancelar. */
+    private fun assertRetrying(notification: Notification?) {
+        assertNotNull(notification)
+        assertEquals(context.getString(R.string.upload_notif_retrying), notification!!.text())
+        assertEquals(UploadNotifications.PROGRESS_CHANNEL_ID, notification.channelId)
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals(context.getString(R.string.common_cancel), notification.actions.single().title)
     }
 
     /** La notificación de estado del Hit (la de primer plano la gestiona WorkManager). */

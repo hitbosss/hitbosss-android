@@ -15,6 +15,7 @@ import com.hitbosss.core.upload.PendingLoad
 import com.hitbosss.core.upload.PendingSegments
 import com.hitbosss.core.upload.PendingTrim
 import com.hitbosss.core.upload.UploadNotificationPermission
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.core.video.VideoInspector
 import com.hitbosss.domain.model.ExerciseId
@@ -63,7 +64,7 @@ class ReviewHitViewModelTest {
     private var enqueueFails = false
 
     private val scheduler by lazy {
-        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, "http://localhost:9/api/"), store) {
+        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, "http://localhost:9/api/"), store, UploadNotifications(ApplicationProvider.getApplicationContext())) {
             override fun enqueue(clientHitId: String) {
                 if (enqueueFails) throw IllegalStateException("WorkManager no disponible")
                 atEnqueue += store.get(clientHitId)

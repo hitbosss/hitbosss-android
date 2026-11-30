@@ -25,8 +25,8 @@ import kotlinx.coroutines.withContext
  * «Varios Hits» si hay más de uno en la tanda, [UploadBatch]); al acabar, publicada, cancelada o error. «Subida
  * detenida» si no se puede ir en primer plano o si el sistema para el trabajo por otro motivo que la red (Android 12+).
  * Si se va la red (WorkManager para el trabajo por la restricción, o la pasada acaba en `Retry` sin red), «Esperando
- * conexión» con el último %, sin límite. Un `Retry` con red (5xx, `RANK_VIDEO_NOT_RECEIVED`…) se reintenta con espera
- * hasta [MAX_NETWORK_RETRIES] veces ([PendingHit.networkRetries]); después pasa a `Failed` («reintentos
+ * conexión» con el último %, sin límite. Un `Retry` con red (5xx, `RANK_VIDEO_NOT_RECEIVED`…) se reintenta con espera,
+ * con «Reintentando…» y el último % (F15.34), hasta [MAX_NETWORK_RETRIES] veces ([PendingHit.networkRetries]); después pasa a `Failed` («reintentos
  * agotados», upload.md) y sale en Hits pendientes. Un 503 `MAINTENANCE` (el API en mantenimiento) no gasta el tope: nunca
  * da el Hit por fallido.
  *
@@ -55,7 +55,8 @@ class UploadWorker @AssistedInject constructor(
         // cualquier momento y una «Subiendo» se quedaría fija con un % viejo: «Subida detenida» (abrir la app la
         // reanuda). La pasada sigue igual y su final (publicada, error, sin conexión) la sustituye.
         if (hit != null && !foreground) notifications.show(UploadNotice.Stopped(id))
-        var lastFraction = 0f
+        // Una pasada que retoma en `Completing` ya entregó el vídeo: 100 % (como su «Subiendo»), también si acaba en espera.
+        var lastFraction = if (hit?.state == PendingHitState.Completing) 1f else 0f
         var lastPercent = -1
         val outcome = try {
             pipeline.run(id) { fraction ->
@@ -124,8 +125,15 @@ class UploadWorker @AssistedInject constructor(
                         return Result.failure(output(OUTCOME_FAILED))
                     }
                     // Parada a media llamada que la pasada devuelve como `Retry` (WorkManager para y luego cancela).
-                    if (isStopped && stoppedBySystem()) notifications.show(UploadNotice.Stopped(id))
-                    else notifications.dismiss(id)
+                    // Si no, «Reintentando…» hasta el intento siguiente, que la quita al ir a primer plano (F15.34).
+                    when {
+                        isStopped && stoppedBySystem() -> notifications.show(UploadNotice.Stopped(id))
+                        // Parada por la app (quitar el trabajo, cuenta eliminada): no hay intento siguiente.
+                        isStopped -> notifications.dismiss(id)
+                        counted != null && counted.state in RUNNING_STATES ->
+                            notifications.show(UploadNotice.Retrying(counted, lastFraction))
+                        else -> notifications.dismiss(id)
+                    }
                 }
             }
         }

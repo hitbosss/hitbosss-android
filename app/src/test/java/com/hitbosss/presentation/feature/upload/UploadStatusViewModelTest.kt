@@ -11,6 +11,7 @@ import com.hitbosss.core.network.ConnectivityObserver
 import com.hitbosss.core.upload.PendingHit
 import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.HitUserDto
@@ -82,7 +83,7 @@ class UploadStatusViewModelTest {
     private val jobs = mutableListOf<Job>()
 
     private val scheduler by lazy {
-        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, "http://localhost:9/api/"), store) {
+        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, "http://localhost:9/api/"), store, UploadNotifications(ApplicationProvider.getApplicationContext())) {
             override fun observeActivity(): Flow<Boolean> = activity
         }
     }

@@ -2,6 +2,7 @@
 <resources>
     <string name="upload_notif_uploading">Uploading your Hit · %1$s</string>
     <string name="upload_notif_waiting_network">Waiting for connection · %1$s</string>
+    <string name="upload_notif_retrying">Retrying…</string>
     <string name="upload_notif_preparing">Preparing your video</string>
     <string name="upload_notif_many_title">Uploading %1$s Hits</string>
     <string name="upload_notif_many_text">%1$s of %2$s · %3$s</string>

@@ -8,6 +8,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.domain.model.AppConfig
 import com.hitbosss.domain.model.AuthUser
@@ -97,6 +98,7 @@ class MaintenanceViewModelTest {
             WorkManager.getInstance(context),
             UploadTestKit.pipeline(store, "http://localhost:9/api/"),
             store,
+            UploadNotifications(ApplicationProvider.getApplicationContext()),
         ) {
             override suspend fun resumeAfterMaintenance(uid: String): Int {
                 resumed += uid

@@ -14,6 +14,7 @@ import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
 import com.hitbosss.core.upload.PendingLoad
 import com.hitbosss.core.upload.PendingTrim
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.domain.model.AuthUser
 import com.hitbosss.domain.model.ExerciseId
@@ -74,7 +75,7 @@ class PendingHitsViewModelTest {
     private var retryFails = false
 
     private val scheduler by lazy {
-        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store) {
+        object : UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store, UploadNotifications(ApplicationProvider.getApplicationContext())) {
             override suspend fun retry(clientHitId: String) {
                 retried += clientHitId
                 if (retryFails) throw IOException("disco lleno")

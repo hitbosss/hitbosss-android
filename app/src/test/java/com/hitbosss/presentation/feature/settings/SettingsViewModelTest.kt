@@ -11,6 +11,7 @@ import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
@@ -61,7 +62,7 @@ class SettingsViewModelTest {
     private val store = PendingHitStore(context)
     private val api = MockWebServer()
     private lateinit var workManager: WorkManager
-    private val scheduler by lazy { UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store) }
+    private val scheduler by lazy { UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store, UploadNotifications(ApplicationProvider.getApplicationContext())) }
     private val auth = SettingsFakeAuth(UploadTestKit.UID)
     private val users = SettingsFakeUsers()
     private val terms = SettingsFakeTerms(UploadTestKit.UID, OTHER)

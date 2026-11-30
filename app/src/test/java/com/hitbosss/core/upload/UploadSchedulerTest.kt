@@ -1,5 +1,6 @@
 package com.hitbosss.core.upload
 
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Looper
 import android.util.Log
@@ -77,7 +78,7 @@ class UploadSchedulerTest {
             WorkManagerTestInitHelper.ExecutorsMode.PRESERVE_EXECUTORS,
         )
         workManager = WorkManager.getInstance(context)
-        scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store)
+        scheduler = UploadScheduler(workManager, UploadTestKit.pipeline(store, api.url("/api/").toString()), store, UploadNotifications(ApplicationProvider.getApplicationContext()))
     }
 
     @After
@@ -309,6 +310,33 @@ class UploadSchedulerTest {
         assertEquals("DELETE", delete.method)
         assertEquals("/api/v2/hits/812?onlyPending=true", delete.path)
         assertTrue(infos().all { it.state == WorkInfo.State.CANCELLED })
+    }
+
+    /**
+     * F15.34: quitar un trabajo en espera de su reintento no ejecuta el worker; su «Reintentando…» (fija) no puede
+     * quedarse huérfana al borrar la cuenta ni al borrar el Hit.
+     */
+    @Test
+    fun `borrar la cuenta o el Hit quita su Reintentando`() = runBlocking<Unit> {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notifications = UploadNotifications(context)
+        store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+        scheduler.enqueue(ID)
+        notifications.show(UploadNotice.Retrying(store.get(ID)!!, 0.4f))
+        assertEquals(1, shadowOf(manager).activeNotifications.size)
+
+        assertEquals(1, scheduler.forgetAccount(UploadTestKit.UID))
+
+        assertEquals(0, shadowOf(manager).activeNotifications.size)
+
+        store.create(UploadTestKit.prepared(PendingHitState.Queued), UploadTestKit.finalVideo(context.cacheDir))
+        notifications.show(UploadNotice.Retrying(store.get(ID)!!, 0.4f))
+        assertEquals(1, shadowOf(manager).activeNotifications.size)
+
+        scheduler.discard(ID)
+
+        assertNull(store.get(ID))
+        assertEquals(0, shadowOf(manager).activeNotifications.size)
     }
 
     @Test

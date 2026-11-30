@@ -65,6 +65,14 @@ sealed interface UploadNotice {
         override val clientHitId get() = hit.clientHitId
     }
 
+    /**
+     * Reintentando (F15.34, sin Figma): la pasada acabó en `Retry` con red (5xx, `RANK_VIDEO_NOT_RECEIVED`, 503
+     * `MAINTENANCE`) y espera el reintento de WorkManager; [fraction] = último % del `PUT`.
+     */
+    data class Retrying(val hit: PendingHit, val fraction: Float) : UploadNotice {
+        override val clientHitId get() = hit.clientHitId
+    }
+
     /** UPL-NOT.3. Puesto y peso salen del `HitDetail` guardado (`hit.published`). */
     data class Published(val hit: PendingHit) : UploadNotice {
         override val clientHitId get() = hit.clientHitId
@@ -175,6 +183,19 @@ fun uploadNoticeContent(notice: UploadNotice, res: Resources): UploadNoticeConte
         is UploadNotice.WaitingNetwork ->
             percentInProgress(notice.hit, notice.fraction, R.string.upload_notif_waiting_network, res, locale)
                 .copy(progressColor = LightHbColors.contentTertiary.toArgb())
+        // Como Sin conexión (barra gris en el último %), pero sin cifra en el chip: el intento siguiente puede repetir
+        // el `PUT` desde 0. Sin cuenta atrás: la hora del reintento la decide WorkManager.
+        is UploadNotice.Retrying -> {
+            val percent = percentOf(notice.fraction)
+            inProgress(
+                hitLabel(notice.hit, null, res, locale),
+                res.getString(R.string.upload_notif_retrying),
+                percent = percent,
+                locale = locale,
+                res = res,
+                showChipPercent = false,
+            ).copy(progressColor = LightHbColors.contentTertiary.toArgb())
+        }
         is UploadNotice.Published -> {
             val detail = notice.hit.published
             val position = detail?.position
@@ -319,7 +340,7 @@ private fun exerciseNameRes(exercise: ExerciseId): Int? = when (exercise) {
  * la promoción y el sistema añade el chip de la barra de estado con el porcentaje; si el usuario la quita o el sistema
  * no la concede, queda como notificación de progreso normal. Mientras sube es la del servicio en primer plano de WorkManager
  * ([foregroundInfo], id [FOREGROUND_ID]); WorkManager la quita al acabar el trabajo, así que los demás estados
- * (esperando red, detenida, publicada, cancelada, error) van con su propio id y la etiqueta del Hit ([show]); al volver a subir se
+ * (esperando red, reintentando, detenida, publicada, cancelada, error) van con su propio id y la etiqueta del Hit ([show]); al volver a subir se
  * quita ([dismiss]). Se ve una sola a la vez.
  *
  * Permiso `POST_NOTIFICATIONS` (B54): lo pide la app al publicar; sin él no se enseña nada y la subida sigue igual.

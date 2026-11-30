@@ -138,7 +138,7 @@
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | todo | José (2026-11-30). `tasks/F15.md` |
+| F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -424,6 +424,7 @@ punto 10).
 - F8.3b: en oscuro la cabecera de la tabla de umbrales (`bg/subtle`) y los divisores (`border/default`) no se distinguen de la tarjeta Raised (`bg/subtle` = `border/default` = #2B2B2B); pasa también en las tarjetas de Ajustes. Decidir a nivel de DS.
 
 - F15.21: «Entendido» en la guía «Graba tu Hit» y la cámara en espera (HUD sin marco rojo, píldoras ni barra) no tienen dibujo.
+- F15.34: notificación «Reintentando…» (barra gris en el último %, fija, con Cancelar; estilo de «Esperando conexión») sin dibujo.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -460,6 +461,7 @@ Notas que venían de las tareas (siguen valiendo):
 - F8.4 → F9.2: «Restaurar Hit»/«Mostrar» ya unificado («Show Hit»); «HIT»/«Hit» unificado a «Hit».
 
 - F15.21: `upload_record_guide_ok` «Entendido» → «Got it».
+- F15.34: `upload_notif_retrying` «Reintentando…» → «Retrying…» (sin Figma).
 ## Contradicciones del Figma resueltas
 
 - F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
@@ -1526,6 +1528,11 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   dump). En ~411×919 quedan ≈20 dp arriba y abajo: confirmar en el A142 (alternativa: vecinas que asomen menos).
   Con navegación de 3 botones a 390×844 hace scroll de ≈32 dp, como antes.
 
+- **F15.34 (2026-11-30)**: entre intentos la notificación de estado dice «Reintentando…» (también en 503 MAINTENANCE;
+  en mantenimiento largo puede durar horas). `forgetAccount`/`discard` quitan la notificación del Hit; una parada de
+  la app no deja «Reintentando…». Previo, poco probable: `UploadWorker.kt:111` publica «Esperando conexión» sin mirar
+  `isStopped` (borrar Hit/cuenta sin red con llamada en curso → podría quedar huérfana; misma rama `isStopped`).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1690,3 +1697,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.26 done. Revisión APROBADA; menores arreglados (color por modo del marco en la herramienta, selftest 5/5; líneas largas). 3438/3438. |
 | 2026-11-30 | José: la notificación dice «Reintentando…» mientras la subida espera su reintento (F15.34). |
 | 2026-11-30 | F15.24 done (2 vueltas: capturas con Ver Hit de fondo regrabadas y revisadas). 3448/3448. |
+| 2026-11-30 | F15.34 done (2 vueltas: notificación huérfana al borrar la cuenta o parar la app). 3453/3453. |

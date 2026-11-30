@@ -60,6 +60,34 @@ class UploadNoticeContentTest {
         assertTrue(content.ongoing)
     }
 
+    /**
+     * F15.34: entre intentos con red (5xx, `RANK_VIDEO_NOT_RECEIVED`, 503 `MAINTENANCE`) la subida espera su reintento:
+     * «Reintentando…», fija, con la barra gris en el último % y Cancelar. Sin cifra en el chip (el intento siguiente
+     * puede repetir el `PUT` desde 0) y sin cuenta atrás (la hora la decide WorkManager).
+     */
+    @Test
+    fun `Reintentando congela la barra en gris, sigue fija con Cancelar y sin cifra en el chip`() {
+        val content = uploadNoticeContent(UploadNotice.Retrying(hit, 0.65f), res)
+
+        assertEquals("Sentadilla · 152,5 kg", content.title)
+        assertEquals("Reintentando…", content.text)
+        assertEquals(65, content.progress)
+        assertEquals(UploadNoticeAction("Cancelar", UploadNoticeTarget.Cancel), content.action)
+        assertEquals(UploadNoticeTarget.OpenApp, content.tap)
+        assertEquals(UploadNoticeChannel.Progress, content.channel)
+        assertTrue(content.ongoing)
+        assertEquals(R.drawable.ic_stat_hitbosss, content.smallIcon)
+        assertNull(content.chipText)
+        assertEquals(LightHbColors.contentTertiary.toArgb(), content.progressColor)
+        assertTrue(requestsLiveUpdate(content, sdkInt = 36))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `en ingles Reintentando es Retrying`() {
+        assertEquals("Retrying…", uploadNoticeContent(UploadNotice.Retrying(hit, 0f), res).text)
+    }
+
     @Test
     fun `el porcentaje va de 0 a 100 hacia abajo y NaN es 0`() {
         assertEquals(0, uploadNoticeContent(UploadNotice.Uploading(hit, 0f), res).progress)

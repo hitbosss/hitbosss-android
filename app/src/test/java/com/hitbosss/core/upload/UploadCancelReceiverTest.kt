@@ -77,7 +77,7 @@ class UploadCancelReceiverTest {
     }
 
     private fun receiver() = UploadCancelReceiver().apply {
-        scheduler = UploadScheduler(WorkManager.getInstance(context), UploadTestKit.pipeline(store, "http://localhost:9/api/"), store)
+        scheduler = UploadScheduler(WorkManager.getInstance(context), UploadTestKit.pipeline(store, "http://localhost:9/api/"), store, UploadNotifications(ApplicationProvider.getApplicationContext()))
         notifications = UploadNotifications(context)
     }
 

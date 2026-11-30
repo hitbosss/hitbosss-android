@@ -18,6 +18,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.upload.PendingHitStore
+import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -55,6 +56,7 @@ class SettingsLanguageTest {
             WorkManager.getInstance(context),
             UploadTestKit.pipeline(store, "http://localhost/api/"),
             store,
+            UploadNotifications(ApplicationProvider.getApplicationContext()),
         )
         viewModel = SettingsViewModel(
             auth = SettingsFakeAuth(UploadTestKit.UID),
