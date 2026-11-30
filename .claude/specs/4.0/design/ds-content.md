@@ -284,7 +284,8 @@ largo «–»).
 
 **Medidas** (hoja: 366 de ancho, ver P10; en pantalla ocupa el ancho del contenedor):
 - Alto **40**. Padding horizontal **16**. Textos centrados en vertical.
-- Título: Label/S (11/16, 6 %, MAYÚS), peso Bold a la vista, `content/primary` (`#111111` / `#FFFFFF`).
+- Título: Label/S/SemiBold (11/16, 6 %, MAYÚS; el .fig, F15.28: el PDF parecía Bold), `content/primary` (`#111111` /
+  `#FFFFFF`).
 - Meta: Label/S, peso SemiBold a la vista, `content/tertiary` (`#6B6B6B` / `#949494`), alineada a la derecha.
 - **Subtle**: fondo `bg/subtle` (`#F4F4F4` / `#2B2B2B`), radio **8** (`radius/xs`).
 - **Plain**: sin fondo.

@@ -37,8 +37,8 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 enum class HbSectionHeaderType { Subtle, Plain, Band }
 
 /**
- * Encabezado de grupo del DS (ds-content.md 5.02): alto 40, padding horizontal 16, título Label/S Bold
- * (`content/primary`) y meta opcional a la derecha en Label/S SemiBold (`content/tertiary`), centrados en vertical.
+ * Encabezado de grupo del DS (ds-content.md 5.02): alto 40, padding horizontal 16, título Label/S SemiBold
+ * (`content/primary`; el .fig, F15.28) y meta opcional a la derecha en Label/S SemiBold (`content/tertiary`), centrados en vertical.
  * Ocupa el ancho del contenedor. No es tocable; se anuncia como encabezado (título y meta juntos).
  *
  * Band lleva la línea `border/default` de 1 dentro de la franja, abajo (medida en la hoja y en la ficha; en oscuro es
@@ -69,7 +69,7 @@ fun HbSectionHeader(
             .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HbText(title, HbTheme.type.labelSBold, Modifier.weight(1f), color = colors.contentPrimary)
+        HbText(title, HbTheme.type.labelSSemiBold, Modifier.weight(1f), color = colors.contentPrimary)
         if (meta != null) {
             Spacer(Modifier.width(HbSpacing.sm))
             HbText(meta, HbTheme.type.labelSSemiBold, color = colors.contentTertiary)

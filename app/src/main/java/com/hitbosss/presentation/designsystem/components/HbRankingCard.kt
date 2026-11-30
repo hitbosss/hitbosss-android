@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.icons.HbFlags
@@ -82,14 +81,15 @@ enum class HbRankingCardType {
  *
  * `[16] puesto 32 [8] avatar 48 [10] usuario / país · nivel … cifra unidad / secundaria [9] chevron 20 [9]`:
  * - **Puesto**: Gold/Silver/Bronze, medalla de 32 (degradado del metal, borde de 1 por dentro y sombra suave hacia
- *   abajo) con el número en Figure/S y la tinta del metal; Default y Mine, el número suelto en Figure/S, más pequeño
- *   con 5 cifras (14) y con 6 o más (12). No crece con la letra del sistema (el puesto se lee en TalkBack).
+ *   abajo) con el número en Figure/S/ExtraBold y la tinta del metal; Default y Mine, el número suelto en
+ *   Figure/S/ExtraBold, más pequeño con 5 cifras (XS, 14) y con 6 o más (2XS, 12). No crece con la letra del
+ *   sistema (el puesto se lee en TalkBack).
  * - **Avatar** M con anillo (oro, plata, bronce; Default `border/strong`, como la ficha; Mine marca) y separación
  *   `bg/surface`. Sin foto, iniciales (B8). Tocar la foto → [onAvatarClick]; sin foto no se toca.
  * - **Usuario** Title/S, una línea con «…»; debajo [HbCountryLabel] y, si hay [level], « · » y [HbLevelLabel]
- *   (Label/M). **Cifras** a la derecha: [primaryValue] en Figure/M + unidad en Label/M a 4, en la línea base del
- *   usuario; debajo la secundaria en Label/M, en la línea base del país. Con orden HitPoints las intercambia quien
- *   llama.
+ *   (Label/M). **Cifras** a la derecha: [primaryValue] en Figure/M/ExtraBold + unidad en Label/M a 4, en la línea
+ *   base del usuario; debajo la secundaria en Label/M, en la línea base del país. Con orden HitPoints las intercambia
+ *   quien llama.
  * - Fondo: superficie del metal, `bg/surface` o, en Mine, `bg/inverse` con los textos invertidos (la ficha; los flujos
  *   pintan tu fila rosa dentro de la lista: Q2, A20).
  *
@@ -192,7 +192,7 @@ fun HbRankingCard(
                     Spacer(Modifier.width(HbSpacing.xs))
                     HbText(
                         text = primaryValue,
-                        style = HbTheme.type.figureM,
+                        style = HbTheme.type.figureMExtraBold,
                         modifier = Modifier.alignByBaseline(),
                         color = primaryColor,
                         softWrap = false,
@@ -289,7 +289,7 @@ private fun PositionMark(position: Int, metal: HbMetal?, color: Color) {
                         // Borde opaco por dentro: el vector de la ficha pinta `edge` al 100 % (foundations dice 70 %).
                         .border(HbBorder.thin, metal.edge, CircleShape),
                 )
-                HbText(position.toString(), HbTheme.type.figureS, color = metal.ink, softWrap = false, maxLines = 1)
+                HbText(position.toString(), HbTheme.type.figureSExtraBold, color = metal.ink, softWrap = false, maxLines = 1)
             } else {
                 HbText(
                     text = position.toString(),
@@ -327,18 +327,13 @@ private fun Modifier.medalShadow(): Modifier = drawBehind {
     )
 }
 
-/** Figure/S (16) hasta 4 cifras; 14 con 5 y 12 con 6 o más (variantes «Cifras» de la ficha). */
+/** Figure/S/ExtraBold (16) hasta 4 cifras, Figure/XS/ExtraBold (14) con 5 y Figure/2XS/ExtraBold (12) con 6 o más. */
 @Composable
-private fun positionStyle(position: Int): HbTextStyle {
-    val base = HbTheme.type.figureS
-    val size = when (position.toString().length) {
-        in 0..4 -> return base
-        5 -> SIZE_5_DIGITS
-        else -> SIZE_6_DIGITS
-    }
-    return remember(base, size) {
-        base.copy(style = base.style.copy(fontSize = size.sp, lineHeight = (size + LINE_EXTRA).sp))
-    }
+@ReadOnlyComposable
+private fun positionStyle(position: Int): HbTextStyle = when (position.toString().length) {
+    in 0..4 -> HbTheme.type.figureSExtraBold
+    5 -> HbTheme.type.figureXsExtraBold
+    else -> HbTheme.type.figure2xsExtraBold
 }
 
 @Composable
@@ -373,9 +368,6 @@ private val SEPARATOR_GAP = 6.dp
 private val CHEVRON_GAP = 9.dp
 private val CHEVRON_SIZE = 20.dp
 private val CHEVRON_END = 9.dp
-private const val SIZE_5_DIGITS = 14
-private const val SIZE_6_DIGITS = 12
-private const val LINE_EXTRA = 4
 
 @Preview(name = "Claro", widthDp = 390)
 @Preview(name = "Oscuro", widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)

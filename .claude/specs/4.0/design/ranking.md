@@ -240,10 +240,10 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
   chips con **Género = Hombre** activo (dibujado gris `#E6E6E6`, no negro: ver Q7); sin tarjeta «Tu posición»
   visible; lista **con cabeceras de nivel** porque hay género:
   - Niveles **sin Hits** («niveles libres»): un bloque con borde discontinuo `#E6E6E6` y radio `radius/sm`, una fila
-    de ≈40 dp por nivel separadas por 1 dp: nombre del nivel a la izquierda (Label/M, `#7C7C7C`) y rango a la
-    derecha (Label/M, `#AEAEAE`).
-  - Nivel **con Hits**: cabecera de nivel (fondo `#F4F4F4`, nombre Label/M/Bold `#111111`, rango Label/M `#6B6B6B`,
-    ≈40 dp) y debajo sus filas en el contenedor normal (aquí una sola fila Gold: ELI_BROOKS, 55 KG, 52.10 HP).
+    de 40 dp por nivel con la línea `border/default` por dentro, abajo (Section Header sin fondo, toda al 55 %):
+    nombre del nivel a la izquierda y rango a la derecha, los dos en Label/S/SemiBold (`.fig`, F15.28).
+  - Nivel **con Hits**: cabecera de nivel (Section Header Band: fondo `#F4F4F4`, nombre Label/S/SemiBold `#111111`,
+    rango Label/S/SemiBold `#6B6B6B`, 40 dp con la línea por dentro) y debajo sus filas en el contenedor normal (aquí una sola fila Gold: ELI_BROOKS, 55 KG, 52.10 HP).
   - FAB visible.
 - **Textos**: «Élite» «Desde 170 kg» · «Avanzado» «140–169 kg» · «Intermedio» «100–139 kg» · «Novato» «60–99 kg» ·
   «Principiante» «Hasta 59 kg» (umbrales de Sentadilla, hombre, por kilos; ver Anexo A).
@@ -766,7 +766,9 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
   el contenedor). `[16] puesto 32 [8] avatar 48 [10] textos … cifras [9] chevron 20 [9]`:
   - Puesto centrado a 32 del borde: medalla de 32 (degradado `metal/*-start → *-end`, borde de 1 por dentro en
     `metal/*-edge` **opaco** —el vector lo pinta al 100 %— y una sombra suave hacia abajo) con el número en **Figure/S
-    16** y la tinta del metal; o el número suelto en **Figure/S 16**, **14** con 5 cifras y **12** con 6 o más.
+    16** y la tinta del metal; o el número suelto en **Figure/S 16**, **14** con 5 cifras y **12** con 6 o más. Pesos
+    del .fig (F15.28): Figure/S/ExtraBold, Figure/XS/ExtraBold (14/20) y Figure/2XS/ExtraBold (12/16); la cifra
+    principal, Figure/M/ExtraBold.
   - Avatar M (48: foto 40 + separación 2 `bg/surface` + anillo 2) de 56 a 104.
   - Nombre a 114: Title/S (16) en una línea con elipsis, línea base a 29,5. Debajo, línea base a 48,5: bandera 11 × 8
     apoyada en la línea base + 4 + código y, si hay nivel, 6 + «·» + 6 + nivel, todo en **Label/M 13** `content/
@@ -890,8 +892,8 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 ### Componentes propios de la pantalla (no están en el DS)
 
 - `RankingHeroPage` (página del carrusel), `RankingCompactBar` (si no lo cubre `HbHeader` Compact),
-  `RankingLevelHeader` (franja de nivel pegajosa: 358 × ≈40 dp, fondo `#F4F4F4`, nombre Label/M/Bold `#111111`,
-  rango Label/M `#6B6B6B`), `RankingEmptyLevels` (bloque discontinuo de RNK-01.4), `RankingFilterSheet` (patrón de
+  `RankingLevelHeader` (franja de nivel pegajosa: 358 × 40 dp con la línea por dentro, fondo `#F4F4F4`, nombre
+  Label/S/SemiBold `#111111`, rango Label/S/SemiBold `#6B6B6B`; `.fig`, F15.28), `RankingEmptyLevels` (bloque discontinuo de RNK-01.4), `RankingFilterSheet` (patrón de
   hoja de opciones, RNK-04), `ExercisesSheet` (RNK-03.2), `HitCard` (tarjeta de RNK-07.1), `CheckWeightSheet`
   (RNK-07.2). Chips, FAB, Header, Sheet Header, Empty State, Skeleton, Button, Search Field, Tag y Page Indicator
   salen del DS (`ds-*.md`).

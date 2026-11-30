@@ -47,7 +47,7 @@ enum class HbGhostContent { Rows, RowsFirst, Photos, Cards }
  * métricas y objetivos. Bloques `bg/subtle` dentro de recuadros de borde discontinuo `border/strong` que se desvanecen
  * hacia abajo (o a la derecha). Filas · Primero resalta la primera fila en rojo de marca con un trofeo.
  *
- * Medidas de la ficha, fijas (es un dibujo: no crece con la letra): Filas 254 × 138, Fotos 242 × 98 y Tarjetas
+ * Medidas de la ficha, fijas (es un dibujo: no crece con la letra): Filas 252 × 136, Fotos 242 × 98 y Tarjetas
  * 254 × 130. Decorativo: TalkBack no lo lee (el texto del Empty State lo explica).
  *
  * @param showSearchBadge lupa de «Sin resultados» (`search` de 22): círculo de 44 `bg/subtle` con aro de 2 del color
@@ -69,12 +69,15 @@ fun HbEmptyGhost(content: HbGhostContent, modifier: Modifier = Modifier, showSea
 @Composable
 private fun GhostRows(first: Boolean) {
     val alphas = if (first) ROWS_FIRST_ALPHAS else ROWS_ALPHAS
-    Column(verticalArrangement = Arrangement.spacedBy(GHOST_GAP)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ROWS_GAP)) {
         alphas.forEachIndexed { i, alpha -> GhostRow(number = i + 1, alpha = alpha, highlighted = first && i == 0) }
     }
 }
 
-/** Fila de 254 × 42: número a 15, círculo de 24 a 41 y barra de 96 × 8 a 75, centrados en vertical. */
+/**
+ * Fila de 252 × 40 con el borde por dentro (el .fig, F15.28): número a 14, círculo de 24 a 40 y barra de 96 × 8 a 74,
+ * centrados en vertical.
+ */
 @Composable
 private fun GhostRow(number: Int, alpha: Float, highlighted: Boolean) {
     val c = HbTheme.colors
@@ -89,7 +92,7 @@ private fun GhostRow(number: Int, alpha: Float, highlighted: Boolean) {
                     Modifier.dashedBorder(c.borderStrong, HbRadius.sm)
                 },
             )
-            .size(GHOST_WIDTH, ROW_HEIGHT),
+            .size(ROW_WIDTH, ROW_HEIGHT),
         contentAlignment = Alignment.CenterStart,
     ) {
         HbText(
@@ -175,12 +178,11 @@ private fun SearchBadge() {
 }
 
 /**
- * Números de las filas: Saira Condensed Bold 14 (no es un estilo de Foundations, Preguntas 24), fijos en dp como el
- * resto del dibujo.
+ * Números de las filas: Figure/XS/ExtraBold (14/20, el .fig; F15.28), fijos en dp como el resto del dibujo.
  */
 @Composable
 private fun numberStyle(): HbTextStyle {
-    val base = HbTheme.type.figureS
+    val base = HbTheme.type.figureXsExtraBold
     val sizes = with(LocalDensity.current) { NUMBER_SIZE.toSp() to NUMBER_LINE.toSp() }
     return base.copy(style = base.style.copy(fontSize = sizes.first, lineHeight = sizes.second))
 }
@@ -205,21 +207,24 @@ private val GHOST_WIDTH = 254.dp
 private val GHOST_GAP = 6.dp
 private val DASH = 4.dp
 
-private val ROW_HEIGHT = 42.dp
+/** Filas (el .fig, F15.28): 252 × 40 separadas 8 (136 de alto). */
+private val ROW_WIDTH = 252.dp
+private val ROW_HEIGHT = 40.dp
+private val ROWS_GAP = HbSpacing.xs
 private val ROWS_ALPHAS = listOf(1f, 0.7f, 0.4f)
 private val ROWS_FIRST_ALPHAS = listOf(1f, 0.5f, 0.3f)
-private val NUMBER_X = 15.dp
+private val NUMBER_X = 14.dp
 private val NUMBER_SIZE = 14.dp
-private val NUMBER_LINE = 16.dp
-private val CIRCLE_X = 41.dp
+private val NUMBER_LINE = 20.dp
+private val CIRCLE_X = 40.dp
 private val CIRCLE_SIZE = 24.dp
-private val BAR_X = 75.dp
+private val BAR_X = 74.dp
 private val BAR_WIDTH = 96.dp
 private val BAR_HEIGHT = 8.dp
 private val TROPHY_SIZE = 20.dp
 
-/** Medido: el trofeo de 20 acaba a 15 del borde derecho de la fila (la spec redondea a 16). */
-private val TROPHY_END = 15.dp
+/** El trofeo de 20 acaba a 14 del borde derecho de la fila (el .fig). */
+private val TROPHY_END = 14.dp
 
 private val PHOTO_WIDTH = 74.dp
 private val PHOTO_HEIGHT = 98.dp

@@ -587,18 +587,17 @@ private fun RankingRows(
 }
 
 /**
- * Nivel sin nadie (RNK-01.4): la franja sin fondo y atenuada (el Figma pinta nombre y rango a ≈55 % de sus colores,
- * #7C7C7C y #AEAEAE sobre blanco) con su separador, dentro del bloque discontinuo.
+ * Nivel sin nadie (RNK-01.4): la franja sin fondo y atenuada al 55 % (opacidad de la Section Header en el .fig) con su
+ * separador por dentro, abajo (40 en total, como la franja Band), dentro del bloque discontinuo.
  */
 @Composable
 private fun RankingFreeLevel(item: RankingListItem.FreeLevel, divider: Boolean, modifier: Modifier) {
-    Column(modifier) {
+    Box(modifier.alpha(FREE_LEVEL_ALPHA)) {
         HbSectionHeader(
             title = stringResource(item.range.level.nameRes()),
             meta = item.range.text(item.unit),
-            modifier = Modifier.alpha(FREE_LEVEL_ALPHA),
         )
-        if (divider) HbDivider()
+        if (divider) HbDivider(Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -667,10 +666,10 @@ private const val LEADING_ITEMS = 1
 /** Alto de la franja de nivel ([HbSectionHeader], ficha 5.02). */
 private val LEVEL_HEADER_HEIGHT = 40.dp
 
-/** Niveles libres (RNK-01.4): opacidad medida y trazo del borde discontinuo (≈5 de trazo y 3 de hueco). */
+/** Niveles libres (RNK-01.4): opacidad y trazo del borde discontinuo (4 de trazo y 4 de hueco), del .fig. */
 private const val FREE_LEVEL_ALPHA = 0.55f
-private val DASH_ON = 5.dp
-private val DASH_OFF = 3.dp
+private val DASH_ON = 4.dp
+private val DASH_OFF = 4.dp
 
 /** Lista del ranking (tests de interacción). */
 internal const val RANKING_LIST_TAG = "ranking_list"
