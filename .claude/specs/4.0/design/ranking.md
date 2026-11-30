@@ -586,22 +586,25 @@ mide lo que su contenido (no a pantalla completa).
      secundario pequeño «Ver perfil» (DS `Button` S contorno: ≈98 × 28 dp, borde 1,5 dp `#CCCCCC`, radio `radius/xs`,
      Label/M/Bold `#111111`).
   3. **Tarjeta del Hit** centrada (x 42–348, 306 dp de ancho), y 100–768:
-     - **Vídeo** 306 × 544 dp (9:16), radio superior `radius/md`, con capa oscura en el tercio inferior.
-     - Arriba a la izquierda (16 dp): etiqueta de disciplina «Powerhit» (DS `Tag`: fondo blanco ≈20 % sobre el vídeo,
-       radio `radius/2xs`, Label/M/SemiBold blanco); debajo título del ejercicio «Sentadilla» (Display/L, blanco) y
+     - **Vídeo** 306 × 544 dp (9:16), radio superior `radius/md`, de borde a borde, con degradados negros arriba y
+       abajo (240 dp cada uno; .fig, F15.29).
+     - Arriba a la izquierda (16 dp): etiqueta de disciplina «Powerhit» (DS `Tag`: fondo blanco sobre el vídeo,
+       radio `radius/2xs`, Label/S/SemiBold blanco, fondo `alpha-white/300`, 16 %; .fig, F15.29); debajo título del ejercicio «Sentadilla» (Display/L, blanco) y
        «#{posición}» (Display/M, blanco).
-     - Centro: **botón play** ≈70 dp: círculo `#111111` con anillo 3 dp `#E00038` y triángulo blanco.
+     - Centro: **botón play** 72 dp: círculo `bg/overlay` (#111111 al 72 %) con anillo 2 dp `#E00038` y triángulo
+       blanco (.fig, F15.29).
      - Columna de acciones a la derecha (16 dp del borde, centrada en x ≈ 332): icono blanco 24 dp + etiqueta
-       (Label/S/Bold blanco, mayúsculas) — «Peso» (icono lupa sobre disco), «Compartir» (`share`), «Denunciar»
-       (`flag`); separación ≈58 dp entre centros.
-     - **Barra de progreso** a 16 dp de los lados y del borde inferior del vídeo: 3 dp, pista blanca ≈30 %, progreso
-       `#E00038`.
-     - **Panel de datos** (≈84 dp, fondo blanco): «Peso levantado» (Label/M/SemiBold `#4D4D4D`) a la izquierda y
-       «HitPoints» a la derecha; debajo cifras Figure/XL (Saira Condensed Bold 40, `#111111`) con unidad Body/L
-       `#4D4D4D`: «152,5 KG» y «90,2 HP».
-     - **Pie** (≈40 dp, fondo `#F4F4F4`, radio inferior `radius/md`): nivel «Avanzado» (Label/M/Bold `#111111`) a la
-       izquierda y «Desde 140 kg» (Label/M/SemiBold `#6B6B6B`) a la derecha.
-     - Borde 1 dp `#E6E6E6` y sombra suave en toda la tarjeta.
+       (Label/S/SemiBold blanco, mayúsculas, 2 dp debajo del icono) — «Peso» (icono lupa sobre disco), «Compartir»
+       (`share`), «Denunciar» (`flag`); 16 dp entre acciones (58 entre centros) y la columna a 32 del borde inferior del
+       vídeo (.fig, F15.29).
+     - **Barra de progreso** a 16 dp de los lados y a 12 del borde inferior del vídeo (13 en el .fig): 3 dp, pista
+       `alpha-white/400` (24 %), progreso `#E00038`.
+     - **Panel de datos** (84 dp: 12 arriba, etiqueta 16 + cifra 48, 8 abajo; fondo blanco): «Peso levantado»
+       (Label/S/SemiBold `#4D4D4D`) a la izquierda y «HitPoints» a la derecha; debajo cifras Display/XL (Saira
+       Condensed ExtraBold 48, `#111111`) con unidad Label/L/SemiBold `#4D4D4D` a 4: «152,5 KG» y «90,2 HP» (.fig, F15.29).
+     - **Pie** (DS Section Header Band, 40 dp, fondo `#F4F4F4`, radio inferior `radius/md`): nivel «Avanzado»
+       (Label/S/SemiBold `#111111`) a la izquierda y «Desde 140 kg» (Label/S/SemiBold `#6B6B6B`) a la derecha (.fig, F15.29).
+     - Borde 1 dp `#E6E6E6` en el panel y el pie (lados y abajo; el vídeo llega al borde), sin sombra (.fig, F15.29).
   4. **Tarjetas vecinas** asomando a izquierda y derecha (≈34 dp visibles, más bajas y atenuadas) y **Page
      Indicator** centrado bajo la tarjeta (y ≈783). Ver «Deslizar» abajo y «Carrusel de Hits del dueño (F13.2)».
 - **Textos**: «{username}» (dibujado «Marcos Vidal», H7), «{n} Hits subidos», «Ver perfil», «Powerhit», «Sentadilla»,

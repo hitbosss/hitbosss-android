@@ -12,6 +12,12 @@ internal object HbPalette {
     /** El «negro» de toda la app es #111111, no #000000. */
     val Black = Color(0xFF111111)
 
+    /**
+     * Negro puro (#000000) de los velos sobre fotos y vídeos (degradados del Hero y de la tarjeta del Hit, medidos en el
+     * .fig): no es token, el negro de la app es [Black]. Solo con opacidad.
+     */
+    val ScrimBlack = Color(0xFF000000)
+
     val Grey100 = Color(0xFFF4F4F4)
     val Grey200 = Color(0xFFE6E6E6)
     val Grey300 = Color(0xFFCCCCCC)

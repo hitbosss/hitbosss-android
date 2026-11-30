@@ -133,7 +133,7 @@
 | F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | done | Ver Hit ya empezaba en `liftStart`; cambia Comprobar peso (0 → `liftStart`). `tasks/F15.md` |
 | F15.27 | Ver Hit: negro antes de dar a play | — | done | José (móvil) y F15.22. `tasks/F15.md` |
 | F15.28 | Pasada de medidas con el .fig: Ranking | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
@@ -426,6 +426,7 @@ punto 10).
 
 - F15.21: «Entendido» en la guía «Graba tu Hit» y la cámara en espera (HUD sin marco rojo, píldoras ni barra) no tienen dibujo.
 - F15.34: notificación «Reintentando…» (barra gris en el último %, fija, con Cancelar; estilo de «Esperando conexión») sin dibujo.
+- F15.29 (Ver Hit, .fig): «#16» sin estilo de la LIBRARY (28/20, tracking 4 %); vecinas del carrusel con etiqueta, título y acciones encima (el .fig solo pinta la imagen oscurecida). Tabla en `tasks/F15.md`.
 - F15.28 (Ranking, .fig): sombra Raised del contenedor de lista; 12 frente a 16 a los lados en Cargando/01.4; alto de la búsqueda 05.5 (~4 dp); borde discontinuo alrededor de Principiante en 01.4 (baja). Tabla en `tasks/F15.md`.
 ## Inglés por revisar (GA-COPY)
 
@@ -1716,3 +1717,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.25 done (2 vueltas: iconos de barras en las hojas con tema ≠ sistema). 3470/3470. |
 | 2026-11-30 | F15.27 done. Revisión APROBADA; menor arreglado (`update` del AndroidView al cambiar de reproductor). 3472/3472. |
 | 2026-11-30 | F15.28 done (Ranking: cifras ExtraBold de la Ranking Card, Section Header SemiBold, fantasma Filas y franja de niveles libres al .fig). Revisión APROBADA; docs alineados. 3472/3472. Nota para F15.30/33: el fantasma no se ve sobre `bg/subtle`. |
+| 2026-11-30 | F15.29 done (2 vueltas: capturas con Ver Hit de fondo). Ver Hit: sin sombra, borde solo en panel y pie, degradados, play 72 con anillo, acciones y Comprobar peso al .fig; `HbPalette.ScrimBlack`. 3472/3472. Regla: tocar Ver Hit → verifyRoborazzi completo (Share y UploadStatus lo pintan de fondo). |

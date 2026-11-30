@@ -27,10 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,17 +56,18 @@ import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
+import com.hitbosss.presentation.designsystem.components.HbSectionHeader
+import com.hitbosss.presentation.designsystem.components.HbSectionHeaderType
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbStatsUnit
 import com.hitbosss.presentation.designsystem.components.hbCoachMarkTarget
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
-import com.hitbosss.presentation.designsystem.theme.HbElevation
+import com.hitbosss.presentation.designsystem.theme.HbPalette
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.ranking.RankingRangeUnit
 import com.hitbosss.presentation.feature.ranking.disciplineRes
@@ -72,18 +77,19 @@ import com.hitbosss.presentation.feature.ranking.text
 import com.hitbosss.presentation.feature.tutorial.TutorialTarget
 
 /**
- * Tarjeta del Hit (ranking.md RNK-07.1, `HitCard`): 306 de ancho, con el vídeo 9:16 arriba (esquinas `radius/md`), el
- * panel de cifras y el pie del nivel; borde `border/default` y sombra suave.
+ * Tarjeta del Hit (ranking.md RNK-07.1, `HitCard`; medidas del .fig, F15.29): 306 de ancho, con el vídeo 9:16 arriba
+ * (esquinas `radius/md`, de borde a borde) y el «Resultado» debajo: panel de cifras y pie del nivel, con el borde
+ * `border/default` a los lados y abajo. Sin sombra (el .fig no la lleva).
  *
- * Sobre el vídeo (siempre oscuro, B9): la disciplina en una etiqueta translúcida, el ejercicio (Display/L) y el puesto
- * sin filtros (Display/M; sin puesto, nada), el play en el centro (círculo #111111 con anillo de marca de 3) mientras
- * está parado, la columna de acciones («Peso», «Compartir» —el vídeo de ANI-SH— y, si el Hit no es tuyo, «Denunciar») y la
- * barra de avance. Tocar el vídeo pausa y reanuda. Cargando: Spinner; fallo: Empty State de error con «Reintentar».
- * Sin vídeo (pendiente) solo el fondo.
+ * Sobre el vídeo (siempre oscuro, B9): degradados arriba y abajo, la disciplina en una etiqueta translúcida, el ejercicio
+ * (Display/L) y el puesto sin filtros (Display/M; sin puesto, nada), el play en el centro (círculo `bg/overlay` con
+ * anillo de marca de 2) mientras está parado, la columna de acciones («Peso», «Compartir» —el vídeo de ANI-SH— y, si el
+ * Hit no es tuyo, «Denunciar») y la barra de avance. Tocar el vídeo pausa y reanuda. Cargando: Spinner; fallo: Empty
+ * State de error con «Reintentar». Sin vídeo (pendiente) solo el fondo.
  *
- * Panel: «Peso levantado» y «HitPoints» con sus cifras y unidades (Body/L); pendiente, sin HitPoints. Los textos se
- * miden en el dibujo un escalón más pequeños que lo que dice la spec (Label/S en vez de Label/M en etiquetas, disciplina
- * y pie) y las cifras más grandes (48: Display/XL, no Figure/XL 40); manda el dibujo. Pie: el nivel por kilos y su umbral («Desde 140 kg»; Principiante, «Hasta 59 kg»); sin nivel, sin pie.
+ * Panel: «Peso levantado» y «HitPoints» (Label/S/SemiBold) con sus cifras (Display/XL) y unidades (Label/L/SemiBold);
+ * pendiente, sin HitPoints. Pie: el Section Header Band con el nivel por kilos y su umbral («Desde 140 kg»;
+ * Principiante, «Hasta 59 kg»); sin nivel, sin pie.
  */
 @Composable
 internal fun HitCard(
@@ -96,59 +102,63 @@ internal fun HitCard(
     modifier: Modifier = Modifier,
     width: Dp = HIT_CARD_WIDTH,
 ) {
-    val shape = RoundedCornerShape(HbRadius.md)
     Column(
         modifier
             .width(width)
-            .hbElevation(HbElevation.Raised, shape)
-            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
-            .clip(shape)
+            .clip(RoundedCornerShape(HbRadius.md))
             .testTag("hit_card"),
     ) {
         HitVideoArea(hit, video, onCheckWeight, onShare, onReport)
-        HitFigures(hit)
-        hit.levelWeight?.let { level ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(FOOTER_HEIGHT)
-                    .background(HbTheme.colors.bgSubtle)
-                    .padding(horizontal = HbSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HbText(stringResource(level.nameRes()), HbTheme.type.labelSBold, Modifier.weight(1f), maxLines = 1)
-                levelRange?.let { range ->
-                    HbText(
-                        range.lowerBoundText(hit.total),
-                        HbTheme.type.labelSSemiBold,
-                        color = HbTheme.colors.contentTertiary,
-                        maxLines = 1,
-                    )
-                }
+        Column(Modifier.resultBorder()) {
+            HitFigures(hit)
+            hit.levelWeight?.let { level ->
+                HbSectionHeader(
+                    title = stringResource(level.nameRes()),
+                    type = HbSectionHeaderType.Band,
+                    meta = levelRange?.lowerBoundText(hit.total),
+                )
             }
         }
     }
 }
 
 /**
- * La tarjeta del Hit sin datos (F13.fix-1): el fondo del vídeo, el panel y el pie vacíos, con el borde y la sombra de
- * [HitCard]. Una vecina del carrusel que carga o falló.
+ * El borde del «Resultado» (.fig: `border/default` de 1 dentro, a los lados y abajo, sin línea arriba: el vídeo llega
+ * al borde), por encima de su contenido y con las esquinas de abajo de la tarjeta (`radius/md`).
+ */
+@Composable
+private fun Modifier.resultBorder(): Modifier {
+    val color = HbTheme.colors.borderDefault
+    return drawWithContent {
+        drawContent()
+        val line = HbBorder.thin.toPx()
+        val radius = HbRadius.md.toPx()
+        // Rectángulo redondeado que empieza por encima de la caja: arriba no se ve ni su línea ni sus esquinas.
+        clipRect {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(line / 2, -radius),
+                size = Size(size.width - line, size.height + radius - line / 2),
+                cornerRadius = CornerRadius(radius - line / 2),
+                style = Stroke(line),
+            )
+        }
+    }
+}
+
+/**
+ * La tarjeta del Hit sin datos (F13.fix-1): el fondo del vídeo, el panel y el pie vacíos, con el borde de [HitCard]. Una vecina del carrusel que carga o falló.
  */
 @Composable
 internal fun HitCardEmpty(modifier: Modifier = Modifier, width: Dp = HIT_CARD_WIDTH) {
-    val shape = RoundedCornerShape(HbRadius.md)
-    Column(
-        modifier
-            .width(width)
-            .hbElevation(HbElevation.Raised, shape)
-            .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
-            .clip(shape),
-    ) {
+    Column(modifier.width(width).clip(RoundedCornerShape(HbRadius.md))) {
         HbTheme(darkTheme = true) {
             Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT).background(HbTheme.colors.bgCanvas))
         }
-        Box(Modifier.fillMaxWidth().height(FIGURES_HEIGHT).background(HbTheme.colors.bgSurface))
-        Box(Modifier.fillMaxWidth().height(FOOTER_HEIGHT).background(HbTheme.colors.bgSubtle))
+        Column(Modifier.resultBorder()) {
+            Box(Modifier.fillMaxWidth().height(FIGURES_HEIGHT).background(HbTheme.colors.bgSurface))
+            Box(Modifier.fillMaxWidth().height(FOOTER_HEIGHT).background(HbTheme.colors.bgSubtle))
+        }
     }
 }
 
@@ -178,12 +188,8 @@ private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> 
                 ),
         ) {
             video?.Frame(Modifier.matchParentSize())
-            // Capa oscura del tercio inferior (bajo las acciones y la barra).
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.verticalGradient(SCRIM_START to Color.Transparent, 1f to colors.bgCanvas.copy(alpha = SCRIM_ALPHA))),
-            )
+            // Degradados de arriba (bajo el título) y de abajo (bajo las acciones y la barra).
+            Box(Modifier.matchParentSize().background(VideoScrim))
             HitVideoTitle(hit)
             when {
                 video == null -> Unit
@@ -234,21 +240,32 @@ private fun BoxScope.HitVideoTitle(hit: HitDetail) {
         Box(
             Modifier
                 .height(TAG_HEIGHT)
-                .background(colors.contentPrimary.copy(alpha = TAG_ALPHA), RoundedCornerShape(HbRadius.xs2))
+                .background(colors.contentOnMedia.copy(alpha = TAG_ALPHA), RoundedCornerShape(HbRadius.xs2))
                 .padding(horizontal = HbSpacing.xs),
             contentAlignment = Alignment.Center,
         ) {
-            HbText(stringResource(hit.sport.disciplineRes()), HbTheme.type.labelSSemiBold, maxLines = 1)
+            HbText(stringResource(hit.sport.disciplineRes()), HbTheme.type.labelSSemiBold, color = colors.contentOnMedia, maxLines = 1)
         }
         Spacer(Modifier.height(HbSpacing.xs))
-        HbText(stringResource(heroTitleRes(hit.sport, hit.exercise)), HbTheme.type.displayL, maxLines = 2)
+        HbText(stringResource(heroTitleRes(hit.sport, hit.exercise)), HbTheme.type.displayL, color = colors.contentOnMedia, maxLines = 2)
         hit.position?.let { position ->
-            HbText(stringResource(R.string.hit_detail_position, position.toString()), HbTheme.type.displayM, maxLines = 1)
+            // .fig: 8 bajo el título y caja de 20 (28/20, sin estilo); con Display/M (28/32) el texto queda en el mismo
+            // sitio a 2 del título.
+            Spacer(Modifier.height(HbSpacing.xs3))
+            HbText(
+                stringResource(R.string.hit_detail_position, position.toString()),
+                HbTheme.type.displayM,
+                color = colors.contentOnMedia,
+                maxLines = 1,
+            )
         }
     }
 }
 
-/** Play de Ver Hit: círculo `bg/canvas` oscuro (#111111) con anillo de marca de 3 y triángulo blanco. */
+/**
+ * Play de Ver Hit (.fig): círculo de 72 `bg/overlay` (oscuro: #111111 al 72 %) con anillo `border/brand` de 2 y
+ * triángulo blanco (glifo de 34 de alto). El desenfoque de fondo del .fig no se pinta.
+ */
 @Composable
 private fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = HbTheme.colors
@@ -256,8 +273,8 @@ private fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = 
         modifier
             .size(PLAY_SIZE)
             .clip(CircleShape)
-            .background(colors.bgCanvas)
-            .border(PLAY_RING, colors.borderBrand, CircleShape)
+            .background(colors.bgOverlay)
+            .border(HbBorder.thick, colors.borderBrand, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label }
             .testTag("hit_play"),
@@ -267,12 +284,15 @@ private fun PlayButton(label: String, onClick: () -> Unit, modifier: Modifier = 
             painterResource(HbIcons.PlayArrowFill),
             contentDescription = null,
             modifier = Modifier.size(PLAY_ICON),
-            tint = colors.contentPrimary,
+            tint = colors.contentOnMedia,
         )
     }
 }
 
-/** Una acción de la columna derecha: icono de 24 y etiqueta (Label/S/Bold), con zona táctil de 48 de ancho. */
+/**
+ * Una acción de la columna derecha (.fig): icono de 24, 2 y la etiqueta (Label/S/SemiBold), 42 de alto; la zona táctil
+ * llega a 48 (3 por arriba y por abajo, que se descuentan de la separación de la columna).
+ */
 @Composable
 private fun HitAction(icon: Int, label: String, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
     Column(
@@ -286,13 +306,13 @@ private fun HitAction(icon: Int, label: String, onClick: () -> Unit, tag: String
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ACTION_ICON), tint = HbTheme.colors.contentPrimary)
-        Spacer(Modifier.height(HbSpacing.xs2))
-        HbText(label, HbTheme.type.labelSBold, maxLines = 1)
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ACTION_ICON), tint = HbTheme.colors.contentOnMedia)
+        Spacer(Modifier.height(HbSpacing.xs3))
+        HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentOnMedia, maxLines = 1)
     }
 }
 
-/** Barra de avance del vídeo: 3 de alto a 16 de los lados y del borde inferior; pista blanca al 30 %, avance de marca. */
+/** Barra de avance del vídeo: 3 de alto a 16 de los lados y 12 del borde inferior; pista `alpha-white/400` (24 %), avance de marca. */
 @Composable
 private fun VideoProgress(progress: () -> Float, modifier: Modifier = Modifier) {
     val colors = HbTheme.colors
@@ -303,7 +323,7 @@ private fun VideoProgress(progress: () -> Float, modifier: Modifier = Modifier) 
             .height(PROGRESS_HEIGHT),
     ) {
         val corner = CornerRadius(size.height / 2)
-        drawRoundRect(colors.contentPrimary.copy(alpha = TRACK_ALPHA), cornerRadius = corner)
+        drawRoundRect(colors.contentOnMedia.copy(alpha = TRACK_ALPHA), cornerRadius = corner)
         val width = size.width * progress().coerceIn(0f, 1f)
         if (width > 0f) drawRoundRect(colors.bgBrand, size = Size(width, size.height), cornerRadius = corner)
     }
@@ -338,7 +358,7 @@ private fun BoxScope.VideoError(video: HitVideo) {
     }
 }
 
-/** Panel de cifras: peso levantado y HitPoints. */
+/** Panel de cifras (.fig «Cifras»: 12 arriba, etiqueta 16 + cifra 48, y 8 hasta el pie): peso levantado y HitPoints. */
 @Composable
 private fun HitFigures(hit: HitDetail) {
     val locale = hbResourceLocale()
@@ -347,7 +367,7 @@ private fun HitFigures(hit: HitDetail) {
             .fillMaxWidth()
             .heightIn(min = FIGURES_HEIGHT)
             .background(HbTheme.colors.bgSurface)
-            .padding(horizontal = HbSpacing.md, vertical = HbSpacing.sm),
+            .padding(start = HbSpacing.md, end = HbSpacing.md, top = HbSpacing.sm, bottom = HbSpacing.xs),
         verticalAlignment = Alignment.Top,
     ) {
         HitFigure(
@@ -384,7 +404,7 @@ private fun HitFigure(
         Row {
             HbText(value, HbTheme.type.displayXl, Modifier.alignByBaseline(), maxLines = 1)
             Spacer(Modifier.width(HbSpacing.xs2))
-            HbText(unit, HbTheme.type.bodyL, Modifier.alignByBaseline(), color = colors.contentSecondary, maxLines = 1)
+            HbText(unit, HbTheme.type.labelLSemiBold, Modifier.alignByBaseline(), color = colors.contentSecondary, maxLines = 1)
         }
     }
 }
@@ -434,18 +454,43 @@ internal fun hitCardWidth(maxWidth: Dp, maxHeight: Dp): Dp {
     return fit.coerceAtMost(cap).coerceAtLeast(HIT_CARD_WIDTH).coerceAtMost(maxWidth)
 }
 private val TAG_HEIGHT = 24.dp
-private const val TAG_ALPHA = 0.2f
-private const val SCRIM_START = 2f / 3f
-private const val SCRIM_ALPHA = 0.6f
-private val PLAY_SIZE = 70.dp
-private val PLAY_RING = 3.dp
-private val PLAY_ICON = 56.dp
+
+/** Relleno de la etiqueta de disciplina: `alpha-white/300`. */
+private const val TAG_ALPHA = 0.16f
+
+/**
+ * Degradados del vídeo (.fig «Degradado superior» e «inferior», 240 de 544 cada uno; negro puro, [HbPalette.ScrimBlack],
+ * como el Hero): arriba del 85 % al 50 % a mitad y a nada; abajo de nada al 55 % a mitad y al 92 %.
+ */
+private val VideoScrim = Brush.verticalGradient(
+    0f to HbPalette.ScrimBlack.copy(alpha = 0.85f),
+    (120f / 544f) to HbPalette.ScrimBlack.copy(alpha = 0.5f),
+    (240f / 544f) to Color.Transparent,
+    (304f / 544f) to Color.Transparent,
+    (424f / 544f) to HbPalette.ScrimBlack.copy(alpha = 0.55f),
+    1f to HbPalette.ScrimBlack.copy(alpha = 0.92f),
+)
+private val PLAY_SIZE = 72.dp
+private val PLAY_ICON = 58.dp
 private val ACTION_ICON = 24.dp
-private val ACTIONS_SPACING = 14.dp
-private val ACTIONS_BOTTOM = 32.dp
 private val TOUCH_SIZE = 48.dp
+
+/**
+ * Alto de la línea de la etiqueta: el interlineado de Label/S (`HbTypography.labelS`, 11/16 en sp). Va en dp a
+ * propósito: con letra grande la etiqueta crece y la zona táctil también, y la separación sigue siendo la del .fig.
+ */
+private val LABEL_S_LINE = 16.dp
+
+/** Lo que la zona táctil de 48 de cada acción sobresale de su contenido de 42 (icono 24 + 2 + etiqueta 16), por lado. */
+private val ACTION_TOUCH_INSET = (TOUCH_SIZE - (ACTION_ICON + HbSpacing.xs3 + LABEL_S_LINE)) / 2
+
+/** .fig: 16 entre acciones y la columna a 32 del borde inferior del vídeo, contando el contenido de 42 de cada una. */
+private val ACTIONS_SPACING = HbSpacing.md - ACTION_TOUCH_INSET * 2
+private val ACTIONS_BOTTOM = HbSpacing.xl2 - ACTION_TOUCH_INSET
 private val PROGRESS_HEIGHT = 3.dp
-private const val TRACK_ALPHA = 0.3f
+
+/** Pista de la barra de avance: `alpha-white/400`. */
+private const val TRACK_ALPHA = 0.24f
 
 /** Hueco del error del vídeo: bajo el título (disciplina, ejercicio y puesto) y sobre la columna de acciones. */
 private val ERROR_TOP = 128.dp

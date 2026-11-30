@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
+import com.hitbosss.presentation.designsystem.theme.HbPalette
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -166,10 +167,9 @@ private fun SeeAllButton(onClick: () -> Unit, interactionSource: MutableInteract
 }
 
 /**
- * Degradados de la ficha (medidos en el PDF: funciones de opacidad del negro puro, #000000, que no es token: el negro
- * de la app es #111111). Horizontal de izquierda a derecha y vertical de arriba abajo, sobre todo el Hero.
+ * Degradados de la ficha (medidos en el PDF: funciones de opacidad del negro puro, [HbPalette.ScrimBlack]). Horizontal de izquierda a derecha y vertical de arriba abajo, sobre todo el Hero.
  */
-private val HeroScrimColor = Color.Black
+private val HeroScrimColor = HbPalette.ScrimBlack
 private val HorizontalScrim = Brush.horizontalGradient(
     0f to HeroScrimColor.copy(alpha = 0.78f),
     0.55f to HeroScrimColor.copy(alpha = 0.35f),

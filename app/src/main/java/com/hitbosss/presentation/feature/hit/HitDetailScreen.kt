@@ -458,7 +458,7 @@ private fun NeighborPage(content: HitDetailContent, width: Dp) {
 
 /**
  * Barra de Ver Hit (RNK-07.1, 52 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
- * (Title/M) y «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el dibujo mide Label/S) y «Ver perfil» (Button S Tertiary) a 16 del borde
+ * (Title/M) y, 4 más abajo, «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el .fig Label/S/Medium) y «Ver perfil» (Button S Tertiary) a 16 del borde
  * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado) el ⋯ del DS (Icon
  * Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde: abre «Menú · Hit» bajo él
  * (le da sus límites en la ventana).
@@ -493,7 +493,10 @@ private fun HitDetailTopBar(
             size = HbAvatarSize.M,
             modifier = Modifier.padding(start = HbSpacing.xs2),
         )
-        Column(Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs)) {
+        Column(
+            Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
+        ) {
             HbText(
                 user.ref.username,
                 HbTheme.type.titleM,

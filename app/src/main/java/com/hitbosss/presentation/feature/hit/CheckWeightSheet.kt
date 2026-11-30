@@ -96,7 +96,8 @@ internal fun CheckWeightSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HbSpacing.md)
-                .padding(bottom = HbSpacing.xl),
+                // .fig: 8 del contenido + 32 de la hoja (más el inset de la barra del sistema, que pone la hoja).
+                .padding(bottom = HbSpacing.xs + HbSpacing.xl2),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (video != null) WeighInVideo(weighIn, video)
@@ -128,7 +129,7 @@ private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitV
             Modifier
                 .size(VIDEO_WIDTH, VIDEO_HEIGHT)
                 .clip(shape)
-                .background(colors.bgCanvas)
+                .background(colors.bgMedia)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -164,7 +165,7 @@ private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitV
             weighIn?.let { range ->
                 HbText(
                     stringResource(R.string.hit_check_weight_range, range.start.clock(floor = true), range.endInclusive.clock(floor = false)),
-                    HbTheme.type.labelSBold,
+                    HbTheme.type.labelSSemiBold,
                     Modifier.align(Alignment.BottomStart).padding(start = HbSpacing.sm, bottom = HbSpacing.xs),
                     color = colors.contentPrimary,
                 )
@@ -173,8 +174,8 @@ private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitV
     }
 }
 
-/** Fila del desglose (≈39 con su divisor): etiqueta (Label/M; la spec dice Label/L, el
- * dibujo mide Label/M) y cifra (Figure/M) con su unidad (Body/M), en la misma línea base. */
+/** Fila del desglose (39 con su divisor): etiqueta (Label/M; la spec dice Label/L, el .fig
+ * Label/M/Medium) y cifra (Figure/M/ExtraBold) con su unidad (Label/M/Medium), en la misma línea base. */
 @Composable
 private fun LoadRow(label: String, weight: Weight, total: Boolean = false) {
     val colors = HbTheme.colors
@@ -190,9 +191,9 @@ private fun LoadRow(label: String, weight: Weight, total: Boolean = false) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HbText(label, HbTheme.type.labelM, Modifier.weight(1f).alignByBaseline(), color = colors.contentSecondary)
-            HbText(value, HbTheme.type.figureM, Modifier.alignByBaseline(), color = if (total) colors.contentBrand else colors.contentPrimary)
+            HbText(value, HbTheme.type.figureMExtraBold, Modifier.alignByBaseline(), color = if (total) colors.contentBrand else colors.contentPrimary)
             Spacer(Modifier.width(HbSpacing.xs2))
-            HbText(unit, HbTheme.type.bodyM, Modifier.alignByBaseline(), color = colors.contentSecondary)
+            HbText(unit, HbTheme.type.labelM, Modifier.alignByBaseline(), color = colors.contentSecondary)
         }
         HbDivider()
     }
@@ -211,5 +212,5 @@ private fun Double.clock(floor: Boolean): String {
 private const val SECONDS_PER_MINUTE = 60
 private val VIDEO_WIDTH = 216.dp
 private val VIDEO_HEIGHT = 384.dp
-private val PLAY_ICON = 36.dp
+private val PLAY_ICON = 40.dp
 private val ROW_HEIGHT = 38.dp
