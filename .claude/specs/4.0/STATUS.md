@@ -132,6 +132,12 @@
 | F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | done | Ver Hit ya empezaba en `liftStart`; cambia Comprobar peso (0 → `liftStart`). `tasks/F15.md` |
 | F15.27 | Ver Hit: negro antes de dar a play | — | todo | José (móvil) y F15.22. `tasks/F15.md` |
+| F15.28 | Pasada de medidas con el .fig: Ranking | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
