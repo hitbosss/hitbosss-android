@@ -25,12 +25,13 @@ data class HbMetal(
 }
 
 /**
- * Los 55 tokens semánticos de color (foundations.md §1.3), con los nombres del Figma en camelCase
- * (`bg/canvas` → [bgCanvas]). Es lo único que usan componentes y pantallas: `HbTheme.colors.contentPrimary`.
+ * Los tokens semánticos de color (foundations.md §1.3 y la colección «Semantic» de la LIBRARY, `design/fig-tokens.md`),
+ * con los nombres del Figma en camelCase (`bg/canvas` → [bgCanvas]). Es lo único que usan componentes y pantallas:
+ * `HbTheme.colors.contentPrimary`. `bg/transparent` no tiene token: es `Color.Transparent`.
  */
 @Immutable
 data class HbColors(
-    // bg (18)
+    // bg (19)
     val bgCanvas: Color,
     val bgSurface: Color,
     val bgSubtle: Color,
@@ -49,7 +50,10 @@ data class HbColors(
     val bgSuccessSubtle: Color,
     val bgWarningSubtle: Color,
     val bgInfoSubtle: Color,
-    // content (13)
+
+    /** Fondo detrás de vídeos y fotos (reproductor, visor): negro en claro, grey/700 en oscuro. */
+    val bgMedia: Color,
+    // content (14)
     val contentPrimary: Color,
     val contentSecondary: Color,
     val contentTertiary: Color,
@@ -63,6 +67,9 @@ data class HbColors(
     val contentSuccess: Color,
     val contentWarning: Color,
     val contentInfo: Color,
+
+    /** Texto e iconos sobre vídeo o foto ([bgMedia]): blanco en los dos temas. */
+    val contentOnMedia: Color,
     // border (9)
     val borderDefault: Color,
     val borderStrong: Color,
@@ -122,6 +129,7 @@ val LightHbColors = HbColors(
     bgSuccessSubtle = HbPalette.Green100,
     bgWarningSubtle = HbPalette.Amber100,
     bgInfoSubtle = HbPalette.Blue100,
+    bgMedia = HbPalette.Black,
     contentPrimary = HbPalette.Black,
     contentSecondary = HbPalette.Grey600,
     contentTertiary = HbPalette.TertiarySample,
@@ -135,6 +143,7 @@ val LightHbColors = HbColors(
     contentSuccess = HbPalette.Green600,
     contentWarning = HbPalette.Amber800,
     contentInfo = HbPalette.Blue600,
+    contentOnMedia = HbPalette.White,
     borderDefault = HbPalette.Grey200,
     borderStrong = HbPalette.Grey300,
     borderInverse = HbPalette.Black,
@@ -173,6 +182,7 @@ val DarkHbColors = HbColors(
     bgSuccessSubtle = HbPalette.Green800,
     bgWarningSubtle = HbPalette.Amber800,
     bgInfoSubtle = HbPalette.Blue800,
+    bgMedia = HbPalette.Grey700,
     contentPrimary = HbPalette.White,
     contentSecondary = HbPalette.Grey300,
     contentTertiary = HbPalette.Grey400,
@@ -186,6 +196,7 @@ val DarkHbColors = HbColors(
     contentSuccess = HbPalette.Green400,
     contentWarning = HbPalette.Amber200,
     contentInfo = HbPalette.Blue400,
+    contentOnMedia = HbPalette.White,
     borderDefault = HbPalette.Grey700,
     borderStrong = HbPalette.Grey600,
     borderInverse = HbPalette.White,

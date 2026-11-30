@@ -9,16 +9,17 @@ import org.junit.Test
 import kotlin.math.roundToInt
 
 /**
- * Cada token semántico resuelve al hex de la tabla de foundations.md §1.3 y §1.2 (copiada aquí a mano), en claro y
- * en oscuro. Donde rótulo y muestra no coinciden vale la muestra (B7): content/tertiary claro, content/warning
- * oscuro y el surface de cada metal en oscuro. Las alfas van como «#111111·8%».
+ * Cada token semántico resuelve al hex de la tabla de foundations.md §1.3 y §1.2 (copiada aquí a mano; bg/media y
+ * content/on-media, de la colección «Semantic» de la LIBRARY, design/fig-tokens.md), en claro y en oscuro. Donde
+ * rótulo y muestra no coinciden vale la muestra (B7): content/tertiary claro, content/warning oscuro y el surface de
+ * cada metal en oscuro. Las alfas van como «#111111·8%».
  */
 class HbColorsTest {
 
     private class Row(val token: String, val light: String, val dark: String, val get: (HbColors) -> Color)
 
     private val table = listOf(
-        // bg (18)
+        // bg (19)
         Row("bg/canvas", "#FFFFFF", "#111111") { it.bgCanvas },
         Row("bg/surface", "#FFFFFF", "#1C1C1C") { it.bgSurface },
         Row("bg/subtle", "#F4F4F4", "#2B2B2B") { it.bgSubtle },
@@ -37,7 +38,8 @@ class HbColorsTest {
         Row("bg/success-subtle", "#E8F8EC", "#012811") { it.bgSuccessSubtle },
         Row("bg/warning-subtle", "#FEF1E1", "#805300") { it.bgWarningSubtle },
         Row("bg/info-subtle", "#EEF4FE", "#00195F") { it.bgInfoSubtle },
-        // content (13)
+        Row("bg/media", "#111111", "#2B2B2B") { it.bgMedia },
+        // content (14)
         Row("content/primary", "#111111", "#FFFFFF") { it.contentPrimary },
         Row("content/secondary", "#4D4D4D", "#CCCCCC") { it.contentSecondary },
         Row("content/tertiary", "#6B6B6B", "#949494") { it.contentTertiary },
@@ -51,6 +53,7 @@ class HbColorsTest {
         Row("content/success", "#016533", "#6EC088") { it.contentSuccess },
         Row("content/warning", "#805300", "#FDDDB6") { it.contentWarning },
         Row("content/info", "#0E47C6", "#7EA9FF") { it.contentInfo },
+        Row("content/on-media", "#FFFFFF", "#FFFFFF") { it.contentOnMedia },
         // border (9)
         Row("border/default", "#E6E6E6", "#2B2B2B") { it.borderDefault },
         Row("border/strong", "#CCCCCC", "#4D4D4D") { it.borderStrong },
@@ -80,9 +83,9 @@ class HbColorsTest {
     )
 
     @Test
-    fun `la tabla tiene los 55 tokens semanticos sin repetir`() {
-        assertEquals(55, table.size)
-        assertEquals(55, table.map { it.token }.toSet().size)
+    fun `la tabla tiene los 57 tokens semanticos sin repetir`() {
+        assertEquals(57, table.size)
+        assertEquals(57, table.map { it.token }.toSet().size)
     }
 
     @Test

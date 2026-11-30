@@ -37,3 +37,6 @@ app/src/test/screenshots/
 
 # Caché de Python de las herramientas
 __pycache__/
+
+# Herramienta fig (.claude/tools/fig): dependencias de Node, no se versionan
+.claude/tools/fig/node_modules/

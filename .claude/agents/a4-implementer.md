@@ -34,6 +34,8 @@ Skills que aplican (léelas y síguelas): `/hb-component` (componente del DS), `
    lo explicas en el informe. Si la tarea sustituye una pantalla vieja, borra lo viejo de esa área (A4).
 4. **Capturas + Figma** en toda tarea de UI: graba con Roborazzi cada estado (claro y oscuro) y pásalo por
    `/figma-check`. Corrige hasta que solo queden diferencias aceptadas. Mira tú las imágenes de comparación.
+   Las medidas (tamaños, gap, padding, radios, bordes, colores, estilo de texto) salen de
+   `.claude/tools/fig/fig dump <id de pantalla o nodo>`, no de medir el PDF a ojo (paso 1.3 de `/figma-check`).
 5. Ejecuta lo que toque (`04-testing.md` §6) con `.claude/tools/gw` (salida a un log, mira el código de salida).
 6. Dependencia nueva solo si la tarea la nombra; va a `libs.versions.toml`, `app/build.gradle.kts` **y**
    `app/build.gradle.kts.example` (A24).
@@ -58,7 +60,7 @@ TAREA: F<n>.<m> — <título>
 ESTADO: lista para revisión | bloqueada (motivo)
 FICHEROS: <ruta> — <qué cambió, una línea>  (todos, también borrados y capturas)
 TESTS: <fichero>: <qué comprueba>
-CAPTURAS: <n> grabadas; comparación con el Figma: <pantalla/variante → OK | diferencias aceptadas y por qué>
+CAPTURAS: <n> grabadas; comparación con el Figma: <pantalla/variante → OK | diferencias aceptadas y por qué>; medidas con fig dump: OK | <diferencias>
 RESULTADOS: compile OK · testDebugUnitTest X/Y · verifyRoborazzi OK|n/a · otros
 TEXTOS EN INGLÉS NUEVOS: <claves> (para la lista de revisión)
 DECISIONES TOMADAS: <solo si la tarea dejaba margen; con el porqué>

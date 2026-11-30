@@ -34,9 +34,13 @@ internal val Barlow = FontFamily(
 @Immutable
 data class HbTextStyle(val style: TextStyle, val allCaps: Boolean = false)
 
-/** Los 33 estilos de 03 · Typography (foundations.md §2.2), con su nombre del Figma en camelCase. */
+/**
+ * Los 40 estilos de texto de la LIBRARY (03 · Typography, foundations.md §2.2 y `design/fig-tokens.md`), con su nombre
+ * del Figma en camelCase («Figure/2XS/ExtraBold» → [figure2xsExtraBold]).
+ */
 @Immutable
 data class HbTypography(
+    val display2xl: HbTextStyle,
     val displayXl: HbTextStyle,
     val displayL: HbTextStyle,
     val displayM: HbTextStyle,
@@ -47,6 +51,12 @@ data class HbTypography(
     val figureL: HbTextStyle,
     val figureM: HbTextStyle,
     val figureS: HbTextStyle,
+    val figureXlExtraBold: HbTextStyle,
+    val figureLExtraBold: HbTextStyle,
+    val figureMExtraBold: HbTextStyle,
+    val figureSExtraBold: HbTextStyle,
+    val figureXsExtraBold: HbTextStyle,
+    val figure2xsExtraBold: HbTextStyle,
     val bodyL: HbTextStyle,
     val bodyLSemiBold: HbTextStyle,
     val bodyLBold: HbTextStyle,
@@ -102,6 +112,7 @@ private const val LABEL_TRACKING = 0.04f
 private const val LABEL_S_TRACKING = 0.06f
 
 val DefaultHbTypography = HbTypography(
+    display2xl = hb(SairaCondensed, FontWeight.ExtraBold, 96, 96, trackingEm = -0.01f, caps = true),
     displayXl = hb(SairaCondensed, FontWeight.ExtraBold, 48, 48, trackingEm = -0.01f, caps = true),
     displayL = hb(SairaCondensed, FontWeight.ExtraBold, 36, 40, trackingEm = -0.005f, caps = true),
     displayM = hb(SairaCondensed, FontWeight.ExtraBold, 28, 32, caps = true),
@@ -112,6 +123,12 @@ val DefaultHbTypography = HbTypography(
     figureL = hb(SairaCondensed, FontWeight.Bold, 28, 32),
     figureM = hb(SairaCondensed, FontWeight.Bold, 20, 24),
     figureS = hb(SairaCondensed, FontWeight.Bold, 16, 20),
+    figureXlExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 40, 40),
+    figureLExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 28, 32),
+    figureMExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 20, 24),
+    figureSExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 16, 20),
+    figureXsExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 14, 20),
+    figure2xsExtraBold = hb(SairaCondensed, FontWeight.ExtraBold, 12, 16),
     bodyL = hb(Barlow, FontWeight.Normal, 17, 24),
     bodyLSemiBold = hb(Barlow, FontWeight.SemiBold, 17, 24),
     bodyLBold = hb(Barlow, FontWeight.Bold, 17, 24),

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Envoltorio de fig.js. Primera vez: (cd .claude/tools/fig && npm ci)
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ ! -d "$DIR/node_modules" ]; then
+  echo "Faltan las dependencias: (cd $DIR && npm ci)" >&2
+  exit 2
+fi
+exec node "$DIR/fig.js" "$@"

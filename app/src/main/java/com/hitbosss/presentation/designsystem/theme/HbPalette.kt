@@ -123,7 +123,7 @@ internal object HbPalette {
     /** Número del bronce: negro puro, no #111111 (§1.2). */
     val BronzeInk = Color(0xFF000000)
 
-    /** content/tertiary claro: la muestra del Figma es #6B6B6B aunque el rótulo diga grey/500 (P1, B7). */
+    /** grey/550 de la LIBRARY (#6B6B6B): content/tertiary en claro (P1, B7; `design/fig-tokens.md`). */
     val TertiarySample = Color(0xFF6B6B6B)
 
     // Botón social · Google (ds-actions.md 2.05): colores de la guía de marca de Google, no tokens del DS. Solo los

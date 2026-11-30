@@ -69,6 +69,8 @@ class HbFoundationsScreenshotTest {
 
     // 02 · Colour, «Tokens semánticos · Light / Dark». Claro: x 80, oscuro: x 812 (ancho 708).
     // Trozo 1: y 2241, alto 1064 · trozo 2: y 3266, alto 1212 · trozo 3: y 4386, alto 1092.
+    // Los alias («→ grey/550») son los de la colección «Semantic» de la LIBRARY (design/fig-tokens.md), no los
+    // rótulos del PDF.
 
     @Test @Config(qualifiers = COLOUR)
     fun colourBgLight() = capture { ColourPanel(ColourChunk.Bg) }
@@ -177,7 +179,7 @@ private enum class ColourChunk(val withTitle: Boolean, val groups: List<SwatchGr
                 listOf(
                     Swatch("content/primary", "base/black", "base/white") { it.contentPrimary },
                     Swatch("content/secondary", "grey/600", "grey/300") { it.contentSecondary },
-                    Swatch("content/tertiary", "grey/500", "grey/400") { it.contentTertiary },
+                    Swatch("content/tertiary", "grey/550", "grey/400") { it.contentTertiary },
                     Swatch("content/disabled", "grey/300", "grey/600") { it.contentDisabled },
                     Swatch("content/inverse", "base/white", "base/black") { it.contentInverse },
                     Swatch("content/on-brand", "base/white", "base/white") { it.contentOnBrand },
@@ -185,7 +187,7 @@ private enum class ColourChunk(val withTitle: Boolean, val groups: List<SwatchGr
                     Swatch("content/brand", "red/500", "red/400") { it.contentBrand },
                     Swatch("content/error", "orange/600", "orange/400") { it.contentError },
                     Swatch("content/success", "green/600", "green/400") { it.contentSuccess },
-                    Swatch("content/warning", "amber/800", "amber/400") { it.contentWarning },
+                    Swatch("content/warning", "amber/800", "amber/200") { it.contentWarning },
                     Swatch("content/info", "blue/600", "blue/400") { it.contentInfo },
                 ),
             ),
@@ -216,17 +218,23 @@ private enum class ColourChunk(val withTitle: Boolean, val groups: List<SwatchGr
             SwatchGroup(
                 "METAL",
                 listOf(
-                    Swatch("metal/gold-surface", "metal/gold-surface", "grey/700") { it.gold.surface },
+                    Swatch("metal/gold-surface", "metal/gold-surface", "metal/gold-surface-dark") {
+                        it.gold.surface
+                    },
                     Swatch("metal/gold-start", "metal/gold-start", "metal/gold-start") { it.gold.start },
                     Swatch("metal/gold-end", "metal/gold-end", "metal/gold-end") { it.gold.end },
                     Swatch("metal/gold-edge", "metal/gold-edge", "metal/gold-edge") { it.gold.edge },
                     Swatch("metal/gold-ink", "metal/gold-ink", "metal/gold-ink") { it.gold.ink },
-                    Swatch("metal/silver-surface", "metal/silver-surface", "grey/700") { it.silver.surface },
+                    Swatch("metal/silver-surface", "metal/silver-surface", "metal/silver-surface-dark") {
+                        it.silver.surface
+                    },
                     Swatch("metal/silver-start", "metal/silver-start", "metal/silver-start") { it.silver.start },
                     Swatch("metal/silver-end", "metal/silver-end", "metal/silver-end") { it.silver.end },
                     Swatch("metal/silver-edge", "metal/silver-edge", "metal/silver-edge") { it.silver.edge },
                     Swatch("metal/silver-ink", "metal/silver-ink", "metal/silver-ink") { it.silver.ink },
-                    Swatch("metal/bronze-surface", "metal/bronze-surface", "grey/700") { it.bronze.surface },
+                    Swatch("metal/bronze-surface", "metal/bronze-surface", "metal/bronze-surface-dark") {
+                        it.bronze.surface
+                    },
                     Swatch("metal/bronze-start", "metal/bronze-start", "metal/bronze-start") { it.bronze.start },
                     Swatch("metal/bronze-end", "metal/bronze-end", "metal/bronze-end") { it.bronze.end },
                     Swatch("metal/bronze-edge", "metal/bronze-edge", "metal/bronze-edge") { it.bronze.edge },

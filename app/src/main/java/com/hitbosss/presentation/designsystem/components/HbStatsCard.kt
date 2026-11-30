@@ -28,7 +28,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
@@ -143,16 +142,10 @@ private fun Total(unit: HbStatsUnit, total: String, exercisesCount: Int) {
     }
 }
 
-/**
- * Estilo del total: Figure/XL (40/40) con el peso ExtraBold que pinta la ficha (medido: trazo de 6,7 frente a 5,7 de
- * Figure/XL; la spec dice Figure/XL, manda el dibujo por A20).
- */
+/** Estilo del total: Figure/XL/ExtraBold (40/40), el de la ficha en la LIBRARY. */
 @Composable
 @ReadOnlyComposable
-private fun totalStyle(): HbTextStyle {
-    val base = HbTheme.type.figureXl
-    return base.copy(style = base.style.copy(fontWeight = FontWeight.ExtraBold))
-}
+private fun totalStyle(): HbTextStyle = HbTheme.type.figureXlExtraBold
 
 /** Barra del reparto: segmentos pegados con el ancho en proporción a cada porcentaje, extremos redondeados (4). */
 @Composable

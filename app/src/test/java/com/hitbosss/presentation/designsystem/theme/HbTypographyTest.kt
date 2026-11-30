@@ -10,7 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** Los 33 estilos de foundations.md §2.2 (tabla copiada aquí a mano) y la construcción de §2.3. */
+/**
+ * Los 40 estilos de foundations.md §2.2 y de la LIBRARY (Figure/…/ExtraBold y Display/2XL, design/fig-tokens.md),
+ * copiados aquí a mano, y la construcción de §2.3.
+ */
 class HbTypographyTest {
 
     private class Row(
@@ -34,6 +37,7 @@ class HbTypographyTest {
     private val regular = FontWeight.Normal
 
     private val table = listOf(
+        Row("Display/2XL", saira, xBold, 96, 96, -0.01f, caps = true, underline = false) { it.display2xl },
         Row("Display/XL", saira, xBold, 48, 48, -0.01f, caps = true, underline = false) { it.displayXl },
         Row("Display/L", saira, xBold, 36, 40, -0.005f, caps = true, underline = false) { it.displayL },
         Row("Display/M", saira, xBold, 28, 32, 0f, caps = true, underline = false) { it.displayM },
@@ -44,6 +48,14 @@ class HbTypographyTest {
         Row("Figure/L", saira, bold, 28, 32, 0f, caps = false, underline = false) { it.figureL },
         Row("Figure/M", saira, bold, 20, 24, 0f, caps = false, underline = false) { it.figureM },
         Row("Figure/S", saira, bold, 16, 20, 0f, caps = false, underline = false) { it.figureS },
+        Row("Figure/XL/ExtraBold", saira, xBold, 40, 40, 0f, caps = false, underline = false) { it.figureXlExtraBold },
+        Row("Figure/L/ExtraBold", saira, xBold, 28, 32, 0f, caps = false, underline = false) { it.figureLExtraBold },
+        Row("Figure/M/ExtraBold", saira, xBold, 20, 24, 0f, caps = false, underline = false) { it.figureMExtraBold },
+        Row("Figure/S/ExtraBold", saira, xBold, 16, 20, 0f, caps = false, underline = false) { it.figureSExtraBold },
+        Row("Figure/XS/ExtraBold", saira, xBold, 14, 20, 0f, caps = false, underline = false) { it.figureXsExtraBold },
+        Row("Figure/2XS/ExtraBold", saira, xBold, 12, 16, 0f, caps = false, underline = false) {
+            it.figure2xsExtraBold
+        },
         Row("Body/L/Regular", barlow, regular, 17, 24, 0f, caps = false, underline = false) { it.bodyL },
         Row("Body/L/SemiBold", barlow, semi, 17, 24, 0f, caps = false, underline = false) { it.bodyLSemiBold },
         Row("Body/L/Bold", barlow, bold, 17, 24, 0f, caps = false, underline = false) { it.bodyLBold },
@@ -70,9 +82,9 @@ class HbTypographyTest {
     )
 
     @Test
-    fun `la tabla tiene los 33 estilos sin repetir`() {
-        assertEquals(33, table.size)
-        assertEquals(33, table.map { it.get(DefaultHbTypography) }.toSet().size)
+    fun `la tabla tiene los 40 estilos sin repetir`() {
+        assertEquals(40, table.size)
+        assertEquals(40, table.map { it.get(DefaultHbTypography) }.toSet().size)
     }
 
     @Test

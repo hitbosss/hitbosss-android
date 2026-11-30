@@ -39,13 +39,17 @@ object HbSpacing {
     val screenHorizontal = md
 }
 
-/** Radios (foundations.md §3.2). No hay `radius/lg` (P4). `radius/full` es [full] (círculo o cápsula). */
+/**
+ * Radios (foundations.md §3.2). `radius/lg` = 20 sí está en la LIBRARY (P4 decía que no; `design/fig-tokens.md`).
+ * `radius/full` es [full] (círculo o cápsula).
+ */
 object HbRadius {
     val none = 0.dp
     val xs2 = 4.dp
     val xs = 8.dp
     val sm = 12.dp
     val md = 16.dp
+    val lg = 20.dp
     val xl = 24.dp
     val full: Shape = CircleShape
 }
@@ -130,10 +134,18 @@ private data class ShadowApprox(val elevation: Dp, val ambientAlpha: Float, val 
 private val RaisedApprox = ShadowApprox(elevation = 4.dp, ambientAlpha = 0.3f, spotAlpha = 0.6f)
 private val FloatingApprox = ShadowApprox(elevation = 16.dp, ambientAlpha = 0.15f, spotAlpha = 1f)
 
-/** Duraciones de motion conocidas (§3.6; la colección completa no está documentada, P6). */
+/** Duraciones de la colección «Motion» de la LIBRARY (§3.6, `design/fig-tokens.md`). */
 object HbMotion {
+    const val durationInstantMs = 120
+
     /** Fundido rápido (Splash, «Reducir movimiento»). */
     const val durationFastMs = 220
+    const val durationBaseMs = 320
+    const val durationModerateMs = 430
+    const val durationSlowMs = 570
+
+    /** Animaciones en bucle. */
+    const val durationLoopMs = 1900
 
     /** Una vuelta del Spinner, lineal. */
     const val durationSpinnerMs = 800

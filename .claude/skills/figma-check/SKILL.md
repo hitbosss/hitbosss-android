@@ -17,6 +17,12 @@ Paridad visual de: $ARGUMENTS
 2. Oscuro: los **componentes** tienen columna Dark en su ficha (se compara igual). Las **pantallas** solo están
    dibujadas en claro: su captura oscura se revisa contra los tokens oscuros de `foundations.md`, sin compare (A23).
 
+3. **Medidas del .fig**: `.claude/tools/fig/fig dump <id>` (p. ej. `RNK-07.1`; si no casa, `fig find <nombre>` y
+   el id del nodo) da el árbol del marco Android con tamaños y posiciones en dp, auto-layout (gap, padding), radios,
+   bordes, colores con su variable y el estilo de texto. Las variables con nombre antiguo del SCOPE
+   (`content/interface/primary`) se traducen con `design/fig-tokens.md` §4. Primera vez:
+   `(cd .claude/tools/fig && npm ci)`; README en `.claude/tools/fig/`.
+
 ## 2. Captura la versión Compose
 
 Test Roborazzi de la pantalla pasiva (o del componente) con el **mismo contenido de ejemplo** que el Figma, **en
@@ -35,6 +41,10 @@ python3 .claude/tools/figma_ref.py compare "<PDF original>" X Y W H app/src/test
 Lee `build/figma-check/cmp-<id>.png` (Figma a la izquierda, Compose a la derecha, misma escala; tarda ~5 s). Si algo pequeño no se ve, haz
 `zoom` de esa zona en los dos.
 
+Además de la imagen, **compara las medidas** con el `fig dump` del paso 1.3: cada `gap`, padding, alto, radio, borde,
+color y estilo de texto del código (con sus tokens `HbSpacing`/`HbRadius`/`HbTheme.type`…) debe salir del árbol; si el
+dibujo del PDF y el árbol no coinciden, manda el árbol (es el dato exacto) salvo nota en contra.
+
 Revisa, por este orden: (1) qué elementos hay y en qué orden; (2) textos exactos (y mayúsculas por estilo);
 (3) tamaños, alturas y márgenes (a esta escala 1 dp = 3 px); (4) tipografía (familia, peso, tamaño); (5) colores
 de fondo, texto, bordes y estados; (6) iconos (glifo, tamaño, relleno); (7) radios y sombras; (8) estados (pulsado,
@@ -52,4 +62,4 @@ A20). Repite captura + comparación hasta que no quede nada sin justificar.
 
 ## 5. Resultado (en tu informe)
 
-`<id> claro: OK | <diferencias>` · `<id> oscuro: OK (tokens) | …` · imágenes en `build/figma-check/` (no se versionan).
+`<id> claro: OK | <diferencias>` · `<id> medidas (fig dump): OK | <diferencias>` · `<id> oscuro: OK (tokens) | …` · imágenes en `build/figma-check/` (no se versionan).

@@ -141,7 +141,7 @@
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
-| F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | todo | Antes de F15.24. `tasks/F15.md` |
+| F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | done | Antes de F15.24. `tasks/F15.md` |
 
 ## Dudas para el equipo
 
@@ -1513,6 +1513,13 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   durante un 503 MAINTENANCE) el worker quita la notificación y la espera del reintento no se ve en ningún sitio; el
   Hit sigue en disco y en Hits pendientes. Pregunta a José: ¿estado «Reintentando…» en la notificación (sin Figma)?
 
+- **F15.26 (2026-11-30)**: herramienta `.claude/tools/fig/` (Node; `(cd .claude/tools/fig && npm ci)`; `fig dump
+  RNK-07.1`, `find`, `usage`, `ds-check`, `selftest`). DS frente a LIBRARY: ningún valor mal transcrito; añadidos
+  tokens que faltaban (`bgMedia`, `contentOnMedia`, `display2xl`, `figure*ExtraBold`, `HbRadius.lg`, `HbMotion`), sin
+  aplicar en pantallas. Para F15.28–33: el Figma usa `Figure/*/ExtraBold` en casi todas las cifras y el código Bold
+  (`fig-tokens.md` §3, §5); colores: manda la variable resuelta en el modo del marco, no corregir los marcados «hex
+  guardado» sin mirar el PDF. `fig dump <id>` coge el primer candidato (UPL/SET no siguen la numeración del Figma).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1674,3 +1681,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.21 done. Revisión APROBADA (menor opcional: TalkBack no anuncia la cámara en espera). 3458/3458. Nueva F15.26 (medidas, colores y tipografías desde el .fig). |
 | 2026-11-30 | F15.22 done. Revisión APROBADA; menores arreglados (docs de RNK-07.2 y B50; test y tramo mínimo de 0,5 s en Comprobar peso de Revisar Hit). 3468/3468. Nueva F15.27 (negro antes de play). |
 | 2026-11-30 | F15.23 done. Revisión APROBADA; menores arreglados (recuentos de copy-review, nota histórica, y el lint previo de HbAsyncImageTest con `@Suppress`). 3438/3438, lint 0. |
+| 2026-11-30 | F15.26 done. Revisión APROBADA; menores arreglados (color por modo del marco en la herramienta, selftest 5/5; líneas largas). 3438/3438. |

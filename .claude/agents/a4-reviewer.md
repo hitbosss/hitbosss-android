@@ -30,6 +30,9 @@ cambios sin commitear).
    (ficha Light · Dark); pantallas en claro, y su oscuro contra los tokens oscuros (A23). Capturas en español. Busca:
    textos distintos o que faltan, orden de elementos, tamaños y espaciados, colores de estado, iconos, estados del
    Figma sin captura (cargando, vacío, error, sin conexión, casos límite).
+   Comprueba también **las medidas** con `.claude/tools/fig/fig dump <id de pantalla o nodo>` (gap, padding, altos,
+   radios, bordes, colores y estilo de texto del marco frente a los tokens del código; nombres de variable del SCOPE
+   en `design/fig-tokens.md` §4): una medida que no sale del árbol sin justificar es un problema.
 4. **Contrato**: rutas, parámetros, cuerpos y nombres de campo como `02-api-client.md`/OpenAPI; DTOs tolerantes
    (nullable con defecto); errores por `errorCode`; `unit` en cada petición; nada de total ni HitPoints enviados.
 5. **Reglas** (`00-decisions.md` §3): sin push/merge, nada contra S3/PRE/PRO, ganchos solo con `DEV_HOOKS` (A25: el

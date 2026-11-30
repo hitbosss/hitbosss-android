@@ -325,7 +325,7 @@ en tags).»
 | radius/xl | 24 | Bottom sheet | `xl` |
 | radius/full | 50 % (círculo/cápsula) | Avatar, pills | `full` → `CircleShape` |
 
-No hay `radius/lg` (P4). Coincide con la ficha Button de Android: «Radios 12 / 8 / 8 (L / M / S)».
+No hay `radius/lg` (P4; **superado**: la LIBRARY del 2026-11-28 sí tiene `radius/lg` = 20, `HbRadius.lg`, ver `fig-tokens.md`). Coincide con la ficha Button de Android: «Radios 12 / 8 / 8 (L / M / S)».
 
 ### 3.3 Borde
 
@@ -374,7 +374,7 @@ fichas:
 
 `HapticFeedbackType.ContextClick`/`Confirm` existen desde Compose UI 1.8; con el BOM actual usar
 `LocalView.current.performHapticFeedback(HapticFeedbackConstants.CONFIRM)` (API 30+; en 26–29, `CONTEXT_CLICK`).
-Resto de duraciones: P6.
+Resto de duraciones: P6 (**resuelto**: la colección «Motion» de la LIBRARY las da todas, `HbMotion` y `fig-tokens.md`).
 
 ---
 
