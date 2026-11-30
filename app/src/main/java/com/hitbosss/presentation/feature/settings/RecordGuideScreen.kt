@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.hitbosss.R
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
+import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.profile.disciplineName
@@ -23,7 +24,12 @@ fun recordGuideRowTag(exercise: ExerciseId) = "record_guide_${exercise.apiName}"
  */
 @Composable
 fun RecordGuideScreen(onBack: () -> Unit, onOpenExercise: (ExerciseId) -> Unit, modifier: Modifier = Modifier) {
-    SettingsSubpage(title = stringResource(R.string.settings_record_guide), onBack = onBack, modifier = modifier) {
+    SettingsSubpage(
+        title = stringResource(R.string.settings_record_guide),
+        onBack = onBack,
+        modifier = modifier,
+        bottom = HbSpacing.xl3,
+    ) {
         HbText(
             text = stringResource(R.string.settings_guide_intro),
             style = HbTheme.type.bodyM,

@@ -110,7 +110,12 @@ fun RulesScreen(onBack: () -> Unit, onOpenBlock: (RulesBlock) -> Unit, modifier:
 fun RulesBlockScreen(block: RulesBlock, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val items = stringArrayResource(block.items)
     val texts = stringArrayResource(block.texts)
-    SettingsSubpage(title = stringResource(R.string.settings_rules), onBack = onBack, modifier = modifier) {
+    SettingsSubpage(
+        title = stringResource(R.string.settings_rules),
+        onBack = onBack,
+        modifier = modifier,
+        bottom = HbSpacing.xl3,
+    ) {
         HbText(
             text = stringResource(block.title),
             style = HbTheme.type.displayM,
@@ -153,7 +158,7 @@ private fun RuleRow(number: Int, title: String, text: String, error: Boolean) {
         ) {
             HbText(
                 text = number.toString(),
-                style = HbTheme.type.figureS,
+                style = HbTheme.type.figureSExtraBold,
                 color = if (error) colors.contentError else colors.contentPrimary,
             )
         }

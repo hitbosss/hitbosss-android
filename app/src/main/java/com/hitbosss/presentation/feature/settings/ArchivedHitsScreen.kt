@@ -45,6 +45,7 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
+import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.rememberHbErrorToasts
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -212,13 +213,14 @@ private fun LoadMoreEffect(listState: LazyListState, state: ArchivedHitsUiState,
     }
 }
 
-/** 09.5: el Empty State Vacío con el fantasma de filas, arriba como en Hits pendientes (UPL-14.5). */
+/** 09.5: el Empty State Vacío con el fantasma de fotos (Hits en cuadrícula), arriba: a 16 + 40 de la cabecera. */
 @Composable
 private fun EmptyArchived() {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(HbSpacing.xl5))
+        Spacer(Modifier.height(HbSpacing.md))
         HbEmptyState(
             type = HbEmptyStateType.Empty,
+            ghost = HbGhostContent.Photos,
             title = stringResource(R.string.settings_archived_empty_title),
             message = stringResource(R.string.settings_archived_empty_message),
         )

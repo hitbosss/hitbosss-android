@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.components.HbButton
@@ -197,7 +198,7 @@ private fun FeedbackContent(instagram: Boolean, onAction: (SettingsAction) -> Un
  */
 @Composable
 private fun InviteContent(copied: Boolean, onAction: (SettingsAction) -> Unit) {
-    SheetMessage(stringResource(R.string.settings_invite_message))
+    SheetMessage(stringResource(R.string.settings_invite_message), gap = HbSpacing.md)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         InviteTarget.entries.forEach { target ->
             InviteTargetItem(target, onClick = { onAction(SettingsAction.InviteShare(target)) })
@@ -217,7 +218,7 @@ private fun InviteContent(copied: Boolean, onAction: (SettingsAction) -> Unit) {
     ) {
         HbText(
             text = INVITE_LINK_DISPLAY,
-            style = HbTheme.type.bodyL,
+            style = HbTheme.type.bodyM,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -277,11 +278,11 @@ private fun InviteTargetItem(target: InviteTarget, onClick: () -> Unit) {
     }
 }
 
-/** El texto gris bajo el Sheet Header (Body/M `content/secondary`) y 16 hasta el contenido. */
+/** El texto gris bajo el Sheet Header (Body/M `content/secondary`) y [gap] hasta el contenido (12 sobre una tarjeta). */
 @Composable
-private fun SheetMessage(text: String) {
+private fun SheetMessage(text: String, gap: Dp = HbSpacing.sm) {
     HbText(text, HbTheme.type.bodyM, color = HbTheme.colors.contentSecondary, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(HbSpacing.md))
+    Spacer(Modifier.height(gap))
 }
 
 // --- Salidas a otras apps (las lanza la `Route`) ---

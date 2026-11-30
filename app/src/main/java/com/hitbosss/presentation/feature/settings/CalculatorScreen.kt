@@ -232,7 +232,7 @@ fun CalculatorScreen(
             )
 
             Row(
-                Modifier.padding(top = HbSpacing.sm),
+                Modifier.padding(top = HbSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
             ) {
                 Icon(
@@ -262,7 +262,7 @@ fun CalculatorScreen(
 
 /**
  * Tarjeta del resultado (358 × 178, radio 24): siempre oscura (B9), con la foto del brazo a sangre y su borde de 1;
- * arriba «Tus HitPoints» (Label/S SemiBold `content/secondary`) y debajo la cifra condensada a 96, que se encoge si no
+ * arriba «Tus HitPoints» (Label/S SemiBold `content/secondary`) y debajo la cifra en Display/2XL (96), que se encoge si no
  * cabe. Con resultado, arriba a la derecha el `Tag` del nivel (oscuro: el Inverse del tema claro, como la tarjeta de
  * Subir Hit). TalkBack la lee entera: «Tus HitPoints 101,65, Avanzado».
  */
@@ -309,11 +309,10 @@ private fun ResultCard(value: String, level: Level?, modifier: Modifier = Modifi
     }
 }
 
-/** La cifra del resultado a [RESULT_FIGURE_SIZE] o, si no cabe en el ancho, a la escala que quepa. */
+/** La cifra del resultado en Display/2XL ([RESULT_FIGURE_SIZE]) o, si no cabe en el ancho, a la escala que quepa. */
 @Composable
 private fun FittedFigure(value: String, modifier: Modifier = Modifier) {
-    val base = HbTheme.type.figureXl
-    val full = base.copy(style = base.style.copy(fontSize = RESULT_FIGURE_SIZE.sp, lineHeight = RESULT_FIGURE_SIZE.sp))
+    val full = HbTheme.type.display2xl
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -325,15 +324,15 @@ private fun FittedFigure(value: String, modifier: Modifier = Modifier) {
             full
         } else {
             val size = RESULT_FIGURE_SIZE * available / width
-            base.copy(style = base.style.copy(fontSize = size.sp, lineHeight = size.sp))
+            full.copy(style = full.style.copy(fontSize = size.sp, lineHeight = size.sp))
         }
         HbText(value, style, maxLines = 1)
     }
 }
 
 /**
- * Bloque de entrada de peso (175 × 84, radio 20, `bg/muted`): etiqueta en Label/S SemiBold `content/secondary` y la cifra en
- * Figure/XL con la unidad pegada (Label/M). Tocar cualquier punto abre el teclado decimal. Foco: borde 2 de marca y
+ * Bloque de entrada de peso (175 × 84, radio 16, `bg/muted`): etiqueta en Label/S SemiBold `content/secondary` y la cifra en
+ * Figure/XL/ExtraBold con la unidad a 4 (Label/M/SemiBold). Tocar cualquier punto abre el teclado decimal. Foco: borde 2 de marca y
  * cursor rojo; error: borde 2 `border/error` (manda sobre el foco). Desactivado (peso del perfil): cifra en
  * `content/secondary`, sin foco. Vacío: «0» en `content/tertiary`.
  */
@@ -360,7 +359,7 @@ private fun WeightBlock(
         else -> null
     }
     val separator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
-    val figure = HbTheme.type.figureXl.style
+    val figure = HbTheme.type.figureXlExtraBold.style
     val textStyle: TextStyle = figure.copy(color = if (enabled) colors.contentPrimary else colors.contentSecondary)
     BasicTextField(
         value = value,
@@ -408,7 +407,7 @@ private fun WeightBlock(
                     Spacer(Modifier.width(WEIGHT_UNIT_GAP))
                     HbText(
                         text = unit,
-                        style = HbTheme.type.labelM,
+                        style = HbTheme.type.labelMSemiBold,
                         color = colors.contentSecondary,
                         maxLines = 1,
                         modifier = Modifier.alignByBaseline(),
@@ -516,9 +515,9 @@ private val RESULT_LABEL_ROW = 20.dp
 private val RESULT_FIGURE_TOP = 13.dp
 private const val RESULT_FIGURE_SIZE = 96f
 private val WEIGHT_BLOCK_HEIGHT = 84.dp
-private val WEIGHT_BLOCK_RADIUS = 20.dp
+private val WEIGHT_BLOCK_RADIUS = HbRadius.md
 private val WEIGHT_FIGURE_BOTTOM = 0.dp
-private val WEIGHT_UNIT_GAP = 6.dp
+private val WEIGHT_UNIT_GAP = HbSpacing.xs2
 private val NOTE_ICON = 20.dp
 private val NOTE_ICON_TOP = (-2).dp
 private val ERROR_ICON = 20.dp

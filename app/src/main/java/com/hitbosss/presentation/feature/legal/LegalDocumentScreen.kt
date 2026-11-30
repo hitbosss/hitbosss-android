@@ -56,7 +56,7 @@ fun LegalDocumentScreen(document: LegalSheet, onBack: () -> Unit, modifier: Modi
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(top = HbSpacing.xs, bottom = HbSpacing.xl)
+                .padding(top = HbSpacing.xs, bottom = HbSpacing.xl3)
                 .navigationBarsPadding()
                 .testTag(LEGAL_DOCUMENT_TAG),
         ) {

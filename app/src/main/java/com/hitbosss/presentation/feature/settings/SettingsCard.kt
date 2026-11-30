@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbListItem
@@ -121,14 +122,14 @@ internal fun SettingsCardSurface(
 }
 
 /**
- * Título de un grupo de Ajustes («Cuenta», «PowerHit»…: Label/S `content/tertiary`, sin caja: no es un Section Header,
- * ds-content P10d) y su tarjeta ([SettingsCard]).
+ * Título de un grupo de Ajustes («Cuenta», «PowerHit»…: Label/S/SemiBold `content/tertiary`, sin caja: no es un Section
+ * Header, ds-content P10d), 8 por encima de su tarjeta ([SettingsCard]).
  */
 @Composable
 internal fun ColumnScope.SettingsGroup(title: String, rows: List<SettingsRow>, first: Boolean = false) {
     HbText(
         text = title,
-        style = HbTheme.type.labelS,
+        style = HbTheme.type.labelSSemiBold,
         color = HbTheme.colors.contentTertiary,
         modifier = Modifier
             .padding(top = if (first) HbSpacing.md else HbSpacing.xl, bottom = HbSpacing.xs)
@@ -161,7 +162,8 @@ internal fun SettingsFrame(
 
 /**
  * Esqueleto de las subpáginas de Ajustes con contenido fijo (Privacidad, Reglas, sus bloques y la Guía para grabar un
- * Hit): [SettingsFrame] y el contenido con scroll, márgenes de 16 y 16 por encima.
+ * Hit): [SettingsFrame] y el contenido con scroll, márgenes de 16 y 16 por encima; [bottom] por debajo (24 en las
+ * pantallas de una tarjeta, 40 en las largas, como el .fig).
  */
 @Composable
 internal fun SettingsSubpage(
@@ -169,6 +171,7 @@ internal fun SettingsSubpage(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     contentTag: String? = null,
+    bottom: Dp = HbSpacing.xl,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SettingsFrame(title = title, onBack = onBack, modifier = modifier) {
@@ -178,7 +181,7 @@ internal fun SettingsSubpage(
                 .verticalScroll(rememberScrollState())
                 .then(contentTag?.let { Modifier.testTag(it) } ?: Modifier)
                 .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(top = HbSpacing.md, bottom = HbSpacing.xl)
+                .padding(top = HbSpacing.md, bottom = bottom)
                 .navigationBarsPadding(),
             content = content,
         )

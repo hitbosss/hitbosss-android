@@ -81,7 +81,7 @@ fun ExerciseGuideRoute(onBack: () -> Unit, viewModel: ExerciseGuideViewModel = h
 
 /**
  * Guía de un ejercicio (settings.md SET-07.2), pasiva, sobre `bg/canvas`: Header Nav con el ejercicio; la disciplina
- * (Label/S Bold `content/brand`), el ejercicio en Display/M y la descripción; la tarjeta del vídeo tutorial; el Alert
+ * (Label/S SemiBold `content/brand`), el ejercicio en Display/M y la descripción; la tarjeta del vídeo tutorial; el Alert
  * Info «Criterios obligatorios»; las viñetas de técnica y de cómo grabar, y los umbrales (Segmented por género, peso de
  * referencia y tabla con la columna de peso en el sistema del usuario). Tocar el vídeo lo abre a pantalla completa.
  */
@@ -104,7 +104,7 @@ fun ExerciseGuideScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = HbSpacing.screenHorizontal)
-                    .padding(top = HbSpacing.xs, bottom = HbSpacing.xl)
+                    .padding(top = HbSpacing.xs, bottom = HbSpacing.xl3)
                     .navigationBarsPadding(),
             ) {
                 exercise.sport?.let { sport -> Intro(sport, exerciseName, guide.description) }
@@ -130,7 +130,7 @@ fun ExerciseGuideScreen(
 @Composable
 private fun Intro(sport: Sport, exerciseName: String, @StringRes description: Int) {
     val colors = HbTheme.colors
-    HbText(stringResource(sport.disciplineName()), HbTheme.type.labelSBold, color = colors.contentBrand)
+    HbText(stringResource(sport.disciplineName()), HbTheme.type.labelSSemiBold, color = colors.contentBrand)
     HbText(
         text = exerciseName,
         style = HbTheme.type.displayM,
@@ -178,7 +178,7 @@ private fun VideoCard(onClick: () -> Unit) {
                 modifier = Modifier.clearAndSetSemantics { },
             )
             Spacer(Modifier.height(HbSpacing.xs))
-            HbText(label, HbTheme.type.labelMSemiBold)
+            HbText(label, HbTheme.type.labelSSemiBold)
         }
     }
 }

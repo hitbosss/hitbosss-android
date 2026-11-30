@@ -210,7 +210,7 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = HbSpacing.screenHorizontal)
-            .padding(bottom = HbSpacing.xl)
+            .padding(bottom = HbSpacing.xl3)
             .navigationBarsPadding()
             .testTag(SETTINGS_LIST_TAG),
     ) {

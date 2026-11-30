@@ -137,7 +137,7 @@
 | F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.35 | Calculadora: HitPoints con 2 decimales | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
@@ -434,6 +434,7 @@ punto 10).
 - F15.30 (Subir Hit, .fig): textos del HUD (tiempo/paso) sin estilo de LIBRARY; avance de la barra en Revisar Hit blanco (.fig) vs rojo (Ver Hit); fantasma de estado vacío invisible sobre `bg/subtle` (también Ajustes 08.5); en 10.7 el .fig dibuja «Guardar como registro» habilitado con discos vacíos (la app lo deshabilita; sin decidir). Tabla en `tasks/F15.md`.
 - F15.31 (Progreso, .fig): icono «info» del objetivo (nodo de 16, glifo pintado como 24; queda en 20); gráfica de la tarjeta de Físico de 294 (no a todo el ancho) sin regla; separación de la leyenda distinta en Físico (4) y Fuerza (8); Toast del detalle a ~120 del borde. Tabla en `tasks/F15.md`.
 - F15.32 (Perfil, .fig): lista de Progreso rediseñada en 02.2/08.2 (tarjeta por ejercicio, mejora en rojo, objetivo por ejercicio que el API no trae — H9/Q12; pendiente de José); flecha atrás del perfil de otro a 16 vs 8; enlace de solo lectura en `content/tertiary`; franja de pestañas `bg/surface` en oscuro. Tabla en `tasks/F15.md`.
+- F15.33 (Ajustes, .fig): icono de la nota de la calculadora (nodo 16, PDF 20); Toast a 40/24 del borde (09.4/17.4); frase «No hace falta elegir ejercicio» (la app tiene selector, D5); icono del fantasma Fotos en oscuro más fuerte que los bordes. Los PDF de Scope/Ajustes son anteriores al .fig.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -1736,3 +1737,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | José: HitPoints con 2 decimales también en Ranking, Ver Hit y «Hit publicado»; «Press banca» → «Press de banca» (F15.37). |
 | 2026-11-30 | F15.31 done (Progreso: tarjetas con borde y sombra, carrusel 342/8, «Dato» propio con cifras ExtraBold, IMC, objetivo, evolución, detalle y Fuerza al .fig; fantasmas Fotos y Tarjetas también en Perfil). Revisión APROBADA; menores arreglados. 3484/3484. |
 | 2026-11-30 | F15.32 done (Perfil: cabecera, pestañas con `itemsPadding`, chips y miniaturas de Hits, mejores marcas, Mejora total, cromo, hojas y Editar perfil al .fig). Revisión APROBADA. 3484/3484. |
+| 2026-11-30 | F15.33 done (Ajustes: títulos de grupo, márgenes inferiores, calculadora, hojas de ayuda, Hits archivados vacío con fantasma Fotos y documento legal al .fig). Revisión APROBADA. 3484/3484. Pasada de medidas por áreas terminada (F15.28–33). |
