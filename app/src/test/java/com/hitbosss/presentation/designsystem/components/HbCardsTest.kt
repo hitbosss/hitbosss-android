@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -176,6 +177,26 @@ class HbCardsTest {
 
         compose.onNodeWithContentDescription("1 de", substring = true).assertDoesNotExist()
         assertEquals(DarkHbColors.bgCanvas.toArgb(), pixelAt(200f, 5f))
+    }
+
+    @Test
+    fun `el titulo del hero parte en la columna de 183 como el Figma`() {
+        var title by mutableStateOf("Peso muerto sumo")
+        compose.setContent { HbTheme { Box(Modifier.width(390.dp)) { HbHero("PowerHit", title, "1.412 competidores", onSeeAll = {}) } } }
+
+        // Bloque de texto (sin el padding): overline 16 + título 40 por línea + subtítulo 20.
+        val twoLines = (16 + 80 + 20).dp
+        val oneLine = (16 + 40 + 20).dp
+        for ((t, height) in listOf(
+            "Peso muerto sumo" to twoLines, // «PESO MUERTO» / «SUMO»
+            "Sumo Deadlift" to twoLines, // «SUMO» / «DEADLIFT»
+            "Peso muerto" to oneLine, // 182 de 183: el más largo que el Figma deja en una línea
+            "Clean & Jerk" to oneLine,
+            "Bench press" to oneLine,
+        )) {
+            title = t
+            compose.onNode(isHeading()).assertHeightIsEqualTo(height)
+        }
     }
 
     @Test

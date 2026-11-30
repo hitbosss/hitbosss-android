@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +38,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.presentation.designsystem.icons.HbIcons
@@ -53,7 +57,8 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  *
  * - **Foto** (opcional): a sangre con `Crop` y los dos degradados negros de la ficha encima (horizontal 78 % → 35 % al
  *   55 % del ancho → 5 %; vertical 0 % hasta el 60 % del alto → 60 %). Sin foto, solo el fondo `bg/canvas` (#111111).
- * - **Texto** a 16 del borde: overline (Label/S, `content/secondary`), título (Display/L, hasta 2 líneas con «…»: P8) y
+ * - **Texto** a 16 del borde: overline (Label/S, `content/secondary`), título (Display/L, columna de 183 a la
+ *   izquierda, hasta 2 líneas con «…»: P8, F15.36) y
  *   subtítulo (Label/L, `content/primary`), sin huecos. Un nodo de encabezado para TalkBack.
  * - **Pie** a 16 de los bordes: indicador de página (si [pageCount] > 0; se anuncia «i de n») y «Ver todos» a la
  *   derecha. El botón es el Glass de iOS sin desenfoque (B10): `bg/surface` al 20 % con borde de 1 `border/default`
@@ -100,9 +105,11 @@ fun HbHero(
                     },
             ) {
                 HbText(overline, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
+                val titleStyle = HbTheme.type.displayL
                 HbText(
                     title,
-                    HbTheme.type.displayL,
+                    titleStyle,
+                    modifier = Modifier.widthIn(max = titleColumnWidth(titleStyle.style.fontSize)),
                     color = colors.contentPrimary,
                     maxLines = TITLE_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
@@ -130,6 +137,18 @@ fun HbHero(
             }
         }
     }
+}
+
+/**
+ * Ancho máximo del título: [TITLE_COLUMN_WIDTH] crecido en la misma proporción que la letra del título con el tamaño
+ * de letra del sistema (escalado no lineal de Android 14), para que parta por el mismo sitio que en el Figma; si no
+ * cabe, el ancho disponible.
+ */
+@Composable
+private fun titleColumnWidth(fontSize: TextUnit): Dp {
+    val density = LocalDensity.current
+    val growth = with(density) { fontSize.toPx() / fontSize.value.dp.toPx() }
+    return TITLE_COLUMN_WIDTH * growth
 }
 
 /** «Ver todos»: píldora de 36 (padding 16, texto, 8, chevron 16, 16), relleno translúcido sin desenfoque (B10). */
@@ -184,6 +203,14 @@ private val VerticalScrim = Brush.verticalGradient(
 /** Medidas de la ficha: alto del Hero, título en 2 líneas como mucho (P8), botón de 36, chevron de 16 y relleno al 20 %. */
 private val HERO_HEIGHT = 200.dp
 private const val TITLE_MAX_LINES = 2
+
+/**
+ * Columna del título (fig dump «Hero · Los 12 ejercicios», página Ranking): el bloque de texto es un marco de ancho
+ * fijo pegado a la izquierda, de 149 a 183 según el ejercicio; 183 es el de «Peso Muerto», el título más largo que el
+ * Figma deja en una línea («Peso Muerto / Sumo» y «Press / de Banca» parten en dos). Así el texto no se monta sobre el
+ * atleta de la foto.
+ */
+private val TITLE_COLUMN_WIDTH = 183.dp
 private val BUTTON_HEIGHT = 36.dp
 private val CHEVRON_SIZE = 16.dp
 private const val GLASS_FILL_ALPHA = 0.2f
