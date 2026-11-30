@@ -61,7 +61,7 @@ class HbIconsTest {
         val accessors = resourcesOf(HbIcons).values.map(::entryName).toSet()
 
         assertEquals(files, accessors)
-        assertEquals(92, accessors.size)
+        assertEquals(93, accessors.size)
     }
 
     @Test

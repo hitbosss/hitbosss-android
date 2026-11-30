@@ -205,6 +205,7 @@ maestro/
 │   ├── strength-guard.yaml · strength-record-sheet.yaml · upload-record-prepare.yaml   # comprobar antes de guardar
 │   ├── social-add.yaml · social-remove.yaml        # 9.1: poner y quitar redes de prueba
 │   ├── set-measure.yaml · check-units.yaml         # 9.5: cambiar el sistema de medida y mirar las unidades
+│   ├── set-theme.yaml          # 9.13: elegir la apariencia (Sistema, Claro u Oscuro), local
 │   ├── upload-open.yaml · upload-weight.yaml       # Subir Hit y escribir discos/barra
 │   ├── record-hit.yaml · allow-camera.yaml         # grabar los dos pasos (y dar los permisos)
 │   ├── publish-check.yaml · publish-hit.yaml · wait-published.yaml   # `publish`: barrera, publicar y esperar

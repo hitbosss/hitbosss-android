@@ -47,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.presentation.designsystem.components.HbBadge
 import com.hitbosss.presentation.designsystem.components.HbBadgeValue
 import com.hitbosss.presentation.designsystem.components.HbDialog
@@ -173,7 +174,8 @@ fun SettingsRoute(
 /**
  * Ajustes (settings.md SET-00.1), pasiva: Header Nav «Ajustes» y, sobre gris, los grupos Cuenta, Competir, Comunidad y
  * ayuda y Sesión (título Label/S `content/tertiary` y tarjeta redondeada de [HbListItem]) y la versión al pie. Encima,
- * según [SettingsUiState]: la hoja «Elige sistema de medida» (SET-04.1), las hojas de Soporte, Feedback y Compartir app
+ * según [SettingsUiState]: la hoja «Elige sistema de medida» (SET-04.1), la de «Elige la apariencia» (F15.25), las
+ * hojas de Soporte, Feedback y Compartir app
  * (SET-09.1–11.1, [SettingsHelpSheet], con sus avisos en [sheetToasts]), los diálogos de idioma (SET-03.1), cambio de
  * sistema (SET-04.2), cerrar sesión (SET-12.1) y eliminar cuenta (SET-13.1), y el bloqueo mientras se borra la cuenta.
  */
@@ -184,6 +186,7 @@ fun SettingsScreen(
     onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    themeSheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     helpSheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     sheetToasts: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -195,6 +198,7 @@ fun SettingsScreen(
     }
 
     if (state.measureSheet) MeasureSystemSheet(state.sheetSelection, sheetState, onAction)
+    if (state.themeSheet) ThemeSheet(state.theme, themeSheetState, onAction)
     state.sheet?.let { SettingsHelpSheet(it, state, helpSheetState, sheetToasts, onAction) }
     if (!state.measureSheet) state.dialog?.let { SettingsDialogs(it, onAction) }
 }
@@ -235,6 +239,14 @@ private fun SettingsList(state: SettingsUiState, onAction: (SettingsAction) -> U
                     value = state.system?.let { stringResource(it.valueRes()) },
                     tag = SETTINGS_MEASUREMENT_TAG,
                     onClick = { onAction(SettingsAction.OpenMeasureSheet) },
+                ),
+                // F15.25 (sin dibujo, A26): como Sistema de medida, con el tema elegido de valor.
+                settingsRow(
+                    label = stringResource(R.string.settings_theme),
+                    icon = HbIcons.ContrastFill,
+                    value = stringResource(state.theme.valueRes()),
+                    tag = SETTINGS_THEME_TAG,
+                    onClick = { onAction(SettingsAction.OpenThemeSheet) },
                 ),
                 settingsRow(
                     label = stringResource(R.string.settings_privacy),
@@ -369,6 +381,43 @@ private fun MeasureSystemSheet(selected: MeasureSystem?, sheetState: SheetState,
     }
 }
 
+/**
+ * «Elige la apariencia» (F15.25, sin dibujo, A26): la hoja de SET-04.1 con Sistema (con su nota), Claro y Oscuro, el
+ * elegido marcado. Tocar uno cierra la hoja y lo aplica al momento (sin confirmación: es local y se deshace igual).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeSheet(selected: ThemeMode, sheetState: SheetState, onAction: (SettingsAction) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val choose: (ThemeMode) -> Unit = { mode ->
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onAction(SettingsAction.SelectTheme(mode)) }
+    }
+    HbModalSheet(
+        onDismissRequest = { onAction(SettingsAction.CloseThemeSheet) },
+        title = stringResource(R.string.settings_theme_sheet_title),
+        sheetState = sheetState,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HbSpacing.screenHorizontal)
+                .padding(bottom = HbSpacing.xl3)
+                .selectableGroup()
+                .testTag(SETTINGS_THEME_SHEET_TAG),
+            verticalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                HbOptionRow(
+                    label = stringResource(mode.valueRes()),
+                    note = if (mode == ThemeMode.System) stringResource(R.string.settings_theme_system_note) else null,
+                    selected = selected == mode,
+                    onClick = { choose(mode) },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingsDialogs(dialog: SettingsDialog, onAction: (SettingsAction) -> Unit) {
     val dismiss = { onAction(SettingsAction.DismissDialog) }
@@ -436,6 +485,12 @@ private fun MeasureSystem.valueRes(): Int = when (this) {
     MeasureSystem.Imperial -> R.string.settings_measurement_imperial
 }
 
+private fun ThemeMode.valueRes(): Int = when (this) {
+    ThemeMode.System -> R.string.settings_theme_system
+    ThemeMode.Light -> R.string.settings_theme_light
+    ThemeMode.Dark -> R.string.settings_theme_dark
+}
+
 /** Etiquetas de prueba (tests de interacción y `emu.py`). */
 const val SETTINGS_LIST_TAG = "settings_list"
 const val SETTINGS_LANGUAGE_TAG = "settings_language"
@@ -443,6 +498,8 @@ const val SETTINGS_MEASUREMENT_TAG = "settings_measurement"
 const val SETTINGS_LOGOUT_TAG = "settings_logout"
 const val SETTINGS_DELETE_TAG = "settings_delete_account"
 const val SETTINGS_MEASURE_SHEET_TAG = "settings_measure_sheet"
+const val SETTINGS_THEME_TAG = "settings_theme"
+const val SETTINGS_THEME_SHEET_TAG = "settings_theme_sheet"
 const val SETTINGS_DELETING_TAG = "settings_deleting"
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 1100)

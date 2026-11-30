@@ -66,6 +66,7 @@ class SettingsLanguageTest {
             scheduler = scheduler,
             refresh = RefreshCoordinator(),
             measureSystems = MeasureSystemStore(RefreshCoordinator()),
+            themes = SettingsFakeThemes(),
         )
     }
 

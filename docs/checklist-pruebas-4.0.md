@@ -343,6 +343,11 @@ Es lo más importante de la app: **ningún Hit grabado debería perderse nunca.*
   - [ ] 🤖 Android
   - [ ] 🍏 iOS
   - ❗ Si falla:
+- [ ] **Apariencia** (en Cuenta): elige **Oscuro** y luego **Claro**. La app cambia al momento, sin reiniciar, y al
+      cerrarla y volver a abrirla sigue igual. Vuelve a **Sistema** (sigue el modo del móvil).
+  - [ ] 🤖 Android
+  - [ ] 🍏 iOS
+  - ❗ Si falla:
 
 ## 🌀 10. Situaciones raras
 

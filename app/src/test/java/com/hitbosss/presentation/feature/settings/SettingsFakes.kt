@@ -6,13 +6,17 @@ import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
 import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.TermsRepository
+import com.hitbosss.domain.repository.ThemeRepository
 import com.hitbosss.domain.repository.UserRepository
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** Sesión de [uid]; cuenta las veces que se cierra y que se olvida la cuenta de Google. */
 internal class SettingsFakeAuth(var uid: String?) : AuthRepository {
@@ -77,5 +81,17 @@ internal class SettingsFakeTerms(vararg accepted: String) : TermsRepository {
     }
     override fun forget(uid: String) {
         accepted -= uid
+    }
+}
+
+/** Tema guardado en memoria; [saved] = cada `setMode` recibido. */
+internal class SettingsFakeThemes(initial: ThemeMode = ThemeMode.System) : ThemeRepository {
+    val saved = CopyOnWriteArrayList<ThemeMode>()
+    private val _mode = MutableStateFlow(initial)
+    override val mode: StateFlow<ThemeMode> = _mode
+
+    override fun setMode(mode: ThemeMode) {
+        saved += mode
+        _mode.value = mode
     }
 }

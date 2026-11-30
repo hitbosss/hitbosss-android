@@ -95,6 +95,9 @@ object HbIcons {
     @DrawableRes val InfoFill = R.drawable.ic_ms_info_fill
     @DrawableRes val Logout = R.drawable.ic_ms_logout
     @DrawableRes val Language = R.drawable.ic_ms_language_o48
+
+    /** Fila «Apariencia» de Ajustes (F15.25): sin dibujo en el Figma. */
+    @DrawableRes val ContrastFill = R.drawable.ic_ms_contrast_fill
     @DrawableRes val LockFill = R.drawable.ic_ms_lock_fill
     @DrawableRes val Gavel = R.drawable.ic_ms_gavel
     @DrawableRes val CalculateFill = R.drawable.ic_ms_calculate_fill

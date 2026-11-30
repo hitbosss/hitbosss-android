@@ -15,6 +15,7 @@ import com.hitbosss.core.upload.UploadNotifications
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.PersonalInfo
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.testing.UploadTestKit
 import java.io.File
@@ -68,6 +69,7 @@ class SettingsViewModelTest {
     private val terms = SettingsFakeTerms(UploadTestKit.UID, OTHER)
     private val refresh = RefreshCoordinator()
     private val measureSystems = MeasureSystemStore(refresh)
+    private val themes = SettingsFakeThemes()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val jobs = mutableListOf<Job>()
     private val viewModels = CopyOnWriteArrayList<SettingsViewModel>()
@@ -101,7 +103,7 @@ class SettingsViewModelTest {
     }
 
     private fun viewModel(): Pair<SettingsViewModel, MutableList<SettingsEvent>> {
-        val vm = SettingsViewModel(auth, users, terms, store, scheduler, refresh, measureSystems)
+        val vm = SettingsViewModel(auth, users, terms, store, scheduler, refresh, measureSystems, themes)
         viewModels += vm
         val events = CopyOnWriteArrayList<SettingsEvent>()
         jobs += scope.launch { vm.events.collect { events += it } }
@@ -282,7 +284,7 @@ class SettingsViewModelTest {
                 return users.getPersonalInfo(userId)
             }
         }
-        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems)
+        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems, themes)
             .also { viewModels += it }
         assertNull(vm.state.value.system)
 
@@ -416,7 +418,7 @@ class SettingsViewModelTest {
                 return users.deleteAccount(userId)
             }
         }
-        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems)
+        val vm = SettingsViewModel(auth, slowUsers, terms, store, scheduler, refresh, measureSystems, themes)
             .also { viewModels += it }
 
         vm.onAction(SettingsAction.OpenDeleteAccount)
@@ -494,6 +496,68 @@ class SettingsViewModelTest {
         vm.onAction(SettingsAction.Feedback)
         assertNull(vm.state.value.dialog)
         assertEquals(SettingsSheet.Feedback, vm.state.value.sheet)
+    }
+
+    // F15.25: tema
+
+    @Test
+    fun `el tema sale del guardado y sigue sus cambios`() {
+        themes.setMode(ThemeMode.Dark)
+        val (vm) = viewModel()
+        assertEquals(ThemeMode.Dark, vm.state.value.theme)
+
+        themes.setMode(ThemeMode.Light)
+        assertEquals(ThemeMode.Light, vm.state.value.theme)
+    }
+
+    @Test
+    fun `elegir un tema lo guarda al momento y cierra la hoja, sin dialogo`() {
+        val (vm, events) = viewModel()
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        assertTrue(vm.state.value.themeSheet)
+
+        vm.onAction(SettingsAction.SelectTheme(ThemeMode.Dark))
+
+        assertFalse(vm.state.value.themeSheet)
+        assertNull(vm.state.value.dialog)
+        assertEquals(ThemeMode.Dark, vm.state.value.theme)
+        assertEquals(listOf(ThemeMode.Dark), themes.saved)
+        assertTrue(events.isEmpty())
+        assertTrue(users.patches.isEmpty())
+    }
+
+    @Test
+    fun `tocar el tema activo solo cierra la hoja`() {
+        val (vm) = viewModel()
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        vm.onAction(SettingsAction.SelectTheme(ThemeMode.System))
+
+        assertFalse(vm.state.value.themeSheet)
+        assertTrue(themes.saved.isEmpty())
+    }
+
+    @Test
+    fun `la hoja del tema se cierra y no convive con otra hoja ni con un dialogo`() {
+        val (vm) = viewModel()
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        vm.onAction(SettingsAction.CloseThemeSheet)
+        assertFalse(vm.state.value.themeSheet)
+
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        vm.onAction(SettingsAction.OpenMeasureSheet)
+        assertFalse(vm.state.value.themeSheet)
+        assertTrue(vm.state.value.measureSheet)
+
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        assertFalse(vm.state.value.measureSheet)
+        vm.onAction(SettingsAction.OpenLogout)
+        assertFalse(vm.state.value.themeSheet)
+        assertEquals(SettingsDialog.Logout, vm.state.value.dialog)
+
+        vm.onAction(SettingsAction.OpenThemeSheet)
+        assertNull(vm.state.value.dialog)
+        vm.onAction(SettingsAction.Support)
+        assertFalse(vm.state.value.themeSheet)
     }
 
     private companion object {

@@ -141,7 +141,7 @@
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
-| F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | done | Antes de F15.24. `tasks/F15.md` |
 
 ## Dudas para el equipo
@@ -244,6 +244,7 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F15.25 (sin dibujo, A26): Ajustes › Cuenta › «Apariencia» (bajo Sistema de medida; icono `contrast` relleno; valor Sistema/Claro/Oscuro) abre la hoja «Elige la apariencia», copia de SET-04.1 (Option Row): «Sistema» con la nota «Sigue el modo claro u oscuro del teléfono», «Claro» y «Oscuro». Tocar una opción cierra la hoja y aplica el tema al momento, sin diálogo de confirmación (es local). ¿Nombre («Apariencia» o «Tema»), sitio, icono y textos?
 - F15.14 (D9, sin dibujo; como iOS): mantener pulsada una foto de progreso (Individual, las dos de Comparado o una miniatura) abre un menú con la tarjeta de «Menú · Hit» (C10) anclado a la foto (36 por debajo de su borde superior, tapa parte de la foto): «Reemplazar foto» (icono de imagen) y «Eliminar foto» (rojo). Mientras se sube otra foto solo sale «Eliminar foto» (iOS la deshabilita; el List Item del DS no tiene estado deshabilitado). «Reemplazar foto» abre la hoja de «Añadir foto de progreso» con título «Reemplazar foto» y texto «Haz una foto o elige una de tu galería. Mantendrá la fecha, el peso, la grasa y el músculo de la foto que sustituye.»; «Eliminar foto» → Dialog Destructive «¿Eliminar esta foto?» · «Se eliminará la foto del {fecha}. No se puede deshacer.». Toasts «Foto reemplazada» / «Foto eliminada»; error al borrar con «Reintentar». Textos de iOS; TalkBack: acción «Opciones de la foto».
 - F3.2 (sin dibujo): «Entrando…» (LOG-02.A) solo cambia el botón, como en el dibujo; los campos, enlaces y Google conservan su aspecto pero no responden hasta que acaba (la propuesta de login.md era deshabilitarlos, lo que los pintaría en gris). Google usa el mismo estado mientras el selector de cuentas está abierto (LOG-04, propuesta).
 - F3.2 (sin dibujo): /login falla tras entrar en Firebase = Toast Error con «No se pudo verificar tu cuenta. Inténtalo de nuevo.» (o «Sin conexión…» si no hay respuesta) y «Reintentar», que repite solo /login. Demasiados intentos y el resto: Toast sin acción. Google cancelado: nada.
@@ -462,6 +463,7 @@ Notas que venían de las tareas (siguen valiendo):
 
 - F15.21: `upload_record_guide_ok` «Entendido» → «Got it».
 - F15.34: `upload_notif_retrying` «Reintentando…» → «Retrying…» (sin Figma).
+- F15.25: `settings_theme*` (Appearance, System, Light, Dark, Choose appearance, Follows your phone's light or dark mode).
 ## Contradicciones del Figma resueltas
 
 - F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
@@ -1533,6 +1535,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   la app no deja «Reintentando…». Previo, poco probable: `UploadWorker.kt:111` publica «Esperando conexión» sin mirar
   `isStopped` (borrar Hit/cuenta sin red con llamada en curso → podría quedar huérfana; misma rama `isStopped`).
 
+- **F15.25 (2026-11-30)**: Ajustes › «Apariencia» (Sistema · Claro · Oscuro), local por móvil (SharedPreferences,
+  leído en el hilo principal al arrancar a propósito para el primer frame). Las hojas M3 1.3.1 fijan los iconos de
+  barras con `isSystemInDarkTheme()`: `HbModalSheet` llama a `HbSystemBars()`. Lo que pinta Android (selector de
+  fotos, permisos, Google, copiar/pegar) sigue el tema del sistema. Android 8–9 sin probar. En la hoja, `emu.py tap
+  --text Oscuro` toca la nota de Sistema: usar texto exacto (como `set-theme.yaml`).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1698,3 +1706,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | José: la notificación dice «Reintentando…» mientras la subida espera su reintento (F15.34). |
 | 2026-11-30 | F15.24 done (2 vueltas: capturas con Ver Hit de fondo regrabadas y revisadas). 3448/3448. |
 | 2026-11-30 | F15.34 done (2 vueltas: notificación huérfana al borrar la cuenta o parar la app). 3453/3453. |
+| 2026-11-30 | F15.25 done (2 vueltas: iconos de barras en las hojas con tema ≠ sistema). 3470/3470. |

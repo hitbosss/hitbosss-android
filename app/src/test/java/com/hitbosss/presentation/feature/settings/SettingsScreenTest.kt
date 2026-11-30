@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -56,6 +58,7 @@ class SettingsScreenTest {
         tap("Editar perfil")
         tap("Idioma")
         tap("Sistema de medida")
+        tap("Apariencia")
         tap("Privacidad y seguridad")
         tap("Hits pendientes")
         tap("Hits archivados")
@@ -72,7 +75,7 @@ class SettingsScreenTest {
         assertEquals(
             listOf(
                 SettingsAction.EditProfile, SettingsAction.OpenLanguage, SettingsAction.OpenMeasureSheet,
-                SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.ArchivedHits, SettingsAction.Rules,
+                SettingsAction.OpenThemeSheet, SettingsAction.Privacy, SettingsAction.PendingHits, SettingsAction.ArchivedHits, SettingsAction.Rules,
                 SettingsAction.RecordGuide, SettingsAction.Calculator, SettingsAction.Feedback, SettingsAction.Support,
                 SettingsAction.Invite, SettingsAction.OpenLogout, SettingsAction.OpenDeleteAccount, SettingsAction.Back,
             ),
@@ -128,6 +131,31 @@ class SettingsScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf<SettingsAction>(SettingsAction.SelectSystem(MeasureSystem.Imperial)), actions)
+    }
+
+    @Test
+    fun `la fila Apariencia pinta el tema elegido`() {
+        var state by mutableStateOf(base)
+        setScreenWith { state }
+        compose.onNodeWithText("Sistema").assertExists()
+
+        state = base.copy(theme = ThemeMode.Dark)
+        compose.waitForIdle()
+        compose.onNodeWithText("Oscuro").assertExists()
+        compose.onNodeWithText("Sistema").assertDoesNotExist()
+    }
+
+    @Test
+    fun `la hoja del tema marca el actual y manda el elegido`() {
+        setScreen(base.copy(theme = ThemeMode.Light, themeSheet = true))
+
+        compose.onNodeWithText("ELIGE LA APARIENCIA").assertExists()
+        compose.onNodeWithText("Sigue el modo claro u oscuro del teléfono", ignoreCase = true).assertExists()
+        compose.onNodeWithText("CLARO").assertIsSelected()
+        compose.onNodeWithText("OSCURO").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(listOf<SettingsAction>(SettingsAction.SelectTheme(ThemeMode.Dark)), actions)
     }
 
     @Test

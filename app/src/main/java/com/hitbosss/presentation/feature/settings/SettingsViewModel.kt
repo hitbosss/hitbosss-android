@@ -10,8 +10,10 @@ import com.hitbosss.core.upload.PendingHitStore
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.core.upload.waitsForUser
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.TermsRepository
+import com.hitbosss.domain.repository.ThemeRepository
 import com.hitbosss.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
@@ -50,6 +52,10 @@ data class SettingsUiState(
     val versionName: String = "",
     /** Hoja «Elige sistema de medida» (SET-04.1) abierta. */
     val measureSheet: Boolean = false,
+    /** Tema elegido en este móvil (F15.25). */
+    val theme: ThemeMode = ThemeMode.System,
+    /** Hoja «Elige la apariencia» (F15.25, sin dibujo) abierta. */
+    val themeSheet: Boolean = false,
     val dialog: SettingsDialog? = null,
     /** Borrando la cuenta: la pantalla queda bloqueada hasta la respuesta. */
     val deleting: Boolean = false,
@@ -99,6 +105,12 @@ sealed interface SettingsAction {
     data class SelectSystem(val system: MeasureSystem) : SettingsAction
     data object ConfirmSystem : SettingsAction
 
+    data object OpenThemeSheet : SettingsAction
+    data object CloseThemeSheet : SettingsAction
+
+    /** Tema tocado en la hoja: se aplica y se guarda al momento (sin confirmación) y la hoja se cierra. */
+    data class SelectTheme(val mode: ThemeMode) : SettingsAction
+
     /** «Reintentar» del Toast de error: vuelve a guardar [system] sin preguntar. */
     data class RetrySystem(val system: MeasureSystem) : SettingsAction
 
@@ -129,13 +141,14 @@ sealed interface SettingsEvent {
 }
 
 /**
- * Ajustes (SET-00.1) y lo que se resuelve encima de ella: idioma (SET-03.1), sistema de medida (SET-04.1/04.2), las hojas
+ * Ajustes (SET-00.1) y lo que se resuelve encima de ella: idioma (SET-03.1), tema (F15.25), sistema de medida (SET-04.1/04.2), las hojas
  * de Soporte, Feedback y Compartir app (SET-09.1–11.1), cerrar sesión (SET-12.1) y eliminar cuenta (SET-13.1).
  *
  * - Sistema de medida: el de la sesión ([MeasureSystemStore], de `/api/login`); solo si no se sabe, `GET
  *   personalInformation`. Al cambiarlo se aplica al momento, se guarda con `PATCH
  *   personal-info` (`measurementSystem` y `unit`, como iOS) y, si falla, vuelve al anterior. Si sale bien, ranking,
  *   perfil y métricas recargan (las lecturas v2 sin `unit` ya llegan en el sistema nuevo).
+ * - Tema: local ([ThemeRepository]); elegirlo lo aplica en toda la app al momento (la actividad lo escucha).
  * - Badge: Hits locales de la cuenta que esperan al usuario (los mismos que lista Hits pendientes), en vivo.
  * - Cerrar sesión: Firebase y la cuenta de Google recordada; los Hits pendientes se conservan (son por cuenta).
  * - Eliminar cuenta: `DELETE users/delete/{id}`; si sale bien, borra los Hits pendientes locales de la cuenta y sus
@@ -150,12 +163,17 @@ class SettingsViewModel @Inject constructor(
     private val scheduler: UploadScheduler,
     private val refresh: RefreshCoordinator,
     private val measureSystems: MeasureSystemStore,
+    private val themes: ThemeRepository,
 ) : ViewModel() {
 
     private val uid: String? = auth.currentUser()?.uid
 
     private val _state = MutableStateFlow(
-        SettingsUiState(versionName = BuildConfig.VERSION_NAME, instagram = INSTAGRAM_DM_ACCOUNT != null),
+        SettingsUiState(
+            versionName = BuildConfig.VERSION_NAME,
+            instagram = INSTAGRAM_DM_ACCOUNT != null,
+            theme = themes.mode.value,
+        ),
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
@@ -167,6 +185,7 @@ class SettingsViewModel @Inject constructor(
     private var savingSystem = false
 
     init {
+        viewModelScope.launch { themes.mode.collect { mode -> _state.update { it.copy(theme = mode) } } }
         uid?.let { uid ->
             viewModelScope.launch {
                 store.observe(uid)
@@ -197,11 +216,18 @@ class SettingsViewModel @Inject constructor(
                 _events.trySend(SettingsEvent.OpenLanguageSettings)
             }
             SettingsAction.OpenMeasureSheet ->
-                if (!busy()) _state.update { it.copy(measureSheet = true, dialog = null, sheet = null) }
+                if (!busy()) _state.update { it.copy(measureSheet = true, themeSheet = false, dialog = null, sheet = null) }
             SettingsAction.CloseMeasureSheet -> _state.update {
                 it.copy(measureSheet = false, dialog = it.dialog.takeUnless { d -> d is SettingsDialog.ConfirmSystem })
             }
             is SettingsAction.SelectSystem -> selectSystem(action.system)
+            SettingsAction.OpenThemeSheet ->
+                if (!busy()) _state.update { it.copy(themeSheet = true, measureSheet = false, dialog = null, sheet = null) }
+            SettingsAction.CloseThemeSheet -> _state.update { it.copy(themeSheet = false) }
+            is SettingsAction.SelectTheme -> {
+                _state.update { it.copy(themeSheet = false) }
+                if (action.mode != themes.mode.value) themes.setMode(action.mode)
+            }
             SettingsAction.ConfirmSystem -> {
                 val target = (_state.value.dialog as? SettingsDialog.ConfirmSystem)?.system ?: return
                 closeDialog()
@@ -239,14 +265,16 @@ class SettingsViewModel @Inject constructor(
 
     private fun openDialog(dialog: SettingsDialog) {
         if (busy()) return
-        _state.update { it.copy(dialog = dialog, measureSheet = false, sheet = null) }
+        _state.update { it.copy(dialog = dialog, measureSheet = false, themeSheet = false, sheet = null) }
     }
 
     private fun closeDialog() = _state.update { it.copy(dialog = null) }
 
     private fun openSheet(sheet: SettingsSheet) {
         if (busy()) return
-        _state.update { it.copy(sheet = sheet, inviteCopied = false, dialog = null, measureSheet = false) }
+        _state.update {
+            it.copy(sheet = sheet, inviteCopied = false, dialog = null, measureSheet = false, themeSheet = false)
+        }
     }
 
     /** Tocar el otro sistema: se cierra la hoja y se pide confirmación; tocar el activo solo cierra (como iOS). */
@@ -298,7 +326,7 @@ class SettingsViewModel @Inject constructor(
     private fun deleteAccount() {
         val uid = uid ?: return
         if (busy()) return
-        _state.update { it.copy(deleting = true, dialog = null, measureSheet = false, sheet = null) }
+        _state.update { it.copy(deleting = true, dialog = null, measureSheet = false, themeSheet = false, sheet = null) }
         viewModelScope.launch {
             users.deleteAccount(uid)
                 .onSuccess {

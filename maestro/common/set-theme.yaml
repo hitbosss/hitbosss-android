@@ -1,0 +1,29 @@
+# Ajustes › Apariencia → THEME (Sistema | Claro | Oscuro). Si ya lo es, no toca nada. Empieza y acaba en Ajustes. Es
+# local (no va al API). Uso: runFlow con env THEME.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      notVisible:
+        text: "${THEME}"
+        rightOf:
+          text: "Apariencia"
+    commands:
+      - tapOn:
+          text: "Apariencia"
+          label: "Ajustes › Apariencia"
+      - extendedWaitUntil:
+          visible:
+            text: "(?i)elige la apariencia"
+          timeout: 5000
+      # Texto entero: la nota de Sistema («…claro u oscuro…») no casa.
+      - tapOn:
+          text: "(?i)${THEME}"
+          label: "Elegir ${THEME}"
+- extendedWaitUntil:
+    visible:
+      text: "${THEME}"
+      rightOf:
+        text: "Apariencia"
+    timeout: 5000
+    label: "Ajustes dice ${THEME}"

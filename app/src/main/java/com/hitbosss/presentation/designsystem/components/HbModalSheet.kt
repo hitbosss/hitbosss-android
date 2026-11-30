@@ -36,7 +36,8 @@ import kotlinx.coroutines.launch
  * título ni «Cerrar», a 12) y lleva por debajo el inset de la barra del sistema.
  *
  * «Cerrar», tocar el velo, deslizar hacia abajo y atrás cierran la hoja animando y después llaman a [onDismissRequest].
- * La ventana de la hoja es otra raíz de Compose: los `testTag` de su contenido salen como resource-id con `DEV_HOOKS`
+ * La ventana de la hoja es otra raíz de Compose, con sus barras del sistema ([HbSystemBars], iconos según el tema de la
+ * app y no el del sistema): los `testTag` de su contenido salen como resource-id con `DEV_HOOKS`
  * (como en la raíz de la app).
  *
  * @param title en frase («Ordenar por»); `null` = sin título.
@@ -74,6 +75,9 @@ fun HbModalSheet(
         scrimColor = if (scrim) colors.bgOverlay else Color.Transparent,
         dragHandle = { HbSheetHandle() },
     ) {
+        // M3 fija los iconos de las barras de la ventana de la hoja con el tema del sistema, solo al crearla
+        // (`isSystemInDarkTheme()`): aquí, con el de la app (Apariencia elegida, F15.25).
+        HbSystemBars()
         if (title != null || showClose) {
             SheetHeaderRow(
                 title = title,

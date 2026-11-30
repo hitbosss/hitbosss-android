@@ -64,6 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Comportamiento de la navegación del DS (F1.7): Header (encabezado, acciones, volver, Compact oscura y pulsable),
@@ -284,6 +285,39 @@ class HbNavigationTest {
             .performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitForIdle()
         assertEquals(1, dismissed)
+    }
+
+    /** La ventana de la hoja (un `ComponentDialog` de M3) y sus iconos de las barras: `true` = oscuros. */
+    private fun sheetBarsLight(): Pair<Boolean, Boolean> {
+        val window = ShadowDialog.getLatestDialog().window!!
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        return controller.isAppearanceLightStatusBars to controller.isAppearanceLightNavigationBars
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun showSheetIn(darkTheme: Boolean) {
+        compose.setContent {
+            HbTheme(darkTheme = darkTheme) {
+                HbModalSheet(onDismissRequest = {}, title = "Ordenar por") {
+                    HbOptionRow("HitPoints", selected = false, onClick = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    // F15.25: M3 los pone con el tema del sistema; la hoja los corrige con el de la app (Apariencia).
+    @Test
+    fun `la hoja pone los iconos de las barras con el tema oscuro de la app aunque el sistema este en claro`() {
+        showSheetIn(darkTheme = true)
+        assertEquals(false to false, sheetBarsLight())
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun `la hoja pone los iconos de las barras con el tema claro de la app aunque el sistema este en oscuro`() {
+        showSheetIn(darkTheme = false)
+        assertEquals(true to true, sheetBarsLight())
     }
 
     @OptIn(ExperimentalComposeUiApi::class)

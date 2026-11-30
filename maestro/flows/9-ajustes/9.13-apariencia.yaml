@@ -1,0 +1,49 @@
+# Checklist 9.13: «Apariencia: elige Oscuro y luego Claro. La app cambia al momento, sin reiniciar, y al cerrarla y
+# volver a abrirla sigue igual. Vuelve a Sistema.» Es local (no escribe en el API); lo deja como estaba también si
+# falla a medias (onFlowComplete). Lo que se mira son las capturas: oscuro, claro y tras reabrir.
+appId: com.hitbosss
+tags:
+  - auto
+  - s9
+onFlowComplete:
+  - runFlow:
+      when:
+        true: ${typeof output.temaInicial === 'string'}
+      commands:
+        - runFlow: ../../common/open-app.yaml
+        - runFlow: ../../common/go-settings.yaml
+        - runFlow:
+            file: ../../common/set-theme.yaml
+            env:
+              THEME: ${output.temaInicial}
+---
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- copyTextFrom:
+    text: "(Sistema|Claro|Oscuro)"
+    rightOf:
+      text: "Apariencia"
+- evalScript: ${output.temaInicial = String(maestro.copiedText)}
+- runFlow:
+    file: ../../common/set-theme.yaml
+    env:
+      THEME: Oscuro
+- takeScreenshot: 9.13-oscuro
+- runFlow:
+    file: ../../common/set-theme.yaml
+    env:
+      THEME: Claro
+- takeScreenshot: 9.13-claro
+# Cerrar y volver a abrir: sigue en Claro.
+- runFlow: ../../common/open-app.yaml
+- runFlow: ../../common/go-settings.yaml
+- assertVisible:
+    text: "Claro"
+    rightOf:
+      text: "Apariencia"
+    label: "Tras reabrir, Ajustes sigue diciendo Claro"
+- takeScreenshot: 9.13-claro-reabierta
+- runFlow:
+    file: ../../common/set-theme.yaml
+    env:
+      THEME: Sistema

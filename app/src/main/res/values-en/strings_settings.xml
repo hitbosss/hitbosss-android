@@ -14,6 +14,11 @@
     <string name="settings_measurement">Measurement system</string>
     <string name="settings_measurement_metric">Metric</string>
     <string name="settings_measurement_imperial">Imperial</string>
+    <!-- F15.25 (no design, A26): choose the theme. -->
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
     <string name="settings_privacy">Privacy and security</string>
     <string name="settings_archived_hits">Archived Hits</string>
     <string name="settings_rules">HitBosss rules</string>
@@ -75,6 +80,8 @@
     <string name="settings_measurement_confirm_title">Change the measurement system?</string>
     <string name="settings_measurement_confirm_message">All units will update automatically. You can change it back whenever you like.</string>
     <string name="settings_measurement_confirm">Change</string>
+    <string name="settings_theme_sheet_title">Choose appearance</string>
+    <string name="settings_theme_system_note">Follows your phone\'s light or dark mode</string>
 
     <!-- SET-12.1 -->
     <string name="settings_logout_title">Do you want to sign out?</string>

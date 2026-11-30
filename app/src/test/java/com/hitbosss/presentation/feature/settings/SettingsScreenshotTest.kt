@@ -21,6 +21,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.R
 import com.hitbosss.domain.model.MeasureSystem
+import com.hitbosss.domain.model.ThemeMode
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.HbToastVisuals
 import com.hitbosss.presentation.designsystem.theme.HbTheme
@@ -40,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
  *   y el resultado («Imperial»); SET-12.1 y SET-13.1 sobre la lista desplazada hasta Sesión; el Toast de error de
  *   SET-13.1;
  * - SET-09.1, SET-10.1 y SET-11.1, las hojas de «Comunidad y ayuda»;
- * - sin dibujo: borrando la cuenta (velo y Spinner) y «Enlace copiado» en Compartir app.
+ * - sin dibujo: la hoja «Elige la apariencia» (F15.25), borrando la cuenta (velo y Spinner) y «Enlace copiado» en Compartir app.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(AndroidJUnit4::class)
@@ -142,6 +143,20 @@ class SettingsScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun measureSheetImperialDark() = capture(chosenImperial.copy(measureSheet = true), screen = true)
+
+    // F15.25 (sin dibujo): «Elige la apariencia», con Sistema (por defecto) y con Oscuro elegido; y la fila con «Oscuro»
+
+    @Test @Config(qualifiers = LIGHT)
+    fun themeSheetLight() = capture(figma.copy(themeSheet = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun themeSheetDark() = capture(figma.copy(themeSheet = true), screen = true)
+
+    @Test @Config(qualifiers = LIGHT)
+    fun themeSheetChosenDarkLight() = capture(figma.copy(theme = ThemeMode.Dark, themeSheet = true), screen = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun themeSheetChosenDarkDark() = capture(figma.copy(theme = ThemeMode.Dark, themeSheet = true), screen = true)
 
     // SET-04.2
 

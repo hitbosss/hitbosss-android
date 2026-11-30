@@ -28,8 +28,10 @@ Alcance de producto: «Ajustes igual que hoy, **más Hits ocultos**» (P18). ~~E
 ningún sitio~~ → **superado**: el Figma del 2026-11-28 los dibuja como **Hits archivados** (Ajustes · Flujo 09,
 SET-N09; hecho en F15.4). SET-14.1 queda como histórico.
 
-No hay opción de **tema**: la 4.0 tiene modo oscuro (plan del rediseño) y la app sigue el tema del sistema; todos
-los componentes del DS tienen variante Light/Dark. No aparece nada de **notificaciones** en Ajustes (fuera de la
+El Figma no dibuja opción de **tema** (la app seguía el del sistema; todos los componentes del DS tienen variante
+Light/Dark). **Ampliado** (A5, José 2026-11-30, F15.25): fila «Apariencia» en Cuenta, bajo Sistema de medida, con la
+hoja «Elige la apariencia» (Sistema por defecto · Claro · Oscuro), guardada en el móvil. Diseño **provisional** (A26)
+con la fila y la hoja de Option Row de SET-04.1, pendiente de diseño (STATUS «Para diseño»). No aparece nada de **notificaciones** en Ajustes (fuera de la
 4.0, C22). El índice del área anuncia un flujo «13 · Invitado y sin conexión» que **no existe** en Scope (y no hay
 modo invitado, P3): ver Preguntas.
 
