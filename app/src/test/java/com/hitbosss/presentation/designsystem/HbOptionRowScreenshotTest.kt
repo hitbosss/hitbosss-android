@@ -110,7 +110,7 @@ private fun Card(label: String) {
 /** UPL-09.2: ejercicios de Powerhit, el actual seleccionado. */
 @Composable
 private fun ExerciseSheet() {
-    val exercises = listOf("Sentadilla", "Press banca", "Peso muerto", "Peso muerto sumo")
+    val exercises = listOf("Sentadilla", "Press de banca", "Peso muerto", "Peso muerto sumo")
     Column(
         Modifier.padding(start = HbSpacing.md, top = 14.dp).width(ROW_WIDTH).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(HbSpacing.xs),

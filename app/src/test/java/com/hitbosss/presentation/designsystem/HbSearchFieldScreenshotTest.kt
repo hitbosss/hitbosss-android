@@ -68,7 +68,7 @@ class HbSearchFieldScreenshotTest {
 }
 
 private const val PLACEHOLDER = "Buscar ejercicio"
-private const val QUERY = "Press banca"
+private const val QUERY = "Press de banca"
 private val FIELD_WIDTH = 358.dp
 
 private enum class SearchState { Default, Focused, Filled, Disabled }

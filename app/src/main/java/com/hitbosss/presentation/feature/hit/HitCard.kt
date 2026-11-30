@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,18 +39,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
-import com.hitbosss.core.format.formatHitPoints
+import com.hitbosss.core.format.formatHitPointsFixed2
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.core.network.apiErrorCopy
@@ -67,6 +76,7 @@ import com.hitbosss.presentation.designsystem.theme.HbPalette
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
+import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.ranking.RankingRangeUnit
@@ -358,31 +368,99 @@ private fun BoxScope.VideoError(video: HitVideo) {
     }
 }
 
-/** Panel de cifras (.fig «Cifras»: 12 arriba, etiqueta 16 + cifra 48, y 8 hasta el pie): peso levantado y HitPoints. */
+/**
+ * Panel de cifras (.fig «Cifras»: 12 arriba, etiqueta 16 + cifra 48, y 8 hasta el pie): peso levantado y HitPoints.
+ * Cada columna mide lo que la mayor de su etiqueta y su «cifra + 4 + unidad». Si las dos columnas no caben con
+ * [FIGURES_MIN_GAP] entre ellas (letra grande, HitPoints de 4 cifras con 2 decimales: F15.37), las dos cifras bajan de
+ * tamaño en la misma proporción, como mucho hasta [FIGURES_MIN_SCALE]; las etiquetas y las unidades no cambian. Si ni
+ * así caben con las etiquetas en una línea (letra muy grande), las etiquetas se parten por palabras (hasta 2 líneas)
+ * antes que cortarse, y las cifras encogen lo que haga falta para eso.
+ */
 @Composable
 private fun HitFigures(hit: HitDetail) {
     val locale = hbResourceLocale()
-    Row(
+    val weight = formatWeightValue(hit.total.value, locale)
+    val weightUnit = hit.total.unit.symbol.uppercase(locale)
+    val points = hit.hitPoints?.let { formatHitPointsFixed2(it, locale) }
+    val weightLabel = stringResource(R.string.hit_detail_lifted)
+    val pointsLabel = stringResource(R.string.hit_detail_hitpoints)
+    val full = HbTheme.type.displayXl
+    val unitStyle = HbTheme.type.labelLSemiBold
+    val labelStyle = HbTheme.type.labelSSemiBold
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .heightIn(min = FIGURES_HEIGHT)
             .background(HbTheme.colors.bgSurface)
             .padding(start = HbSpacing.md, end = HbSpacing.md, top = HbSpacing.sm, bottom = HbSpacing.xs),
-        verticalAlignment = Alignment.Top,
     ) {
-        HitFigure(
-            label = stringResource(R.string.hit_detail_lifted),
-            value = formatWeightValue(hit.total.value, locale),
-            unit = hit.total.unit.symbol.uppercase(locale),
-            modifier = Modifier.weight(1f),
-        )
-        hit.hitPoints?.let { points ->
-            HitFigure(
-                label = stringResource(R.string.hit_detail_hitpoints),
-                value = formatHitPoints(points, locale),
-                unit = HbStatsUnit.HP.symbol,
-                horizontalAlignment = Alignment.End,
+        val valueStyle = remember(
+            weight, weightUnit, points, weightLabel, pointsLabel, full, unitStyle, labelStyle, locale, maxWidth, density,
+        ) {
+            fun width(text: String, style: HbTextStyle): Float {
+                val shown = if (style.allCaps) text.uppercase(locale) else text
+                return measurer.measure(AnnotatedString(shown), style.style, maxLines = 1, softWrap = false).size.width.toFloat()
+            }
+            val unitGap = with(density) { HbSpacing.xs2.toPx() }
+            // La etiqueta en una línea, o (si no hay sitio) partida por palabras: lo que mide su palabra más ancha.
+            fun label(text: String) = width(text, labelStyle) to text.split(' ').maxOf { width(it, labelStyle) }
+            // Columna: etiqueta, y cifra (que encoge con la escala) + 4 + unidad.
+            val columns = listOfNotNull(
+                Triple(label(weightLabel), width(weight, full), width(weightUnit, unitStyle) + unitGap),
+                points?.let { Triple(label(pointsLabel), width(it, full), width(HbStatsUnit.HP.symbol, unitStyle) + unitGap) },
             )
+            val gap = if (points != null) with(density) { FIGURES_MIN_GAP.toPx() } else 0f
+            // Con un margen: el ancho medido y el que reparte la fila difieren en unos píxeles (redondeos).
+            val available = with(density) { maxWidth.toPx() } * FIGURES_FIT_SLACK
+            fun needed(scale: Float, wrapLabels: Boolean) = gap + columns.sumOf { (label, value, unit) ->
+                maxOf(if (wrapLabels) label.second else label.first, value * scale + unit).toDouble()
+            }.toFloat()
+            // La mayor escala que cabe (el ancho crece con la escala: búsqueda binaria), primero con las etiquetas en una
+            // línea y, si ni con las cifras al mínimo caben, con las etiquetas partidas; si tampoco, el mínimo.
+            val scale = listOf(false, true).firstNotNullOfOrNull { wrap ->
+                when {
+                    needed(1f, wrap) <= available -> 1f
+                    needed(FIGURES_MIN_SCALE, wrap) > available -> null
+                    else -> {
+                        var low = FIGURES_MIN_SCALE
+                        var high = 1f
+                        repeat(FIT_STEPS) {
+                            val mid = (low + high) / 2
+                            if (needed(mid, wrap) <= available) low = mid else high = mid
+                        }
+                        low
+                    }
+                }
+            } ?: FIGURES_MIN_SCALE
+            if (scale >= 1f) {
+                full
+            } else {
+                // En píxeles: con el escalado no lineal de la letra (Android 14) «sp × factor» no encoge en proporción.
+                val size = with(density) { (full.style.fontSize.toPx() * scale).toSp() }
+                full.copy(style = full.style.copy(fontSize = size))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            HitFigure(
+                label = weightLabel,
+                value = weight,
+                unit = weightUnit,
+                valueStyle = valueStyle,
+                modifier = Modifier.weight(1f).testTag(HIT_FIGURE_WEIGHT_TAG),
+            )
+            points?.let {
+                Spacer(Modifier.width(FIGURES_MIN_GAP))
+                HitFigure(
+                    label = pointsLabel,
+                    value = it,
+                    unit = HbStatsUnit.HP.symbol,
+                    valueStyle = valueStyle,
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier.testTag(HIT_FIGURE_POINTS_TAG),
+                )
+            }
         }
     }
 }
@@ -392,22 +470,45 @@ private fun HitFigure(
     label: String,
     value: String,
     unit: String,
+    valueStyle: HbTextStyle,
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
 ) {
     val colors = HbTheme.colors
+    var labelFits by remember(label) { mutableStateOf(true) }
     Column(
-        modifier.clearAndSetSemantics { contentDescription = "$label: $value $unit" },
+        modifier.clearAndSetSemantics {
+            contentDescription = "$label: $value $unit"
+            this[HitFigureLabelFits] = labelFits
+        },
         horizontalAlignment = horizontalAlignment,
     ) {
-        HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
+        HbText(
+            label,
+            HbTheme.type.labelSSemiBold,
+            color = colors.contentSecondary,
+            maxLines = FIGURE_LABEL_MAX_LINES,
+            onTextLayout = { labelFits = it.showsWholeWords() },
+        )
         Row {
-            HbText(value, HbTheme.type.displayXl, Modifier.alignByBaseline(), maxLines = 1)
+            HbText(value, valueStyle, Modifier.alignByBaseline(), maxLines = 1, softWrap = false)
             Spacer(Modifier.width(HbSpacing.xs2))
             HbText(unit, HbTheme.type.labelLSemiBold, Modifier.alignByBaseline(), color = colors.contentSecondary, maxLines = 1)
         }
     }
 }
+
+/** Se ve el texto entero y sin palabras partidas: nada fuera de la caja y cada línea acaba en un espacio o al final. */
+private fun TextLayoutResult.showsWholeWords(): Boolean {
+    val text = layoutInput.text.text
+    return !hasVisualOverflow && (0 until lineCount).all { line ->
+        val end = getLineEnd(line)
+        end >= text.length || text[end - 1] == ' ' || text[end] == ' '
+    }
+}
+
+/** Si la etiqueta de una cifra de Ver Hit se ve entera (para los tests: la lectura de TalkBack tapa el texto). */
+internal val HitFigureLabelFits = SemanticsPropertyKey<Boolean>("HitFigureLabelFits")
 
 /** El umbral del pie: «Desde {min}» (Principiante no tiene mínimo: «Hasta {max}»), en la unidad del total. */
 @Composable
@@ -420,6 +521,16 @@ private fun LevelRange.lowerBoundText(total: Weight): String {
 internal val HIT_CARD_WIDTH: Dp = 306.dp
 internal const val VIDEO_ASPECT = 9f / 16f
 private val FIGURES_HEIGHT = 84.dp
+/** Separación mínima entre el peso y los HitPoints antes de reducir las cifras (F15.37). */
+private val FIGURES_MIN_GAP = HbSpacing.md
+private const val FIGURES_FIT_SLACK = 0.97f
+/** Lo más que encogen las cifras: «1.024,50» al lado de «Peso levantado» partido con la letra al 200 % pide 0,48. */
+private const val FIGURES_MIN_SCALE = 0.4f
+private const val FIT_STEPS = 12
+/** La etiqueta pasa a dos líneas antes que cortarse si ni con las cifras al mínimo caben las dos columnas. */
+private const val FIGURE_LABEL_MAX_LINES = 2
+internal const val HIT_FIGURE_WEIGHT_TAG = "hit_figure_weight"
+internal const val HIT_FIGURE_POINTS_TAG = "hit_figure_points"
 private val FOOTER_HEIGHT = 40.dp
 
 /**

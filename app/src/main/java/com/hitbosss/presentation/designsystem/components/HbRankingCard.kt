@@ -94,11 +94,11 @@ enum class HbRankingCardType {
  *   pintan tu fila rosa dentro de la lista: Q2, A20).
  *
  * Toda la fila es un botón ([onClick], ripple de M3) con una sola lectura para TalkBack: «Puesto 4, OWEN_LIFTS,
- * Reino Unido, Principiante, 190 kilos, 124,1 HitPoints» (la tuya, «Puesto 16, tú, …»); ver la foto es una acción
+ * Reino Unido, Principiante, 190 kilos, 124,10 HitPoints» (la tuya, «Puesto 16, tú, …»); ver la foto es una acción
  * personalizada de esa misma lectura. Foco con teclado: anillo de 2 por fuera (esquinas rectas) y la fila se pinta encima de las vecinas.
  *
- * @param primaryValue cifra principal ya formateada («220», «142,3»); [primaryUnit] su unidad.
- * @param secondaryValue cifra secundaria ya formateada («142,3»); [secondaryUnit] su unidad.
+ * @param primaryValue cifra principal ya formateada («220», «142,30»); [primaryUnit] su unidad.
+ * @param secondaryValue cifra secundaria ya formateada («142,30»); [secondaryUnit] su unidad.
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
  */
 @Composable
@@ -384,7 +384,7 @@ private fun HbRankingCardPreview() {
                     countryCode = "ES",
                     primaryValue = "220",
                     primaryUnit = HbStatsUnit.KG,
-                    secondaryValue = "142,3",
+                    secondaryValue = "142,30",
                     secondaryUnit = HbStatsUnit.HP,
                     onClick = {},
                     type = if (pos == 16) HbRankingCardType.Mine else HbRankingCardType.fromPosition(pos),

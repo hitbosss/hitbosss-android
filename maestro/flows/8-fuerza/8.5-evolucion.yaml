@@ -17,7 +17,7 @@ tags:
     timeout: 15000
 - scrollUntilVisible:
     element:
-      text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)(: sin registros| de .+)"
+      text: "(Sentadilla|Press de banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)(: sin registros| de .+)"
     centerElement: true
     label: "Bajar hasta la gráfica de evolución"
 - assertVisible: "(?i)evolución"

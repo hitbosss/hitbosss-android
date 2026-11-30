@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
-import com.hitbosss.core.format.formatHitPoints
+import com.hitbosss.core.format.formatHitPointsFixed2
 import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
@@ -424,7 +424,7 @@ private fun PublishedData(hit: PublishedHitUi, locale: Locale, modifier: Modifie
             add(
                 PublishedStatUi(
                     label = stringResource(R.string.upload_published_hitpoints),
-                    value = formatHitPoints(hitPoints, locale),
+                    value = formatHitPointsFixed2(hitPoints, locale),
                     unit = HbStatsUnit.HP.symbol,
                 ),
             )

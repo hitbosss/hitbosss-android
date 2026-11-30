@@ -81,7 +81,7 @@ class HbExerciseSelectorScreenshotTest {
     }
 }
 
-private const val EXERCISE = "Press banca"
+private const val EXERCISE = "Press de banca"
 private val SELECTOR_WIDTH = 358.dp
 
 @Composable

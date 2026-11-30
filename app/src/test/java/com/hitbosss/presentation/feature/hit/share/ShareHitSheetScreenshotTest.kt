@@ -41,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
  * Hoja «Compartir Hit» (Sharering · Flujo 15 Android, marcos 15.2–15.6 de 390 × 844) sobre Ver Hit, con los insets del
  * Figma Android, en claro y en oscuro: Vídeo con Épico, Limpio A y Limpio B; Imagen con Tarjeta oscura y Minimal. Y los
  * estados sin dibujo: leyendo el Hit (desde el modal «Hit publicado») y el aviso «Enlace copiado» (17.2, hasta Android
- * 12). Las vistas previas de vídeo las pinta el renderer del vídeo sobre un fotograma fijo (la foto de Press banca del
+ * 12). Las vistas previas de vídeo las pinta el renderer del vídeo sobre un fotograma fijo (la foto de Press de banca del
  * Figma, como sus vistas previas de Marcos); las de imagen, la misma pieza que el PNG (F15.13c). Y el Hit ya leído con
  * las vistas previas de vídeo aún sin pintar. Y el Flujo 16: «Preparando tu vídeo» (16.2), el error con «Reintentar»
  * (16.6) y «Vídeo guardado en la galería» (16.7).

@@ -1,4 +1,4 @@
-# Checklist 2.2: «Desliza el carrusel de ejercicios de arriba (Sumatorio, Sentadilla, Press banca, Peso muerto…).
+# Checklist 2.2: «Desliza el carrusel de ejercicios de arriba (Sumatorio, Sentadilla, Press de banca, Peso muerto…).
 # La lista cambia con cada ejercicio.» La app abre en Sentadilla (página 2 de 9), con el sumatorio a la izquierda.
 # Se lee la descripción del hero («PowerHIT, Sentadilla, 25 competidores») y la del primer puesto de la lista.
 appId: com.hitbosss
@@ -19,7 +19,7 @@ tags:
     text: "Puesto 1,.*"
 - evalScript: ${output.first = maestro.copiedText}
 - takeScreenshot: 2.2-carrusel-sentadilla
-# Hacia la derecha del carrusel: Press banca. El deslizamiento va por la franja del hero (22 % de alto, dentro del hero en 16:9 y 20:9) de borde a
+# Hacia la derecha del carrusel: Press de banca. El deslizamiento va por la franja del hero (22 % de alto, dentro del hero en 16:9 y 20:9) de borde a
 # borde: `swipe: from: <hero>` no sirve, porque Maestro 2.13 arrastra desde el centro del elemento hasta el 10 % del
 # ancho (un 40 % de la pantalla) y el carrusel vuelve a su página. Antes de cada uno se comprueba qué hero se ve.
 - swipe:
@@ -28,7 +28,7 @@ tags:
     duration: 400
 - extendedWaitUntil:
     visible:
-      text: "PowerHIT, Press banca.*"
+      text: "PowerHIT, Press de banca.*"
     timeout: 10000
 - extendedWaitUntil:
     visible:
@@ -38,7 +38,7 @@ tags:
     text: "Puesto 1,.*"
 - assertTrue:
     condition: ${maestro.copiedText != output.first}
-    label: "La lista de Press banca no es la de Sentadilla"
+    label: "La lista de Press de banca no es la de Sentadilla"
 - takeScreenshot: 2.2-carrusel-press-banca
 # Dos a la izquierda: el sumatorio de PowerHIT.
 - swipe:

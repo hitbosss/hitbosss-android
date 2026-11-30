@@ -326,7 +326,7 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
   - Descripción del flujo: «Deslizando la cabecera se recorren todos los ejercicios y sumatorios (POWERHIT, CROSSHIT,
     STREETHIT). El indicador marca la posición y el ranking se recalcula con las marcas y niveles de cada ejercicio.»
 - **Contradicciones**: el indicador dibuja la barra siempre en el primer paso y el activo como punto blanco (Q1);
-  «Press de banca» aquí y «Press banca» en la hoja (Q14); fila 1 de 02.3 con «ES INTERMEDIO» (Q4).
+  «Press de banca» aquí y «Press banca» en la hoja (Q14: la app dice «Press de banca» en los dos); fila 1 de 02.3 con «ES INTERMEDIO» (Q4).
 
 ---
 
@@ -343,7 +343,7 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
     `#111111`) y debajo «{n} competidores» (Label/M, `#4D4D4D`). Fondo `#F4F4F4`.
   - Opción activa: fondo `#111111`, textos blancos (`#CCCCCC` el secundario) y check blanco a la derecha.
 - **Textos**: «Todos los ejercicios», «Cerrar», secciones «Powerhit», «Crosshit», «Streethit»; opciones
-  «Powerhit · Sumatorio» (874 competidores), «Sentadilla» (1.412), «Press banca» (1.248), «Peso muerto» (1.586),
+  «Powerhit · Sumatorio» (874 competidores), «Sentadilla» (1.412), «Press de banca» (1.248; Q14), «Peso muerto» (1.586),
   «Peso muerto sumo» (982), «Crosshit · Sumatorio» (612), «Snatch» (744), «Clean» (801), «Clean & Jerk» (769),
   «Streethit · Sumatorio» (509), «Dominada» (1.104), «Muscle-up» (612), «Fondo» (858).
   En la 4.0 sin la sección Streethit (H1).
@@ -802,9 +802,9 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
       username: String,
       profilePicUrl: String?,           // null → iniciales
       countryCode: String?,             // null → sin bandera ni código
-      primaryValue: String,             // "220" o "142,3"
+      primaryValue: String,             // "220" o "142,30"
       primaryUnit: String,              // "KG"/"LBS" o "HP"
-      secondaryText: String,            // "142,3 HP" o "220 KG"
+      secondaryText: String,            // "142,30 HP" o "220 KG"
       onClick: () -> Unit,
       modifier: Modifier = Modifier,
       type: HbRankingCardType = HbRankingCardType.fromPosition(position),
@@ -906,7 +906,11 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 - Locale de la app (es: miles «.», decimales «,»). «1.412 competidores».
 - Peso: `total.value` (2 decimales) sin ceros sobrantes: «220», «197,5», «152,5». Unidad «KG» o «LBS» según
   `total.unit`.
-- HitPoints: el Figma mezcla 1 y 2 decimales y punto/coma («142,3», «142,30», «52.10», «132.5»): Q32.
+- HitPoints: **2 decimales fijos** con la coma del idioma («142,30», «90,20», «1.024,50»), como iOS y la Calculadora
+  (Q32, F15.37): filas, «Tu posición», Ver Hit y «Hit publicado». El perfil y el vídeo de compartir, hasta 2 sin
+  ceros sobrantes (profile.md Q16). En Ver Hit cada columna mide lo que la mayor de su etiqueta y su
+  cifra con unidad; si no caben con 16 entre ellas (letra grande, «1.024,50»), las dos cifras encogen en la misma
+  proporción (hasta el 40 %) y, si ni así, las etiquetas se parten por palabras en vez de cortarse (F15.37).
 - Puesto: «#16» en tarjetas y Hit; número suelto en la fila.
 
 ---
@@ -970,6 +974,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 13. **Franjas en ranking mixto**: el Flujo 05 habla de «La franja Élite queda pegada arriba», pero el Flujo 01 dice que
     en ranking mixto no hay cabeceras y los marcos del 05 no las dibujan. Se entienden solo con Género = Hombre/Mujer.
 14. **Nombre del ejercicio**: «Press de banca» (hero, Flujo 02 r0c1) vs «Press banca» (hoja, Flujo 03 r0c1; y la 3.x).
+    → **«Press de banca» en toda la app (José, 2026-11-30, F15.37)**; en inglés «Bench press».
 15. **Tu propio Hit** (Flujo 06 r0c2): muestra «Denunciar» (el API lo rechaza con `RANK_SELF_REPORT` y el OpenAPI dice
     que la app oculta la opción) y «Ver perfil» (¿a tu perfil, pestaña Perfil?). Datos incoherentes: la tarjeta dice
     «104 kg · 76,9 HP» y tu Hit «152,5 kg · 90,2 HP».
@@ -1003,7 +1008,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 31. **Tocar la tarjeta «Tu posición»** fuera de «Ver»: en Flujo 06 r0c1 el toque se dibuja sobre la tarjeta y la flecha
     «Tap en tu fila» lleva a tu Hit. ¿Abre tu Hit (`me.hitId`)?
 32. **Formato de HP**: 1 decimal («76,9», «90,2») o 2 («142,30»); punto o coma («52.10 HP», «132.5 KG» en Comprobar
-    peso). Propuesta: coma y 1 decimal (como «Tu posición» y el Hit).
+    peso). → **Coma y 2 decimales fijos, como iOS (José, 2026-11-30, F15.37)**.
 33. **«Ordenado por niveles»** (nota de Producto de RNK-01.1): el orden es por kilos (o HP); los niveles solo agrupan
     con género. Se entiende así.
 34. **¿Se conservan los filtros** al cambiar de ejercicio y entre sesiones? No dicho. Propuesta: se conservan al cambiar

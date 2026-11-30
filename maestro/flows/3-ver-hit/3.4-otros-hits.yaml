@@ -23,7 +23,7 @@ tags:
     timeout: 10000
     label: "Los puntitos dicen «1 de N»"
 - copyTextFrom:
-    text: "(?i)(sentadilla|press banca|peso muerto|peso muerto sumo)"
+    text: "(?i)(sentadilla|press de banca|peso muerto|peso muerto sumo)"
 - evalScript: ${output.first = maestro.copiedText}
 - takeScreenshot: 3.4-primero
 # Hacia la izquierda, por la mitad del vídeo (no desde el borde, que es «atrás»).
@@ -37,7 +37,7 @@ tags:
     timeout: 10000
     label: "Los puntitos pasan a «2 de N»"
 - copyTextFrom:
-    text: "(?i)(sentadilla|press banca|peso muerto|peso muerto sumo)"
+    text: "(?i)(sentadilla|press de banca|peso muerto|peso muerto sumo)"
 - assertTrue:
     condition: ${maestro.copiedText != output.first}
     label: "El segundo Hit es de otro ejercicio"

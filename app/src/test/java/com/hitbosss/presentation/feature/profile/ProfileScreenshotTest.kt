@@ -312,11 +312,11 @@ class ProfileScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun hitsSuperadosOscuro() = capture(hits.copy(hitsChip = HitsChip.Beaten))
 
-    // Perfil · Flujos 11–13 (Mis Hits): «Menú · Hit» sobre «Press banca» en Superados (11.2, 12.1, 13.1), el Dialog de
+    // Perfil · Flujos 11–13 (Mis Hits): «Menú · Hit» sobre «Press de banca» en Superados (11.2, 12.1, 13.1), el Dialog de
     // eliminar (13.2: tu Sentadilla de 205 kg, superada; y la que cuenta en el ranking) y los Toast (11.3, 12.4, 13.3).
 
     private val beaten = hits.copy(hitsChip = HitsChip.Beaten)
-    private val bench = "Press banca, 140 KG, 18 may 2026, Superado"
+    private val bench = "Press de banca, 140 KG, 18 may 2026, Superado"
     private fun menuOn(hitId: Int, hidden: Boolean = false): (IntRect?) -> OwnHitActionsUiState = { anchor ->
         val hit = ProfileFixtures.beatenHits().first { it.hitId == hitId }.copy(isHidden = hidden)
         OwnHitActionsUiState(menu = hit.toOwnHitTarget(), menuAnchor = anchor)

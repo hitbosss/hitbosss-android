@@ -52,7 +52,7 @@ import org.robolectric.shadows.ShadowDialog
  * (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con los datos de ejemplo del Figma:
  * 01.1 pantalla inicial (= 02.2, 03.1, 06.1; x520), 01.2 cargando (x1030), 01.3 vacío (x1540), 01.4 un único Hit con
  * Hombre, barra compacta y niveles libres (x2560), 01.5 sin conexión (x3070), 01.6 error (x3580); Flujo 02: 02.1
- * Powerhit · Sumatorio (x520), 02.3 Press banca (x1540; Q14), 02.4 Peso muerto (= 03.3; x2050); Flujo 03: 03.2 la hoja
+ * Powerhit · Sumatorio (x520), 02.3 Press de banca (x1540; Q14), 02.4 Peso muerto (= 03.3; x2050); Flujo 03: 03.2 la hoja
  * (x1030); Flujo 04: 04.1 la fila de chips desplazada (x520), las hojas Ordenar por (04.2, x1030), Género (04.4,
  * x2050), Nivel (04.6, x3070; con Ambos y con Hombre) y Edad (04.8, x4090), los resultados HitPoints (04.3, x1540),
  * Mujer con la franja Élite (04.5, x2560), Avanzado (04.7, x3580) y Masters (04.9, x4600), la hoja Localización (04.10,

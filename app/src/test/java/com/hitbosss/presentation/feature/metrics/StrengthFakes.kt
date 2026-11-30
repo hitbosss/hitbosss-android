@@ -26,7 +26,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Datos del Figma de Fuerza (MTS-15.1, Press banca): objetivo 125/135, 30 kg, 0,25 kg/mes, +23 kg, 8 %, rival a 2 kg. */
+/** Datos del Figma de Fuerza (MTS-15.1, Press de banca): objetivo 125/135, 30 kg, 0,25 kg/mes, +23 kg, 8 %, rival a 2 kg. */
 internal object StrengthFixtures {
     val zone: ZoneOffset = ZoneOffset.UTC
 

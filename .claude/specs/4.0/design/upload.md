@@ -259,7 +259,7 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   Header: título «Elige el ejercicio» (izquierda, negrita, mayúsculas) + enlace «Cerrar» (derecha, subrayado). Lista de
   `HbExerciseOptionRow` (≈ 358 × 56, separación 8, márgenes 16). La hoja empieza en y ≈ 102 del marco y llega abajo;
   la lista hace scroll si no cabe (zoom: `1460 264 390 846`).
-- **Textos** (orden exacto): «Sentadilla»/«Powerhit», «Press banca»/«Powerhit», «Peso muerto»/«Powerhit», «Peso
+- **Textos** (orden exacto): «Sentadilla»/«Powerhit», «Press banca»/«Powerhit» (la app: «Press de banca», punto 11), «Peso muerto»/«Powerhit», «Peso
   muerto sumo»/«Powerhit», «Snatch»/«Crosshit», «Clean»/«Crosshit», «Clean & Jerk»/«Crosshit», «Dominada»/«Streethit»,
   «Muscle-up»/«Streethit», «Fondo»/«Streethit». Cabecera «Elige el ejercicio», «Cerrar».
 - **Estados**: el seleccionado en negro con check.
@@ -531,7 +531,8 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   - **Peso**: cifra ≈ 96 pt condensada blanca (cifras tabulares) + «KG» ≈ 28 pt gris claro a 8 de la cifra.
   - **Mejora**: tag rojo con flecha ↑ + «+7,5 kg».
   - **Datos** en 3 columnas con separadores verticales: «Puesto» / «#9» / «↑ desde #16» · «HitPoints» / «96,4» «HP» /
-    «↑ +6,2» · «Nivel» / «Avanzado». Etiquetas gris claro ≈ 12 pt; valores ≈ 22 pt condensada blanca; flechas rojas.
+    «↑ +6,2» · «Nivel» / «Avanzado». La app pinta los HitPoints con 2 decimales fijos («96,40»), como iOS (F15.37,
+    ranking.md Q32). Etiquetas gris claro ≈ 12 pt; valores ≈ 22 pt condensada blanca; flechas rojas.
   - **Acciones**: Button primario «Ver mi Hit en el ranking» (rojo, ≈ 298 × 44) y secundario contorno «Compartir»
     (borde gris, fondo oscuro).
   - El Storyboard y la pieza iOS añaden un botón **×** (círculo oscuro) arriba a la derecha de la foto; el Flujo 09 no
@@ -1054,7 +1055,8 @@ publicado, D24).
    marca Hits pendientes «PENDIENTE DE TRABAJAR» y cita un «13 · Invitado y sesión» que no existe (y P3 quita el modo
    invitado).
 10. **Tab bar con «Comunidad»** (4 pestañas) en todo el Flujo 09, contra P2 («La barra queda en 3 pestañas»).
-11. «Press de banca» (Hits pendientes) vs «Press banca» (hoja de ejercicios). Un solo string.
+11. «Press de banca» (Hits pendientes) vs «Press banca» (hoja de ejercicios). Un solo string. → **«Press de banca»
+    (José, 2026-11-30, F15.37)**.
 12. «180 kg» (DS · Notificación de subida) vs «180 KG» (Flujo 09, Documentación Live Activity). La notificación no
     aplica mayúsculas por estilo: ¿cuál?
 13. **Imperial**: el Figma solo pinta KG. ¿Paso de redondeo en lbs (5 lb?), barra por defecto (45 lb?), ejemplo de la

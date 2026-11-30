@@ -33,6 +33,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 
 /**
  * Ver Hit pasiva: qué acción manda cada toque (Peso, Denunciar, play, atrás, «no existe»), que «Denunciar» no está en
@@ -135,6 +140,38 @@ class HitDetailScreenTest {
         assertEquals(1, main.toggles)
         // Reproduciendo, sin botón de play.
         compose.onNodeWithTag("hit_play").assertDoesNotExist()
+    }
+
+    @Test
+    fun `los HitPoints de la tarjeta salen con 2 decimales`() {
+        // F15.37: como iOS y la Calculadora (90.2 → «90,20»).
+        show(loaded())
+
+        compose.onNodeWithContentDescription("HitPoints: 90,20 HP").assertExists()
+    }
+
+    /**
+     * Las etiquetas de las cifras («Peso levantado», «HitPoints») se ven enteras con HitPoints de 4 cifras y letra al
+     * 130 % y al 200 % (F15.37), en español y en inglés, con la letra real (`GraphicsMode.NATIVE`).
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun `las etiquetas de las cifras no se cortan al 130 por ciento`() = assertFigureLabelsFit()
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 2f)
+    fun `las etiquetas de las cifras no se cortan al 200 por ciento`() = assertFigureLabelsFit()
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "en-rUS-w360dp-h800dp-xxhdpi", fontScale = 2f)
+    fun `las etiquetas de las cifras no se cortan en ingles a 360 y 200 por ciento`() = assertFigureLabelsFit()
+
+    private fun assertFigureLabelsFit() {
+        val update = show(loaded(figmaHit().copy(hitPoints = 1024.5)))
+        for (hit in listOf(figmaHit().copy(hitPoints = 1024.5), figmaHit(), figmaHit().copy(total = Weight(1250.5, WeightUnit.Lbs)))) {
+            update(loaded(hit))
+            compose.waitForIdle()
+            for (tag in listOf(HIT_FIGURE_WEIGHT_TAG, HIT_FIGURE_POINTS_TAG)) {
+                compose.onNodeWithTag(tag).assert(SemanticsMatcher.expectValue(HitFigureLabelFits, true))
+            }
+        }
     }
 
     @Test

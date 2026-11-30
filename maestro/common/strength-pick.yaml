@@ -13,7 +13,7 @@ appId: com.hitbosss
           text: "(?i)tu objetivo"
     commands:
       - tapOn:
-          text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+          text: "(Sentadilla|Press de banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
           index: 0
           label: "Abrir el selector de ejercicio"
       - tapOn:

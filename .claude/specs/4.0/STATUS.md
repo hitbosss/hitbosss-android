@@ -141,7 +141,8 @@
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.35 | Calculadora: HitPoints con 2 decimales | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
-| F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | todo | José (2026-11-30). `tasks/F15.md` |
+| F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | done | José (2026-11-30). `tasks/F15.md` |
+| F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | todo | Revisiones de F15.37. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1561,6 +1562,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   un móvil sale «PESO / MUERTO», subir a 184–186. El Figma dice «Press de Banca» (2 líneas) y la app «Press banca»
   (`exercise_bench`): lo decide José. iOS tiene el mismo fallo (medidas pasadas a José).
 
+- **F15.37 (2026-11-30)**: HitPoints con 2 decimales fijos en Ranking, Tu posición, Ver Hit, «Hit publicado» y la
+  calculadora (`formatHitPointsFixed2`; `formatHitPoints` borrado). Perfil y vídeo de compartir siguen «hasta 2 sin
+  ceros» por decisión de José. En Ver Hit las cifras encogen si no caben (mín. 40 %, etiquetas a 2 líneas si hace
+  falta). «Press de banca» sustituye a la decisión de F4.2b Q14 («Press banca»); el Hero parte «PRESS DE / BANCA»
+  (Figma «PRESS / DE BANCA», aceptado).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1738,3 +1745,5 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.31 done (Progreso: tarjetas con borde y sombra, carrusel 342/8, «Dato» propio con cifras ExtraBold, IMC, objetivo, evolución, detalle y Fuerza al .fig; fantasmas Fotos y Tarjetas también en Perfil). Revisión APROBADA; menores arreglados. 3484/3484. |
 | 2026-11-30 | F15.32 done (Perfil: cabecera, pestañas con `itemsPadding`, chips y miniaturas de Hits, mejores marcas, Mejora total, cromo, hojas y Editar perfil al .fig). Revisión APROBADA. 3484/3484. |
 | 2026-11-30 | F15.33 done (Ajustes: títulos de grupo, márgenes inferiores, calculadora, hojas de ayuda, Hits archivados vacío con fantasma Fotos y documento legal al .fig). Revisión APROBADA. 3484/3484. Pasada de medidas por áreas terminada (F15.28–33). |
+| 2026-11-30 | José: la lista de Progreso del Perfil se queda como está (el rediseño del Figma con objetivo por ejercicio, para después de la 4.0 o si diseño lo confirma); Perfil y vídeo de compartir sin pasar a 2 decimales fijos. |
+| 2026-11-30 | F15.37 done (2 vueltas: el encogido de cifras de Ver Hit cortaba la etiqueta). 3491/3491. Nueva F15.38 (Ver Hit al 200 %). |

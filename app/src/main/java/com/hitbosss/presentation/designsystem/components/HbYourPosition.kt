@@ -53,12 +53,12 @@ import com.hitbosss.presentation.designsystem.theme.hbShadow
  *
  * Tarjeta: 66 de alto (avatar M de 48 con anillo de marca a 9 de los bordes), radio `radius/sm`, `bg/surface`, borde
  * 1 `border/default` por dentro y sombra Raised. Textos a 8 del avatar: «Tu posición · #16» (Label/M/Bold) y debajo
- * bandera + «152,5 KG · 90,2 HP» (Label/S, `content/secondary`); a la derecha «Ver» (Label/M subrayado,
+ * bandera + «152,5 KG · 90,20 HP» (Label/S, `content/secondary`); a la derecha «Ver» (Label/M subrayado,
  * `content/brand`) + chevron de 16 (`content/primary`), con el glifo a 10,7 del borde.
  *
  * Con letra grande los dos textos pasan a dos líneas (la tarjeta crece) antes que cortar el puesto.
  *
- * TalkBack lee la tarjeta de una vez («Tu posición: puesto 16, España, 152,5 kilos, 90,2 HitPoints»; es un botón si
+ * TalkBack lee la tarjeta de una vez («Tu posición: puesto 16, España, 152,5 kilos, 90,20 HitPoints»; es un botón si
  * hay [onClick]) y «Ver» aparte, como botón con una etiqueta que se entiende sola.
  *
  * @param username para las iniciales del avatar sin foto (B8).
@@ -220,7 +220,7 @@ private fun HbYourPositionPreview() {
                     countryCode = "ES",
                     primaryValue = "152,5",
                     primaryUnit = HbStatsUnit.KG,
-                    secondaryValue = "90,2",
+                    secondaryValue = "90,20",
                     secondaryUnit = HbStatsUnit.HP,
                     pinned = pinned,
                     onSeeClick = {},

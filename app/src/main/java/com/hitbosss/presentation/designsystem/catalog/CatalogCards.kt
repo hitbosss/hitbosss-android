@@ -49,7 +49,7 @@ internal fun CatalogCards() {
             CatalogRow {
                 HbStat("#7", size = HbStatSize.L)
                 HbStat("152,5", size = HbStatSize.M, unit = "kg")
-                HbStat("90,2", size = HbStatSize.S, label = "HitPoints", unit = "HP")
+                HbStat("90,20", size = HbStatSize.S, label = "HitPoints", unit = "HP")
                 HbStat("24,1", size = HbStatSize.S, label = "IMC")
                 HbStat("1.269,8", size = HbStatSize.L, label = "Peso total", unit = "lbs")
             }

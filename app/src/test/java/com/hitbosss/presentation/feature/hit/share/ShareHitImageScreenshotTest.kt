@@ -34,7 +34,7 @@ import java.time.ZoneOffset
 
 /**
  * Las imágenes de Compartir Hit (Sharering · «Recursos · Vistas previas»): Tarjeta oscura, Tarjeta clara y Minimal con
- * los datos del Figma (Press banca, 100 kg, +5 kg, 74,2 HitPoints, #3 de 10.482, Intermedio, 15 nov 2026), al tamaño de
+ * los datos del Figma (Press de banca, 100 kg, +5 kg, 74,2 HitPoints, #3 de 10.482, Intermedio, 15 nov 2026), al tamaño de
  * sus referencias (`compartir-tarjeta-*` 960 × 945 y `compartir-*minimal*` 820 × 906 px), con el sistema en claro y en
  * oscuro (las tarjetas llevan su propio tema). Minimal, sobre un gris (es transparente) y sobre la cuadrícula de la
  * hoja. Y los casos sin dato: sin foto ni nivel, puesto sin medalla y sin

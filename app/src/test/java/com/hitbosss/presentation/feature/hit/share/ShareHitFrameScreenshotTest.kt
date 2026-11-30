@@ -24,9 +24,9 @@ import java.util.Locale
 
 /**
  * Fotogramas del vídeo de Compartir Hit (ANI-SH) a 1080 × 1920 en los instantes del Storyboard · Compartir Hit, con los
- * datos de Marcos (Press banca 60 kg, 74,2 HP, #3 de 10.482, Principiante, +5 kg, 15 NOV 2026) y las variantes de Rustam
+ * datos de Marcos (Press de banca 60 kg, 74,2 HP, #3 de 10.482, Principiante, +5 kg, 15 NOV 2026) y las variantes de Rustam
  * (100 kg, Nuevo récord, Avanzado) y Fran (285 kg, #1 de 1.412, 158,89 HP, Élite, sin etiqueta). El «vídeo» es la foto
- * de Press banca del Figma (la del hero), sin avatar (círculo con inicial). Se comparan con el Figma con `/figma-check`.
+ * de Press de banca del Figma (la del hero), sin avatar (círculo con inicial). Se comparan con el Figma con `/figma-check`.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

@@ -80,7 +80,7 @@ internal fun CatalogFormControls() {
         CatalogVariant("Vacío · con texto (aspa para borrar) · deshabilitado") {
             var empty by remember { mutableStateOf("") }
             HbSearchField(empty, onQueryChange = { empty = it }, placeholder = "Buscar ejercicio")
-            var query by remember { mutableStateOf("Press banca") }
+            var query by remember { mutableStateOf("Press de banca") }
             HbSearchField(query, onQueryChange = { query = it }, placeholder = "Buscar ejercicio")
             HbSearchField("", onQueryChange = {}, placeholder = "Buscar ejercicio", enabled = false)
         }
@@ -126,7 +126,7 @@ internal fun CatalogFormControls() {
         CatalogVariant("Elige uno · con detalle") {
             var selected by remember { mutableIntStateOf(0) }
             Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
-                listOf("Sentadilla", "Press banca", "Peso muerto", "Peso muerto sumo").forEachIndexed { i, label ->
+                listOf("Sentadilla", "Press de banca", "Peso muerto", "Peso muerto sumo").forEachIndexed { i, label ->
                     HbOptionRow(label, selected = selected == i, onClick = { selected = i },
                         note = if (i == 0) "Powerhit" else null)
                 }
@@ -137,7 +137,7 @@ internal fun CatalogFormControls() {
     CatalogComponent("Exercise Selector") {
         CatalogVariant("Ficha (a todo el ancho) · Subir Hit (flecha junto al nombre) · nombre largo") {
             HbExerciseSelector("Sentadilla", onClick = {})
-            HbExerciseSelector("Press banca", onClick = {}, fillWidth = false)
+            HbExerciseSelector("Press de banca", onClick = {}, fillWidth = false)
             HbExerciseSelector("Press de banca inclinado con mancuernas", onClick = {})
             HbText(
                 "La lista de ejercicios la abre cada pantalla (aquí no hace nada).",

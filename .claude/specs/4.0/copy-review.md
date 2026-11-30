@@ -25,7 +25,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Área | Claves | ⚠ |
 |---|---|---|
 | Auth | 112 | 25 |
-| Ranking | 52 | 4 |
+| Ranking | 53 | 4 |
 | Ver Hit | 79 | 23 |
 | Subida | 118 | 30 |
 | Perfil | 87 | 11 |
@@ -35,7 +35,7 @@ Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1)
 | Tutoriales | 21 | 1 |
 | DS | 55 | 17 |
 | Errores | 48 | 48 |
-| **Total** | **890** | **249** |
+| **Total** | **891** | **249** |
 
 Áreas por fichero: Auth = `strings_auth`, `strings_launch`, `strings_whatsnew`; Ver Hit = `strings_hit` +
 `strings_report`; Perfil = `strings_profile` + `strings_link` («Enlace no disponible», común a Perfil y Ver Hit); Progreso = `strings_metrics`; Errores = `err_*` de `strings.xml`; Legal = enlaces y avisos legales
@@ -184,7 +184,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `auth_session_expired_alert_message` — es: «Vuelve a entrar para seguir donde lo dejaste.» — en: «Sign in again to pick up where you left off.»
 - `auth_session_expired_alert_google` — es: «Vuelve a entrar con Google» — en: «Sign in again with Google»
 
-## Ranking (52 claves, 4 ⚠)
+## Ranking (53 claves, 4 ⚠)
 
 - `ranking_title` — es: «Ranking» — en: «Ranking»
 - `ranking_search_action` — es: «Buscar competidor» — en: «Search competitor»
@@ -238,6 +238,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - ⚠ `ranking_search_close` — es: «Cerrar búsqueda» — en: «Close search» — ⚠ sin fuente: copy propio (Q30)
 - ⚠ `ranking_search_no_results_message` — es: «Ningún competidor coincide con «%1$s». Prueba con otro nombre.» — en: «No competitor matches “%1$s”. Try another name.» — ⚠ sin fuente: copy propio (Q30)
 - `ranking_photo_rank` — es: «#%1$d en %2$s» — en: «#%1$d in %2$s»
+- `exercise_bench` — es: «Press de banca» — en: «Bench press» — *cambiada (F15.37, Figma «Press de Banca»); antes es: «Press banca» / en: «Bench press»*
 
 ## Ver Hit (79 claves, 23 ⚠)
 
@@ -996,14 +997,14 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 Formatos, unidades, símbolos y marcas: iguales en los dos idiomas; no se revisan salvo que alguno deba traducirse.
 `auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
 
-## Apéndice B — Sin cambios desde la 3.x (61)
+## Apéndice B — Sin cambios desde la 3.x (60)
 
 Se movieron de fichero o se reutilizan sin cambiar el texto (la 3.x ya tenía su inglés). Solo una está señalada:
 
 - ⚠ `auth_forgot_password` — es: «¿Has olvidado tu contraseña?» — en: «Have you forgotten your password?» — ⚠ dudosa
   (F3.2): propuesta «Forgot your password?»
 
-Resto: `common_cancel`, `common_accept`, `common_continue`, `common_delete`, `common_something_wrong`, `common_male`, `common_female`, `common_or`, `legal_privacy_policy`, `legal_terms`, `err_invalid_email`, `err_email_in_use`, `err_network`, `err_too_many_requests`, `ranking_search`, `filter_sort_by`, `order_lift`, `loc_perm_title`, `loc_perm_msg`, `common_back`, `common_close`, `common_select`, `common_description`, `exercise_squat`, `exercise_bench`, `exercise_deadlift_sumo`, `exercise_snatch`, `exercise_clean`, `exercise_clean_jerk`, `common_save_changes`, `exercise_deadlift`, `exercise_sumo`, `category_official`, `common_all`, `common_unexpected_error`, `common_unexpected_error_msg`, `onboarding_username_taken`, `common_edit`, `err_no_session`, `err_verify_account`, `err_generic_action`, `metrics_photo_needs_update_title`, `metrics_photo_needs_update`, `metrics_photo_limit`, `auth_create_account`, `auth_email`, `auth_password`, `auth_passwords_no_match`, `auth_sign_in`, `auth_forgot_password`, `metrics_bmi`, `settings_title`, `settings_edit_profile`, `settings_language`, `settings_privacy`, `settings_feedback`, `settings_support`, `settings_logout`, `settings_delete_account`, `settings_deleting_account`, `settings_logout_title`.
+Resto: `common_cancel`, `common_accept`, `common_continue`, `common_delete`, `common_something_wrong`, `common_male`, `common_female`, `common_or`, `legal_privacy_policy`, `legal_terms`, `err_invalid_email`, `err_email_in_use`, `err_network`, `err_too_many_requests`, `ranking_search`, `filter_sort_by`, `order_lift`, `loc_perm_title`, `loc_perm_msg`, `common_back`, `common_close`, `common_select`, `common_description`, `exercise_squat`, `exercise_deadlift_sumo`, `exercise_snatch`, `exercise_clean`, `exercise_clean_jerk`, `common_save_changes`, `exercise_deadlift`, `exercise_sumo`, `category_official`, `common_all`, `common_unexpected_error`, `common_unexpected_error_msg`, `onboarding_username_taken`, `common_edit`, `err_no_session`, `err_verify_account`, `err_generic_action`, `metrics_photo_needs_update_title`, `metrics_photo_needs_update`, `metrics_photo_limit`, `auth_create_account`, `auth_email`, `auth_password`, `auth_passwords_no_match`, `auth_sign_in`, `auth_forgot_password`, `metrics_bmi`, `settings_title`, `settings_edit_profile`, `settings_language`, `settings_privacy`, `settings_feedback`, `settings_support`, `settings_logout`, `settings_delete_account`, `settings_deleting_account`, `settings_logout_title`.
 
 ## Apéndice C — Borradas
 

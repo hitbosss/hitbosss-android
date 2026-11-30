@@ -32,7 +32,7 @@ import java.time.ZoneId
 
 /**
  * Objetivos y registros de Progreso › Fuerza (Metricas/Fuerza/Flujos 18–20, marcos de 390 × 844) en el shell, en claro y
- * en oscuro, con los datos del Figma (Press banca, 125/135): hoja «Objetivo · Press banca» vacía y con 140 (18.1),
+ * en oscuro, con los datos del Figma (Press de banca, 125/135): hoja «Objetivo · Press de banca» vacía y con 140 (18.1),
  * objetivo nuevo 125/140 (18.2), historial desplegado (19.1), diálogo «¿Eliminar este objetivo?» y resultado (19.2), hoja
  * «Nuevo registro» vacía y con 160 + 20 en Sentadilla (20.1), «Registro guardado» con «Nueva marca personal · +7,5 KG»
  * (20.2) y «Editar registro» desde ella (22.1, B20).

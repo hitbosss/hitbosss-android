@@ -105,7 +105,7 @@ class ArchivedHitsScreenshotTest {
     private var own by mutableStateOf<OwnHitActionsUiState?>(null)
 
     private val loaded = ArchivedHitsTestData.loaded
-    /** El de 09.3: «Press banca · 147,5 KG», la segunda miniatura. */
+    /** El de 09.3: «Press de banca · 147,5 KG», la segunda miniatura. */
     private val bench = loaded.hits[1]
     private val menu: (IntRect?) -> OwnHitActionsUiState = { anchor ->
         OwnHitActionsUiState(menu = bench.toOwnHitTarget(), menuAnchor = anchor)
@@ -135,7 +135,7 @@ class ArchivedHitsScreenshotTest {
     fun menuDark() = capture(loaded, screen = true, menuOn = BENCH, ownState = menu)
 
     // 09.4: el Hit ya fuera de la cuadrícula y el Toast (el Figma quita la Sentadilla de 215, aunque 09.3 abre el menú
-    // sobre el Press banca).
+    // sobre el Press de banca).
 
     @Test @Config(qualifiers = LIGHT)
     fun shownLight() = capture(
@@ -166,7 +166,7 @@ class ArchivedHitsScreenshotTest {
     fun deleteDark() = capture(loaded, screen = true, ownState = { deleting }, menuOn = BENCH)
 
     private companion object {
-        const val BENCH = "Press banca, 147,5 KG"
+        const val BENCH = "Press de banca, 147,5 KG"
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
     }

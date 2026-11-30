@@ -52,7 +52,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  * Pulsado: fondo `bg/pressed` (en vez del ripple, como la ficha). Foco con teclado: anillo por fuera (radio 18 por
  * fuera). TalkBack anuncia el ejercicio (sin las mayúsculas del estilo), «botón» y la acción «elegir el ejercicio».
  *
- * @param exerciseName nombre localizado en frase («Press banca»); se pinta en mayúsculas.
+ * @param exerciseName nombre localizado en frase («Press de banca»); se pinta en mayúsculas.
  * @param interactionSource para observar o simular pulsado y foco (capturas); si es `null`, uno propio.
  */
 @Composable

@@ -126,6 +126,24 @@ class RankingScreenTest {
     }
 
     @Test
+    fun `los HitPoints de las filas y de Tu posicion salen con 2 decimales`() {
+        // F15.37: como iOS y la Calculadora («142,30», «1.024,50»), en orden por kilos y por HitPoints.
+        val rows = listOf(row(1).copy(hitPoints = 142.3), row(2).copy(hitPoints = 1024.5))
+        val window = RankingWindow(rows, start = 0, end = 2, total = 2, limit = 50, me = rows[1])
+        var state by mutableStateOf(RankingUiState(content = RankingContent.Rows(window)))
+        compose.setContent { HbTheme { RankingScreen(state, onAction = { actions += it }) } }
+
+        compose.onNode(hasContentDescription("Puesto 1, USER_1", substring = true)
+            .and(hasContentDescription("142,30 HitPoints", substring = true))).assertExists()
+        compose.onAllNodes(hasContentDescription("1.024,50 HitPoints", substring = true)).fetchSemanticsNodes()
+            .let { assertEquals(2, it.size) }
+
+        state = state.copy(query = state.query.copy(order = RankingOrder.HitPoints))
+        compose.onAllNodes(hasContentDescription("1.024,50 HitPoints", substring = true)).fetchSemanticsNodes()
+            .let { assertEquals(2, it.size) }
+    }
+
+    @Test
     fun `al bajar avisa de las filas visibles`() {
         compose.setContent {
             HbTheme { RankingScreen(RankingUiState(content = RankingContent.Rows(window())), onAction = { actions += it }) }

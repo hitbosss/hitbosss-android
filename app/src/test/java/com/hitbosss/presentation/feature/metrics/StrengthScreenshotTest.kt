@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Progreso › Fuerza (Metricas/Fuerza/Flujo 15 y 16, marcos de 390 de ancho) dentro de Progreso, en el shell con la barra
- * y los insets del Figma Android, en claro y en oscuro, con los datos del Figma (Press banca: objetivo 125/135, 30 kg,
+ * y los insets del Figma Android, en claro y en oscuro, con los datos del Figma (Press de banca: objetivo 125/135, 30 kg,
  * 0,25 kg/mes, +23 kg, 8 %, rival a 2 kg; la semana de 120 a 125): 15.1 (arriba y la pantalla entera en un lienzo alto,
  * para comparar las zonas desplazadas de F16 y F17), 15.2 (hoja «Elige el ejercicio»), 15.3 (vacío), 15.4 (cargando) y
  * 16.1 (las cinco hojas «i»). Sin dibujo (B6): sin conexión, error, secciones en error, sin objetivo, objetivo

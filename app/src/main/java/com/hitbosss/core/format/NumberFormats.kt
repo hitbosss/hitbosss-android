@@ -8,7 +8,7 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 // Formato de cifras de la 4.0 (A19, ranking.md «Formato de cifras»): separadores del idioma de la app (es: miles
-// «.», decimales «,»), redondeo a la mitad hacia arriba sobre el valor decimal que da el servidor (76.85 → 76,9 HP).
+// «.», decimales «,»), redondeo a la mitad hacia arriba sobre el valor decimal que da el servidor (76.855 → 76,86 HP).
 // El `locale` es el idioma con el que se resolvieron los recursos (es/en), no `Locale.getDefault()` ni
 // `locales[0]` del sistema: con el sistema en fr saldría «1 412» con textos en español. Las mayúsculas («KG») las
 // pone el estilo, no el texto.
@@ -44,10 +44,6 @@ val WeightUnit.symbol: String
         WeightUnit.Lbs -> "lbs"
     }
 
-/** HitPoints con 1 decimal fijo: «90,2», «101,4», «90,0». */
-fun formatHitPoints(value: Double, locale: Locale): String =
-    formatDecimal(value, locale, minFractionDigits = 1, maxFractionDigits = 1)
-
 /**
  * HitPoints del perfil y del vídeo de compartir (profile.md «Formato de números», Q16): hasta 2 decimales sin ceros
  * sobrantes, como el peso: «12.000», «1.980», «74,2», «158,89».
@@ -56,8 +52,8 @@ fun formatHitPointsTrimmed(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 2)
 
 /**
- * HitPoints de la Calculadora (SET-08.1, F15.35) con 2 decimales fijos: «76,00», «76,50», «60,39», «0,00». Solo la
- * calculadora: el perfil y el vídeo de compartir usan [formatHitPointsTrimmed].
+ * HitPoints con 2 decimales fijos, como iOS (F15.35, F15.37): «76,00», «76,50», «60,39», «1.024,50». Ranking (filas y
+ * Tu posición), Ver Hit, «Hit publicado» y Calculadora; el perfil y el vídeo de compartir usan [formatHitPointsTrimmed].
  */
 fun formatHitPointsFixed2(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 2, maxFractionDigits = 2)

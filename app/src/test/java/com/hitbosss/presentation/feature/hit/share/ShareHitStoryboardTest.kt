@@ -32,7 +32,7 @@ import java.time.ZoneOffset
 /** La composición del vídeo de Compartir Hit (ANI-SH): capas, tiempos y datos para un `HitDetail`. */
 class ShareHitStoryboardTest {
 
-    /** El vídeo de Marcos: Press banca 60 kg, 74,2 HP, #3, Principiante, +5 kg; el levantamiento acaba a los 7,07 s. */
+    /** El vídeo de Marcos: Press de banca 60 kg, 74,2 HP, #3, Principiante, +5 kg; el levantamiento acaba a los 7,07 s. */
     private val marcos = figmaHit(segments = Segments(0.0, 0.0, 0.0)).copy(
         exercise = ExerciseId.BenchPress,
         total = Weight(60.0, WeightUnit.Kg),

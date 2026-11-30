@@ -11,19 +11,19 @@ onFlowComplete:
   - setOrientation: PORTRAIT
 ---
 - runFlow: ../../common/open-app.yaml
-# Ranking, en Press banca (para ver que no vuelve a Sentadilla al girar).
+# Ranking, en Press de banca (para ver que no vuelve a Sentadilla al girar).
 - tapOn: "(?i)ver todos"
-- tapOn: "(?i)press banca"
+- tapOn: "(?i)press de banca"
 - extendedWaitUntil:
     visible:
-      text: "PowerHIT, Press banca.*"
+      text: "PowerHIT, Press de banca.*"
     timeout: 10000
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
-      text: "PowerHIT, Press banca.*"
+      text: "PowerHIT, Press de banca.*"
     timeout: 10000
-    label: "Ranking en horizontal: sigue en Press banca"
+    label: "Ranking en horizontal: sigue en Press de banca"
 - assertVisible: "(?i)perfil"
 - takeScreenshot: 10.2-ranking-horizontal
 - setOrientation: PORTRAIT
@@ -32,14 +32,14 @@ onFlowComplete:
       text: "Puesto 1,.*"
     timeout: 10000
 - assertVisible:
-    text: "PowerHIT, Press banca.*"
-    label: "De vuelta en vertical, sigue en Press banca"
+    text: "PowerHIT, Press de banca.*"
+    label: "De vuelta en vertical, sigue en Press de banca"
 # Ver Hit.
 - runFlow: ../../common/open-other-hit.yaml
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
-      text: "(?i)(ver perfil|press banca)"
+      text: "(?i)(ver perfil|press de banca)"
     timeout: 10000
     label: "Ver Hit en horizontal"
 - takeScreenshot: 10.2-hit-horizontal

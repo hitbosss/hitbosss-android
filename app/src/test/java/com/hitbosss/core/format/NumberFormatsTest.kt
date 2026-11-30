@@ -64,20 +64,6 @@ class NumberFormatsTest {
     }
 
     @Test
-    fun `HitPoints siempre con un decimal`() {
-        assertEquals("90,2", formatHitPoints(90.2, es))
-        assertEquals("90.2", formatHitPoints(90.2, en))
-        assertEquals("101,4", formatHitPoints(101.37, es))
-        assertEquals("137,7", formatHitPoints(137.67, es))
-        assertEquals("90,0", formatHitPoints(90.0, es))
-        assertEquals("76,9", formatHitPoints(76.85, es))
-        assertEquals("0,0", formatHitPoints(0.0, es))
-        assertEquals("0,0", formatHitPoints(-0.04, es))
-        assertEquals("-3,3", formatHitPoints(-3.25, es))
-        assertEquals("1.024,5", formatHitPoints(1024.5, es))
-    }
-
-    @Test
     fun `números grandes con separador de miles`() {
         assertEquals("1.412", formatCount(1412, es))
         assertEquals("1,412", formatCount(1412, en))
@@ -110,7 +96,7 @@ class NumberFormatsTest {
     }
 
     @Test
-    fun `HitPoints de la calculadora con 2 decimales fijos`() {
+    fun `HitPoints con 2 decimales fijos en toda la app salvo perfil y compartir`() {
         assertEquals("76,00", formatHitPointsFixed2(76.0, es))
         assertEquals("76.00", formatHitPointsFixed2(76.0, en))
         assertEquals("76,50", formatHitPointsFixed2(76.5, es))
@@ -122,5 +108,9 @@ class NumberFormatsTest {
         assertEquals("202,33", formatHitPointsFixed2(202.334, es))
         assertEquals("1.024,50", formatHitPointsFixed2(1024.5, es))
         assertEquals("1,024.50", formatHitPointsFixed2(1024.5, en))
+        assertEquals("90,20", formatHitPointsFixed2(90.2, es))
+        assertEquals("76,86", formatHitPointsFixed2(76.855, es))
+        assertEquals("0,00", formatHitPointsFixed2(-0.004, es))
+        assertEquals("-3,25", formatHitPointsFixed2(-3.25, es))
     }
 }

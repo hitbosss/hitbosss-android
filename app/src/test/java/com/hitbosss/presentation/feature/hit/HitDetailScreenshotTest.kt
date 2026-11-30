@@ -122,6 +122,20 @@ class HitDetailScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
     fun hit130() = capture(loaded())
 
+    // HitPoints de 4 cifras con 2 decimales (F15.37, «1.024,50»): al 130 % y al 200 % las dos cifras encogen para caber
+    // con las etiquetas enteras; al 200 % con cifras normales, igual.
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun hitWideHitPoints130() = capture(loaded(figmaHit().copy(hitPoints = 1024.5)))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 2f)
+    fun hitWideHitPoints200() = capture(loaded(figmaHit().copy(hitPoints = 1024.5)))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 2f)
+    fun hit200() = capture(loaded())
+
     // 07.1 con el carrusel de los Hits que cuentan del dueño (F13.2): vecinas e indicador
 
     @Test @Config(qualifiers = LIGHT)

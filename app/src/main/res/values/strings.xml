@@ -42,7 +42,7 @@
 
     <!-- Ejercicios -->
     <string name="exercise_squat">Sentadilla</string>
-    <string name="exercise_bench">Press banca</string>
+    <string name="exercise_bench">Press de banca</string>
     <string name="exercise_deadlift_sumo">Peso muerto/Sumo</string>
     <string name="exercise_snatch">Snatch</string>
     <string name="exercise_clean">Clean</string>

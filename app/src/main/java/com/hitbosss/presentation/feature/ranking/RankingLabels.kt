@@ -6,7 +6,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
-import com.hitbosss.core.format.formatHitPoints
+import com.hitbosss.core.format.formatHitPointsFixed2
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.domain.model.AgeGroup
 import com.hitbosss.domain.model.ExerciseId
@@ -59,7 +59,7 @@ internal data class RankingFigures(
 
 /**
  * Peso y HitPoints de [this] en el idioma [locale] (A19, ranking.md «Formato de cifras»): por kilos, «220 kg» delante y
- * «142,3 HP» debajo; por HitPoints, al revés (la Ranking Card y «Tu posición» las intercambian según el orden, Q27).
+ * «142,30 HP» debajo; por HitPoints, al revés (la Ranking Card y «Tu posición» las intercambian según el orden, Q27).
  */
 internal fun RankingRow.figures(order: RankingOrder, locale: Locale): RankingFigures {
     val weight = formatWeightValue(total.value, locale)
@@ -67,7 +67,7 @@ internal fun RankingRow.figures(order: RankingOrder, locale: Locale): RankingFig
         WeightUnit.Kg -> HbStatsUnit.KG
         WeightUnit.Lbs -> HbStatsUnit.LBS
     }
-    val points = formatHitPoints(hitPoints, locale)
+    val points = formatHitPointsFixed2(hitPoints, locale)
     return when (order) {
         RankingOrder.Kg -> RankingFigures(weight, weightUnit, points, HbStatsUnit.HP)
         RankingOrder.HitPoints -> RankingFigures(points, HbStatsUnit.HP, weight, weightUnit)

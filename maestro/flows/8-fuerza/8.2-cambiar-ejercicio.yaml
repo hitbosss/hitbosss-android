@@ -1,5 +1,5 @@
-# Checklist 8.2: «Cambia de ejercicio (Sentadilla, Press banca…). Cada uno muestra sus datos.» Del selector de arriba,
-# Press banca y luego Peso muerto: el selector cambia y los datos se recargan.
+# Checklist 8.2: «Cambia de ejercicio (Sentadilla, Press de banca…). Cada uno muestra sus datos.» Del selector de arriba,
+# Press de banca y luego Peso muerto: el selector cambia y los datos se recargan.
 # Alcance: comprueba que cambia el ejercicio y que cargan sus datos; que los números sean los de cada ejercicio se mira en
 # las capturas (8.2-press-banca y 8.2-peso-muerto).
 appId: com.hitbosss
@@ -18,7 +18,7 @@ tags:
       text: "(?i)datos competitivos"
     timeout: 15000
 - tapOn:
-    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+    text: "(Sentadilla|Press de banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
     index: 0
     label: "Abrir el selector de ejercicio"
 - extendedWaitUntil:
@@ -26,18 +26,18 @@ tags:
       text: "(?i)elige el ejercicio"
     timeout: 5000
 - tapOn:
-    text: "(?i)press banca"
-    label: "Elegir Press banca"
+    text: "(?i)press de banca"
+    label: "Elegir Press de banca"
 - extendedWaitUntil:
-    visible: "Press banca"
+    visible: "Press de banca"
     timeout: 10000
-    label: "El selector dice Press banca"
+    label: "El selector dice Press de banca"
 - extendedWaitUntil:
     visible:
       text: "(?i)(datos competitivos|.*sin .*)"
     timeout: 15000
 - takeScreenshot: 8.2-press-banca
-- tapOn: "Press banca"
+- tapOn: "Press de banca"
 - tapOn:
     text: "(?i)peso muerto"
     label: "Elegir Peso muerto"

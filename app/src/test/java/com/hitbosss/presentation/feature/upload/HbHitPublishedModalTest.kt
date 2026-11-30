@@ -138,7 +138,7 @@ class HbHitPublishedModalTest {
     }
 
     /**
-     * El valor de Puesto · HitPoints · Nivel nunca se corta (F5.fix-5: «INTERMEDI» en un móvil de 360): cada nivel, con
+     * El valor de Puesto · HitPoints · Nivel nunca se corta (F5.fix-5: «INTERMEDI» en un móvil de 360; F15.37: «1.024,50»): cada nivel, con
      * y sin Puesto, a 360 dp y letra al 130 % (con la letra real: `GraphicsMode.NATIVE`).
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi", fontScale = 1.3f)
@@ -160,12 +160,13 @@ class HbHitPublishedModalTest {
                     personalBest = false,
                     position = if (withPosition) 9 else null,
                     previousPosition = if (withPosition) 16 else null,
-                    hitPoints = 72.5,
+                    // F15.37: 2 decimales fijos; 4 cifras para el peor caso.
+                    hitPoints = 1024.5,
                     level = level,
                 )
                 compose.mainClock.advanceTimeBy(500)
                 val name = context.getString(level.nameRes()).uppercase(locale)
-                val hitPoints = if (locale.language == "es") "72,5" else "72.5"
+                val hitPoints = if (locale.language == "es") "1.024,50" else "1,024.50"
                 for (text in listOfNotNull(name, hitPoints, "#9".takeIf { withPosition })) {
                     val layouts = mutableListOf<TextLayoutResult>()
                     compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()

@@ -218,7 +218,7 @@ class HbFormsTest {
         }
 
         compose.onNodeWithContentDescription("Borrar").assertDoesNotExist()
-        compose.onNodeWithTag("buscar").performTextInput("Press banca")
+        compose.onNodeWithTag("buscar").performTextInput("Press de banca")
         compose.onNodeWithContentDescription("Borrar").assert(hasRole(Role.Button)).assertHeightIsEqualTo(48.dp)
             .performClick()
 
@@ -231,20 +231,20 @@ class HbFormsTest {
         var searched: String? = null
         compose.setContent {
             HbTheme {
-                HbSearchField("Press banca", {}, "Buscar ejercicio", Modifier.testTag("buscar"), onSearch = { searched = it })
+                HbSearchField("Press de banca", {}, "Buscar ejercicio", Modifier.testTag("buscar"), onSearch = { searched = it })
             }
         }
 
         compose.onNodeWithTag("buscar").performClick().assertIsFocused().performImeAction()
 
-        assertEquals("Press banca", searched)
+        assertEquals("Press de banca", searched)
     }
 
     @Test
     fun `el buscador mide 56 y deshabilitado no toma el foco ni deja borrar`() {
         compose.setContent {
             HbTheme {
-                HbSearchField("Press banca", {}, "Buscar ejercicio", Modifier.testTag("buscar"), enabled = false)
+                HbSearchField("Press de banca", {}, "Buscar ejercicio", Modifier.testTag("buscar"), enabled = false)
             }
         }
 
@@ -371,7 +371,7 @@ class HbFormsTest {
         compose.setContent {
             HbTheme {
                 Column {
-                    listOf("Sentadilla", "Press banca").forEach { name ->
+                    listOf("Sentadilla", "Press de banca").forEach { name ->
                         HbOptionRow(name, selected == name, { selected = name }, Modifier.testTag(name), note = "Powerhit")
                     }
                 }
@@ -380,10 +380,10 @@ class HbFormsTest {
 
         compose.onNodeWithTag("Sentadilla").assert(hasRole(Role.RadioButton)).assertIsSelected()
             .assert(hasText("SENTADILLA")).assert(hasText("POWERHIT"))
-        compose.onNodeWithTag("Press banca").assertIsNotSelected().performClick()
+        compose.onNodeWithTag("Press de banca").assertIsNotSelected().performClick()
 
-        assertEquals("Press banca", selected)
-        compose.onNodeWithTag("Press banca").assertIsSelected()
+        assertEquals("Press de banca", selected)
+        compose.onNodeWithTag("Press de banca").assertIsSelected()
     }
 
     @Test
@@ -406,11 +406,11 @@ class HbFormsTest {
     @Test
     fun `el selector se anuncia como boton con el ejercicio y la accion de elegirlo`() {
         var clicks = 0
-        compose.setContent { HbTheme { HbExerciseSelector("Press banca", { clicks++ }, Modifier.testTag("selector")) } }
+        compose.setContent { HbTheme { HbExerciseSelector("Press de banca", { clicks++ }, Modifier.testTag("selector")) } }
 
         compose.onNodeWithTag("selector")
             .assert(hasRole(Role.Button))
-            .assert(hasContentDescription("Press banca"))
+            .assert(hasContentDescription("Press de banca"))
             .assert(SemanticsMatcher("abre la elección") { it.config[SemanticsActions.OnClick].label == "elegir el ejercicio" })
             .performClick()
 
@@ -422,7 +422,7 @@ class HbFormsTest {
         compose.setContent {
             HbTheme {
                 Column(Modifier.width(390.dp)) {
-                    HbExerciseSelector("Press banca", {}, Modifier.testTag("ancho"))
+                    HbExerciseSelector("Press de banca", {}, Modifier.testTag("ancho"))
                     HbExerciseSelector("Sentadilla", {}, Modifier.testTag("junto"), fillWidth = false)
                     HbExerciseSelector("Press de banca inclinado con mancuernas", {}, Modifier.width(300.dp).testTag("dos"))
                 }
@@ -452,7 +452,7 @@ class HbFormsTest {
                     HbRadioButton(false, {}, "Hombre", Modifier.testTag("radio"))
                     HbSwitch(false, {}, Modifier.testTag("switch"))
                     HbOptionRow("Sentadilla", false, {}, Modifier.testTag("opcion"))
-                    HbExerciseSelector("Press banca", {}, Modifier.testTag("selector"))
+                    HbExerciseSelector("Press de banca", {}, Modifier.testTag("selector"))
                     Box { HbRadioButton(false, {}, "Ambos", Modifier.testTag("deshabilitado"), enabled = false) }
                 }
             }

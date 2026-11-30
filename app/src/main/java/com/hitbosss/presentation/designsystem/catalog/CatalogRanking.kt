@@ -32,31 +32,31 @@ internal fun CatalogRanking() {
     CatalogComponent("Ranking Card") {
         CatalogVariant("Podio, resto y la tuya (toca la fila o la foto)", padded = false) {
             Column {
-                HbRankingCard(1, "TOMAS_REY", photo, "ES", "220", HbStatsUnit.KG, "142,3", HbStatsUnit.HP, onClick = {},
+                HbRankingCard(1, "TOMAS_REY", photo, "ES", "220", HbStatsUnit.KG, "142,30", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Elite, onAvatarClick = {})
-                HbRankingCard(2, "MARCOS_VIDAL", null, "ES", "205", HbStatsUnit.KG, "135,8", HbStatsUnit.HP, onClick = {},
+                HbRankingCard(2, "MARCOS_VIDAL", null, "ES", "205", HbStatsUnit.KG, "135,80", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Advanced)
-                HbRankingCard(3, "KUBA_NOWAK", photo, "PL", "197,5", HbStatsUnit.KG, "129,6", HbStatsUnit.HP,
+                HbRankingCard(3, "KUBA_NOWAK", photo, "PL", "197,5", HbStatsUnit.KG, "129,60", HbStatsUnit.HP,
                     onClick = {}, level = HbLevel.Advanced, onAvatarClick = {})
-                HbRankingCard(4, "OWEN_LIFTS", null, "GB", "190", HbStatsUnit.KG, "124,1", HbStatsUnit.HP, onClick = {},
+                HbRankingCard(4, "OWEN_LIFTS", null, "GB", "190", HbStatsUnit.KG, "124,10", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Intermediate)
-                HbRankingCard(16, "MARCOS_VIDAL", photo, "ES", "152,5", HbStatsUnit.KG, "90,2", HbStatsUnit.HP,
+                HbRankingCard(16, "MARCOS_VIDAL", photo, "ES", "152,5", HbStatsUnit.KG, "90,20", HbStatsUnit.HP,
                     onClick = {}, type = HbRankingCardType.Mine, level = HbLevel.Beginner, onAvatarClick = {})
             }
         }
         CatalogVariant("Casos: sin país, sin bandera (XK), nombre largo, sin nivel con orden HitPoints, lbs, 6 cifras",
             padded = false) {
             Column {
-                HbRankingCard(7, "THEO_MARCHAND", null, null, "172,5", HbStatsUnit.KG, "112,4", HbStatsUnit.HP,
+                HbRankingCard(7, "THEO_MARCHAND", null, null, "172,5", HbStatsUnit.KG, "112,40", HbStatsUnit.HP,
                     onClick = {}, level = HbLevel.Advanced)
-                HbRankingCard(8, "NICO_FERRARI", null, "XK", "165", HbStatsUnit.KG, "109,3", HbStatsUnit.HP, onClick = {},
+                HbRankingCard(8, "NICO_FERRARI", null, "XK", "165", HbStatsUnit.KG, "109,30", HbStatsUnit.HP, onClick = {},
                     level = HbLevel.Intermediate)
-                HbRankingCard(9, "ALEXANDRA_SOLER_DOMINGUEZ", null, "MX", "160", HbStatsUnit.KG, "105,7",
+                HbRankingCard(9, "ALEXANDRA_SOLER_DOMINGUEZ", null, "MX", "160", HbStatsUnit.KG, "105,70",
                     HbStatsUnit.HP, onClick = {}, level = HbLevel.Noob)
-                HbRankingCard(10, "LUCIA_MORA", null, "AR", "102,1", HbStatsUnit.HP, "155", HbStatsUnit.KG, onClick = {})
-                HbRankingCard(12345, "LUKA_BERG", null, "SE", "335,98", HbStatsUnit.LBS, "90,2", HbStatsUnit.HP,
+                HbRankingCard(10, "LUCIA_MORA", null, "AR", "102,10", HbStatsUnit.HP, "155", HbStatsUnit.KG, onClick = {})
+                HbRankingCard(12345, "LUKA_BERG", null, "SE", "335,98", HbStatsUnit.LBS, "90,20", HbStatsUnit.HP,
                     onClick = {}, level = HbLevel.Beginner)
-                HbRankingCard(123456, "IKER_SOLA", null, "ES", "116,2", HbStatsUnit.KG, "120,5", HbStatsUnit.HP,
+                HbRankingCard(123456, "IKER_SOLA", null, "ES", "116,2", HbStatsUnit.KG, "120,50", HbStatsUnit.HP,
                     onClick = {})
             }
         }
@@ -64,9 +64,9 @@ internal fun CatalogRanking() {
 
     CatalogComponent("Tu posición") {
         CatalogVariant("Inicial (encima de la lista) · Fija (abajo, con divisor) · sin foto", padded = false) {
-            HbYourPosition(16, "MARCOS_VIDAL", photo, "ES", "152,5", HbStatsUnit.KG, "90,2", HbStatsUnit.HP,
+            HbYourPosition(16, "MARCOS_VIDAL", photo, "ES", "152,5", HbStatsUnit.KG, "90,20", HbStatsUnit.HP,
                 pinned = false, onSeeClick = {})
-            HbYourPosition(16, "MARCOS_VIDAL", null, "ES", "152,5", HbStatsUnit.KG, "90,2", HbStatsUnit.HP,
+            HbYourPosition(16, "MARCOS_VIDAL", null, "ES", "152,5", HbStatsUnit.KG, "90,20", HbStatsUnit.HP,
                 pinned = true, onSeeClick = {}, onClick = {})
         }
     }

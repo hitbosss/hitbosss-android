@@ -811,7 +811,7 @@ class HitDetailViewModelTest {
 
     @Test
     fun `si su ejercicio no tiene pagina el abierto va en el orden de los ejercicios`() {
-        // Sentadilla (812) sin página, con Press banca (805) y Peso muerto (808): delante de los dos.
+        // Sentadilla (812) sin página, con Press de banca (805) y Peso muerto (808): delante de los dos.
         assertEquals(listOf(812, 805, 808), carouselIds(hit(ownerBests = listOf(805, 808))))
         // Arrancada (809, crossfit) va detrás de los de powerlifting.
         assertEquals(listOf(805, 808, 809), carouselIds(hit(hitId = 809, exercise = ExerciseId.Snatch, ownerBests = listOf(805, 808))))

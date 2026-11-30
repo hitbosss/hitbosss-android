@@ -49,7 +49,7 @@ onFlowComplete:
     timeout: 15000
 - runScript: ../../common/js/hoy.js
 - copyTextFrom:
-    text: "(Sentadilla|Press banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
+    text: "(Sentadilla|Press de banca|Peso muerto|Peso muerto sumo|Snatch|Clean|Clean & Jerk)"
     above:
       text: "(?i)tu objetivo"
 - evalScript: ${output.ejercicio = String(maestro.copiedText)}

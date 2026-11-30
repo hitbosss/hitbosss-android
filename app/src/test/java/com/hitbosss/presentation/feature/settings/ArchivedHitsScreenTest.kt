@@ -64,7 +64,7 @@ class ArchivedHitsScreenTest {
         show(loaded)
 
         thumbnail("Sentadilla, 215 KG").performClick()
-        thumbnail("Press banca, 147,5 KG").performTouchInput { longClick() }
+        thumbnail("Press de banca, 147,5 KG").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Volver").performClick()
 
         assertEquals(ArchivedHitsAction.OpenHit(812), actions[0])

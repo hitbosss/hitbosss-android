@@ -31,7 +31,7 @@ import java.util.Locale
 
 /**
  * Vídeo de Compartir Hit con un MP4 local (A25), sin red ni API: con el extra [EXTRA_SAMPLE] (nombre de un fichero en
- * `Android/data/<app>/files/`, subido con `adb push`) monta el vídeo con los datos del Storyboard (Press banca 60 kg,
+ * `Android/data/<app>/files/`, subido con `adb push`) monta el vídeo con los datos del Storyboard (Press de banca 60 kg,
  * 74,2 HP, #3 de 10.482, Principiante, +5 kg) en `share-sample.mp4` y saca con `MediaMetadataRetriever` los fotogramas
  * de los instantes del Storyboard a `share-frames/`, en la misma carpeta. Con [EXTRA_FORMAT] (`CleanA`, `CleanB`),
  * monta ese formato en `share-sample-<formato>.mp4` y saca sus fotogramas a `share-frames-<formato>/`. Solo se llama dentro de
