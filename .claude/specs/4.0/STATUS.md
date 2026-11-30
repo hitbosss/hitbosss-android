@@ -138,6 +138,7 @@
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | todo | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1682,3 +1683,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.22 done. Revisión APROBADA; menores arreglados (docs de RNK-07.2 y B50; test y tramo mínimo de 0,5 s en Comprobar peso de Revisar Hit). 3468/3468. Nueva F15.27 (negro antes de play). |
 | 2026-11-30 | F15.23 done. Revisión APROBADA; menores arreglados (recuentos de copy-review, nota histórica, y el lint previo de HbAsyncImageTest con `@Suppress`). 3438/3438, lint 0. |
 | 2026-11-30 | F15.26 done. Revisión APROBADA; menores arreglados (color por modo del marco en la herramienta, selftest 5/5; líneas largas). 3438/3438. |
+| 2026-11-30 | José: la notificación dice «Reintentando…» mientras la subida espera su reintento (F15.34). |
