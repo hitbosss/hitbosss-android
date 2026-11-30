@@ -131,7 +131,7 @@
 | F15.20 | Capturas de Progreso con fecha fija | — | done | `tasks/F15.md` |
 | F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | done | Ver Hit ya empezaba en `liftStart`; cambia Comprobar peso (0 → `liftStart`). `tasks/F15.md` |
-| F15.27 | Ver Hit: negro antes de dar a play | — | todo | José (móvil) y F15.22. `tasks/F15.md` |
+| F15.27 | Ver Hit: negro antes de dar a play | — | done | José (móvil) y F15.22. `tasks/F15.md` |
 | F15.28 | Pasada de medidas con el .fig: Ranking | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
@@ -1541,6 +1541,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   fotos, permisos, Google, copiar/pegar) sigue el tema del sistema. Android 8–9 sin probar. En la hoja, `emu.py tap
   --text Oscuro` toca la nota de Sistema: usar texto exacto (como `set-theme.yaml`).
 
+- **F15.27 (2026-11-30)**: negro antes de play = `prepare()` antes de que la TextureView tuviera superficie; el
+  decodificador arrancaba contra el placeholder de Media3 y el fotograma migrado con `setOutputSurface` salía negro.
+  Ahora `HitPlayer` prepara al llegar la superficie (`onSurfaceSizeChanged`), y `Frame`/`LegacyFrame` pasan la vista
+  al reproductor nuevo en `update`. Validado en el emulador con vídeos locales (los sembrados dan 403); confirmar en
+  el móvil de José.
+
 ## Registro
 
 | Fecha | Qué |
@@ -1707,3 +1713,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.24 done (2 vueltas: capturas con Ver Hit de fondo regrabadas y revisadas). 3448/3448. |
 | 2026-11-30 | F15.34 done (2 vueltas: notificación huérfana al borrar la cuenta o parar la app). 3453/3453. |
 | 2026-11-30 | F15.25 done (2 vueltas: iconos de barras en las hojas con tema ≠ sistema). 3470/3470. |
+| 2026-11-30 | F15.27 done. Revisión APROBADA; menor arreglado (`update` del AndroidView al cambiar de reproductor). 3472/3472. |

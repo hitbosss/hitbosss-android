@@ -70,11 +70,12 @@ interface HitVideo {
 
 /**
  * Reproductor de los Hits (Ver Hit y Comprobar peso, B55): ExoPlayer de Media3 con la caché de disco de [VideoCache]
- * y decodificador de respaldo (los HEVC de iPhone que no arrancan con el primero). Reproduce el tramo [clip]: empieza
- * en pausa en su inicio (el primer fotograma ya es el del inicio) y acaba en su fin (`ClippingConfiguration` de Media3;
- * sin fin, al final del vídeo). Con [loop], al terminar vuelve al inicio y sigue (Ver Hit: del ejercicio al final, en
- * bucle); sin él, se para al final y el siguiente play empieza otra vez (Comprobar peso: de 0 al ejercicio, F15.22). Si
- * el inicio cae en el último tramo del vídeo (dato raro o vídeo recortado), empieza en 0.
+ * y decodificador de respaldo (los HEVC de iPhone que no arrancan con el primero). Empieza a cargar cuando su [Frame]
+ * tiene superficie (F15.27). Reproduce el tramo [clip]: empieza en pausa en su inicio (el primer fotograma ya es el
+ * del inicio) y acaba en su fin (`ClippingConfiguration` de Media3; sin fin, al final del vídeo). Con [loop], al
+ * terminar vuelve al inicio y sigue (Ver Hit: del ejercicio al final, en bucle); sin él, se para al final y el
+ * siguiente play empieza otra vez (Comprobar peso: de 0 al ejercicio, F15.22). Si el inicio cae en el último tramo del
+ * vídeo (dato raro o vídeo recortado), empieza en 0.
  *
  * Se crea con [rememberHitPlayer], que lo pausa cuando la app deja de verse (sin audio de fondo) y lo libera al salir
  * de la composición.
@@ -106,6 +107,9 @@ class HitPlayer internal constructor(
     var isReleased = false
         private set
 
+    /** Preparado (empieza a cargar y decodificar): solo cuando ya hay superficie (F15.27). */
+    private var prepared = false
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
@@ -129,6 +133,14 @@ class HitPlayer internal constructor(
             firstFrame = true
         }
 
+        // Llega la superficie del Frame (0×0 = sin superficie; -1 = con superficie de tamaño aún desconocido).
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            if ((width != 0 || height != 0) && !prepared && !isReleased) {
+                prepared = true
+                player.prepare()
+            }
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             failed = true
         }
@@ -141,7 +153,9 @@ class HitPlayer internal constructor(
         player.setMediaItem(mediaItem(url, clip.end))
         // Antes de preparar: el primer fotograma que se decodifica ya es el del inicio del tramo.
         player.seekTo(startMs)
-        player.prepare()
+        // Se prepara al llegar la superficie ([Player.Listener.onSurfaceSizeChanged]), no antes: preparado sin ella, el
+        // decodificador arranca contra la superficie de relleno de Media3 y, si el primer fotograma sale antes de que
+        // la TextureView tenga la suya, se pasa a ella con `setOutputSurface` y en pausa se ve negro (F15.27).
     }
 
     override fun progress(): Float = progressState.floatValue
@@ -187,6 +201,8 @@ class HitPlayer internal constructor(
                     this.player = this@HitPlayer.player
                 }
             },
+            // Otro reproductor en el mismo sitio (cambia el vídeo o el tramo): la vista reutilizada pasa a él.
+            update = { view -> view.player = this@HitPlayer.player },
             onRelease = { view -> view.player = null },
             modifier = modifier.alpha(alpha),
         )
@@ -203,6 +219,8 @@ class HitPlayer internal constructor(
                     hideController()
                 }
             },
+            // Otro reproductor en el mismo sitio (cambia el vídeo o el tramo): la vista reutilizada pasa a él.
+            update = { view -> view.player = this@HitPlayer.player },
             onRelease = { view -> view.player = null },
             modifier = modifier,
         )
