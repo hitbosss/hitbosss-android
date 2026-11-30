@@ -36,17 +36,15 @@ import com.hitbosss.R
 import com.hitbosss.core.format.formatMetricValue
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.MeasureSystem
-import com.hitbosss.presentation.designsystem.components.HbButtonSize
-import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDivider
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
-import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSpinner
 import com.hitbosss.presentation.designsystem.components.HbTag
 import com.hitbosss.presentation.designsystem.components.HbTagType
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -54,6 +52,7 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.designsystem.theme.hbShadow
 import java.util.Locale
 
 /**
@@ -126,9 +125,10 @@ private fun GoalProgressBox(metric: GoalMetric, system: MeasureSystem, progress:
 }
 
 /**
- * Caja gris del progreso de un objetivo (M3 y la tarjeta «Tu objetivo» de Fuerza): [current] en Figure grande y
- * «/[target] [unit]» en gris (`null` = «—»); «Progreso» y el %; la barra de 6 en [barColor] y, si hay [remaining], «Te
- * faltan…» en verde con el icono «i». Las cifras llegan ya formateadas.
+ * Caja gris del progreso de un objetivo (M3 y la tarjeta «Tu objetivo» de Fuerza; medidas del .fig, F15.31): [current]
+ * en Figure/XL/ExtraBold y «/[target] [unit]» en Title/S `content/secondary` (`null` = «—»); «Progreso» y el % (Figure/S/
+ * ExtraBold); la barra de 8 en [barColor] y, si hay [remaining], «Te faltan…» (Body/S/SemiBold) en verde con el icono
+ * «info» de 20 (el nodo del .fig mide 16, pero el PDF pinta el glifo como uno de 24). Las cifras llegan ya formateadas.
  */
 @Composable
 internal fun GoalBox(
@@ -152,9 +152,9 @@ internal fun GoalBox(
             .padding(HbSpacing.md),
     ) {
         Row(Modifier.clearAndSetSemantics { contentDescription = "$currentText $targetText" }) {
-            HbText(currentText, HbTheme.type.figureXl, Modifier.alignByBaseline(), maxLines = 1)
+            HbText(currentText, HbTheme.type.figureXlExtraBold, Modifier.alignByBaseline(), maxLines = 1)
             Spacer(Modifier.width(HbSpacing.xs2))
-            HbText(targetText, HbTheme.type.figureS, Modifier.alignByBaseline(), color = colors.contentTertiary, maxLines = 1)
+            HbText(targetText, HbTheme.type.titleS, Modifier.alignByBaseline(), color = colors.contentSecondary, maxLines = 1)
         }
         Spacer(Modifier.height(HbSpacing.sm))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +164,7 @@ internal fun GoalBox(
                 Modifier.weight(1f),
                 color = progressLabelColor,
             )
-            HbText(stringResource(R.string.metrics_goal_percent, percent), HbTheme.type.bodyMBold, maxLines = 1)
+            HbText(stringResource(R.string.metrics_goal_percent, percent), HbTheme.type.figureSExtraBold, maxLines = 1)
         }
         Spacer(Modifier.height(HbSpacing.sm))
         GoalBar(progress, barColor)
@@ -180,7 +180,7 @@ internal fun GoalBox(
                 Spacer(Modifier.width(HbSpacing.xs))
                 HbText(
                     stringResource(R.string.metrics_goal_remaining, it, unit),
-                    HbTheme.type.bodySBold,
+                    HbTheme.type.bodySSemiBold,
                     color = colors.contentSuccess,
                 )
             }
@@ -188,7 +188,7 @@ internal fun GoalBox(
     }
 }
 
-/** Barra del objetivo (M3): 6 de alto, pista `bg/muted` y relleno del color de la métrica, extremos redondos. */
+/** Barra del objetivo (M3): 8 de alto, pista `bg/muted` y relleno del color de la métrica, extremos redondos. */
 @Composable
 private fun GoalBar(progress: Float, color: Color) {
     val track = HbTheme.colors.bgMuted
@@ -201,9 +201,9 @@ private fun GoalBar(progress: Float, color: Color) {
 }
 
 /**
- * Fila «Historial de objetivos» con el chevron (▾ plegado, ▴ desplegado), toda tocable; TalkBack dice si está desplegada. Ocupa 32 en la tarjeta (el
- * dibujo de MTF-03.4) y su zona táctil mide 48: sobresale 8 por arriba y por abajo, dentro del padding de 16 de la
- * tarjeta.
+ * Fila «Historial de objetivos» con el chevron de 20 (▾ plegado, ▴ desplegado), toda tocable; TalkBack dice si está
+ * desplegada. Ocupa 28 en la tarjeta (4 + 20 + 4, el .fig de MTF-03.4) y su zona táctil mide 48: sobresale 10 por arriba
+ * y por abajo, dentro del padding de 16 de la tarjeta.
  */
 @Composable
 internal fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
@@ -255,8 +255,8 @@ private fun GoalHistoryCard(
 }
 
 /**
- * Historial de objetivos desplegado (MTF-06.2 en Físico, MTS-19.1 en Fuerza): tarjeta con una fila por objetivo (más
- * reciente arriba, como llega) separadas por divisor. Cargando: spinner. Sin objetivos en el historial: no se pinta (no
+ * Historial de objetivos desplegado (MTF-06.2 en Físico, MTS-19.1 en Fuerza): tarjeta con borde y sombra Raised (el
+ * .fig) con una fila por objetivo (más reciente arriba, como llega) separadas por divisor. Cargando: spinner. Sin objetivos en el historial: no se pinta (no
  * dibujado). [valueText] da la cifra de cada objetivo ya formateada; [unit], lo que va detrás («KG», «%»).
  */
 @Composable
@@ -270,7 +270,13 @@ internal fun GoalHistoryList(
     val entries = (history as? GoalHistoryState.Loaded)?.entries
     if (entries?.isEmpty() == true) return
     val shape = RoundedCornerShape(HbRadius.sm)
-    Column(modifier.fillMaxWidth().hbElevation(HbElevation.Flat, shape)) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .hbShadow(HbElevation.Raised, shape)
+            .hbElevation(HbElevation.Flat, shape)
+            .padding(HbBorder.thin),
+    ) {
         if (entries == null) {
             Box(Modifier.fillMaxWidth().height(HISTORY_ROW_HEIGHT), contentAlignment = Alignment.Center) { HbSpinner() }
         } else {
@@ -283,8 +289,10 @@ internal fun GoalHistoryList(
 }
 
 /**
- * Fila del historial: objetivo («75 KG») y fechas («01/03/26» en curso; «01/11/25 – 15/02/26» archivado); a la derecha,
- * el Tag «En curso» (Info) o «Conseguido» (Success; un archivado no conseguido va sin tag: no dibujado) y la papelera.
+ * Fila del historial (el .fig, F15.31: 12/16 de padding, 12 entre partes): objetivo («75 KG», Figure/S/ExtraBold) y,
+ * 4 debajo, fechas (Label/S/Medium `content/secondary`; «01/03/26» en curso; «01/11/25 – 15/02/26» archivado); a la
+ * derecha, el Tag «En curso» (Info) o «Conseguido» (Success; un archivado no conseguido va sin tag: no dibujado) y la
+ * papelera (Ghost S, zona táctil de 48 que no ocupa sitio).
  */
 @Composable
 private fun GoalHistoryRow(value: String, entry: GoalHistoryEntry, onDelete: () -> Unit) {
@@ -294,30 +302,26 @@ private fun GoalHistoryRow(value: String, entry: GoalHistoryEntry, onDelete: () 
         Modifier
             .fillMaxWidth()
             .heightIn(min = HISTORY_ROW_HEIGHT)
-            .padding(start = HbSpacing.md, end = HbSpacing.xs),
+            .padding(horizontal = HbSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = HbSpacing.sm)) {
-            HbText(value, HbTheme.type.figureS, maxLines = 1)
+            HbText(value, HbTheme.type.figureSExtraBold, maxLines = 1)
             Spacer(Modifier.height(HbSpacing.xs2))
-            HbText(dates, HbTheme.type.bodyS, color = HbTheme.colors.contentTertiary, maxLines = 1)
+            HbText(dates, HbTheme.type.labelS, color = HbTheme.colors.contentSecondary, maxLines = 1)
         }
         when {
             entry.archivedAt == null -> HbTag(stringResource(R.string.metrics_goal_tag_in_progress), type = HbTagType.Info)
             entry.reached == true -> HbTag(stringResource(R.string.metrics_goal_tag_reached), type = HbTagType.Success)
         }
         if (entry.id != null) {
-            Spacer(Modifier.width(HbSpacing.xs))
-            HbIconButton(
-                icon = painterResource(HbIcons.DeleteFill),
-                contentDescription = stringResource(R.string.common_delete),
+            Spacer(Modifier.width(HbSpacing.sm))
+            GhostSmallButton(
+                icon = HbIcons.DeleteFill,
+                description = stringResource(R.string.common_delete),
                 onClick = onDelete,
-                type = HbButtonType.Ghost,
-                size = HbButtonSize.M,
                 contentColor = HbTheme.colors.contentError,
             )
-        } else {
-            Spacer(Modifier.width(HbSpacing.xs))
         }
     }
 }
@@ -352,9 +356,9 @@ private fun goalColor(metric: GoalMetric): Color = when (metric) {
 }
 
 /** Medidas del marco MTF-03.1 / 06.2 (en dp). */
-private val GOAL_BAR_HEIGHT = 6.dp
+private val GOAL_BAR_HEIGHT = 8.dp
 private val INFO_ICON = 20.dp
-private val TOGGLE_HEIGHT = 32.dp
+private val TOGGLE_HEIGHT = 28.dp
 private val TOGGLE_TOUCH_HEIGHT = 48.dp
-private val TOGGLE_ICON = 24.dp
+private val TOGGLE_ICON = 20.dp
 private val HISTORY_ROW_HEIGHT = 64.dp

@@ -184,7 +184,7 @@ private fun IndividualPhotos(photos: List<ProgressPhoto>, system: MeasureSystem,
 }
 
 /**
- * Comparado (MTF-14.2, 14.3): las dos fotos lado a lado (240 de alto, 12 entre ellas; el chip a 8 del borde), la más antigua de las dos a la
+ * Comparado (MTF-14.2, 14.3): las dos fotos lado a lado (240 de alto, 8 entre ellas, el .fig; el chip a 8 del borde), la más antigua de las dos a la
  * izquierda, y la fila de miniaturas (6 caben en el ancho; con más, se desliza) con borde de selección en las dos que se
  * comparan. Tocar otra miniatura la pone a la izquierda.
  */
@@ -196,7 +196,7 @@ private fun ComparedPhotos(
     onLongPress: (ProgressPhoto, IntRect?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
             val photoModifier = Modifier.weight(1f).height(COMPARED_HEIGHT)
             ProgressPhotoImage(photos[comparison.first], photoModifier, chipInset = HbSpacing.xs, onLongPress = onLongPress)
             ProgressPhotoImage(photos[comparison.second], photoModifier, chipInset = HbSpacing.xs, onLongPress = onLongPress)

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,8 +59,6 @@ import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
-import com.hitbosss.presentation.designsystem.components.HbStat
-import com.hitbosss.presentation.designsystem.components.HbStatSize
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbToastType
@@ -75,9 +74,10 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
-import kotlinx.coroutines.launch
+import com.hitbosss.presentation.designsystem.theme.hbShadow
 import java.time.LocalDate
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
  * Conecta [PhysicalEvolutionViewModel] con [PhysicalEvolutionScreen] y enseña sus avisos (Toast de éxito «Registro
@@ -205,16 +205,16 @@ private fun EvolutionDetail(
             modifier = sides,
             showTrack = false,
         )
-        Spacer(Modifier.height(HbSpacing.xs))
+        Spacer(Modifier.height(HbSpacing.md))
         PeriodNavigator(
             label = periodLabel(state.period),
             canGoBack = content.canGoBack,
             canGoForward = content.canGoForward,
             onPrevious = { onAction(PhysicalEvolutionAction.PreviousPeriod) },
             onNext = { onAction(PhysicalEvolutionAction.NextPeriod) },
-            modifier = Modifier.padding(horizontal = HbSpacing.xs),
+            modifier = sides,
         )
-        Spacer(Modifier.height(HbSpacing.xs))
+        Spacer(Modifier.height(HbSpacing.md))
         Row(sides, horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
             EvolutionStat(
                 label = stringResource(R.string.metrics_evolution_average),
@@ -233,7 +233,7 @@ private fun EvolutionDetail(
         Column(
             sides
                 .fillMaxWidth()
-                .hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))
+                .detailSurface()
                 .padding(HbSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HbSpacing.sm),
         ) {
@@ -244,7 +244,8 @@ private fun EvolutionDetail(
             )
             EvolutionLegend(state.metric, content.goal != null)
         }
-        Spacer(Modifier.height(HbSpacing.md))
+        // El título de sección trae 12 encima del texto: 4 + 12 = los 16 del .fig.
+        Spacer(Modifier.height(HbSpacing.xs2))
         MetricsSectionTitle(stringResource(R.string.metrics_evolution_records))
         if (summary.records.isEmpty()) {
             HbEmptyState(
@@ -254,7 +255,7 @@ private fun EvolutionDetail(
                 modifier = sides.fillMaxWidth(),
             )
         } else {
-            Column(sides.fillMaxWidth().hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))) {
+            Column(sides.fillMaxWidth().detailSurface()) {
                 summary.records.forEachIndexed { index, record ->
                     if (index > 0) HbDivider()
                     RecordRow(record, unit.uppercase(locale), menuOpen = state.menu == record.reading.id, onAction = onAction)
@@ -275,34 +276,62 @@ internal fun PeriodNavigator(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        HbIconButton(
-            icon = painterResource(HbIcons.ArrowBack),
-            contentDescription = stringResource(R.string.metrics_evolution_previous_period),
-            onClick = onPrevious,
-            enabled = canGoBack,
-        )
+        GhostSmallButton(HbIcons.ArrowBack, stringResource(R.string.metrics_evolution_previous_period), onPrevious, canGoBack)
         HbText(label, HbTheme.type.titleS, Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
-        HbIconButton(
-            icon = painterResource(HbIcons.ArrowForward),
-            contentDescription = stringResource(R.string.metrics_evolution_next_period),
-            onClick = onNext,
-            enabled = canGoForward,
-        )
+        GhostSmallButton(HbIcons.ArrowForward, stringResource(R.string.metrics_evolution_next_period), onNext, canGoForward)
     }
 }
 
-/** «Media» (o «Mejor marca») / «Registros»: Stat M en una caja de superficie con borde (radio 12), sobre el fondo gris. */
+/**
+ * Icon Button Ghost S (32, icono de 20; el .fig) cuya zona táctil de 48 sobresale sin ocupar sitio (flechas del período,
+ * ⋮ de los registros, papelera del historial de objetivos). [contentColor] = el del icono (`Unspecified`: el del DS).
+ */
+@Composable
+internal fun GhostSmallButton(
+    icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    contentColor: Color = Color.Unspecified,
+) {
+    Box(Modifier.size(HbButtonSize.S.iconOnlyDiameter), contentAlignment = Alignment.Center) {
+        Box(Modifier.wrapContentSize(unbounded = true)) {
+            HbIconButton(
+                icon = painterResource(icon),
+                contentDescription = description,
+                onClick = onClick,
+                enabled = enabled,
+                type = HbButtonType.Ghost,
+                size = HbButtonSize.S,
+                contentColor = contentColor,
+            )
+        }
+    }
+}
+
+/**
+ * «Media» (o «Mejor marca») / «Registros» (el .fig, F15.31): caja de superficie con borde (radio 12, contenido a 1 + 12;
+ * 78 de alto) con la etiqueta (Label/S/SemiBold `content/secondary`), 4 y la cifra (Figure/L/ExtraBold) con su unidad.
+ */
 @Composable
 internal fun EvolutionStat(label: String, value: String, unit: String?, modifier: Modifier = Modifier) {
-    HbStat(
-        value = value,
-        size = HbStatSize.M,
-        label = label,
-        unit = unit,
-        modifier = modifier
+    val description = "$label: " + listOfNotNull(value, unit).joinToString(" ")
+    Column(
+        modifier
             .hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))
-            .padding(HbSpacing.sm),
-    )
+            .padding(HbBorder.thin + HbSpacing.sm)
+            .clearAndSetSemantics { contentDescription = description },
+    ) {
+        HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary, maxLines = 1)
+        Spacer(Modifier.height(HbSpacing.xs2))
+        MetricFigure(value, unit, HbTheme.type.figureLExtraBold)
+    }
+}
+
+/** Tarjeta de la gráfica y lista de registros del detalle: `bg/surface` con borde y sombra Raised (el .fig). */
+internal fun Modifier.detailSurface(): Modifier {
+    val shape = RoundedCornerShape(HbRadius.sm)
+    return hbShadow(HbElevation.Raised, shape).hbElevation(HbElevation.Flat, shape).padding(HbBorder.thin)
 }
 
 /**
@@ -328,7 +357,7 @@ private fun RecordRow(record: EvolutionRecord, unit: String, menuOpen: Boolean, 
         Modifier
             .fillMaxWidth()
             .heightIn(min = RECORD_ROW_HEIGHT)
-            .padding(start = HbSpacing.md, end = HbSpacing.xs2),
+            .padding(start = HbSpacing.md, end = HbSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -340,11 +369,12 @@ private fun RecordRow(record: EvolutionRecord, unit: String, menuOpen: Boolean, 
             HbText(dateText, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
             if (delta != null) {
                 val color = if ((record.delta ?: 0.0) < 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
-                HbText(delta, HbTheme.type.labelSBold, color = color, maxLines = 1)
+                HbText(delta, HbTheme.type.labelSSemiBold, color = color, maxLines = 1)
                 Spacer(Modifier.width(HbSpacing.sm))
             }
-            HbText(value, HbTheme.type.figureS, maxLines = 1)
+            HbText(value, HbTheme.type.figureSExtraBold, maxLines = 1)
         }
+        Spacer(Modifier.width(HbSpacing.sm))
         RecordMenu(
             dateText = dateText,
             open = menuOpen,
@@ -367,7 +397,7 @@ internal sealed class RecordMenuEntry(val icon: Int, val text: Int, val destruct
 }
 
 /**
- * ⋮ de un registro (Icon Button Ghost M) y su menú (MTF-11.2, MTS-21.1): `DropdownMenu` de Material con la superficie
+ * ⋮ de un registro (Icon Button Ghost S, el .fig) y su menú (MTF-11.2, MTS-21.1): `DropdownMenu` de Material con la superficie
  * del DS (`bg/surface` con borde `border/default`, radio 12, sombra), anclado bajo el ⋮ y pegado a la derecha, con
  * [entries] (la papelera y «Eliminar» en `content/error`). Tocar fuera lo cierra.
  */
@@ -381,11 +411,7 @@ internal fun RecordMenu(
 ) {
     val colors = HbTheme.colors
     Box {
-        HbIconButton(
-            icon = painterResource(HbIcons.MoreVert),
-            contentDescription = stringResource(R.string.metrics_record_options, dateText),
-            onClick = onOpen,
-        )
+        GhostSmallButton(HbIcons.MoreVert, stringResource(R.string.metrics_record_options, dateText), onOpen)
         DropdownMenu(
             expanded = open,
             onDismissRequest = onDismiss,

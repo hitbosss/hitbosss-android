@@ -135,12 +135,13 @@
 | F15.28 | Pasada de medidas con el .fig: Ranking | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.35 | Calculadora: HitPoints con 2 decimales | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
+| F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | todo | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -431,6 +432,7 @@ punto 10).
 - F15.29 (Ver Hit, .fig): «#16» sin estilo de la LIBRARY (28/20, tracking 4 %); vecinas del carrusel con etiqueta, título y acciones encima (el .fig solo pinta la imagen oscurecida). Tabla en `tasks/F15.md`.
 - F15.28 (Ranking, .fig): sombra Raised del contenedor de lista; 12 frente a 16 a los lados en Cargando/01.4; alto de la búsqueda 05.5 (~4 dp); borde discontinuo alrededor de Principiante en 01.4 (baja). Tabla en `tasks/F15.md`.
 - F15.30 (Subir Hit, .fig): textos del HUD (tiempo/paso) sin estilo de LIBRARY; avance de la barra en Revisar Hit blanco (.fig) vs rojo (Ver Hit); fantasma de estado vacío invisible sobre `bg/subtle` (también Ajustes 08.5); en 10.7 el .fig dibuja «Guardar como registro» habilitado con discos vacíos (la app lo deshabilita; sin decidir). Tabla en `tasks/F15.md`.
+- F15.31 (Progreso, .fig): icono «info» del objetivo (nodo de 16, glifo pintado como 24; queda en 20); gráfica de la tarjeta de Físico de 294 (no a todo el ancho) sin regla; separación de la leyenda distinta en Físico (4) y Fuerza (8); Toast del detalle a ~120 del borde. Tabla en `tasks/F15.md`.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -1730,3 +1732,5 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | José: con trípode no se toca la grabación (sin pausa ni cuenta atrás): se queda el botón «Pasar al levantamiento». |
 | 2026-11-30 | F15.35 done. Revisión APROBADA; menores arreglados (settings.md SET-08.1/Q16, regex 9.7 también con «0.00», comentario del VM). 3478/3478. Abierto: Ranking, tarjeta del Hit y modal publicado muestran 1 decimal (`formatHitPoints`); iOS enseña 2 en el ranking. |
 | 2026-11-30 | F15.36 done. Revisión APROBADA. 3484/3484. |
+| 2026-11-30 | José: HitPoints con 2 decimales también en Ranking, Ver Hit y «Hit publicado»; «Press banca» → «Press de banca» (F15.37). |
+| 2026-11-30 | F15.31 done (Progreso: tarjetas con borde y sombra, carrusel 342/8, «Dato» propio con cifras ExtraBold, IMC, objetivo, evolución, detalle y Fuerza al .fig; fantasmas Fotos y Tarjetas también en Perfil). Revisión APROBADA; menores arreglados. 3484/3484. |

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -92,6 +93,7 @@ private fun EvolutionCard(
     val unit = metricUnit(metric, data.system)
     PhysicalCardFrame(
         title = stringResource(metric.evolutionTitle),
+        headerHeight = HbButtonSize.S.height,
         action = {
             HbButton(
                 text = stringResource(R.string.metrics_evolution_more),
@@ -106,9 +108,13 @@ private fun EvolutionCard(
             selectedIndex = if (range == EvolutionRange.Month) 1 else 0,
             onSelect = { onAction(ProgressAction.SelectStatsRange(metric, if (it == 1) EvolutionRange.Month else EvolutionRange.Week)) },
         )
-        HbText(periodLabel(model.current.period), HbTheme.type.labelS, color = HbTheme.colors.contentTertiary)
-        Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
-            EvolutionChart(metric, model.current, goal, data.system, CARD_CHART_GRID)
+        HbText(periodLabel(model.current.period), HbTheme.type.labelS, color = HbTheme.colors.contentSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.md)) {
+            // El .fig deja la gráfica en un marco de 180: la rejilla de 132 baja 6 (primera línea a 14).
+            EvolutionChart(
+                metric, model.current, goal, data.system, CARD_CHART_GRID,
+                Modifier.padding(top = HbSpacing.xs3 + HbSpacing.xs2),
+            )
             EvolutionLegend(metric, goal != null)
         }
         val (currentLabel, previousLabel) = when (range) {
@@ -130,7 +136,7 @@ private fun EvolutionCard(
 }
 
 /**
- * Línea de tendencia (M4): flecha y «Has perdido {x} KG esta semana» en verde (lo dibujado); ganancia y sin cambio, no
+ * Línea de tendencia (M4): flecha de 16 y «Has perdido {x} KG esta semana» (Body/S/SemiBold) en verde (lo dibujado); ganancia y sin cambio, no
  * dibujados, en `content/secondary` (subir no es malo con todos los objetivos: Pregunta 11).
  */
 @Composable
@@ -153,7 +159,7 @@ private fun EvolutionTrend(change: Double, range: EvolutionRange, unit: String) 
             Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(TREND_ICON))
             Spacer(Modifier.width(HbSpacing.xs))
         }
-        HbText(text, HbTheme.type.bodySBold, color = color)
+        HbText(text, HbTheme.type.bodySSemiBold, color = color)
     }
 }
 
@@ -282,7 +288,7 @@ internal val GoalMetric.chartColor: HbChartColor
 
 /** Medidas del marco MTF-07.1 (en dp). */
 private val CARD_CHART_GRID = 132.dp
-private val TREND_ICON = 20.dp
+private val TREND_ICON = 16.dp
 
 /** Días con etiqueta en el eje del mes (el último día del mes se añade al final). */
 private val MONTH_AXIS_DAYS = listOf(1, 5, 10, 15, 20, 25)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -202,8 +203,9 @@ private fun ClickableField(value: String, label: String, enabled: Boolean, onCli
 }
 
 /**
- * Caja «Peso total» de la hoja (MTS-20.1): `bg/subtle`, radio 12; a la izquierda «Peso total» y «Discos + barra»; a la
- * derecha el total en Figure y la unidad, o «—» sin discos.
+ * Caja «Peso total» de la hoja (MTS-20.1; el .fig, F15.31): `bg/subtle`, radio 12, padding 12/16; a la izquierda «Peso
+ * total» (Label/S/Medium) y, 2 debajo, «Discos + barra» (Body/S); a la derecha el total (Figure/L/Bold) y la unidad
+ * (Label/M/Medium) centrados, o «—» sin discos.
  */
 @Composable
 private fun RecordTotalBox(total: String?, unit: String) {
@@ -215,17 +217,18 @@ private fun RecordTotalBox(total: String?, unit: String) {
             .fillMaxWidth()
             .heightIn(min = TOTAL_BOX_HEIGHT)
             .background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))
-            .padding(horizontal = HbSpacing.md, vertical = HbSpacing.xs)
+            .padding(horizontal = HbSpacing.md, vertical = HbSpacing.sm)
             .clearAndSetSemantics { contentDescription = "$label, $shown ${if (total != null) unit else ""}".trim() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary)
+            HbText(label, HbTheme.type.labelS, color = colors.contentSecondary)
+            Spacer(Modifier.height(HbSpacing.xs3))
             HbText(stringResource(R.string.metrics_strength_record_total_hint), HbTheme.type.bodyS, color = colors.contentSecondary)
         }
-        HbText(shown, HbTheme.type.figureL, modifier = Modifier.alignByBaseline())
+        HbText(shown, HbTheme.type.figureL)
         Spacer(Modifier.width(HbSpacing.xs2))
-        HbText(unit, HbTheme.type.labelM, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
+        HbText(unit, HbTheme.type.labelM, color = colors.contentSecondary)
     }
 }
 

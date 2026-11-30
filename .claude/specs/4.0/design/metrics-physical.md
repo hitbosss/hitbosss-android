@@ -74,8 +74,8 @@ estados» está en el índice pero **no hay PDF** en `Scope` (ver Preguntas). El
 - **Marco**: 390 × 844 dp. Fondo de página `#F4F4F4`; tarjetas blancas `#FFFFFF` con borde/sombra suave
   (`#E6E6E6`). Márgenes laterales **16 dp**. Tokens exactos en `foundations.md`; los hex de aquí son los muestreados
   en los PDFs para que se identifique el token.
-- **Carruseles** (Estado físico, Objetivos, Estadísticas): tarjeta de **≈340 dp** de ancho, separación **≈10 dp**,
-  la siguiente asoma **≈24 dp** por la derecha. Scroll horizontal con *snap* por tarjeta. Las tarjetas de un
+- **Carruseles** (Estado físico, Objetivos, Estadísticas): tarjeta de **342 dp** de ancho, separación **8 dp**,
+  la siguiente asoma **24 dp** por la derecha (medidas del .fig, F15.31; las tarjetas llevan borde y sombra Raised). Scroll horizontal con *snap* por tarjeta. Las tarjetas de un
   carrusel no tienen por qué medir lo mismo de alto: Medidas corporales ≈369 dp, Composición corporal ≈240 dp; el
   Page Indicator queda pegado bajo la tarjeta visible (MTF-02.1 lo dibuja así).
 - **Page Indicator** (DS): el paso activo es la **barra de 20 px** negra; el resto, puntos grises. Ojo: en
@@ -276,7 +276,7 @@ grasa/músculo, cámara, recorte, subida en curso, borrar foto, objetivo alcanza
        «18,6 /15 %», «38,9 /42 KG».
      - Fila «Progreso» (izquierda; en **músculo** va en rojo de marca, en peso/grasa en negro) — «{n}%» bold a la
        derecha.
-     - Barra de progreso ≈6 dp redondeada, pista gris claro, relleno del color de la métrica (azul / ocre / rojo
+     - Barra de progreso de 8 dp redondeada (el .fig, F15.31), pista gris claro, relleno del color de la métrica (azul / ocre / rojo
        ladrillo).
      - Línea de ayuda: icono «i» blanco en círculo verde + texto verde bold «Te faltan {diferencia} {UNIDAD} para
        alcanzar tu objetivo» («Te faltan 5 KG…», «Te faltan 3,6 % …», «Te faltan 3,1 KG …»).

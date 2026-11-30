@@ -47,8 +47,8 @@ enum class HbGhostContent { Rows, RowsFirst, Photos, Cards }
  * métricas y objetivos. Bloques `bg/subtle` dentro de recuadros de borde discontinuo `border/strong` que se desvanecen
  * hacia abajo (o a la derecha). Filas · Primero resalta la primera fila en rojo de marca con un trofeo.
  *
- * Medidas de la ficha, fijas (es un dibujo: no crece con la letra): Filas 252 × 136, Fotos 242 × 98 y Tarjetas
- * 254 × 130. Decorativo: TalkBack no lo lee (el texto del Empty State lo explica).
+ * Medidas de la ficha, fijas (es un dibujo: no crece con la letra): los tres miden 252 × 136 (el .fig; F15.28 y
+ * F15.31). Decorativo: TalkBack no lo lee (el texto del Empty State lo explica).
  *
  * @param showSearchBadge lupa de «Sin resultados» (`search` de 22): círculo de 44 `bg/subtle` con aro de 2 del color
  *   del fondo (`bg/canvas`), centrado en el fantasma (en Filas, sobre la fila 2, como en la ficha).
@@ -92,7 +92,7 @@ private fun GhostRow(number: Int, alpha: Float, highlighted: Boolean) {
                     Modifier.dashedBorder(c.borderStrong, HbRadius.sm)
                 },
             )
-            .size(ROW_WIDTH, ROW_HEIGHT),
+            .size(GHOST_WIDTH, ROW_HEIGHT),
         contentAlignment = Alignment.CenterStart,
     ) {
         HbText(
@@ -114,16 +114,22 @@ private fun GhostRow(number: Int, alpha: Float, highlighted: Boolean) {
     }
 }
 
-/** Fotos: tres recuadros de 74 × 98 con 10 entre ellos; `image` de 24 centrado en el primero. */
+/**
+ * Fotos (el .fig, F15.31): tres huecos de 72 × 96 (radio 16, borde por dentro) separados 12, a 12 de la izquierda y
+ * 20 de arriba del marco de 252 × 136; `image` de 24 centrado en el primero.
+ */
 @Composable
 private fun GhostPhotos() {
     val c = HbTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
+    Row(
+        Modifier.size(GHOST_WIDTH, GHOST_HEIGHT).padding(start = HbSpacing.sm, top = HbSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP),
+    ) {
         PHOTO_ALPHAS.forEachIndexed { i, alpha ->
             Box(
                 modifier = Modifier
                     .alpha(alpha)
-                    .dashedBorder(c.borderStrong, HbRadius.sm)
+                    .dashedBorder(c.borderStrong, HbRadius.md)
                     .size(PHOTO_WIDTH, PHOTO_HEIGHT),
                 contentAlignment = Alignment.Center,
             ) {
@@ -141,15 +147,18 @@ private fun GhostPhotos() {
 }
 
 /**
- * Tarjetas: dos de 254 × 62 con 6 entre ellas; bloques 64 × 8 en (17, 17), 40 × 12 en (17, 33) y 120 × 8 en
- * (117, 37).
+ * Tarjetas (el .fig, F15.31): dos de 252 × 60 (radio 16, borde por dentro) separadas 8, la primera a 8 de arriba del
+ * marco de 252 × 136; bloques 64 × 8 en (16, 16), 40 × 12 en (16, 32) y 120 × 8 en (116, 36).
  */
 @Composable
 private fun GhostCards() {
     val c = HbTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(GHOST_GAP)) {
+    Column(
+        Modifier.size(GHOST_WIDTH, GHOST_HEIGHT).padding(top = HbSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+    ) {
         CARD_ALPHAS.forEach { alpha ->
-            Box(Modifier.alpha(alpha).dashedBorder(c.borderStrong, HbRadius.sm).size(GHOST_WIDTH, CARD_HEIGHT)) {
+            Box(Modifier.alpha(alpha).dashedBorder(c.borderStrong, HbRadius.md).size(GHOST_WIDTH, CARD_HEIGHT)) {
                 CARD_BLOCKS.forEach { (x, y, size) ->
                     Box(Modifier.offset(x, y).size(size.first, size.second).background(c.bgSubtle, BLOCK_SHAPE))
                 }
@@ -203,12 +212,12 @@ private fun Modifier.dashedBorder(color: Color, radius: Dp): Modifier = drawBehi
 private val SHAPE = RoundedCornerShape(HbRadius.sm)
 private val BLOCK_SHAPE = RoundedCornerShape(HbRadius.xs2)
 
-private val GHOST_WIDTH = 254.dp
-private val GHOST_GAP = 6.dp
+/** Marco de los tres fantasmas (el .fig). */
+private val GHOST_WIDTH = 252.dp
+private val GHOST_HEIGHT = 136.dp
 private val DASH = 4.dp
 
 /** Filas (el .fig, F15.28): 252 × 40 separadas 8 (136 de alto). */
-private val ROW_WIDTH = 252.dp
 private val ROW_HEIGHT = 40.dp
 private val ROWS_GAP = HbSpacing.xs
 private val ROWS_ALPHAS = listOf(1f, 0.7f, 0.4f)
@@ -226,17 +235,17 @@ private val TROPHY_SIZE = 20.dp
 /** El trofeo de 20 acaba a 14 del borde derecho de la fila (el .fig). */
 private val TROPHY_END = 14.dp
 
-private val PHOTO_WIDTH = 74.dp
-private val PHOTO_HEIGHT = 98.dp
-private val PHOTO_GAP = 10.dp
+private val PHOTO_WIDTH = 72.dp
+private val PHOTO_HEIGHT = 96.dp
+private val PHOTO_GAP = HbSpacing.sm
 private val PHOTO_ALPHAS = listOf(1f, 0.7f, 0.4f)
 
-private val CARD_HEIGHT = 62.dp
+private val CARD_HEIGHT = 60.dp
 private val CARD_ALPHAS = listOf(1f, 0.6f)
 private val CARD_BLOCKS = listOf(
-    Triple(17.dp, 17.dp, 64.dp to 8.dp),
-    Triple(17.dp, 33.dp, 40.dp to 12.dp),
-    Triple(117.dp, 37.dp, 120.dp to 8.dp),
+    Triple(16.dp, 16.dp, 64.dp to 8.dp),
+    Triple(16.dp, 32.dp, 40.dp to 12.dp),
+    Triple(116.dp, 36.dp, 120.dp to 8.dp),
 )
 
 private val ICON_SIZE = 24.dp

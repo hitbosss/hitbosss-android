@@ -206,16 +206,16 @@ private fun StrengthDetail(
             modifier = sides,
             showTrack = false,
         )
-        Spacer(Modifier.height(HbSpacing.xs))
+        Spacer(Modifier.height(HbSpacing.md))
         PeriodNavigator(
             label = periodLabel(state.period),
             canGoBack = content.canGoBack,
             canGoForward = content.canGoForward,
             onPrevious = { onAction(StrengthEvolutionAction.PreviousPeriod) },
             onNext = { onAction(StrengthEvolutionAction.NextPeriod) },
-            modifier = Modifier.padding(horizontal = HbSpacing.xs),
+            modifier = sides,
         )
-        Spacer(Modifier.height(HbSpacing.xs))
+        Spacer(Modifier.height(HbSpacing.md))
         Row(sides, horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
             EvolutionStat(
                 label = stringResource(R.string.metrics_strength_best),
@@ -234,7 +234,7 @@ private fun StrengthDetail(
         Column(
             sides
                 .fillMaxWidth()
-                .hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))
+                .detailSurface()
                 .padding(HbSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HbSpacing.sm),
         ) {
@@ -256,7 +256,8 @@ private fun StrengthDetail(
                 HbChartColor.Strength,
             )
         }
-        Spacer(Modifier.height(HbSpacing.md))
+        // El título de sección trae 12 encima del texto: 4 + 12 = los 16 del .fig.
+        Spacer(Modifier.height(HbSpacing.xs2))
         MetricsSectionTitle(stringResource(R.string.metrics_evolution_records))
         if (summary.records.isEmpty()) {
             HbEmptyState(
@@ -266,7 +267,7 @@ private fun StrengthDetail(
                 modifier = sides.fillMaxWidth(),
             )
         } else {
-            Column(sides.fillMaxWidth().hbElevation(HbElevation.Flat, RoundedCornerShape(HbRadius.sm))) {
+            Column(sides.fillMaxWidth().detailSurface()) {
                 summary.records.forEachIndexed { index, record ->
                     if (index > 0) HbDivider()
                     StrengthRecordRow(record, unit.uppercase(locale), menuOpen = state.menu == record.key, onAction = onAction)
@@ -301,7 +302,7 @@ private fun StrengthRecordRow(record: StrengthRecord, unit: String, menuOpen: Bo
         Modifier
             .fillMaxWidth()
             .heightIn(min = RECORD_ROW_HEIGHT)
-            .padding(start = HbSpacing.md, end = HbSpacing.xs2),
+            .padding(start = HbSpacing.md, end = HbSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -318,11 +319,12 @@ private fun StrengthRecordRow(record: StrengthRecord, unit: String, menuOpen: Bo
                     change < 0.0 -> colors.contentError
                     else -> colors.contentSecondary
                 }
-                HbText(delta, HbTheme.type.labelSBold, color = color, maxLines = 1)
+                HbText(delta, HbTheme.type.labelSSemiBold, color = color, maxLines = 1)
                 Spacer(Modifier.width(HbSpacing.sm))
             }
-            HbText(value, HbTheme.type.figureS, maxLines = 1)
+            HbText(value, HbTheme.type.figureSExtraBold, maxLines = 1)
         }
+        Spacer(Modifier.width(HbSpacing.sm))
         val key = record.key
         RecordMenu(
             dateText = dateText,

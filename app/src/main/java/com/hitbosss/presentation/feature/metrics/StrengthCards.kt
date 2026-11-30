@@ -66,8 +66,6 @@ import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbLineChart
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
-import com.hitbosss.presentation.designsystem.components.HbStat
-import com.hitbosss.presentation.designsystem.components.HbStatSize
 import com.hitbosss.presentation.designsystem.components.hbLineChartHeight
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbBorder
@@ -204,34 +202,43 @@ internal fun StrengthStatsGrid(
 }
 
 /**
- * Dato competitivo (`HbStrengthStatTile`): caja con borde (radio 12, al menos 92 de alto) con el Stat M del DS (etiqueta,
- * cifra y unidad) y el botón «i» arriba a la derecha.
+ * Dato competitivo (`HbStrengthStatTile`; el .fig, F15.31): caja con borde (radio 12, contenido a 1 + 12, al menos 94 de
+ * alto) con la etiqueta (Label/S/SemiBold `content/secondary`) y el botón «i» a 4 en la misma fila (centrado con la
+ * etiqueta, que puede ocupar dos líneas) y, 4 debajo, la cifra (Figure/L/ExtraBold) con su unidad.
  */
 @Composable
 private fun StrengthStatTile(label: String, value: String?, unit: String, onInfo: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(HbRadius.sm)
-    Row(
+    val text = value ?: stringResource(R.string.metrics_no_value)
+    val shownUnit = unit.takeIf { value != null }
+    val description = "$label: " + listOfNotNull(text, shownUnit).joinToString(" ")
+    Column(
         modifier
             .fillMaxHeight()
             .heightIn(min = TILE_MIN_HEIGHT)
             .background(HbTheme.colors.bgSurface, shape)
             .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
-            .padding(start = HbSpacing.sm, top = HbSpacing.sm, end = HbSpacing.sm, bottom = HbSpacing.sm),
+            .padding(HbBorder.thin + HbSpacing.sm),
     ) {
-        HbStat(
-            value = value ?: stringResource(R.string.metrics_no_value),
-            size = HbStatSize.M,
-            label = label,
-            unit = unit.takeIf { value != null },
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(HbSpacing.xs))
-        StrengthInfoButton(label, onInfo)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HbText(
+                label,
+                HbTheme.type.labelSSemiBold,
+                Modifier.weight(1f).clearAndSetSemantics {},
+                color = HbTheme.colors.contentSecondary,
+            )
+            Spacer(Modifier.width(HbSpacing.xs2))
+            StrengthInfoButton(label, onInfo)
+        }
+        Spacer(Modifier.height(HbSpacing.xs2))
+        Box(Modifier.clearAndSetSemantics { contentDescription = description }) {
+            MetricFigure(text, shownUnit, HbTheme.type.figureLExtraBold)
+        }
     }
 }
 
 /**
- * «i» de un módulo: círculo de 20 con borde `border/strong` y la «i» en `content/secondary`; zona táctil de 48 sin
+ * «i» de un módulo: círculo de 18 con borde de 1 `border/strong` y la «i» en `content/secondary`; zona táctil de 48 sin
  * agrandar la fila. Abre la hoja de información (MTS-16.1).
  */
 @Composable
@@ -250,7 +257,7 @@ internal fun StrengthInfoButton(label: String, onClick: () -> Unit, modifier: Mo
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(INFO_SIZE)) {
-                val stroke = INFO_STROKE.toPx()
+                val stroke = HbBorder.thin.toPx()
                 drawCircle(ring, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
                 val barWidth = INFO_BAR_WIDTH.toPx()
                 val barHeight = INFO_BAR_HEIGHT.toPx()
@@ -285,6 +292,7 @@ internal fun StrengthRivalCard(
         title = title,
         action = { StrengthInfoButton(title, { onAction(StrengthAction.OpenInfo(StrengthInfo.Rival)) }) },
         modifier = modifier,
+        headerHeight = INFO_SIZE,
     ) {
         val rival = ranking.rival
         if (rival == null) {
@@ -305,19 +313,19 @@ internal fun StrengthRivalCard(
             HbAvatar(username = rival.user.username, photoUrl = rival.user.profilePic, size = HbAvatarSize.M)
             Spacer(Modifier.width(HbSpacing.sm))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2)) {
-                HbText(rival.user.username, HbTheme.type.titleS, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                HbText(rival.user.username, HbTheme.type.labelLBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 HbCountryLabel(rival.user.countryCode)
             }
-            Spacer(Modifier.width(HbSpacing.xs))
+            Spacer(Modifier.width(HbSpacing.sm))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2)) {
                 HbText(
                     stringResource(R.string.metrics_goal_value, formatWeightValue(rival.total.value, locale), unit),
-                    HbTheme.type.titleS,
+                    HbTheme.type.figureSExtraBold,
                     maxLines = 1,
                 )
                 HbText(
                     stringResource(R.string.metrics_strength_rival_position, rival.position),
-                    HbTheme.type.labelM,
+                    HbTheme.type.labelSSemiBold,
                     color = colors.contentSecondary,
                     maxLines = 1,
                 )
@@ -334,7 +342,7 @@ internal fun StrengthRivalCard(
                 Spacer(Modifier.width(HbSpacing.xs))
                 HbText(
                     stringResource(R.string.metrics_strength_rival_gap, formatWeightValue(gap, locale), unit),
-                    HbTheme.type.bodyMSemiBold,
+                    HbTheme.type.bodySSemiBold,
                     color = colors.contentInfo,
                 )
             }
@@ -364,6 +372,7 @@ internal fun StrengthEvolutionCard(
     PhysicalCardFrame(
         title = stringResource(R.string.metrics_strength_evolution_title),
         modifier = modifier,
+        headerHeight = HbButtonSize.S.height,
         action = {
             HbButton(
                 text = stringResource(R.string.metrics_evolution_more),
@@ -378,8 +387,8 @@ internal fun StrengthEvolutionCard(
             selectedIndex = range.ordinal,
             onSelect = { onAction(StrengthAction.SelectRange(StrengthRange.entries[it])) },
         )
-        HbText(periodLabel(model.current.period), HbTheme.type.labelS, color = HbTheme.colors.contentTertiary)
-        Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
+        HbText(periodLabel(model.current.period), HbTheme.type.labelS, color = HbTheme.colors.contentSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.md)) {
             StrengthChart(model.current.period, model.current.points, goal, unit, exerciseName, CHART_GRID)
             HbChartLegend(
                 buildList {
@@ -433,7 +442,7 @@ private fun StrengthTrend(change: Double, range: StrengthRange, unit: String) {
             Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(TREND_ICON))
             Spacer(Modifier.width(HbSpacing.xs))
         }
-        HbText(text, HbTheme.type.bodySBold, color = color)
+        HbText(text, HbTheme.type.bodySSemiBold, color = color)
     }
 }
 
@@ -528,15 +537,14 @@ internal fun StrengthInfoSheet(info: StrengthInfo, topPercent: Int?, onDismiss: 
 }
 
 /** Medidas de MTS-15.1 / 16.1 (en dp). */
-private val TILE_GAP = 10.dp
-private val TILE_MIN_HEIGHT = 92.dp
-private val INFO_SIZE = 20.dp
+private val TILE_GAP = HbSpacing.xs
+private val TILE_MIN_HEIGHT = 94.dp
+private val INFO_SIZE = 18.dp
 private val INFO_TOUCH = 48.dp
-private val INFO_STROKE = 1.5.dp
 private val INFO_BAR_WIDTH = 2.dp
 private val INFO_BAR_HEIGHT = 8.dp
 private val RIVAL_ROW_HEIGHT = 64.dp
-private val TREND_ICON = 20.dp
+private val TREND_ICON = 16.dp
 private val CHART_GRID = 140.dp
 private const val STRENGTH_TICKS = 4
 

@@ -815,10 +815,12 @@ Borde discontinuo 1 dp `border/strong` (#CCCCCC / #4D4D4D), trazos de ~4 con hue
   20) a 16 del borde derecho en `content/primary`. Filas 2 y 3 al 50 % y 30 %.
 - **Sin resultados** (dentro de Empty State): Filas + círculo de 44 `bg/subtle` con aro de 2 dp del color del fondo y
   `search` 24 `content/primary`, centrado sobre la fila 2.
-- **Fotos**: 3 recuadros de 74 × 98, radio ~12, 10 entre ellos; opacidad 100 %, 70 %, 40 %; icono `image` 24
-  `content/primary` centrado en el primero.
-- **Tarjetas**: 2 tarjetas de 254 × 62, radio ~12, 6 entre ellas; opacidad 100 %, 60 %. Dentro: barra 64 × 8 en (17,17),
-  bloque 40 × 12 en (17,33) y barra 120 × 8 en (117,37), todo radio 4.
+- **Fotos** (el .fig, F15.31): marco de 252 × 136 con 3 huecos de 72 × 96 (borde por dentro), radio 16, 12 entre
+  ellos, a 12 de la izquierda y 20 de arriba; opacidad 100 %, 70 %, 40 %; icono `image` 24 `content/primary` centrado
+  en el primero.
+- **Tarjetas** (el .fig, F15.31): marco de 252 × 136 con 2 tarjetas de 252 × 60 (borde por dentro), radio 16, la
+  primera a 8 de arriba y 8 entre ellas; opacidad 100 %, 60 %. Dentro: barra 64 × 8 en (16,16), bloque 40 × 12 en
+  (16,32) y barra 120 × 8 en (116,36), todo radio 4.
 
 ### API Compose propuesta
 ```kotlin
