@@ -197,8 +197,9 @@ Datos (`GET /v2/users/{id}` → `UserProfile`; `by-username` ya no se usa, F15.1
 ### C2 — Pestañas Resumen · Hits · Progreso
 
 Segmented Control variante **Underline** (DS: «Underline separa secciones de una pantalla … pestañas de perfil»).
-Fondo claro, tres pestañas iguales, alto ≈56: «Resumen», «Hits», «Progreso» (Label M; seleccionada en negro, resto
-en gris), indicador negro ≈3 bajo la seleccionada, divisor gris de 1 abajo. Se cambia con toque (no dibujado deslizar).
+Fondo `bg/surface`, tres pestañas iguales a 8 de los bordes, alto 44 + divisor de 1 a todo el ancho (45, .fig): «Resumen»,
+«Hits», «Progreso» (Label/M/Medium; seleccionada en `content/primary`, resto `content/tertiary`), indicador de 2
+`bg/inverse` bajo la seleccionada. Se cambia con toque (no dibujado deslizar).
 
 ### C3 — Ficha de estadísticas (DS «Ficha de estadísticas», ancho 358, Unidad = KG | HP)
 
@@ -260,6 +261,10 @@ Datos (`HitSummary` de `GET /v2/users/{id}/hits`): `videoUrl` (fotograma), `stat
 `isHidden` (ver H5).
 
 ### C6 — Progreso (`HbImprovementCard` + `HbProgressRow`)
+
+> **Figma del 2026-11-28 (F15.32)**: los marcos Android 02.2 y 08.2 dibujan otra lista (rótulos de disciplina, una
+> tarjeta por ejercicio con la mejora en rojo de marca, la marca del objetivo en la barra y una caja Inicio · Actual ·
+> Objetivo). No está construida: pendiente de diseño y de datos de objetivo (H9, Q12). Lo de abajo es lo construido.
 
 - Tarjeta «MEJORA TOTAL DESDE TU PRIMER HIT» (ajeno: «… SU PRIMER HIT»): «+414» (display, rojo de marca) +
   «kg entre todos los ejercicios» (Body gris).

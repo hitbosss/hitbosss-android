@@ -50,6 +50,7 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.designsystem.theme.hbShadow
 
 /**
  * Pestaña Progreso de mi ficha (profile.md PRF-02.1, C6): 24 bajo las pestañas, la tarjeta de mejora total
@@ -143,9 +144,10 @@ private fun ProgressContentBlock(ui: ProgressUi, own: Boolean) {
 }
 
 /**
- * Tarjeta «Mejora total desde tu primer Hit» (C6): tarjeta plana de radio 12 con padding 16, el título en Label/S/SemiBold
- * `content/secondary`, 8, y la cifra «+414» (Display/L, rojo de marca) con «kg entre todos los ejercicios» (Body/M,
- * `content/secondary`) en la misma línea base.
+ * Tarjeta «Mejora total desde tu primer Hit» (C6): `bg/surface` con borde y sombra Raised, radio 12 y el contenido a
+ * 1 + 16 del borde (el .fig); el título en Label/S/SemiBold `content/secondary`, 8, y la cifra «+414»
+ * (Figure/XL/ExtraBold, rojo de marca) con «kg entre todos los ejercicios» (Body/M, `content/secondary`) a 8, en la
+ * misma línea base.
  */
 @Composable
 fun HbImprovementCard(title: String, value: String, caption: String, modifier: Modifier = Modifier) {
@@ -153,7 +155,9 @@ fun HbImprovementCard(title: String, value: String, caption: String, modifier: M
     Column(
         modifier
             .fillMaxWidth()
+            .hbShadow(HbElevation.Raised, shape)
             .hbElevation(HbElevation.Flat, shape)
+            .padding(HbBorder.thin)
             .padding(HbSpacing.md)
             .semantics(mergeDescendants = true) { },
     ) {
@@ -162,7 +166,7 @@ fun HbImprovementCard(title: String, value: String, caption: String, modifier: M
         Row {
             HbText(
                 value,
-                HbTheme.type.displayL,
+                HbTheme.type.figureXlExtraBold,
                 Modifier.alignByBaseline(),
                 color = HbTheme.colors.contentBrand,
                 maxLines = 1,
@@ -173,7 +177,7 @@ fun HbImprovementCard(title: String, value: String, caption: String, modifier: M
     }
 }
 
-/** Leyenda de las barras: punto `bg/inverse` «Al empezar» y punto rojo de marca «Tu mejora» (Label/S/SemiBold). */
+/** Leyenda de las barras: cuadro de 10 (radio 4) `bg/inverse` «Al empezar» y rojo de marca «Tu mejora» (Label/S/SemiBold). */
 @Composable
 private fun ProgressLegend(own: Boolean) {
     Row(
@@ -192,7 +196,7 @@ private fun ProgressLegend(own: Boolean) {
 @Composable
 private fun LegendItem(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(LEGEND_DOT).background(color, CircleShape))
+        Box(Modifier.size(LEGEND_DOT).background(color, RoundedCornerShape(HbRadius.xs2)))
         Spacer(Modifier.width(HbSpacing.xs))
         HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary, maxLines = 1)
     }
@@ -249,7 +253,7 @@ fun HbProgressRow(
     }
 }
 
-/** Medidas del marco PRF-02.1: barra de 8 y puntos de la leyenda de 10. */
+/** Medidas del marco PRF-02.1: barra de 8 y cuadros de la leyenda de 10. */
 private val BAR_HEIGHT = 8.dp
 private val LEGEND_DOT = 10.dp
 

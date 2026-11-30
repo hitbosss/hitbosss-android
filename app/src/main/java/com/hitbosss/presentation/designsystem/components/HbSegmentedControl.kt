@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
@@ -76,6 +77,8 @@ enum class HbSegmentedType { Segment, Underline }
  * @param modifier el control ocupa todo el ancho que le den.
  * @param showTrack Segment sin el contenedor `bg/subtle` (el selector de rango del detalle de evolución, MTF-10.2, va
  *   «sin contenedor» sobre el fondo gris); misma medida.
+ * @param itemsPadding Underline: margen a cada lado de las opciones, con el divisor a todo el ancho (las pestañas del
+ *   Perfil van a 8 de los bordes, PRF-01.1).
  */
 @Composable
 fun HbSegmentedControl(
@@ -85,6 +88,7 @@ fun HbSegmentedControl(
     modifier: Modifier = Modifier,
     type: HbSegmentedType = HbSegmentedType.Segment,
     showTrack: Boolean = true,
+    itemsPadding: Dp = HbSpacing.none,
 ) {
     require(items.size in MIN_ITEMS..MAX_ITEMS) { "Segmented Control admite de 2 a 4 opciones (ds-actions.md 3.02)" }
     require(selectedIndex in items.indices) { "selectedIndex fuera de las opciones" }
@@ -126,6 +130,7 @@ fun HbSegmentedControl(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = itemsPadding)
                     .hbTabSelection(type, items.size, colors.bgInverse) { position }
                     .then(group),
             ) { options() }

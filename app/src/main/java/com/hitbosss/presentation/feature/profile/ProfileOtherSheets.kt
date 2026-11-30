@@ -112,7 +112,7 @@ private fun ProfileShareLinkSheet(linkDisplay: String, copied: Boolean, onAction
                 HbTheme.type.bodyM,
                 color = HbTheme.colors.contentSecondary,
             )
-            Spacer(Modifier.height(HbSpacing.md))
+            Spacer(Modifier.height(HbSpacing.sm))
             HbTextField(
                 value = linkDisplay,
                 onValueChange = {},
@@ -124,14 +124,14 @@ private fun ProfileShareLinkSheet(linkDisplay: String, copied: Boolean, onAction
                 onTrailingIconClick = { onAction(ProfileAction.ShareLink) },
                 readOnly = true,
             )
-            // Del campo a «Compartir enlace», ≈44 en el marco PRF-09.4: el token más cercano.
-            Spacer(Modifier.height(HbSpacing.xl3))
+            // Del campo a «Compartir enlace», 44 en el .fig (10.5): los 32 de la ayuda oculta del Text Field y 12.
+            Spacer(Modifier.height(HbSpacing.xl2 + HbSpacing.sm))
             HbButton(
                 text = stringResource(R.string.profile_share_link),
                 onClick = { onAction(ProfileAction.ShareLink) },
                 modifier = Modifier.fillMaxWidth().testTag("profile_share_link"),
             )
-            Spacer(Modifier.height(HbSpacing.xs))
+            Spacer(Modifier.height(HbSpacing.sm))
             HbButton(
                 text = stringResource(if (copied) R.string.profile_share_copied else R.string.profile_share_copy),
                 onClick = { onAction(ProfileAction.CopyLink) },

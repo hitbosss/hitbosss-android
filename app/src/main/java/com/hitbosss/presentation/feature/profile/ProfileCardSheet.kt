@@ -149,7 +149,7 @@ fun ProfileCardHost(viewModel: ProfileCardViewModel, card: HbProfileCardContent?
 /**
  * Hoja Compartir perfil (PRF-03.1–03.8), pasiva: Sheet Header «Compartir perfil» + «Cerrar», la vista previa del cromo
  * ([HbProfileCard], 198 × 352, bajo el Sheet Header), 16 debajo cuatro acciones a partes iguales (círculo `bg/muted` de 56 con
- * el icono y la etiqueta Label/S debajo): Stories, WhatsApp, Más y Guardar, y 26 debajo «Copiar enlace» (Secondary, con
+ * el icono y la etiqueta Label/S debajo): Stories, WhatsApp, Más y Guardar, y 24 debajo «Copiar enlace» (Secondary, con
  * el icono de compartir). «Guardar» lleva el Spinner mientras guarda (PRF-03.2, sin reaccionar a toques) y queda
  * «Guardado» en verde (`bg/success-subtle`, `content/success`) hasta cerrar la hoja (PRF-03.3); «Copiar enlace» pasa a
  * «Enlace copiado» con el check (PRF-03.5). [toasts] son los avisos de la hoja, abajo y por encima de su contenido.
@@ -260,9 +260,12 @@ private fun Context.shareCardImage(event: ProfileCardEvent.ShareImage, text: Str
     }
 }
 
-/** Medidas del marco PRF-03.1: el cromo justo bajo el Sheet Header del DS, etiquetas → botón 26, 32 al final. */
+/**
+ * Medidas del .fig (03.2): el cromo justo bajo el Sheet Header del DS; etiquetas → botón 24 (la fila de destinos mide 88:
+ * 8 libres bajo las etiquetas y 16 de hueco), 32 al final.
+ */
 private val CARD_PREVIEW_WIDTH = 198.dp
-private val BUTTON_TOP_GAP = 26.dp
+private val BUTTON_TOP_GAP = HbSpacing.xl
 
 /** El PNG del cromo (C8). */
 internal const val PROFILE_CARD_WIDTH_PX = 1080

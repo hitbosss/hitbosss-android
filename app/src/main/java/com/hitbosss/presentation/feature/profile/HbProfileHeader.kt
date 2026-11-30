@@ -121,10 +121,12 @@ sealed interface HbProfileHeaderContent {
  *   del borde, 44 entre ellos, como el Header del DS); en la de otro, volver (centro a 28), la etiqueta del origen
  *   (Label/M/SemiBold, `content/secondary`, a 60 del borde como el marco PRF-06.1) y los tres puntos (centro a 28 del borde).
  * - **Identidad** (8 debajo): Avatar XL con anillo de marca (104 con el anillo) a 12 del borde y, a 12 de él y centrado
- *   en su alto, el usuario (Display/M), bandera 22 × 16 · 8 · «ES · HOMBRE» (Label/L, `content/secondary`, 8 a cada lado del punto) y las redes
- *   (Botón red social S Blanco, 8 entre ellos; se tocan en 48).
+ *   en su alto, el usuario (Display/M), 8, bandera 22 × 16 · 8 · «ES · HOMBRE» (Label/M/SemiBold, `content/secondary`;
+ *   el punto en `content/tertiary`, 8 a cada lado), 8 y las redes (Botón red social S Blanco, 8 entre ellos; se tocan
+ *   en 48).
  * - **Datos** (16 debajo, 20 al fondo): tres columnas iguales a 16 de los bordes con la etiqueta (Label/S/SemiBold,
- *   `content/secondary`) y, 4 debajo, la cifra (Figure/L) con la unidad (Label/M, `content/secondary`) en su línea base.
+ *   `content/tertiary`) y, 4 debajo, la cifra (Figure/L) con la unidad (Label/M, `content/tertiary`) en su línea base
+ *   (el Stat M del .fig).
  *
  * Medidas sacadas del marco PRF-01.1 (Perfil/Flujo 01): 248 bajo la barra de estado (con la de 40, 288; el marco, 287).
  *
@@ -259,7 +261,7 @@ private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String
             )
             val parts = listOfNotNull(content.countryCode, content.gender)
             if (parts.isNotEmpty()) {
-                Spacer(Modifier.height(HbSpacing.xs2))
+                Spacer(Modifier.height(HbSpacing.xs))
                 // «ES · HOMBRE» con 8 a cada lado del punto (medido en el marco); TalkBack lo lee de una vez.
                 val separator = stringResource(R.string.profile_separator)
                 Row(
@@ -269,8 +271,8 @@ private fun Identity(content: HbProfileHeaderContent.Data, onOpenSocial: (String
                 ) {
                     if (content.countryCode != null) HbFlag(content.countryCode, Modifier.size(FLAG_WIDTH, FLAG_HEIGHT))
                     parts.forEachIndexed { index, part ->
-                        if (index > 0) HbText(separator, HbTheme.type.labelL, color = colors.contentSecondary)
-                        HbText(part, HbTheme.type.labelL, color = colors.contentSecondary, maxLines = 1)
+                        if (index > 0) HbText(separator, HbTheme.type.labelMSemiBold, color = colors.contentTertiary)
+                        HbText(part, HbTheme.type.labelMSemiBold, color = colors.contentSecondary, maxLines = 1)
                     }
                 }
             }
@@ -315,13 +317,13 @@ private fun RowScope.Figure(label: String, figure: HbProfileFigure) {
             .weight(1f)
             .clearAndSetSemantics { contentDescription = "$label: $spoken" },
     ) {
-        HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
+        HbText(label, HbTheme.type.labelSSemiBold, color = colors.contentTertiary, maxLines = 1)
         Spacer(Modifier.height(HbSpacing.xs2))
         Row {
             HbText(figure.value, HbTheme.type.figureL, Modifier.alignByBaseline(), maxLines = 1)
             if (figure.unit != null) {
                 Spacer(Modifier.width(HbSpacing.xs2))
-                HbText(figure.unit, HbTheme.type.labelM, Modifier.alignByBaseline(), color = colors.contentSecondary, maxLines = 1)
+                HbText(figure.unit, HbTheme.type.labelM, Modifier.alignByBaseline(), color = colors.contentTertiary, maxLines = 1)
             }
         }
     }

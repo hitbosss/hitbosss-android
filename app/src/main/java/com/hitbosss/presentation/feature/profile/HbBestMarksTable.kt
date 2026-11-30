@@ -35,6 +35,7 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
+import com.hitbosss.presentation.designsystem.theme.hbShadow
 
 /**
  * Una fila de [HbBestMarksTable] con los textos ya resueltos («—» donde no hay dato).
@@ -53,14 +54,15 @@ data class HbBestMarksRow(
 )
 
 /**
- * Tabla «Mejores marcas» (profile.md C4), solo en mi ficha. Tarjeta `bg/surface` con borde de 1 `border/default` y radio
- * 12, como la Ficha de estadísticas:
+ * Tabla «Mejores marcas» (profile.md C4), solo en mi ficha. Tarjeta `bg/surface` con borde de 1 `border/default`, radio
+ * 12 y sombra Raised (el .fig):
  * - Cabecera de 40 en `bg/subtle`: «EJERCICIO» · [weightHeader] · «HP» · «RK» (Label/S/SemiBold, `content/secondary`;
  *   las tres cifras a la derecha).
- * - Filas de 44 separadas por divisores. Disciplina: nombre en Label/M/Bold `content/brand` y cifras en `content/primary`.
+ * - Filas de 44 separadas por divisores. Disciplina: nombre en Label/M/Bold `content/brand` y cifras en Figure/S/ExtraBold
+ *   `content/primary`.
  *   Ejercicio: nombre en Body/M y cifras en Figure/S, el peso en `content/primary` y HP y RK en `content/secondary`.
- * - Columnas medidas en el Figma: a 16 del borde por dentro; el peso acaba a 108 del borde derecho de la cifra de RK,
- *   los HP a 44. Sin chevron ni toque (no dibujado).
+ * - Columnas del .fig: a 16 del borde por dentro; peso y HP de 64 y RK de 44, el nombre ocupa el resto. Sin chevron ni
+ *   toque (no dibujado).
  */
 @Composable
 fun HbBestMarksTable(
@@ -76,6 +78,7 @@ fun HbBestMarksTable(
     Column(
         modifier
             .fillMaxWidth()
+            .hbShadow(HbElevation.Raised, shape)
             .hbElevation(HbElevation.Flat, shape)
             // Recorta el fondo de la cabecera a las esquinas de la tarjeta (hbElevation no recorta).
             .clip(shape)
@@ -109,10 +112,11 @@ fun HbBestMarksTable(
             ) {
                 val figure = HbTheme.type.figureS
                 if (row.isDiscipline) {
+                    val subtotal = HbTheme.type.figureSExtraBold
                     Cell(row.name, HbTheme.type.labelMBold, colors.contentBrand, Modifier.weight(1f), TextAlign.Start)
-                    Cell(row.weight, figure, colors.contentPrimary, Modifier.width(WEIGHT_WIDTH))
-                    Cell(row.hitPoints, figure, colors.contentPrimary, Modifier.width(HIT_POINTS_WIDTH))
-                    Cell(row.position, figure, colors.contentPrimary, Modifier.width(RANK_WIDTH))
+                    Cell(row.weight, subtotal, colors.contentPrimary, Modifier.width(WEIGHT_WIDTH))
+                    Cell(row.hitPoints, subtotal, colors.contentPrimary, Modifier.width(HIT_POINTS_WIDTH))
+                    Cell(row.position, subtotal, colors.contentPrimary, Modifier.width(RANK_WIDTH))
                 } else {
                     Cell(row.name, HbTheme.type.bodyM, colors.contentPrimary, Modifier.weight(1f), TextAlign.Start, maxLines = 2)
                     Cell(row.weight, figure, colors.contentPrimary, Modifier.width(WEIGHT_WIDTH))
@@ -139,7 +143,7 @@ private fun Cell(
 /** Medidas del marco PRF-01.1: cabecera 40, filas 44 (45 con el divisor), columnas de cifras. */
 private val HEADER_HEIGHT = 40.dp
 private val ROW_HEIGHT = 44.dp
-private val WEIGHT_WIDTH: Dp = 80.dp
+private val WEIGHT_WIDTH: Dp = 64.dp
 private val HIT_POINTS_WIDTH: Dp = 64.dp
 private val RANK_WIDTH: Dp = 44.dp
 

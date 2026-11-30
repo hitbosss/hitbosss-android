@@ -167,7 +167,7 @@ private fun DistributionBar(shares: List<HbDisciplineShare>) {
     }
 }
 
-/** Leyenda en 3 columnas iguales con 8 de hueco: punto Ø8 · 4 · nombre (Label/S) y debajo el porcentaje (Figure/S). */
+/** Leyenda en 3 columnas iguales con 8 de hueco: punto Ø8 · 4 · nombre (Label/S) y debajo el porcentaje (Title/S). */
 @Composable
 private fun Legend(shares: List<HbDisciplineShare>) {
     val colors = HbTheme.colors
@@ -187,7 +187,7 @@ private fun Legend(shares: List<HbDisciplineShare>) {
                         Spacer(Modifier.width(HbSpacing.xs2))
                         HbText(names.getValue(share.discipline), HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = 1)
                     }
-                    HbText(percents[index], HbTheme.type.figureS, color = colors.contentPrimary, maxLines = 1)
+                    HbText(percents[index], HbTheme.type.titleS, color = colors.contentPrimary, maxLines = 1)
                 }
             }
         }

@@ -442,10 +442,10 @@ private val PREVIEW_RADIUS = 16.dp
 private val FRAME_INSET_X = 14.dp
 private val FRAME_INSET_Y = 18.dp
 private val FRAME_WIDTH = 4.dp
-private val FRAME_RADIUS = 21.dp
+private val FRAME_RADIUS = 22.dp
 private val INNER_WIDTH = 324.dp
 
-private val PHOTO_HEIGHT = 353.dp
+private val PHOTO_HEIGHT = 352.dp
 private const val FADE_START = 0.6f
 private const val FADE_END = 0.89f
 private val INITIALS_TOP = 70.dp
@@ -469,7 +469,7 @@ private val STATS_PADDING = 6.dp
 private val DIVIDER_WIDTH = 1.dp
 private val STAT_LABEL_BASELINE = 15.5.dp
 private val STAT_VALUE_BASELINE = 46.5.dp
-private val STAT_UNIT_GAP = 4.dp
+private val STAT_UNIT_GAP = 3.dp
 
 private val LINE_TOP = 422.dp
 private val LINE_WIDTH = 260.dp

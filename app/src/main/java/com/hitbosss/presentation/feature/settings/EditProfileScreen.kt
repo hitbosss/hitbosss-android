@@ -356,7 +356,7 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
             SectionTitle(stringResource(R.string.settings_edit_social_section), Modifier.weight(1f))
             HbText(
                 stringResource(R.string.settings_edit_social_count, state.socialCount, MAX_SOCIALS),
-                HbTheme.type.labelS,
+                HbTheme.type.labelSSemiBold,
                 color = HbTheme.colors.contentTertiary,
                 modifier = Modifier.testTag(EDIT_PROFILE_SOCIAL_COUNT_TAG),
             )
@@ -450,12 +450,12 @@ private fun EditProfileForm(state: EditProfileUiState, onAction: (EditProfileAct
     }
 }
 
-/** Título de grupo (Label/S `content/tertiary`, sin caja, como los de Ajustes: el Figma no pinta la ficha Section Header). */
+/** Título de grupo (Label/S/SemiBold `content/tertiary`, sin caja: el Figma no pinta la ficha Section Header). */
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     HbText(
         text,
-        HbTheme.type.labelS,
+        HbTheme.type.labelSSemiBold,
         color = HbTheme.colors.contentTertiary,
         modifier = modifier.semantics { heading() },
     )
@@ -498,14 +498,15 @@ private fun PhotoRow(state: EditProfileUiState, onAction: (EditProfileAction) ->
                 .weight(1f)
                 .padding(top = avatarTop),
         ) {
-            HbText(stringResource(R.string.settings_edit_photo_title), HbTheme.type.bodyLSemiBold)
+            HbText(stringResource(R.string.settings_edit_photo_title), HbTheme.type.bodyMSemiBold)
+            Spacer(Modifier.height(HbSpacing.xs2))
             HbText(
                 stringResource(R.string.settings_edit_photo_note),
-                HbTheme.type.bodyM,
-                color = colors.contentTertiary,
+                HbTheme.type.bodyS,
+                color = colors.contentSecondary,
             )
         }
-        Spacer(Modifier.width(HbSpacing.xs))
+        Spacer(Modifier.width(HbSpacing.md))
         Box(Modifier.height(actionsHeight), contentAlignment = Alignment.Center) {
             // Los botones S reservan 48 de alto para el toque: el hueco visible entre los dos es 4.
             val touchInset = (LocalMinimumInteractiveComponentSize.current - HbButtonSize.S.height) / 2

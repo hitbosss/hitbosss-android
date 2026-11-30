@@ -134,7 +134,7 @@ private fun LazyListScope.loadedHits(
         is HitsView.NoResults -> {
             item(key = "hitsChips") { HitsChips(state, onAction) }
             item(key = "hitsNoResults") {
-                TabMessage(emptyMinHeight - CHIPS_ROW_HEIGHT - HbSpacing.sm - HbSpacing.xs2) {
+                TabMessage(emptyMinHeight - CHIPS_ROW_HEIGHT - HbSpacing.md - HbSpacing.sm) {
                     val discipline = stringResource(view.sport.disciplineName())
                     HbEmptyState(
                         type = HbEmptyStateType.NoResults,
@@ -198,6 +198,8 @@ private fun LazyListScope.loadedHits(
                     }
                 }
             }
+            // 32 al final (PRF-01.3): los 12 de debajo de la última fila y 20 más.
+            item(key = "hitsBottom") { Spacer(Modifier.height(HbSpacing.lg)) }
         }
     }
 }
@@ -286,8 +288,8 @@ internal fun HitCell(hit: HitSummary, modifier: Modifier, onLongClick: ((IntRect
 /**
  * Miniatura de Hit (profile.md C5): tarjeta 9:16 de radio 8 con el fotograma del vídeo al 50 % (B36; Coil con
  * `VideoFrameDecoder`, caché de disco del cargador de la app), Tag arriba a la izquierda (inset 8: «En ranking» rojo de
- * marca, «Superado» claro), y abajo a la izquierda, sobre un degradado oscuro, el peso en Figure/S blanco. Debajo, el
- * nombre corto del ejercicio (Label/S/Bold) y la fecha (Label/S, `content/secondary`). Sobre el vídeo los colores son
+ * marca, «Superado» claro), y abajo a la izquierda, sobre un degradado oscuro, el peso en Figure/S/ExtraBold blanco.
+ * Debajo, el nombre corto del ejercicio (Label/S/Bold) y la fecha (Label/S, `content/tertiary`). Sobre el vídeo los colores son
  * los del tema claro en los dos temas (el vídeo siempre es oscuro); sin vídeo o mientras carga, fondo `bg/inverse`.
  * Se toca entera (abre Ver Hit) y TalkBack la lee de una vez con [description].
  *
@@ -337,7 +339,7 @@ fun HbHitThumbnail(
                     )
                     HbText(
                         text = weight,
-                        style = HbTheme.type.figureS,
+                        style = HbTheme.type.figureSExtraBold,
                         color = HbTheme.colors.contentInverse,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -348,12 +350,16 @@ fun HbHitThumbnail(
             Spacer(Modifier.height(HbSpacing.xs2))
             HbText(exercise, HbTheme.type.labelSBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(HbSpacing.xs2))
-            HbText(date, HbTheme.type.labelS, color = HbTheme.colors.contentSecondary, maxLines = 1)
+            HbText(date, HbTheme.type.labelS, color = HbTheme.colors.contentTertiary, maxLines = 1)
         }
     }
 }
 
-/** Chips Todos · En ranking · Superados y el botón de filtrar (S, negro, con Badge de las disciplinas marcadas). */
+/**
+ * Chips Todos · En ranking · Superados y el botón de filtrar (S, negro, con Badge de las disciplinas marcadas): fila de
+ * 36 a 16 de las pestañas y 12 por debajo (con los 12 del título de sección, 24 hasta su texto, PRF-01.3). Las zonas
+ * táctiles de 48 sobresalen de la fila sin ocupar sitio.
+ */
 @Composable
 private fun HitsChips(state: ProfileUiState, onAction: (ProfileAction) -> Unit) {
     val active = state.sportFilter.size
@@ -361,7 +367,7 @@ private fun HitsChips(state: ProfileUiState, onAction: (ProfileAction) -> Unit) 
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = HbSpacing.sm, bottom = HbSpacing.xs2)
+            .padding(top = HbSpacing.md, bottom = HbSpacing.sm)
             .height(CHIPS_ROW_HEIGHT)
             .padding(horizontal = HbSpacing.screenHorizontal),
         verticalAlignment = Alignment.CenterVertically,
@@ -395,14 +401,14 @@ private fun HitsChip.label(): Int = when (this) {
     HitsChip.Beaten -> R.string.profile_hits_chip_beaten
 }
 
-/** Título de sección («En ranking · 9 Hits», con su línea) y la descripción en Body/S `content/secondary`. */
+/** Título de sección («En ranking · 9 Hits», con su línea) y la descripción en Body/S `content/secondary`; 12 hasta la rejilla. */
 @Composable
 private fun HitsSectionTitle(title: String, description: String) {
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = HbSpacing.screenHorizontal)
-            .padding(bottom = HbSpacing.xs),
+            .padding(bottom = HbSpacing.sm),
     ) {
         ProfileSectionTitle(title)
         HbText(description, HbTheme.type.bodyS, color = HbTheme.colors.contentSecondary)
@@ -434,7 +440,7 @@ private fun HitsSkeleton() {
             .padding(horizontal = HbSpacing.screenHorizontal),
     ) {
         Row(
-            Modifier.padding(top = HbSpacing.sm, bottom = HbSpacing.xs2).height(CHIPS_ROW_HEIGHT),
+            Modifier.padding(top = HbSpacing.md, bottom = HbSpacing.sm).height(CHIPS_ROW_HEIGHT),
             horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -541,11 +547,11 @@ private val ThumbnailScrim = Brush.verticalGradient(
 private const val THUMBNAIL_SCRIM_START = 0.55f
 private const val THUMBNAIL_SCRIM_ALPHA = 0.56f
 
-/** Medidas del marco PRF-01.3: miniatura 9:16, fotograma al 50 % (B36), rejilla de 3, fila de chips de 48 (12 por encima y 4 por debajo). */
+/** Medidas del marco PRF-01.3: miniatura 9:16, fotograma al 50 % (B36), rejilla de 3, fila de chips de 36 (16 por encima y 12 por debajo). */
 private const val THUMBNAIL_RATIO = 9f / 16f
 private const val THUMBNAIL_FRAME = 0.5
 private const val GRID_COLUMNS = 3
-private val CHIPS_ROW_HEIGHT = 48.dp
+private val CHIPS_ROW_HEIGHT = 36.dp
 
 /** Pie de Superados: el Spinner M (24) con 16 arriba y abajo. */
 private val LOAD_MORE_FOOTER_HEIGHT = 56.dp

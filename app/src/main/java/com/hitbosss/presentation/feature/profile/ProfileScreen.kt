@@ -517,11 +517,15 @@ private fun LoadedProfile(
     }
 }
 
-/** Pestañas Resumen · Hits · Progreso (C2): Segmented Control Underline a todo el ancho (la ficha manda: 45 de alto). */
+/**
+ * Pestañas Resumen · Hits · Progreso (C2): Segmented Control Underline (la ficha manda: 45 de alto) sobre `bg/surface`,
+ * con las opciones a 8 de los bordes y el divisor a todo el ancho (marco PRF-01.1, «Pestañas»).
+ */
 @Composable
 private fun ProfileTabs(selected: ProfileTab, onAction: (ProfileAction) -> Unit, modifier: Modifier = Modifier) {
     HbSegmentedControl(
-        modifier = modifier,
+        modifier = modifier.background(HbTheme.colors.bgSurface),
+        itemsPadding = HbSpacing.xs,
         items = listOf(
             stringResource(R.string.profile_tab_summary),
             stringResource(R.string.profile_tab_hits),
