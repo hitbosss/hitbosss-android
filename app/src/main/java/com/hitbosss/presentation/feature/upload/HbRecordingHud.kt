@@ -54,8 +54,10 @@ enum class HbRecordingStep { Plates, Lift }
  * Sin [step] es la cámara en espera tras aceptar la guía (F15.21, sin dibujo): sin marco rojo, sin píldoras ni barra de
  * progreso (no se graba), con la rejilla, ←, cambiar cámara y el Botón grabar en «Empezar grabación».
  *
- * Medidas del Figma (marco de 390 × 844): fila de arriba centrada a 72, píldoras de 26 de alto con 12 / 16 de margen
- * interior, píldora del paso centrada a 125; barra de 3 a 16 de los lados con 8 entre tramos, 20 por encima del botón.
+ * Medidas del .fig (marco de 390 × 844): fila de arriba centrada a 72, píldoras de 27 de alto con 12 / 16 de margen
+ * interior, píldora del paso a 16 de la fila; barra de 3 a 16 de los lados con 8 entre tramos, 20 por encima del botón.
+ * Velos de la pantalla (los degradados de `#111111` del .fig, en todos los estados): arriba del 75 % a nada en el 22 %
+ * del alto; abajo de nada en el 60 % al 90 % en el 95 %.
  */
 @Composable
 internal fun HbRecordingHud(
@@ -71,7 +73,7 @@ internal fun HbRecordingHud(
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val frame = if (step != null) Modifier.recordingFrame(colors.bgBrand) else Modifier
-        Box(modifier.fillMaxSize().then(frame).recordingGrid(colors.contentPrimary)) {
+        Box(modifier.fillMaxSize().recordingScrims(colors.bgCanvas).then(frame).recordingGrid(colors.contentPrimary)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -115,7 +117,7 @@ internal fun HbRecordingHud(
 
 /**
  * Lo de abajo del HUD, en el mismo sitio en espera y en los dos pasos: [progress] (o su hueco), 20 y el Botón
- * grabar con su etiqueta, a 16 de la barra del sistema. Con un degradado oscuro detrás para que se lea sobre la cámara.
+ * grabar con su etiqueta, a 16 de la barra del sistema (el velo oscuro lo pinta el HUD).
  */
 @Composable
 internal fun RecordControls(
@@ -127,7 +129,6 @@ internal fun RecordControls(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, HbTheme.colors.bgOverlay)))
             .navigationBarsPadding()
             .padding(top = HbSpacing.xl5, bottom = HbSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -181,7 +182,19 @@ private fun StepProgress(step: HbRecordingStep) {
     }
 }
 
-/** Marco rojo de 1 con resplandor interior que se apaga a [GLOW] de cada borde. */
+/** Velos de arriba y abajo de la pantalla de grabación (.fig «Pantalla / Grabar»). */
+private fun Modifier.recordingScrims(base: Color): Modifier = drawBehind {
+    drawRect(Brush.verticalGradient(0f to base.copy(alpha = TOP_SCRIM_ALPHA), TOP_SCRIM_END to Color.Transparent))
+    drawRect(
+        Brush.verticalGradient(
+            BOTTOM_SCRIM_START to Color.Transparent,
+            BOTTOM_SCRIM_END to base.copy(alpha = BOTTOM_SCRIM_ALPHA),
+            1f to base.copy(alpha = BOTTOM_SCRIM_ALPHA),
+        ),
+    )
+}
+
+/** Marco rojo de [FRAME_WIDTH] con el halo interior del .fig (20 % de marca que se apaga a [GLOW] de cada borde). */
 private fun Modifier.recordingFrame(brand: Color): Modifier = this
     .drawBehind {
         val glow = GLOW.toPx()
@@ -199,7 +212,7 @@ private fun Modifier.recordingFrame(brand: Color): Modifier = this
             size = Size(glow, size.height),
         )
     }
-    .border(HbBorder.thin, brand)
+    .border(FRAME_WIDTH, brand)
 
 /** Rejilla 3×3 a todo el marco: líneas finas blancas al 30 %. */
 private fun Modifier.recordingGrid(line: Color): Modifier = drawBehind {
@@ -213,14 +226,20 @@ private fun Modifier.recordingGrid(line: Color): Modifier = drawBehind {
     }
 }
 
-private val PILL_HEIGHT = 26.dp
+private val PILL_HEIGHT = 27.dp
 private val REC_DOT = 8.dp
 
 /** De la fila de arriba (48) a la píldora del paso: centros a 72 y 125. */
 private val STEP_PILL_GAP = 16.dp
 private val PROGRESS_HEIGHT = 3.dp
-private val GLOW = 24.dp
-private const val GLOW_ALPHA = 0.4f
+private val GLOW = 56.dp
+private const val GLOW_ALPHA = 0.2f
+private val FRAME_WIDTH = 1.5.dp
+private const val TOP_SCRIM_ALPHA = 0.75f
+private const val TOP_SCRIM_END = 0.22f
+private const val BOTTOM_SCRIM_START = 0.6f
+private const val BOTTOM_SCRIM_END = 0.95f
+private const val BOTTOM_SCRIM_ALPHA = 0.9f
 private const val GRID_ALPHA = 0.3f
 
 @Preview(name = "Paso 1", widthDp = 390, heightDp = 844)

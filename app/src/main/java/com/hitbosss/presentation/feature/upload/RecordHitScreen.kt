@@ -19,6 +19,7 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -303,7 +304,7 @@ private fun RecordGuide(onAction: (RecordHitAction) -> Unit) {
                     Icon(
                         painter = painterResource(HbIcons.VideocamFill),
                         contentDescription = null,
-                        modifier = Modifier.padding(top = HbSpacing.xs3).size(NOTE_ICON),
+                        modifier = Modifier.size(NOTE_ICON),
                         tint = colors.contentBrand,
                     )
                     HbText(
@@ -322,8 +323,8 @@ private fun RecordGuide(onAction: (RecordHitAction) -> Unit) {
                 Box(
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(HbBorder.thin)
-                        .height(HbSpacing.xl)
+                        .width(HbBorder.thick)
+                        .height(HbSpacing.lg)
                         .background(colors.borderStrong),
                 )
                 StepCard(
@@ -345,24 +346,28 @@ private fun RecordGuide(onAction: (RecordHitAction) -> Unit) {
     }
 }
 
-/** Tarjeta de un paso de la guía: miniatura de 72 × 128, tag «Paso n», título y descripción. */
+/**
+ * Tarjeta de un paso de la guía (.fig): radio 24, borde `border/default` de 1 por dentro, 12 de margen (más el borde),
+ * miniatura de 72 × 128 con radio 12, tag «Paso n», título y descripción.
+ */
 @Composable
 private fun StepCard(number: Int, @DrawableRes image: Int, title: String, text: String) {
     val colors = HbTheme.colors
-    val shape = RoundedCornerShape(STEP_CARD_RADIUS)
+    val shape = RoundedCornerShape(HbRadius.xl)
     Row(
         Modifier
             .fillMaxWidth()
-            .height(STEP_CARD_HEIGHT)
             .clip(shape)
             .background(colors.bgSurface)
-            .padding(HbSpacing.sm),
+            .border(HbBorder.thin, colors.borderDefault, shape)
+            .padding(HbBorder.thin)
+            .padding(start = HbSpacing.sm, top = HbSpacing.sm, bottom = HbSpacing.sm, end = HbSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.md),
     ) {
         Image(
             painter = painterResource(image),
             contentDescription = null,
-            modifier = Modifier.size(STEP_IMAGE_WIDTH, STEP_IMAGE_HEIGHT).clip(RoundedCornerShape(HbRadius.xs)),
+            modifier = Modifier.size(STEP_IMAGE_WIDTH, STEP_IMAGE_HEIGHT).clip(RoundedCornerShape(HbRadius.sm)),
             contentScale = ContentScale.Crop,
         )
         Column {
@@ -448,9 +453,7 @@ private fun VideoRecordEvent.toAction(file: File): RecordHitAction? {
 
 private const val TAG = "HitbosssRecord"
 
-/** Miniatura de cada paso (72 × 128, radio 8) y la tarjeta (150 de alto, radio ≈ 20). */
+/** Miniatura de cada paso (72 × 128; la tarjeta mide 1 + 12 + 128 + 12 + 1 = 154) y la cámara de la nota (22). */
 private val STEP_IMAGE_WIDTH = 72.dp
 private val STEP_IMAGE_HEIGHT = 128.dp
-private val STEP_CARD_HEIGHT = 150.dp
-private val STEP_CARD_RADIUS = 20.dp
-private val NOTE_ICON = 20.dp
+private val NOTE_ICON = 22.dp

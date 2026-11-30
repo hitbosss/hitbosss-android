@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -81,7 +82,7 @@ fun HbTrimTimeline(
             modifier
                 .fillMaxWidth()
                 .height(HEIGHT)
-                .background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))
+                .background(colors.bgMedia, RoundedCornerShape(HbRadius.sm))
                 .padding(INSET)
                 .testTag("trim_timeline"),
         ) {
@@ -97,9 +98,10 @@ fun HbTrimTimeline(
             val innerShape = RoundedCornerShape(HbRadius.xs)
 
             // Miniaturas.
-            Box(Modifier.fillMaxSize().clip(innerShape).background(colors.bgMuted)) {
+            Box(Modifier.fillMaxSize().clip(innerShape).background(if (frames.isEmpty()) colors.bgMuted else colors.bgMedia)) {
                 if (frames.isNotEmpty()) {
-                    Row(Modifier.fillMaxSize()) {
+                    // Fotogramas separados por 2 (.fig): entre ellos se ve el fondo de la tira.
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs3)) {
                         frames.forEach { frame ->
                             Image(frame, null, Modifier.weight(1f).fillMaxHeight(), contentScale = ContentScale.Crop)
                         }
@@ -193,7 +195,7 @@ private fun Handle(
                 .background(colors.contentPrimary, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(GRIP_WIDTH, GRIP_HEIGHT).background(colors.bgSubtle, CircleShape))
+            Box(Modifier.size(GRIP_WIDTH, GRIP_HEIGHT).background(colors.bgMedia, CircleShape))
         }
     }
 }
@@ -237,8 +239,8 @@ private val MARKER_WIDTH = 3.dp
 private val DOT_SIZE = 12.dp
 private val DOT_RING = 2.dp
 
-/** El punto sobresale por arriba del borde de la tira, como en el Figma (centro ≈ 2 por encima del borde interior). */
-private val DOT_OFFSET_Y: Dp = -(DOT_SIZE / 2 + DOT_RING + 2.dp)
+/** El punto (16 con el anillo) empieza 8 por encima del borde interior de la tira, como en el .fig. */
+private val DOT_OFFSET_Y: Dp = -HbSpacing.xs
 private val TOUCH_WIDTH = 32.dp
 private const val MIN_DURATION = 0.001
 

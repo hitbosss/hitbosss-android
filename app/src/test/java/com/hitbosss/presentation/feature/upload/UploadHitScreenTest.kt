@@ -15,13 +15,17 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.WeightUnit
@@ -192,5 +196,50 @@ class UploadHitScreenTest {
 
         assertEquals(1, howToClicks)
         assertEquals(1, pendingClicks)
+    }
+
+    @Test
+    fun `la zona tactil de la i mide 48x48 y no pisa el tile de Barra`() {
+        setScreen(state())
+
+        // Los límites que ve TalkBack (los de toque, con la ampliación mínima de Compose incluida).
+        val info = compose.onNodeWithTag(UPLOAD_INFO_TAG).fetchSemanticsNode().touchBoundsInRoot
+        val bar = compose.onNodeWithTag(UPLOAD_BAR_TAG).fetchSemanticsNode().touchBoundsInRoot
+        val px48 = with(compose.density) { 48.dp.toPx() }
+        assertEquals("ancho de la zona de la «i»", px48, info.width, 1f)
+        assertEquals("alto de la zona de la «i»", px48, info.height, 1f)
+        assertTrue("la «i» acaba donde empiezan los tiles: ${info.bottom} > ${bar.top}", info.bottom <= bar.top + 0.5f)
+
+        // Un toque en el borde de abajo de la zona (fuera de lo que se ve) abre la ayuda.
+        compose.onRoot().performTouchInput { click(Offset(info.center.x, info.bottom - 2f)) }
+        assertEquals(listOf<UploadHitAction>(UploadHitAction.OpenWeightHelp), actions)
+    }
+
+    @Test
+    fun `con Barra enfocada un toque en su borde de arriba bajo la i no abre la ayuda`() {
+        setScreen(state())
+        compose.onNodeWithTag(UPLOAD_BAR_TAG).performClick()
+        compose.waitForIdle()
+        actions.clear()
+
+        val info = compose.onNodeWithTag(UPLOAD_INFO_TAG).fetchSemanticsNode().touchBoundsInRoot
+        val bar = compose.onNodeWithTag(UPLOAD_BAR_TAG).fetchSemanticsNode().touchBoundsInRoot
+        val y = bar.top + with(compose.density) { 2.dp.toPx() }
+        compose.onRoot().performTouchInput { click(Offset(info.center.x.coerceAtMost(bar.right - 1f), y)) }
+        compose.waitForIdle()
+
+        assertTrue("el toque en el tile de Barra no abre la ayuda: $actions", UploadHitAction.OpenWeightHelp !in actions)
+    }
+
+    @Test
+    fun `la zona de Guardar como registro no pisa Grabar Hit`() {
+        setScreen(state())
+
+        val record = compose.onNodeWithTag(UPLOAD_RECORD_TAG).getUnclippedBoundsInRoot()
+        // Zona táctil real de «Guardar como registro» (la que ve TalkBack) frente al borde visible de «Grabar Hit».
+        val zoneTop = with(compose.density) {
+            compose.onNodeWithTag(UPLOAD_SAVE_RECORD_TAG).fetchSemanticsNode().touchBoundsInRoot.top.toDp()
+        }
+        assertTrue("la zona de «Guardar como registro» empieza bajo «Grabar Hit»: $zoneTop < ${record.bottom}", zoneTop >= record.bottom)
     }
 }

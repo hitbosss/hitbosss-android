@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbPalette
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -172,9 +174,12 @@ fun ReviewHitScreen(
             type = HbHeaderType.Nav,
             onBack = { onAction(ReviewHitAction.Back) },
         )
-        // La previsualización ocupa lo que quede hasta 278 × 496; en pantallas más altas el hueco sobrante va encima del
-        // botón (como los 50 del Figma).
-        Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // La previsualización (4 bajo la cabecera) ocupa lo que quede hasta 279 × 496; en pantallas más altas el hueco
+        // sobrante va encima del botón (como los 50 del Figma).
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(top = HbSpacing.xs2),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             ReviewPreview(
                 state = state,
                 video = player,
@@ -250,7 +255,7 @@ private fun ReviewPreview(
         Box(
             modifier
                 .clip(RoundedCornerShape(HbRadius.md))
-                .background(colors.bgCanvas)
+                .background(colors.bgMedia)
                 .then(
                     if (video != null && !video.isLoading && !video.failed) {
                         Modifier.clickable(
@@ -267,6 +272,7 @@ private fun ReviewPreview(
                 .testTag("review_preview"),
         ) {
             video?.Frame(Modifier.matchParentSize())
+            Box(Modifier.fillMaxWidth().height(TOP_SCRIM_HEIGHT).background(TopScrim))
             // Editar inicio: sin título hasta saber qué Hit es (antes de que llegue, no hay desglose).
             if (!loading || state.load.isNotEmpty()) PreviewTitle(state)
             when {
@@ -291,31 +297,35 @@ private fun ReviewPreview(
     }
 }
 
-/** Disciplina, ejercicio y peso, arriba a la izquierda (como en el visor; el peso en lugar del puesto). */
+/** Disciplina, ejercicio y peso (Label/L/SemiBold), arriba a la izquierda, separados por 2 (.fig). */
 @Composable
 private fun BoxScope.PreviewTitle(state: ReviewHitUiState) {
-    Column(Modifier.align(Alignment.TopStart).padding(HbSpacing.md)) {
+    Column(
+        Modifier.align(Alignment.TopStart).padding(HbSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(HbSpacing.xs3),
+    ) {
         HbText(stringResource(state.sport.disciplineRes()), HbTheme.type.labelSSemiBold, maxLines = 1)
-        Spacer(Modifier.height(HbSpacing.xs2))
         HbText(stringResource(heroTitleRes(state.sport, state.exercise)), HbTheme.type.displayL, maxLines = 2)
-        HbText(formatWeight(state.total, hbResourceLocale()), HbTheme.type.titleM, maxLines = 1)
+        HbText(formatWeight(state.total, hbResourceLocale()), HbTheme.type.labelLSemiBold, maxLines = 1)
     }
 }
 
-/** Columna de acciones: «Peso» y, atenuados (aún no se publica), compartir y denunciar. */
+/**
+ * Columna de acciones (.fig): «Peso» (icono, 2, Label/S/SemiBold; zona de 48 sin ocupar sitio) y, atenuados al 40 %
+ * (aún no se publica), compartir y denunciar; 20 entre ellas, a 12 del borde derecho y 40 del inferior.
+ */
 @Composable
 private fun PreviewActions(onCheckWeight: () -> Unit, modifier: Modifier) {
     val colors = HbTheme.colors
     Column(
-        modifier.padding(end = ACTIONS_END, bottom = ACTIONS_BOTTOM),
+        modifier.padding(end = HbSpacing.sm, bottom = HbSpacing.xl3),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ACTIONS_SPACING),
+        verticalArrangement = Arrangement.spacedBy(HbSpacing.lg),
     ) {
         val label = stringResource(R.string.hit_detail_action_weight)
         Column(
             Modifier
-                .widthIn(min = TOUCH_SIZE)
-                .heightIn(min = TOUCH_SIZE)
+                .touchTargetOverflow()
                 .clip(RoundedCornerShape(HbRadius.xs))
                 .clickable(role = Role.Button, onClick = onCheckWeight)
                 .testTag("review_action_weight")
@@ -324,14 +334,17 @@ private fun PreviewActions(onCheckWeight: () -> Unit, modifier: Modifier) {
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(painterResource(HbIcons.WeightCheck), null, Modifier.size(ACTION_ICON), tint = colors.contentPrimary)
-            Spacer(Modifier.height(HbSpacing.xs2))
-            HbText(label, HbTheme.type.labelSBold, maxLines = 1)
+            Spacer(Modifier.height(HbSpacing.xs3))
+            HbText(label, HbTheme.type.labelSSemiBold, maxLines = 1)
         }
         // Compartir y denunciar no hacen nada en la revisión: dibujo atenuado, fuera de la accesibilidad.
         listOf(HbIcons.ShareFill, HbIcons.FlagFill).forEach { icon ->
-            Box(Modifier.size(TOUCH_SIZE).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), null, Modifier.size(ACTION_ICON), tint = colors.contentTertiary)
-            }
+            Icon(
+                painterResource(icon),
+                null,
+                Modifier.size(ACTION_ICON).clearAndSetSemantics { },
+                tint = colors.contentPrimary.copy(alpha = DISABLED_ALPHA),
+            )
         }
     }
 }
@@ -350,7 +363,7 @@ private fun PreviewTime(timeline: ReviewTimeline?, video: ReviewVideo?, modifier
         Spacer(Modifier.height(HbSpacing.xs))
         Canvas(Modifier.fillMaxWidth().height(PROGRESS_HEIGHT)) {
             val corner = CornerRadius(size.height / 2)
-            drawRoundRect(colors.contentPrimary.copy(alpha = TRACK_ALPHA), cornerRadius = corner)
+            drawRoundRect(colors.contentOnMedia.copy(alpha = TRACK_ALPHA), cornerRadius = corner)
             val width = size.width * (video?.progress() ?: 0f).coerceIn(0f, 1f)
             if (width > 0f) drawRoundRect(colors.bgBrand, size = Size(width, size.height), cornerRadius = corner)
         }
@@ -381,8 +394,8 @@ private fun StartRow(liftStart: Double?, enabled: Boolean, onStep: (Int) -> Unit
             Modifier.semantics(mergeDescendants = true) { contentDescription = "$label $value" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            HbText(label, HbTheme.type.labelM, color = HbTheme.colors.contentSecondary, maxLines = 1)
-            HbText(value, HbTheme.type.figureM, maxLines = 1, modifier = Modifier.testTag("review_start_value"))
+            HbText(label, HbTheme.type.labelSSemiBold, color = HbTheme.colors.contentSecondary, maxLines = 1)
+            HbText(value, HbTheme.type.figureMExtraBold, maxLines = 1, modifier = Modifier.testTag("review_start_value"))
         }
         HbButton(
             text = stringResource(R.string.upload_review_plus_second),
@@ -401,20 +414,21 @@ internal fun clock(seconds: Double): String {
     return String.format(Locale.ROOT, "%d:%02d", total / SECONDS_PER_MINUTE, total % SECONDS_PER_MINUTE)
 }
 
-/** Medidas del Figma (UPL-09.6): previsualización 278 × 496, línea de tiempo 64, 50 hasta el botón. */
+/** Medidas del .fig (UPL-09.6): previsualización 279 × 496, línea de tiempo 64, 48 hasta el botón. */
 private val PREVIEW_HEIGHT = 496.dp
-private const val PREVIEW_ASPECT = 278f / 496f
+private const val PREVIEW_ASPECT = 279f / 496f
 private val TIMELINE_HEIGHT = 64.dp
 private val BUTTON_GAP = 48.dp
 private val PLAY_ICON = 48.dp
 private val ACTION_ICON = 24.dp
-private val TOUCH_SIZE = 48.dp
-private val ACTIONS_END = 2.dp
-private val ACTIONS_BOTTOM = 28.dp
-private val ACTIONS_SPACING = 0.dp
+private const val DISABLED_ALPHA = 0.4f
 private val PROGRESS_HEIGHT = 3.dp
 private val PROGRESS_BOTTOM = 20.dp
-private const val TRACK_ALPHA = 0.3f
+private const val TRACK_ALPHA = 0.24f
+
+/** «Degradado superior» del .fig: 170 de alto, negro puro del 70 % a nada. */
+private val TOP_SCRIM_HEIGHT = 170.dp
+private val TopScrim = Brush.verticalGradient(listOf(HbPalette.ScrimBlack.copy(alpha = 0.7f), Color.Transparent))
 private const val SECONDS_PER_MINUTE = 60
 
 /** Que 13,9999 s (coma flotante) se lea 0:14. */

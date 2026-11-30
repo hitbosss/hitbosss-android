@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
@@ -54,10 +56,12 @@ import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.LoadPart
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
 import com.hitbosss.presentation.designsystem.components.HbExerciseSelector
+import com.hitbosss.presentation.designsystem.components.HbHeaderType
 import com.hitbosss.presentation.designsystem.components.HbIconButton
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
@@ -193,16 +197,23 @@ fun UploadHitScreen(
                 trailingIcon = painterResource(HbIcons.ArrowForward),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = if (state.pendingCount > 0) HbSpacing.md else RECORD_TOP_NO_PENDING)
+                    .padding(top = if (state.pendingCount > 0) HbSpacing.xs2 else RECORD_TOP_NO_PENDING)
                     .testTag(UPLOAD_RECORD_TAG),
             )
+            // Link M (.fig): su zona de 48 empieza bajo «Grabar Hit» (sin pisarlo) y sus 8 últimos quedan sobre la ayuda,
+            // que va a 4 del enlace.
             HbButton(
                 text = stringResource(R.string.upload_save_as_record),
                 onClick = { onAction(UploadHitAction.SaveAsRecord) },
                 type = HbButtonType.Link,
+                size = HbButtonSize.M,
                 enabled = state.canSaveRecord,
-                modifier = Modifier.align(Alignment.CenterHorizontally).testTag(UPLOAD_SAVE_RECORD_TAG),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .overflowBelow(HbSpacing.xs)
+                    .testTag(UPLOAD_SAVE_RECORD_TAG),
             )
+            Spacer(Modifier.height(HbSpacing.xs2))
             HbText(
                 stringResource(R.string.upload_record_help),
                 HbTheme.type.bodyS,
@@ -277,10 +288,10 @@ internal fun UploadTotalWeightCard(state: UploadHitUiState, modifier: Modifier =
     )
 }
 
-/** Cabecera de pantalla modal (UPL-09.1): × con el centro a 28 del borde y «Subir Hit» (Title/M) a 52. */
+/** Cabecera de pantalla modal (UPL-09.1, Header Nav de 52): × con el centro a 28 del borde y «Subir Hit» (Title/M) a 52. */
 @Composable
 private fun UploadTopBar(onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(TOP_BAR_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(HbHeaderType.Nav.height), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(start = HbSpacing.xs2).size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
             HbIconButton(
                 icon = painterResource(HbIcons.Close),
@@ -319,11 +330,14 @@ private fun HowToRecordLink(onClick: () -> Unit) {
     }
 }
 
-/** «🕘 Tienes {n} Hits sin subir en Hits pendientes» (UPL-14.1): solo el enlace navega. */
+/**
+ * «🕘 Tienes {n} Hits sin subir en Hits pendientes» (UPL-14.1): fila de 44 (la del enlace en el .fig), icono de 18 y el
+ * enlace Body/S/SemiBold en rojo de marca, subrayado como en el PDF. Solo el enlace navega.
+ */
 @Composable
 private fun PendingHitsNotice(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().height(PENDING_ROW_HEIGHT),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -339,7 +353,7 @@ private fun PendingHitsNotice(count: Int, onClick: () -> Unit, modifier: Modifie
             color = HbTheme.colors.contentSecondary,
             modifier = Modifier.padding(start = HbSpacing.xs2),
         )
-        val linkStyle = HbTheme.type.bodySBold.let { it.copy(style = it.style.copy(textDecoration = TextDecoration.Underline)) }
+        val linkStyle = HbTheme.type.bodySSemiBold.let { it.copy(style = it.style.copy(textDecoration = TextDecoration.Underline)) }
         val linkHeight = with(LocalDensity.current) { linkStyle.style.lineHeight.toDp() }
         HbText(
             stringResource(R.string.upload_pending_link),
@@ -375,10 +389,40 @@ private fun WeightComparison.text(locale: Locale): String = when (this) {
 private fun Modifier.touchTarget(visibleHeight: Dp): Modifier = layout { measurable, constraints ->
     val minTouch = MIN_TOUCH.roundToPx()
     val placeable = measurable.measure(
-        constraints.copy(minHeight = minTouch.coerceAtMost(constraints.maxHeight), maxHeight = Constraints.Infinity),
+        // Aunque la fila sea más baja (el aviso de pendientes mide 44): la zona sobresale, no ocupa sitio.
+        constraints.copy(minHeight = minTouch, maxHeight = Constraints.Infinity),
     )
     val visible = visibleHeight.roundToPx().coerceAtMost(placeable.height)
     layout(placeable.width, visible) { placeable.place(0, (visible - placeable.height) / 2) }
+}
+
+/**
+ * Zona táctil de al menos 48 × 48 sin cambiar el diseño, en los dos ejes: el contenido ocupa en la maqueta su tamaño
+ * natural («Peso» con su icono, la «i» de 20) y la zona sobresale sin ocupar sitio. Por defecto, centrada; con [top] y
+ * [bottom], lo que sobresale por cada lado (la «i» del desglose: 20 por arriba y 8 por abajo, hasta los tiles). Quien la
+ * usa con [top] ≠ [bottom] desplaza su contenido (`(top − bottom) / 2`), que se pinta centrado en la zona. La zona ya
+ * mide 48: Compose no la amplía.
+ */
+internal fun Modifier.touchTargetOverflow(top: Dp = Dp.Unspecified, bottom: Dp = Dp.Unspecified): Modifier =
+    layout { measurable, constraints ->
+        val minTouch = MIN_TOUCH.roundToPx()
+        val width = measurable.maxIntrinsicWidth(constraints.maxHeight).coerceAtMost(constraints.maxWidth)
+        val height = measurable.maxIntrinsicHeight(width).coerceAtMost(constraints.maxHeight)
+        val zoneWidth = maxOf(width, minTouch)
+        val centered = (minTouch - height).coerceAtLeast(0) / 2
+        val above = if (top.isSpecified) top.roundToPx() else centered
+        val below = if (bottom.isSpecified) bottom.roundToPx() else centered
+        val placeable = measurable.measure(Constraints.fixed(zoneWidth, height + above + below))
+        layout(width, height) { placeable.place((width - zoneWidth) / 2, -above) }
+    }
+
+/**
+ * Para un enlace con su zona de 48 (Button Link M): la zona empieza donde lo pone la columna (sin pisar lo de encima)
+ * y sus últimos [overflow] sobresalen por debajo sin ocupar sitio (encima de un texto que no se toca).
+ */
+private fun Modifier.overflowBelow(overflow: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - overflow.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
 /** Tocar fuera de un campo quita el foco (cierra el teclado y redondea, UPL-10). */
@@ -393,12 +437,15 @@ internal const val UPLOAD_PENDING_TAG = "upload_pending_hits"
 internal const val UPLOAD_RECORD_TAG = "upload_record_hit"
 internal const val UPLOAD_SAVE_RECORD_TAG = "upload_save_as_record"
 
-/** Medidas del marco UPL-09.1 (a escala): cabecera, enlace y huecos alrededor del aviso de pendientes. */
-private val TOP_BAR_HEIGHT = 48.dp
+/**
+ * Medidas del marco UPL-09.1 (.fig): enlace y aviso de pendientes. El bloque de acciones del .fig empieza 10 bajo el
+ * contenido con 12 de margen (22 hasta la fila del aviso, de 44) y 4 entre la fila y «Grabar Hit».
+ */
 private val TOUCH_SIZE = 48.dp
 private val MIN_TOUCH = 48.dp
 private val LINK_HEIGHT = 20.dp
 private val LINK_ICON = 16.dp
-private val PENDING_TOP = 35.dp
-private val PENDING_ICON = 16.dp
+private val PENDING_TOP = 22.dp
+private val PENDING_ROW_HEIGHT = 44.dp
+private val PENDING_ICON = 18.dp
 private val RECORD_TOP_NO_PENDING = 32.dp

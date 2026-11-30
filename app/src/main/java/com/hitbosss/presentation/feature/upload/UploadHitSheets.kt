@@ -126,7 +126,7 @@ internal fun WeightHelpSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.xl3),
+                .padding(top = HbSpacing.xs2, bottom = HbSpacing.xl3),
         ) {
             HelpPart(
                 image = R.drawable.im_upload_plates,
@@ -143,9 +143,9 @@ internal fun WeightHelpSheet(
             )
             HbText(
                 stringResource(R.string.upload_help_example),
-                HbTheme.type.labelMSemiBold,
+                HbTheme.type.labelSSemiBold,
                 color = HbTheme.colors.contentSecondary,
-                modifier = Modifier.padding(top = HbSpacing.sm, bottom = HbSpacing.lg).semantics { heading() },
+                modifier = Modifier.padding(vertical = HbSpacing.md).semantics { heading() },
             )
             WeightValueRow(
                 label = stringResource(R.string.upload_help_example_plates, example.plateSide.joinToString(" + ") { value(it) }),
@@ -185,19 +185,22 @@ private fun HelpPart(image: Int, imageWidth: Dp, title: String, text: String) {
         ) {
             Image(painterResource(image), null, contentScale = ContentScale.Fit, modifier = Modifier.width(imageWidth))
         }
-        Column(Modifier.padding(start = HbSpacing.sm)) {
-            HbText(title, HbTheme.type.bodyMBold)
+        Column(Modifier.padding(start = HbSpacing.sm), verticalArrangement = Arrangement.spacedBy(HbSpacing.xs3)) {
+            HbText(title, HbTheme.type.bodyMSemiBold)
             HbText(text, HbTheme.type.bodyS, color = HbTheme.colors.contentSecondary)
         }
     }
 }
 
-/** Fila «etiqueta … cifra unidad» con divisor (ejemplo de la ayuda y desglose de «Registro guardado»). */
+/**
+ * Fila «etiqueta … cifra unidad» con divisor (ejemplo de la ayuda y desglose de «Registro guardado»): Label/M y
+ * Figure/M/ExtraBold, 38 + el divisor (.fig «Pesaje»).
+ */
 @Composable
 internal fun WeightValueRow(label: String, value: String, unit: String, valueColor: Color = HbTheme.colors.contentPrimary) {
     Row(Modifier.fillMaxWidth().heightIn(min = EXAMPLE_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-        HbText(label, HbTheme.type.labelL, color = HbTheme.colors.contentSecondary, modifier = Modifier.weight(1f).alignByBaseline())
-        HbText(value, HbTheme.type.figureM, color = valueColor, modifier = Modifier.alignByBaseline())
+        HbText(label, HbTheme.type.labelM, color = HbTheme.colors.contentSecondary, modifier = Modifier.weight(1f).alignByBaseline())
+        HbText(value, HbTheme.type.figureMExtraBold, color = valueColor, modifier = Modifier.alignByBaseline())
         Spacer(Modifier.width(HbSpacing.xs2))
         HbText(unit, HbTheme.type.labelM, color = HbTheme.colors.contentSecondary, modifier = Modifier.alignByBaseline())
     }

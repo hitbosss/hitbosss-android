@@ -135,11 +135,12 @@ notificación de subida) están en `ds-actions.md`, `ds-forms.md`, `ds-navigatio
 hay ficha en el DS); nombre Compose propuesto entre paréntesis.
 
 ### Tarjeta «Peso total» (`HbTotalWeightCard`)
-- Tarjeta oscura (fondo casi negro) ≈ 358 × 220, radio ≈ 20, foto a la derecha: **barra con disco** en pesas; en
+- Tarjeta oscura (fondo casi negro) 358 × 220 (192 sin tag), radio 24 (`radius/xl`), borde `border/default` de 1 por
+  dentro (F15.30, .fig), foto a la derecha: **barra con disco** en pesas; en
   Street Hit, **disco con cadena (lastre)** con luz roja (Flujo 09B). La foto la decide el tipo de ejercicio.
 - Arriba a la izquierda «Peso total» (etiqueta pequeña, gris claro, mayúsculas por estilo). Arriba a la derecha el
   **tag de nivel** (píldora negra, texto blanco, p. ej. «Élite», «Avanzado»).
-- Cifra enorme (≈ 96 pt, condensada, blanca) + unidad «KG» (≈ 28 pt, gris claro) pegada a la cifra (8 de separación,
+- Cifra enorme (Display/2XL, blanca) + unidad «KG» (Title/L, gris claro) pegada a la cifra (8 de separación,
   en la misma `Row`; el ancho sigue al número).
 - Abajo a la izquierda el **tag de comparación** (rojo de marca, texto blanco, mayúsculas por estilo).
 - Variantes (Flujo 10 «Casos de la tarjeta del peso · el tag cambia según tu récord», r1c0–r1c3):
@@ -159,9 +160,10 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
 - **Estado error** (UPL-10.A1): sin tag de nivel ni de comparación; la cifra muestra el total que haya (p. ej. «20»).
 
 ### Desglose del peso (`HbWeightBreakdown` + `HbWeightTile`)
-- Tarjeta blanca con borde gris claro, radio ≈ 20, ≈ 358 × 214. Cabecera «Desglose del peso» (izquierda, gris
-  oscuro, mayúsculas) + icono **(i)** relleno gris oscuro a la derecha (abre UPL-10.A2).
-- Dos tiles gris claro (≈ 146 × 150, radio ≈ 16) con «+» entre ellos: imagen arriba (discos rojos apilados / barra
+- Tarjeta blanca con borde gris claro, radio 24, 358 × 214 (1 + 16 de margen, 8 entre filas; F15.30, .fig). Cabecera
+  de 20 «Desglose del peso» (izquierda, gris oscuro, mayúsculas) + icono **(i)** de 20 relleno gris oscuro a la
+  derecha (zona de 48; abre UPL-10.A2).
+- Dos tiles gris claro (147 × 152, radio 16; cifra Figure/XL/ExtraBold) con «+» (Figure/L) entre ellos: imagen arriba (discos rojos apilados / barra
   olímpica; en Street Hit silueta de persona / disco con cadena), valor grande + «KG», etiqueta abajo («Discos»,
   «Barra»; Street Hit «Peso corporal», «Lastre»).
 - **Foco** (UPL-10.1, 10.3): borde **azul** de 2 alrededor del tile y el valor **seleccionado** (fondo de selección

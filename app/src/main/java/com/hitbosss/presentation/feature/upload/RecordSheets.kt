@@ -137,7 +137,7 @@ internal fun RecordSavedSheet(
             }
             HbText(
                 stringResource(R.string.upload_record_saved_title),
-                HbTheme.type.displayM,
+                HbTheme.type.titleL,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = HbSpacing.sm).semantics { heading() },
             )
@@ -147,16 +147,16 @@ internal fun RecordSavedSheet(
                     stringResource(heroTitleRes(record.exercise.sport ?: Sport.Powerlifting, record.exercise)),
                     recordDate(record.performedAt, locale),
                 ),
-                HbTheme.type.bodyL,
+                HbTheme.type.bodyM,
                 color = colors.contentSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = HbSpacing.xs),
+                modifier = Modifier.padding(top = HbSpacing.sm),
             )
             record.mark?.let { mark ->
                 HbTag(
                     text = mark.text(locale),
                     type = if (mark == RecordMark.Equal) HbTagType.Neutral else HbTagType.Success,
-                    modifier = Modifier.padding(top = HbSpacing.xs),
+                    modifier = Modifier.padding(top = HbSpacing.sm),
                 )
             }
             Spacer(Modifier.height(HbSpacing.sm))
@@ -181,14 +181,14 @@ internal fun RecordSavedSheet(
                     .padding(top = HbSpacing.sm)
                     .fillMaxWidth()
                     .background(colors.bgSubtle, RoundedCornerShape(HbRadius.sm))
-                    .padding(horizontal = HbSpacing.md, vertical = HbSpacing.sm),
+                    .padding(HbSpacing.sm),
             ) {
-                HbText(stringResource(R.string.upload_record_note_title), HbTheme.type.bodySBold)
+                HbText(stringResource(R.string.upload_record_note_title), HbTheme.type.bodySSemiBold)
                 HbText(
                     stringResource(R.string.upload_record_note_text),
                     HbTheme.type.bodyS,
                     color = colors.contentSecondary,
-                    modifier = Modifier.padding(top = HbSpacing.xs3),
+                    modifier = Modifier.padding(top = HbSpacing.xs2),
                 )
             }
             HbButton(
@@ -240,7 +240,7 @@ internal fun EditRecordSheet(
                 .padding(horizontal = HbSpacing.screenHorizontal)
                 .padding(bottom = HbSpacing.xl)
                 .testTag(UPLOAD_RECORD_EDIT_SHEET_TAG),
-            verticalArrangement = Arrangement.spacedBy(HbSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
         ) {
             HbTextField(
                 value = stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),

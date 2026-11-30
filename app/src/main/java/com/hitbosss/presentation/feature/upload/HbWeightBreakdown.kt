@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,7 +80,8 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 
 /**
  * Desglose del peso de Subir Hit (upload.md «Componentes propios del área», UPL-09.1, UPL-10): tarjeta con borde y
- * radio 20, cabecera «Desglose del peso» con la «i» (abre la ayuda, UPL-10.A2) y los dos campos, Discos + Barra
+ * radio 24 (.fig: 1 + 16 de margen, 8 entre filas), cabecera de 20 «Desglose del peso» con la «i» de 20 y su zona de
+ * 48 (abre la ayuda, UPL-10.A2) y los dos campos, Discos + Barra
  * ([HbWeightTile]). Discos pasa a Barra con «Siguiente» y Barra cierra el teclado con «Listo» (UPL-10.1–10.5). Con
  * [platesError], el tile de Discos con el borde de error y la línea «Añade el peso de los discos» (UPL-10.A1). Con
  * [maxError] (el total pasa del tope, F15.17, sin Figma), los dos tiles con el borde de error y esa línea, igual que
@@ -103,7 +105,7 @@ internal fun HbWeightBreakdown(
     modifier: Modifier = Modifier,
 ) {
     val c = HbTheme.colors
-    val shape = RoundedCornerShape(CARD_RADIUS)
+    val shape = RoundedCornerShape(HbRadius.xl)
     val barFocus = remember { FocusRequester() }
     val infoLabel = stringResource(R.string.upload_help_title)
     val symbol = unit.symbol
@@ -111,10 +113,11 @@ internal fun HbWeightBreakdown(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
+            // Sin recorte: la zona táctil de la «i» sobresale 3 por encima de la tarjeta (fondo y borde ya van con forma).
             .background(c.bgSurface, shape)
             .border(HbBorder.thin, c.borderDefault, shape)
-            .padding(start = HbSpacing.md, end = INFO_END, top = HEADER_TOP, bottom = HbSpacing.md),
+            // El .fig cuenta el borde dentro del padding.
+            .padding(HbBorder.thin + HbSpacing.md),
     ) {
         Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
             HbText(
@@ -125,18 +128,26 @@ internal fun HbWeightBreakdown(
             )
             Box(
                 Modifier
-                    .size(HEADER_HEIGHT)
+                    // Zona de 48 × 48 que no baja de los 8 que hay hasta los tiles (no pisa el de Barra): sobresale 20 por
+                    // arriba, sobre el margen de la tarjeta y el hueco entre tarjetas, donde no hay nada tocable.
+                    .touchTargetOverflow(top = INFO_TOUCH_TOP, bottom = HbSpacing.xs)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = infoLabel, onClick = onInfo)
                     .semantics { contentDescription = infoLabel }
                     .testTag(UPLOAD_INFO_TAG),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(HbIcons.InfoFill), contentDescription = null, tint = c.contentSecondary)
+                Icon(
+                    painterResource(HbIcons.InfoFill),
+                    contentDescription = null,
+                    tint = c.contentSecondary,
+                    // La zona es asimétrica: el icono, centrado en ella, vuelve a su sitio.
+                    modifier = Modifier.offset(y = (INFO_TOUCH_TOP - HbSpacing.xs) / 2).size(INFO_ICON),
+                )
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(end = HbSpacing.md - INFO_END).padding(top = TILES_TOP),
+            Modifier.fillMaxWidth().padding(top = HbSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HbWeightTile(
@@ -155,7 +166,7 @@ internal fun HbWeightBreakdown(
             )
             HbText(
                 stringResource(R.string.upload_plus),
-                HbTheme.type.titleL,
+                HbTheme.type.figureL,
                 color = c.contentSecondary,
                 modifier = Modifier.width(PLUS_WIDTH),
                 textAlign = TextAlign.Center,
@@ -186,7 +197,7 @@ internal fun HbWeightBreakdown(
 private fun ErrorLine(message: String) {
     val c = HbTheme.colors
     Row(
-        Modifier.padding(top = HbSpacing.sm).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Modifier.padding(top = HbSpacing.xs).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -242,7 +253,7 @@ internal fun HbWeightTile(
         errorMessage != null -> c.borderError
         else -> null
     }
-    val figure = HbTheme.type.figureXl.style
+    val figure = HbTheme.type.figureXlExtraBold.style
     val tileSemantics = if (focused) {
         Modifier
     } else {
@@ -262,9 +273,10 @@ internal fun HbWeightTile(
                 .then(if (borderColor != null) Modifier.border(HbBorder.thick, borderColor, shape) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.padding(top = IMAGE_TOP).height(IMAGE_HEIGHT), contentAlignment = Alignment.Center) {
+            Box(Modifier.padding(top = HbSpacing.sm).height(IMAGE_HEIGHT), contentAlignment = Alignment.Center) {
                 Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.width(imageWidth))
             }
+            Spacer(Modifier.height(HbSpacing.xs2))
             Box(Modifier.fillMaxWidth().height(VALUE_BOX), contentAlignment = Alignment.TopCenter) {
                 // La base de la cifra a 113 del borde del tile (el campo mide más que la línea: la fuente es alta).
                 Row(Modifier.baselineAt(VALUE_BASELINE), verticalAlignment = Alignment.Bottom) {
@@ -300,7 +312,7 @@ internal fun HbWeightTile(
                             keyboardActions = KeyboardActions(onNext = { onImeAction() }, onDone = { onImeAction() }),
                             decorationBox = { inner ->
                                 Box {
-                                    if (field.text.isEmpty()) HbText(formatWeightValue(0.0, hbResourceLocale()), HbTheme.type.figureXl, color = c.contentTertiary)
+                                    if (field.text.isEmpty()) HbText(formatWeightValue(0.0, hbResourceLocale()), HbTheme.type.figureXlExtraBold, color = c.contentTertiary)
                                     inner()
                                 }
                             },
@@ -321,7 +333,7 @@ internal fun HbWeightTile(
                 label,
                 HbTheme.type.labelSSemiBold,
                 color = c.contentSecondary,
-                modifier = Modifier.padding(bottom = LABEL_BOTTOM).clearAndSetSemantics {},
+                modifier = Modifier.padding(bottom = HbSpacing.sm).clearAndSetSemantics {},
             )
         }
         // Sin foco, el tile entero recibe el toque (y no el campo: así no coloca el cursor y se queda todo seleccionado).
@@ -357,23 +369,26 @@ internal const val UPLOAD_PLATES_TAG = "upload_plates"
 internal const val UPLOAD_BAR_TAG = "upload_bar"
 internal const val UPLOAD_INFO_TAG = "upload_weight_info"
 
-/** Medidas del desglose (upload.md y el marco UPL-09.1 a escala). */
-private val CARD_RADIUS = 20.dp
-private val HEADER_TOP = 3.dp
-private val HEADER_HEIGHT = 48.dp
-private val INFO_END = 2.dp
-private val TILES_TOP = HbSpacing.none
+/**
+ * Medidas del desglose (marco UPL-09.1 del .fig): «i» de 20; «+» de 14 con 8 a cada lado; tile de 152 (12 + imagen 64 +
+ * 4 + cifra 40 + 4 + etiqueta 16 + 12); los dibujos (recortados) ocupan menos que su hueco de 100 / 150 × 64.
+ */
+private val INFO_ICON = 20.dp
+
+/** Lo que la zona táctil de la «i» sobresale por arriba: con los 8 de abajo y el icono, 48. */
+private val INFO_TOUCH_TOP = 20.dp
+
+/** Cabecera del desglose: la fila de la «i» (20). */
+private val HEADER_HEIGHT = INFO_ICON
 private val PLUS_WIDTH = 30.dp
 private val ERROR_ICON = 16.dp
-private val TILE_HEIGHT = 150.dp
-private val IMAGE_TOP = 17.dp
-private val IMAGE_HEIGHT = 54.dp
+private val TILE_HEIGHT = 152.dp
+private val IMAGE_HEIGHT = 64.dp
 private val PLATES_WIDTH = 63.dp
 private val BAR_WIDTH = 125.dp
-/** Alto que queda para la cifra bajo la imagen y base de la cifra contada desde ese hueco (113 − 71). */
-private val VALUE_BOX = 50.dp
-private val VALUE_BASELINE = 42.dp
-private val LABEL_BOTTOM = 10.dp
+/** Hueco de la cifra (Figure/XL, 40) y su línea base dentro de él (la base queda a 113 del borde del tile). */
+private val VALUE_BOX = 40.dp
+private val VALUE_BASELINE = 33.dp
 
 @Preview(name = "Claro", widthDp = 390)
 @Preview(name = "Oscuro", widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)

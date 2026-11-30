@@ -74,7 +74,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.hitbosss.R
 import com.hitbosss.core.format.formatCount
@@ -236,16 +235,19 @@ private fun PublishedCard(
     }
 }
 
-/** Franja de 45 casi negra: logo a la izquierda y, si es marca personal, el sello a la derecha. */
+/**
+ * Franja casi negra de 44 dentro del borde de 2 (.fig «Barra»): logo a la izquierda y, si es marca personal, el sello
+ * (Label/S/SemiBold) a la derecha, a 16 del borde interior.
+ */
 @Composable
 private fun CardHeader(personalBest: Boolean, frame: HitPublishedFrame) {
     val colors = HbTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .height(HEADER_HEIGHT)
             .background(colors.bgCanvas)
-            .padding(horizontal = HbSpacing.md),
+            .padding(top = HbBorder.thick, start = HbBorder.thick + HbSpacing.md, end = HbBorder.thick + HbSpacing.md)
+            .height(HEADER_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HbLogo(HbLogoVariant.Horizontal, Modifier.width(LOGO_WIDTH))
@@ -253,7 +255,7 @@ private fun CardHeader(personalBest: Boolean, frame: HitPublishedFrame) {
         if (personalBest) {
             HbText(
                 text = stringResource(R.string.upload_published_record),
-                style = HbTheme.type.labelM,
+                style = HbTheme.type.labelSSemiBold,
                 color = colors.contentBrand,
                 maxLines = 1,
                 modifier = Modifier.graphicsLayer {
@@ -315,7 +317,7 @@ private fun CardBody(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HbAvatar(hit.username, hit.profilePic, HbAvatarSize.S, Modifier.size(AVATAR))
-            HbText(hit.username, HbTheme.type.labelL, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HbText(hit.username, HbTheme.type.labelLSemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(ATHLETE_GAP))
         HbText(
@@ -384,7 +386,7 @@ private fun WeightFigure(hit: PublishedHitUi, frame: HitPublishedFrame, locale: 
         Spacer(Modifier.width(HbSpacing.xs))
         HbText(
             text = hit.total.unit.symbol,
-            style = HbTheme.type.titleL,
+            style = HbTheme.type.displayM,
             color = colors.contentSecondary,
             maxLines = 1,
             modifier = Modifier
@@ -448,11 +450,12 @@ private fun PublishedData(hit: PublishedHitUi, locale: Locale, modifier: Modifie
                 val gap = (HbBorder.thin + HbSpacing.sm).roundToPx()
                 val unitGap = HbSpacing.xs2.roundToPx()
                 // Lo que no encoge: unidad, etiqueta y nota; y aire antes del separador de la derecha.
-                val units = stats.map { stat -> stat.unit?.let { width(it, type.labelM) + unitGap } ?: 0 }
+                val noteGap = HbSpacing.xs3.roundToPx()
+                val units = stats.map { stat -> stat.unit?.let { width(it, type.labelMSemiBold) + unitGap } ?: 0 }
                 val fixed = stats.map { stat ->
                     maxOf(
                         width(stat.label, type.labelSSemiBold),
-                        stat.note?.let { NOTE_ICON.roundToPx() + unitGap + width(it, type.labelSSemiBold) } ?: 0,
+                        stat.note?.let { NOTE_ICON.roundToPx() + noteGap + width(it, type.labelSSemiBold) } ?: 0,
                     )
                 }
                 // Partiendo línea por palabras: la palabra más ancha.
@@ -460,7 +463,7 @@ private fun PublishedData(hit: PublishedHitUi, locale: Locale, modifier: Modifie
                 val fixedWrapped = stats.map { stat ->
                     maxOf(
                         widestWord(stat.label, type.labelSSemiBold),
-                        stat.note?.let { NOTE_ICON.roundToPx() + unitGap + widestWord(it, type.labelSSemiBold) } ?: 0,
+                        stat.note?.let { NOTE_ICON.roundToPx() + noteGap + widestWord(it, type.labelSSemiBold) } ?: 0,
                     )
                 }
                 val margins = stats.indices.map { if (it < stats.lastIndex) unitGap else 0 }
@@ -597,7 +600,7 @@ private fun PublishedStat(
     val lines = if (wrapLabels) Int.MAX_VALUE else 1
     Column(modifier) {
         HbText(stat.label, HbTheme.type.labelSSemiBold, color = colors.contentSecondary, maxLines = lines)
-        Spacer(Modifier.height(HbSpacing.xs2))
+        Spacer(Modifier.height(HbSpacing.xs3))
         Row(verticalAlignment = Alignment.Bottom) {
             HbText(
                 text = stat.value,
@@ -609,12 +612,13 @@ private fun PublishedStat(
             )
             stat.unit?.let {
                 Spacer(Modifier.width(HbSpacing.xs2))
-                HbText(it, HbTheme.type.labelM, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
+                HbText(it, HbTheme.type.labelMSemiBold, color = colors.contentSecondary, modifier = Modifier.alignByBaseline())
             }
         }
         stat.note?.let {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
+                Modifier.padding(top = HbSpacing.xs3),
+                horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -734,17 +738,18 @@ private fun Context.touchExplorationEnabled(): Boolean =
 private fun Context.animationsRemoved(): Boolean =
     Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-/** Cifra del peso: Figure a 96 (la ficha del modal), con cifras tabulares. */
+/** Cifra del peso: Display/2XL (.fig), con cifras tabulares. */
 private val FigureStyle: HbTextStyle
-    @Composable get() = HbTheme.type.figureXl.let { base ->
-        base.copy(style = base.style.copy(fontSize = 96.sp, lineHeight = 96.sp, fontFeatureSettings = TABULAR))
+    @Composable get() = HbTheme.type.display2xl.let { base ->
+        base.copy(style = base.style.copy(fontFeatureSettings = TABULAR))
     }
 
-/** Cifras de Puesto · HitPoints · Nivel: Title/L a ≈ 22 (la ficha del modal; a 24 «AVANZADO» no cabe en su columna). */
+/**
+ * Cifras de Puesto · HitPoints · Nivel: Title/L (.fig). «AVANZADO» no cabe en un tercio: el reparto da a cada columna lo
+ * suyo (en el .fig el Nivel se ajusta a su texto y las otras dos crecen).
+ */
 private val ValueStyle: HbTextStyle
-    @Composable get() = HbTheme.type.titleL.let { base ->
-        base.copy(style = base.style.copy(fontSize = 22.sp, lineHeight = 26.sp))
-    }
+    @Composable get() = HbTheme.type.titleL
 
 private const val TABULAR = "tnum"
 private const val DATA_COLUMNS = 3
@@ -756,13 +761,14 @@ private const val GLOW_RINGS = 6
 /** «Degradado para legibilidad» del Figma (Pantalla / Hit publicado): posición → opacidad de `bg/surface`. */
 private val PHOTO_FADE = listOf(0f to 0.05f, 0.3f to 0.2f, 0.55f to 0.8f, 0.72f to 0.97f, 1f to 0.97f)
 
-private val CARD_WIDTH = 340.dp
-private val CARD_HEIGHT = 666.dp
-private val CARD_MARGIN = 25.dp
-private val HEADER_HEIGHT = 45.dp
-private val LOGO_WIDTH = 97.dp
-private val BODY_PADDING = 21.dp
-private val BODY_PADDING_BOTTOM = 22.dp
+/** Medidas del .fig (09.11 «Modal»): 342 × 668 a 24 de los lados; borde de 2 y 20 de margen interior. */
+private val CARD_WIDTH = 342.dp
+private val CARD_HEIGHT = 668.dp
+private val CARD_MARGIN = HbSpacing.xl
+private val HEADER_HEIGHT = 44.dp
+private val LOGO_WIDTH = 96.dp
+private val BODY_PADDING = HbBorder.thick + HbSpacing.lg
+private val BODY_PADDING_BOTTOM = HbBorder.thick + HbSpacing.lg
 private val AVATAR = 24.dp
 private val ATHLETE_GAP = 6.dp
 private val DATA_TOP = 22.dp

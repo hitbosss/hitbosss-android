@@ -134,11 +134,13 @@
 | F15.27 | Ver Hit: negro antes de dar a play | — | done | José (móvil) y F15.22. `tasks/F15.md` |
 | F15.28 | Pasada de medidas con el .fig: Ranking | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.29 | Pasada de medidas con el .fig: Ver Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
+| F15.30 | Pasada de medidas con el .fig: Subir Hit | F15.26 | done | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
+| F15.35 | Calculadora: HitPoints con 2 decimales | — | todo | José (2026-11-30). `tasks/F15.md` |
+| F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | todo | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -428,6 +430,7 @@ punto 10).
 - F15.34: notificación «Reintentando…» (barra gris en el último %, fija, con Cancelar; estilo de «Esperando conexión») sin dibujo.
 - F15.29 (Ver Hit, .fig): «#16» sin estilo de la LIBRARY (28/20, tracking 4 %); vecinas del carrusel con etiqueta, título y acciones encima (el .fig solo pinta la imagen oscurecida). Tabla en `tasks/F15.md`.
 - F15.28 (Ranking, .fig): sombra Raised del contenedor de lista; 12 frente a 16 a los lados en Cargando/01.4; alto de la búsqueda 05.5 (~4 dp); borde discontinuo alrededor de Principiante en 01.4 (baja). Tabla en `tasks/F15.md`.
+- F15.30 (Subir Hit, .fig): textos del HUD (tiempo/paso) sin estilo de LIBRARY; avance de la barra en Revisar Hit blanco (.fig) vs rojo (Ver Hit); fantasma de estado vacío invisible sobre `bg/subtle` (también Ajustes 08.5); en 10.7 el .fig dibuja «Guardar como registro» habilitado con discos vacíos (la app lo deshabilita; sin decidir). Tabla en `tasks/F15.md`.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -1718,3 +1721,5 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.27 done. Revisión APROBADA; menor arreglado (`update` del AndroidView al cambiar de reproductor). 3472/3472. |
 | 2026-11-30 | F15.28 done (Ranking: cifras ExtraBold de la Ranking Card, Section Header SemiBold, fantasma Filas y franja de niveles libres al .fig). Revisión APROBADA; docs alineados. 3472/3472. Nota para F15.30/33: el fantasma no se ve sobre `bg/subtle`. |
 | 2026-11-30 | F15.29 done (2 vueltas: capturas con Ver Hit de fondo). Ver Hit: sin sombra, borde solo en panel y pie, degradados, play 72 con anillo, acciones y Comprobar peso al .fig; `HbPalette.ScrimBlack`. 3472/3472. Regla: tocar Ver Hit → verifyRoborazzi completo (Share y UploadStatus lo pintan de fondo). |
+| 2026-11-30 | F15.30 done (3 vueltas, la 3.ª autorizada por José: zona táctil de la «i» 48×48 sin pisar Barra). Subir Hit, guía, HUD, Revisar Hit, Hit publicado, hojas y Hits pendientes al .fig; foto de «Peso total» escala en pantallas >390; «Guardar como registro» Link M. 3477/3477. |
+| 2026-11-30 | José: con trípode no se toca la grabación (sin pausa ni cuenta atrás): se queda el botón «Pasar al levantamiento». |

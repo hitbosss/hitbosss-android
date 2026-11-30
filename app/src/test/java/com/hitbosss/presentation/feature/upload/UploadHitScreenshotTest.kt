@@ -123,6 +123,14 @@ class UploadHitScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
     fun upload130() { setScreen(figma()); capture() }
 
+    // Pantallas más anchas que el marco (411 y 448 dp): la foto de «Peso total» llega al borde derecho.
+
+    @Test @Config(qualifiers = "es-rES-w411dp-h891dp-xxhdpi")
+    fun upload411Light() { setScreen(figma()); capture() }
+
+    @Test @Config(qualifiers = "es-rES-w448dp-h998dp-xxhdpi")
+    fun upload448Light() { setScreen(figma()); capture() }
+
     @Test @Config(qualifiers = LIGHT)
     fun noPendingLight() { setScreen(figma(pendingCount = 0)); capture() }
 

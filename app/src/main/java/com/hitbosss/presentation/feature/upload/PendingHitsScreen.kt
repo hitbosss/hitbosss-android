@@ -64,6 +64,7 @@ import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.icons.HbIcons
+import com.hitbosss.presentation.designsystem.theme.HbBorder
 import com.hitbosss.presentation.designsystem.theme.HbElevation
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -72,6 +73,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.designsystem.theme.hbShadow
 import com.hitbosss.presentation.feature.hit.HitClip
 import com.hitbosss.presentation.feature.hit.HitVideo
 import com.hitbosss.presentation.feature.hit.rememberHitPlayer
@@ -176,10 +178,18 @@ private fun PendingList(hits: List<PendingHitRow>, onAction: (PendingHitsAction)
             pluralStringResource(R.plurals.upload_pending_count, hits.size, hits.size),
             HbTheme.type.bodyS,
             color = HbTheme.colors.contentSecondary,
-            modifier = Modifier.padding(bottom = HbSpacing.sm),
+            modifier = Modifier.padding(bottom = HbSpacing.md),
         )
+        // .fig: `bg/surface` con borde `border/default` y sombra Raised.
         val shape = RoundedCornerShape(HbRadius.sm)
-        Column(Modifier.hbElevation(HbElevation.Flat, shape).clip(shape)) {
+        Column(
+            Modifier
+                .hbShadow(HbElevation.Raised, shape)
+                .hbElevation(HbElevation.Flat, shape)
+                .clip(shape)
+                // Las filas van dentro del borde (.fig): 1 + 16 hasta el texto.
+                .padding(HbBorder.thin),
+        ) {
             hits.forEachIndexed { index, hit ->
                 key(hit.clientHitId) {
                     PendingHitRowItem(hit, onAction)
@@ -190,7 +200,10 @@ private fun PendingList(hits: List<PendingHitRow>, onAction: (PendingHitsAction)
     }
 }
 
-/** «185 KG  Peso muerto» / «Ranking · 22/10/2026» / motivo · «Subir» y papelera. */
+/**
+ * «185 KG  Peso muerto» / «Ranking · 22/10/2026» (`content/tertiary`, 4 debajo) / motivo · «Subir» (Button S) y la
+ * papelera (Ghost S: icono de 20 a 28 del borde derecho, zona de 48).
+ */
 @Composable
 private fun PendingHitRowItem(hit: PendingHitRow, onAction: (PendingHitsAction) -> Unit) {
     val colors = HbTheme.colors
@@ -202,14 +215,14 @@ private fun PendingHitRowItem(hit: PendingHitRow, onAction: (PendingHitsAction) 
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.hit_detail_play),
             ) { onAction(PendingHitsAction.Play(hit.clientHitId)) }
-            .padding(start = HbSpacing.md, end = HbSpacing.xs, top = HbSpacing.xs, bottom = HbSpacing.xs)
+            .padding(start = HbSpacing.md, end = HbSpacing.xs2, top = HbSpacing.xs, bottom = HbSpacing.xs)
             .testTag(PENDING_ROW_TAG),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             WeightAndExercise(hit, HbTheme.type.bodyMBold, HbTheme.type.bodyM, separator = null)
-            Spacer(Modifier.height(HbSpacing.xs3))
-            HbText(contextLine(hit), HbTheme.type.bodyS, color = colors.contentSecondary, maxLines = 1)
+            Spacer(Modifier.height(HbSpacing.xs2))
+            HbText(contextLine(hit), HbTheme.type.bodyS, color = colors.contentTertiary, maxLines = 1)
             hit.issue?.let { issue ->
                 Spacer(Modifier.height(HbSpacing.xs3))
                 HbText(
@@ -230,6 +243,7 @@ private fun PendingHitRowItem(hit: PendingHitRow, onAction: (PendingHitsAction) 
             icon = painterResource(HbIcons.DeleteFill),
             contentDescription = stringResource(R.string.upload_pending_delete),
             onClick = { onAction(PendingHitsAction.AskDelete(hit.clientHitId)) },
+            size = HbButtonSize.S,
             modifier = Modifier.testTag(PENDING_DELETE_TAG),
         )
     }
