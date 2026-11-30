@@ -130,7 +130,8 @@
 | F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | done | Causa: `AsyncImage` de Coil 2.7 en las filas del Ranking durante la transición; `HbAsyncImage` propio. Falta confirmar en el móvil (4.2). |
 | F15.20 | Capturas de Progreso con fecha fija | — | done | `tasks/F15.md` |
 | F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
-| F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | done | Ver Hit ya empezaba en `liftStart`; cambia Comprobar peso (0 → `liftStart`). `tasks/F15.md` |
+| F15.27 | Ver Hit: negro antes de dar a play | — | todo | José (móvil) y F15.22. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1494,6 +1495,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   `PhysicalEvolutionViewModel.kt:143`; tests de ViewModel que comparan con `now()` a propósito (ProgressViewModelTest,
   StrengthViewModelTest, Physical/StrengthEvolutionViewModelTest, UploadHitViewModelTest).
 
+- **F15.22 (2026-11-30)**: Ver Hit carga en pausa por spec (ranking.md:611/649, adaptive.md:272, F4.4); Maestro 3.2
+  ajustado a eso (antes pasaba sin mirar nada). Ver Hit ya empezaba en `liftStart`: lo que vio José («desde el
+  principio al dar a play») es muy probablemente un Hit de la 3.x con `liftStart = 0` (iOS 3.x mandaba `pinnedTime ?? 0`
+  sin chincheta, o la fecha Unix; la migración 0012 los deja en `{0,0,0}` → empiezan en 0 por B50). Confirmar con los
+  `segments` de ese Hit en PRE. La hoja Comprobar peso sale unos 40 dp más baja que el Figma (previo).
+
 ## Registro
 
 | Fecha | Qué |
@@ -1653,3 +1660,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.20 done. Revisión APROBADA. testDebugUnitTest 3454/3454 y verifyRoborazzi en verde, 0 capturas regrabadas. |
 | 2026-11-30 | José: el tag «Nuevo récord» del vídeo de Compartir (B51) solo con mejora en kilos; textos de mantenimiento de mañana/otro día se quedan así; sin punto manual de crear cuenta; 1.2 (inicio de sesión) lo prueba él. Nuevas F15.21–F15.25 de su prueba manual. |
 | 2026-11-30 | F15.21 done. Revisión APROBADA (menor opcional: TalkBack no anuncia la cámara en espera). 3458/3458. Nueva F15.26 (medidas, colores y tipografías desde el .fig). |
+| 2026-11-30 | F15.22 done. Revisión APROBADA; menores arreglados (docs de RNK-07.2 y B50; test y tramo mínimo de 0,5 s en Comprobar peso de Revisar Hit). 3468/3468. Nueva F15.27 (negro antes de play). |

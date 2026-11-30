@@ -36,11 +36,18 @@ class ReviewHitScreenTest {
     private val actions = mutableListOf<ReviewHitAction>()
     private val video = StillReviewVideo()
     private var state by mutableStateOf(figmaReview())
+    private val clips = mutableListOf<Pair<Double, Double>>()
 
     private fun setScreen(initial: ReviewHitUiState = figmaReview()) {
         state = initial
         compose.setContent {
-            HbTheme { ReviewHitScreen(state = state, onAction = { actions += it }, video = { _, _, _ -> video }) }
+            HbTheme {
+                ReviewHitScreen(
+                    state = state,
+                    onAction = { actions += it },
+                    video = { _, start, end -> video.also { clips += start to end } },
+                )
+            }
         }
     }
 
@@ -118,6 +125,28 @@ class ReviewHitScreenTest {
         compose.waitForIdle()
 
         assertTrue(video.pauses >= 1)
+    }
+
+    @Test
+    fun `Comprobar peso reproduce del inicio del recorte al Inicio del ejercicio`() {
+        setScreen()
+        val timeline = state.timeline!!
+
+        state = state.copy(checkWeight = true)
+        compose.waitForIdle()
+
+        assertEquals(timeline.trimStart to timeline.liftStart, clips.last())
+    }
+
+    @Test
+    fun `con un pesaje de menos de medio segundo Comprobar peso llega al fin del recorte`() {
+        setScreen()
+        val timeline = state.timeline!!.let { it.copy(liftStart = it.trimStart + 0.3) }
+
+        state = state.copy(timeline = timeline, checkWeight = true)
+        compose.waitForIdle()
+
+        assertEquals(timeline.trimStart to timeline.trimEnd, clips.last())
     }
 
     @Test

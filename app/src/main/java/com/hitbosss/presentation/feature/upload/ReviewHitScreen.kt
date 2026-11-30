@@ -228,8 +228,8 @@ fun ReviewHitScreen(
             load = state.load,
             total = state.total,
             weighIn = Segments(segments.weighInStart, segments.weighInEnd, segments.liftStart).weighIn,
-            // Comprobar peso: el vídeo que se publicará entero, de 0:00 al final (B55).
-            video = video(state.video, timeline.trimStart, timeline.trimEnd),
+            // Comprobar peso: lo que se publicará, del principio hasta el «Inicio» del ejercicio (F15.22).
+            video = video(state.video, timeline.trimStart, timeline.checkWeightEnd),
             onDismissRequest = { onAction(ReviewHitAction.CloseSheet) },
         )
     }

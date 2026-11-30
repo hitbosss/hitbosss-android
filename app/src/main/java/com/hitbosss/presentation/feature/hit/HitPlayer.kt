@@ -70,10 +70,11 @@ interface HitVideo {
 
 /**
  * Reproductor de los Hits (Ver Hit y Comprobar peso, B55): ExoPlayer de Media3 con la caché de disco de [VideoCache]
- * y decodificador de respaldo (los HEVC de iPhone que no arrancan con el primero). Empieza en pausa en [startSeconds]
- * (el primer fotograma ya es el del inicio); con [loop], al terminar vuelve a [startSeconds] y sigue (Ver Hit: del
- * inicio del levantamiento al final, en bucle); sin él, se para al final y el siguiente play empieza otra vez. Si
- * [startSeconds] cae en el último tramo del vídeo (dato raro o vídeo recortado), empieza en 0.
+ * y decodificador de respaldo (los HEVC de iPhone que no arrancan con el primero). Reproduce el tramo [clip]: empieza
+ * en pausa en su inicio (el primer fotograma ya es el del inicio) y acaba en su fin (`ClippingConfiguration` de Media3;
+ * sin fin, al final del vídeo). Con [loop], al terminar vuelve al inicio y sigue (Ver Hit: del ejercicio al final, en
+ * bucle); sin él, se para al final y el siguiente play empieza otra vez (Comprobar peso: de 0 al ejercicio, F15.22). Si
+ * el inicio cae en el último tramo del vídeo (dato raro o vídeo recortado), empieza en 0.
  *
  * Se crea con [rememberHitPlayer], que lo pausa cuando la app deja de verse (sin audio de fondo) y lo libera al salir
  * de la composición.
@@ -83,11 +84,11 @@ interface HitVideo {
 class HitPlayer internal constructor(
     private val player: ExoPlayer,
     url: String,
-    startSeconds: Double,
+    clip: HitClip,
     private val loop: Boolean,
 ) : HitVideo {
 
-    private var startMs = (startSeconds * MS_PER_SECOND).toLong().coerceAtLeast(0L)
+    private var startMs = (clip.start * MS_PER_SECOND).toLong().coerceAtLeast(0L)
 
     override var isPlaying by mutableStateOf(false)
         private set
@@ -137,7 +138,7 @@ class HitPlayer internal constructor(
         player.addListener(listener)
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.playWhenReady = false
-        player.setMediaItem(MediaItem.fromUri(url))
+        player.setMediaItem(mediaItem(url, clip.end))
         // Antes de preparar: el primer fotograma que se decodifica ya es el del inicio del tramo.
         player.seekTo(startMs)
         player.prepare()
@@ -230,12 +231,12 @@ class HitPlayer internal constructor(
 @Composable
 fun rememberHitPlayer(
     url: String,
-    startSeconds: Double,
+    clip: HitClip,
     loop: Boolean,
     factory: (Context) -> ExoPlayer = ::defaultHitExoPlayer,
 ): HitPlayer {
     val context = LocalContext.current
-    val hitPlayer = remember(url, startSeconds, loop) { HitPlayer(factory(context), url, startSeconds, loop) }
+    val hitPlayer = remember(url, clip, loop) { HitPlayer(factory(context), url, clip, loop) }
     DisposableEffect(hitPlayer) {
         onDispose { hitPlayer.release() }
     }
@@ -258,6 +259,16 @@ fun rememberHitPlayer(
     return hitPlayer
 }
 
+/** El vídeo de [url] cortado en [endSeconds] (si lo hay y es > 0; un fin más allá del vídeo se queda en su final). */
+private fun mediaItem(url: String, endSeconds: Double?): MediaItem {
+    val endMs = endSeconds?.let { (it * HitPlayer.MS_PER_SECOND).toLong() }?.takeIf { it > 0L }
+        ?: return MediaItem.fromUri(url)
+    return MediaItem.Builder()
+        .setUri(url)
+        .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(endMs).build())
+        .build()
+}
+
 @OptIn(UnstableApi::class)
 internal fun defaultHitExoPlayer(context: Context): ExoPlayer =
     ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
@@ -271,7 +282,7 @@ internal fun defaultHitExoPlayer(context: Context): ExoPlayer =
 @OptIn(UnstableApi::class)
 @Composable
 internal fun VideoPlayer(url: String) {
-    val hitPlayer = rememberHitPlayer(url, startSeconds = 0.0, loop = false)
+    val hitPlayer = rememberHitPlayer(url, HitClip(start = 0.0), loop = false)
     LaunchedEffect(hitPlayer, hitPlayer.isLoading) {
         if (!hitPlayer.isLoading && !hitPlayer.isPlaying) hitPlayer.toggle()
     }

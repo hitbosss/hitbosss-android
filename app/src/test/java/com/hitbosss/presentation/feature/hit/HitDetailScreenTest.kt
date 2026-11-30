@@ -36,8 +36,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Ver Hit pasiva: qué acción manda cada toque (Peso, Denunciar, play, atrás, «no existe»), que «Denunciar» no está en
- * tu Hit, que el vídeo arranca donde toca (Ver Hit en `liftStart` y en bucle; Comprobar peso desde 0 sin bucle, B55),
- * que abrir una hoja pausa el vídeo de la tarjeta y la hoja de denuncia (botón deshabilitado sin motivo, B45).
+ * tu Hit, que el vídeo arranca donde toca (Ver Hit en `liftStart` y en bucle; Comprobar peso de 0 a `liftStart` sin
+ * bucle, F15.22), que abrir una hoja pausa el vídeo de la tarjeta y la hoja de denuncia (botón deshabilitado sin motivo, B45).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -47,7 +47,7 @@ class HitDetailScreenTest {
     val compose = createComposeRule()
 
     private val actions = mutableListOf<HitDetailAction>()
-    private val videos = mutableListOf<Triple<String, Double, Boolean>>()
+    private val videos = mutableListOf<Triple<String, HitClip, Boolean>>()
     private val main = StillHitVideo()
     private val players = mutableMapOf<String, StillHitVideo>()
     private var backs = 0
@@ -130,7 +130,7 @@ class HitDetailScreenTest {
     fun `el video de Ver Hit empieza en liftStart en bucle y el play lo arranca`() {
         show(loaded())
 
-        assertEquals(listOf(Triple("https://cdn.test/v.mp4", 11.0, true)), videos)
+        assertEquals(listOf(Triple("https://cdn.test/v.mp4", HitClip(11.0), true)), videos)
         compose.onNodeWithTag("hit_play").performClick()
         assertEquals(1, main.toggles)
         // Reproduciendo, sin botón de play.
@@ -146,14 +146,14 @@ class HitDetailScreenTest {
     }
 
     @Test
-    fun `Comprobar peso reproduce el video entero desde 0 sin bucle y pausa el de la tarjeta`() {
+    fun `Comprobar peso reproduce desde 0 hasta el ejercicio sin bucle y pausa el de la tarjeta`() {
         val update = show(loaded())
         main.toggle()
 
         update(loaded(sheet = HitDetailSheet.CheckWeight))
         compose.waitForIdle()
 
-        assertEquals(Triple("https://cdn.test/v.mp4", 0.0, false), videos.last())
+        assertEquals(Triple("https://cdn.test/v.mp4", HitClip(0.0, 11.0), false), videos.last())
         assertEquals(1, main.pauses)
         compose.onNodeWithText("0:02 – 0:08").assertExists()
     }
@@ -189,7 +189,8 @@ class HitDetailScreenTest {
         show(loaded(figmaHit(segments = com.hitbosss.domain.model.Segments(0.0, 0.0, 0.0)), sheet = HitDetailSheet.CheckWeight))
         compose.waitForIdle()
 
-        assertEquals(listOf(0.0, 0.0), videos.map { it.second })
+        // Ver Hit desde 0 y Comprobar peso el vídeo entero.
+        assertEquals(listOf(HitClip(0.0), HitClip(0.0)), videos.map { it.second })
         compose.onNodeWithText("0:00 – 0:00").assertDoesNotExist()
         compose.onNodeWithContentDescription("Peso total", substring = true).assertExists()
     }
@@ -269,7 +270,7 @@ class HitDetailScreenTest {
 
         compose.onNodeWithTag("hit_page_indicator").assertExists()
         compose.onNodeWithContentDescription("2 de 3").assertExists()
-        assertEquals(listOf(Triple(MAIN_URL, 11.0, true)), videos)
+        assertEquals(listOf(Triple(MAIN_URL, HitClip(11.0), true)), videos)
         // Una sola tarjeta con acciones (las vecinas no se leen ni se tocan).
         compose.onAllNodesWithTag("hit_action_weight").assertCountEquals(1)
         compose.onNodeWithTag("hit_action_weight").performClick()
@@ -291,7 +292,7 @@ class HitDetailScreenTest {
         compose.waitForIdle()
 
         assertEquals(1, main.pauses)
-        assertEquals(Triple("https://cdn.test/deadlift.mp4", 11.0, true), videos.last())
+        assertEquals(Triple("https://cdn.test/deadlift.mp4", HitClip(11.0), true), videos.last())
         compose.onNodeWithContentDescription("3 de 3").assertExists()
     }
 
@@ -305,7 +306,7 @@ class HitDetailScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription("2 de 2").assertExists()
-        assertEquals(Triple("https://cdn.test/deadlift.mp4", 11.0, true), videos.last())
+        assertEquals(Triple("https://cdn.test/deadlift.mp4", HitClip(11.0), true), videos.last())
         assertEquals(HitDetailAction.PageChanged(1), actions.filterIsInstance<HitDetailAction.PageChanged>().last())
     }
 

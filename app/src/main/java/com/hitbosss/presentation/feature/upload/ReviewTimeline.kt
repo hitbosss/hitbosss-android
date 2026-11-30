@@ -46,6 +46,13 @@ data class ReviewTimeline(
             return PendingSegments(weighInStart = 0.0, weighInEnd = lift, liftStart = lift)
         }
 
+    /**
+     * Fin de Comprobar peso, en segundos de la grabación (F15.22): el «Inicio» (lo anterior es el pesaje); si el pesaje
+     * dura menos de [MIN_CHECK_WEIGHT_SECONDS], el fin del recorte, para no enseñar un vídeo vacío.
+     */
+    val checkWeightEnd: Double
+        get() = if (liftStart - trimStart < MIN_CHECK_WEIGHT_SECONDS) trimEnd else liftStart
+
     /** Asa izquierda: no pasa del «Inicio» (B42). */
     fun withTrimStart(seconds: Double): ReviewTimeline =
         copy(trimStart = seconds.coerceIn(0.0, (liftStart - MIN_WEIGH_IN_SECONDS).coerceAtLeast(0.0)))
@@ -63,6 +70,9 @@ data class ReviewTimeline(
 
         /** B42 («inicio del recorte < Inicio»): el pesaje no se queda en nada. */
         const val MIN_WEIGH_IN_SECONDS = 0.1
+
+        /** Pesaje más corto que esto: Comprobar peso enseña todo el recorte ([checkWeightEnd]). */
+        const val MIN_CHECK_WEIGHT_SECONDS = 0.5
 
         /** «−1s» / «+1s». */
         const val STEP_SECONDS = 1.0

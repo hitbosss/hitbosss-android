@@ -55,12 +55,13 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Hoja «Comprobar peso» (ranking.md RNK-07.2): el vídeo publicado entero (216 × 384, `radius/sm`; play de contorno en
- * el centro mientras está parado y, abajo a la izquierda, el tramo del pesaje «0:02 – 0:08»; sin tramo marcado, sin
- * etiqueta, B50), el desglose del peso (discos, barra y otras entradas tal cual las nombra el servidor; total en rojo)
+ * Hoja «Comprobar peso» (ranking.md RNK-07.2): el vídeo publicado hasta el ejercicio (216 × 384, `radius/sm`; play
+ * de contorno en el centro mientras está parado y, abajo a la izquierda, el tramo del pesaje «0:02 – 0:08»; sin tramo
+ * marcado, sin etiqueta, B50), el desglose del peso (discos, barra y otras entradas tal cual las nombra el servidor; total en rojo)
  * y la nota. Su reproductor vive mientras la hoja esté abierta.
  *
- * @param video el del vídeo entero de 0:00 (B55); `null` sin vídeo (pendiente).
+ * @param video el del vídeo de 0:00 hasta el ejercicio (F15.22; sin segundo del ejercicio, entero); `null` sin vídeo
+ *   (pendiente).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

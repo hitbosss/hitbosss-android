@@ -171,4 +171,12 @@ class ReviewTimelineTest {
         assertEquals(PendingSegments(0.0, 10.0, 10.0), t.segments)
         t.assertInvariants()
     }
+
+    @Test
+    fun `Comprobar peso acaba en el Inicio y, con menos de medio segundo de pesaje, en el fin del recorte`() {
+        val timeline = ReviewTimeline(duration = 30.0, trimStart = 2.0, trimEnd = 20.0, liftStart = 10.0)
+        assertEquals(10.0, timeline.checkWeightEnd, 0.0)
+        assertEquals(20.0, timeline.copy(liftStart = 2.3).checkWeightEnd, 0.0)
+        assertEquals(2.5, timeline.copy(liftStart = 2.5).checkWeightEnd, 0.0)
+    }
 }

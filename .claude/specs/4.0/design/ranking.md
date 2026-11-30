@@ -690,14 +690,14 @@ Sustituye a Q16/H8 («un solo Hit», 4.1) por decisión de José (2026-11-26), i
 - **Textos**: «Comprobar peso», «Cerrar», «{m:ss} – {m:ss}», «Peso discos», «Peso barra», «Peso total», «{n} KG»,
   «Primeros segundos del mismo vídeo: los discos en la barra antes del levantamiento. Así cualquiera puede comprobar
   el peso.»
-- **Interacción**: play reproduce el **vídeo publicado entero, de 0:00 al final** (B55; no empieza en `liftStart` como Ver Hit); «Cerrar», swipe
+- **Interacción**: play reproduce el **vídeo publicado entero, de 0:00 al final** (B55; no empieza en `liftStart` como Ver Hit); **Superado por F15.22 (José 2026-11-30): de 0:00 a `liftStart`, sin bucle; sin segundo del ejercicio, entero.** «Cerrar», swipe
   abajo o atrás cierran. El vídeo de la pantalla de detrás se pausa mientras la hoja está abierta (propuesta).
 - **Datos**: `HitDetail.load[]` → `type == "plates"` → «Peso discos», `type == "bar"` → «Peso barra» (las entradas de
   peso 0 no vienen: mostrar «0»); `total` → «Peso total»; `segments.weighInStart`–`weighInEnd` → etiqueta del tramo (dónde
-  están los discos; el vídeo se reproduce entero igual); `videoUrl`. Hits antiguos con `segments == null`: vídeo entero,
+  están los discos; el vídeo se reproduce entero igual); **Superado por F15.22 (José 2026-11-30): de 0:00 a `liftStart`, sin bucle; sin segundo del ejercicio, entero.** `videoUrl`. Hits antiguos con `segments == null`: vídeo entero,
   **sin etiqueta** del tramo, y el desglose (barra 20 kg + discos con el resto, P12) (B50).
 - **Notas del Figma**: Qué ocurre: «Se reproduce el vídeo entero, en bruto y sin recortar: se ve la comprobación del
-  peso (discos y barra) y después la ejecución del ejercicio. No empieza en el inicio del ejercicio, como en Ver Hit.»
+  peso (discos y barra) y después la ejecución del ejercicio. No empieza en el inicio del ejercicio, como en Ver Hit.» **Superado por F15.22 (José 2026-11-30): de 0:00 a `liftStart`, sin bucle; sin segundo del ejercicio, entero.**
   Nota de Pantallas Especiales · 02 (`adaptive.md`): en pantallas anchas se abre en un panel junto al vídeo.
 
 ---

@@ -194,8 +194,8 @@ fun HitDetailScreen(
     onAction: (HitDetailAction) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo =
-        { url, start, loop -> rememberHitPlayer(url, start, loop) },
+    video: @Composable (url: String, clip: HitClip, loop: Boolean) -> HitVideo =
+        { url, clip, loop -> rememberHitPlayer(url, clip, loop) },
     tutorialShowing: Boolean = false,
 ) {
     state.linkProblem?.let { problem ->
@@ -244,8 +244,8 @@ fun HitDetailScreen(
             when (state.sheet) {
                 HitDetailSheet.CheckWeight -> CheckWeightSheet(
                     hit = hit,
-                    // Comprobar peso: el vídeo publicado entero, de 0:00 al final (B55).
-                    video = hit.videoUrl?.let { video(it, 0.0, false) },
+                    // Comprobar peso: del principio al ejercicio, donde se ven los discos (F15.22; sin segundo, entero).
+                    video = hit.videoUrl?.let { video(it, hit.segments.weighInClip(), false) },
                     onDismissRequest = { onAction(HitDetailAction.CloseSheet) },
                 )
                 HitDetailSheet.Report -> ReportReasonSheet(
@@ -276,8 +276,8 @@ fun HitDetailScreen(
 }
 
 /**
- * La tarjeta del Hit visible, con su reproductor: del inicio del levantamiento al final, en bucle (B55; Hits antiguos sin
- * segundo: desde 0, B50). Una hoja o el velo de TUT-03 lo paran; al dejar de ser la visible (deslizar), se pausa.
+ * La tarjeta del Hit visible, con su reproductor: del inicio del levantamiento al final, en bucle (B55, F15.22; Hits
+ * antiguos sin segundo: desde 0, B50). Una hoja o el velo de TUT-03 lo paran; al dejar de ser la visible (deslizar), se pausa.
  */
 @Composable
 private fun VisibleHitCard(
@@ -285,10 +285,10 @@ private fun VisibleHitCard(
     sheet: HitDetailSheet?,
     tutorialShowing: Boolean,
     onAction: (HitDetailAction) -> Unit,
-    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo,
+    video: @Composable (url: String, clip: HitClip, loop: Boolean) -> HitVideo,
 ) {
     val hit = content.hit
-    val player = hit.videoUrl?.let { video(it, hit.segments.liftStart, true) }
+    val player = hit.videoUrl?.let { video(it, hit.segments.liftClip(), true) }
     LaunchedEffect(player, sheet, tutorialShowing) {
         if (sheet != null || tutorialShowing) player?.pause()
     }
@@ -315,7 +315,7 @@ private fun VisibleHitCard(
 private fun HitCarousel(
     state: HitDetailUiState,
     onAction: (HitDetailAction) -> Unit,
-    video: @Composable (url: String, startSeconds: Double, loop: Boolean) -> HitVideo,
+    video: @Composable (url: String, clip: HitClip, loop: Boolean) -> HitVideo,
     tutorialShowing: Boolean,
 ) {
     val pagerState = rememberPagerState(initialPage = state.currentPage) { state.pages.size }

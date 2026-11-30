@@ -72,6 +72,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.hit.HitClip
 import com.hitbosss.presentation.feature.hit.HitVideo
 import com.hitbosss.presentation.feature.hit.rememberHitPlayer
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
@@ -346,7 +347,7 @@ private fun contextLine(hit: PendingHitRow): String {
  */
 @Composable
 fun rememberPendingHitPlayer(file: File, startSeconds: Double): HitVideo =
-    rememberHitPlayer(Uri.fromFile(file).toString(), startSeconds, loop = false, factory = ::localExoPlayer)
+    rememberHitPlayer(Uri.fromFile(file).toString(), HitClip(start = startSeconds), loop = false, factory = ::localExoPlayer)
 
 @OptIn(UnstableApi::class)
 private fun localExoPlayer(context: Context): ExoPlayer =
