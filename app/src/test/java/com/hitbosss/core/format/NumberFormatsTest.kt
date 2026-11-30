@@ -108,4 +108,19 @@ class NumberFormatsTest {
         assertEquals("158.89", formatHitPointsTrimmed(158.89, en))
         assertEquals("76,9", formatHitPointsTrimmed(76.895, es))
     }
+
+    @Test
+    fun `HitPoints de la calculadora con 2 decimales fijos`() {
+        assertEquals("76,00", formatHitPointsFixed2(76.0, es))
+        assertEquals("76.00", formatHitPointsFixed2(76.0, en))
+        assertEquals("76,50", formatHitPointsFixed2(76.5, es))
+        assertEquals("60,39", formatHitPointsFixed2(60.39, es))
+        assertEquals("60.39", formatHitPointsFixed2(60.39, en))
+        assertEquals("0,00", formatHitPointsFixed2(0.0, es))
+        assertEquals("100,00", formatHitPointsFixed2(99.995, es))
+        assertEquals("101,65", formatHitPointsFixed2(101.645, es))
+        assertEquals("202,33", formatHitPointsFixed2(202.334, es))
+        assertEquals("1.024,50", formatHitPointsFixed2(1024.5, es))
+        assertEquals("1,024.50", formatHitPointsFixed2(1024.5, en))
+    }
 }

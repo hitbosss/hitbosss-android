@@ -66,7 +66,7 @@ data class CalculatorUiState(
 
     /**
      * HitPoints con la fórmula de la app y del servidor ([WilksCalculator], la misma que `hitPoints()` del API, P4/P13),
-     * en kg (en imperial se pasan las libras a kg antes, como la 3.x). `null` («0» en el marcador) con cualquiera de los
+     * en kg (en imperial se pasan las libras a kg antes, como la 3.x). `null` («0,00» en el marcador) con cualquiera de los
      * dos pesos vacío o fuera de rango, o si la fórmula no da un resultado positivo.
      */
     val hitPoints: Double?

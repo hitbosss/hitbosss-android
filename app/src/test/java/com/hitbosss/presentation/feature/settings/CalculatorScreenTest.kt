@@ -65,7 +65,7 @@ class CalculatorScreenTest {
     @Test
     fun `el marcador se actualiza al escribir el peso levantado, sin boton`() {
         show()
-        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionContains("Tus HitPoints 0")
+        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionEquals("Tus HitPoints 0,00")
 
         compose.onNodeWithTag(CALCULATOR_LIFTED_TAG).performTextInput("200")
 
@@ -110,7 +110,7 @@ class CalculatorScreenTest {
     fun `el selector abre la hoja de Subir Hit, elegir cambia el ejercicio y el Tag de nivel sale con resultado`() {
         val vm = show()
         compose.onNodeWithTag(CALCULATOR_EXERCISE_TAG).assertContentDescriptionContains("Sentadilla")
-        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionEquals("Tus HitPoints 0")
+        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionEquals("Tus HitPoints 0,00")
 
         // 82 kg y 150 kg, hombre: 100,85 HitPoints, Avanzado en Sentadilla (95 < x ≤ 110).
         compose.onNodeWithTag(CALCULATOR_LIFTED_TAG).performTextInput("150")
@@ -131,12 +131,12 @@ class CalculatorScreenTest {
     }
 
     @Test
-    fun `peso levantado fuera de rango marca el bloque, sale el aviso y el marcador vuelve a 0`() {
+    fun `peso levantado fuera de rango marca el bloque, sale el aviso y el marcador vuelve a 0,00`() {
         show()
         compose.onNodeWithTag(CALCULATOR_LIFTED_TAG).performTextInput("1200")
 
         compose.onNodeWithText("Introduce un peso entre 20 y 500 KG.").assertExists()
-        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionEquals("Tus HitPoints 0")
+        compose.onNodeWithTag(CALCULATOR_RESULT_TAG).assertContentDescriptionEquals("Tus HitPoints 0,00")
 
         compose.onNodeWithTag(CALCULATOR_LIFTED_TAG).performTextReplacement("120")
         compose.onNodeWithTag(CALCULATOR_ERROR_TAG).assertDoesNotExist()

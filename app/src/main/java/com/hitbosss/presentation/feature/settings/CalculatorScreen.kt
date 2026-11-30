@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hitbosss.R
-import com.hitbosss.core.format.formatHitPointsTrimmed
+import com.hitbosss.core.format.formatHitPointsFixed2
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
 import com.hitbosss.domain.model.Gender
@@ -159,7 +159,7 @@ fun CalculatorScreen(
                 modifier = Modifier.testTag(CALCULATOR_EXERCISE_TAG),
             )
             ResultCard(
-                value = formatHitPointsTrimmed(state.hitPoints ?: 0.0, locale),
+                value = formatHitPointsFixed2(state.hitPoints ?: 0.0, locale),
                 level = state.level,
                 modifier = Modifier.padding(top = HbSpacing.xs),
             )

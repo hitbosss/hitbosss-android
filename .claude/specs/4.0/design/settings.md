@@ -699,12 +699,12 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
   levantas. No hace falta elegir ejercicio.» (F15.11: sin la última frase, como iOS: «Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas.»), error «Introduce un peso entre 20 y 500 KG.» (F15.11: también para el peso levantado, como iOS); nivel con los nombres de
   nivel («Principiante», «Novato», «Intermedio», «Avanzado», «Élite»).
 - **Estados**:
-  - Inicial (x 1030): resultado «0», peso del perfil («60,45 KG») cargado y bloqueado, peso levantado «0» en gris.
+  - Inicial (x 1030): resultado «0» («0,00» desde F15.35: 2 decimales fijos, «76,00»), peso del perfil («60,45 KG») cargado y bloqueado, peso levantado «0» en gris.
   - Escribiendo (x 1540): teclado numérico; el resultado ya se actualiza («412», «Avanzado»).
   - Resultado (x 2050): teclado cerrado.
   - **Validación** (x 2560): interruptor apagado, peso corporal a mano fuera de rango («1200») → bloque con borde de
     error y, debajo, icono de alerta + «Introduce un peso entre 20 y 500 KG.» (rojo-naranja); el resultado vuelve a
-    «0» sin etiqueta de nivel.
+    «0» («0,00» desde F15.35) sin etiqueta de nivel.
 - **Interacción**: el marcador se recalcula a cada pulsación (sin botón). Apagar el interruptor desbloquea el peso
   corporal para escribirlo a mano; encenderlo vuelve a poner el del perfil. Tocar un bloque abre el teclado numérico.
 - **Datos**:
@@ -982,7 +982,7 @@ Sustituye a SET-14.1 (**F15.4**). Archivar un Hit se hace desde el perfil (`prof
     total por deporte) que hoy existen: ¿se quitan? La tarjeta de vídeo es negra sin miniatura (hoy hay
     `tutorial_thumb_*.webp`).
 16. **Calculadora**: el «412» es un valor de ejemplo (el Wilks real da 101,65). ¿Se muestra entero, con 1 decimal
-    (como el ranking: «142,3 HP») o 2? ¿De qué tabla sale el nivel sin ejercicio? ¿Rango en imperial (20–500 kg ≈
+    (como el ranking: «142,3 HP») o 2? → **2 decimales fijos (José, 2026-11-30, F15.35)**. ¿De qué tabla sale el nivel sin ejercicio? ¿Rango en imperial (20–500 kg ≈
     44–1102 lb)? ¿Validación del peso levantado? ¿El género por defecto es el del perfil? Falta el asset de la
     imagen del brazo.
 17. **Soporte y feedback**: el Figma usa `soporte@hitbosss.com`; hoy se usan `help@hitbosss.com` (soporte) y

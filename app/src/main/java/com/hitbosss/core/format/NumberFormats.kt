@@ -55,6 +55,13 @@ fun formatHitPoints(value: Double, locale: Locale): String =
 fun formatHitPointsTrimmed(value: Double, locale: Locale): String =
     formatDecimal(value, locale, minFractionDigits = 0, maxFractionDigits = 2)
 
+/**
+ * HitPoints de la Calculadora (SET-08.1, F15.35) con 2 decimales fijos: «76,00», «76,50», «60,39», «0,00». Solo la
+ * calculadora: el perfil y el vídeo de compartir usan [formatHitPointsTrimmed].
+ */
+fun formatHitPointsFixed2(value: Double, locale: Locale): String =
+    formatDecimal(value, locale, minFractionDigits = 2, maxFractionDigits = 2)
+
 /** Cantidades enteras con separador de miles: «1.412» (es), «1,412» (en). */
 fun formatCount(value: Long, locale: Locale): String =
     formatDecimal(BigDecimal.valueOf(value), locale, minFractionDigits = 0, maxFractionDigits = 0)

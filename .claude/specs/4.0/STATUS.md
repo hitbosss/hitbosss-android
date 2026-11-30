@@ -139,7 +139,7 @@
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | done | José (2026-11-30). `tasks/F15.md` |
-| F15.35 | Calculadora: HitPoints con 2 decimales | — | todo | José (2026-11-30). `tasks/F15.md` |
+| F15.35 | Calculadora: HitPoints con 2 decimales | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | todo | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1723,3 +1723,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.29 done (2 vueltas: capturas con Ver Hit de fondo). Ver Hit: sin sombra, borde solo en panel y pie, degradados, play 72 con anillo, acciones y Comprobar peso al .fig; `HbPalette.ScrimBlack`. 3472/3472. Regla: tocar Ver Hit → verifyRoborazzi completo (Share y UploadStatus lo pintan de fondo). |
 | 2026-11-30 | F15.30 done (3 vueltas, la 3.ª autorizada por José: zona táctil de la «i» 48×48 sin pisar Barra). Subir Hit, guía, HUD, Revisar Hit, Hit publicado, hojas y Hits pendientes al .fig; foto de «Peso total» escala en pantallas >390; «Guardar como registro» Link M. 3477/3477. |
 | 2026-11-30 | José: con trípode no se toca la grabación (sin pausa ni cuenta atrás): se queda el botón «Pasar al levantamiento». |
+| 2026-11-30 | F15.35 done. Revisión APROBADA; menores arreglados (settings.md SET-08.1/Q16, regex 9.7 también con «0.00», comentario del VM). 3478/3478. Abierto: Ranking, tarjeta del Hit y modal publicado muestran 1 decimal (`formatHitPoints`); iOS enseña 2 en el ranking. |
