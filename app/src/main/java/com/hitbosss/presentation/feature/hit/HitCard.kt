@@ -374,7 +374,8 @@ private fun BoxScope.VideoError(video: HitVideo) {
  * [FIGURES_MIN_GAP] entre ellas (letra grande, HitPoints de 4 cifras con 2 decimales: F15.37), las dos cifras bajan de
  * tamaño en la misma proporción, como mucho hasta [FIGURES_MIN_SCALE]; las etiquetas y las unidades no cambian. Si ni
  * así caben con las etiquetas en una línea (letra muy grande), las etiquetas se parten por palabras (hasta 2 líneas)
- * antes que cortarse, y las cifras encogen lo que haga falta para eso.
+ * antes que cortarse, y las cifras encogen lo que haga falta para eso; si solo parte una, las dos ocupan 2 líneas y las
+ * cifras quedan a la misma altura (F15.38).
  */
 @Composable
 private fun HitFigures(hit: HitDetail) {
@@ -396,7 +397,7 @@ private fun HitFigures(hit: HitDetail) {
             .background(HbTheme.colors.bgSurface)
             .padding(start = HbSpacing.md, end = HbSpacing.md, top = HbSpacing.sm, bottom = HbSpacing.xs),
     ) {
-        val valueStyle = remember(
+        val (valueStyle, labelLines) = remember(
             weight, weightUnit, points, weightLabel, pointsLabel, full, unitStyle, labelStyle, locale, maxWidth, density,
         ) {
             fun width(text: String, style: HbTextStyle): Float {
@@ -434,13 +435,25 @@ private fun HitFigures(hit: HitDetail) {
                     }
                 }
             } ?: FIGURES_MIN_SCALE
-            if (scale >= 1f) {
+            val style = if (scale >= 1f) {
                 full
             } else {
                 // En píxeles: con el escalado no lineal de la letra (Android 14) «sp × factor» no encoge en proporción.
                 val size = with(density) { (full.style.fontSize.toPx() * scale).toSp() }
                 full.copy(style = full.style.copy(fontSize = size))
             }
+            // Si una etiqueta parte en 2 líneas, las dos ocupan 2 para que las cifras queden a la misma altura (F15.38):
+            // la fila da a los HitPoints su ancho y al peso lo que queda.
+            val lines = points?.let {
+                val room = with(density) { maxWidth.toPx() } - gap
+                val pointsColumn = maxOf(
+                    columns[1].first.first,
+                    width(it, style) + width(HbStatsUnit.HP.symbol, unitStyle) + unitGap,
+                ).coerceAtMost(room)
+                val wraps = columns[0].first.first > room - pointsColumn || columns[1].first.first > room
+                if (wraps) FIGURE_LABEL_MAX_LINES else 1
+            } ?: 1
+            style to lines
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             HitFigure(
@@ -448,6 +461,7 @@ private fun HitFigures(hit: HitDetail) {
                 value = weight,
                 unit = weightUnit,
                 valueStyle = valueStyle,
+                labelMinLines = labelLines,
                 modifier = Modifier.weight(1f).testTag(HIT_FIGURE_WEIGHT_TAG),
             )
             points?.let {
@@ -457,6 +471,7 @@ private fun HitFigures(hit: HitDetail) {
                     value = it,
                     unit = HbStatsUnit.HP.symbol,
                     valueStyle = valueStyle,
+                    labelMinLines = labelLines,
                     horizontalAlignment = Alignment.End,
                     modifier = Modifier.testTag(HIT_FIGURE_POINTS_TAG),
                 )
@@ -471,6 +486,7 @@ private fun HitFigure(
     value: String,
     unit: String,
     valueStyle: HbTextStyle,
+    labelMinLines: Int,
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
 ) {
@@ -488,6 +504,7 @@ private fun HitFigure(
             HbTheme.type.labelSSemiBold,
             color = colors.contentSecondary,
             maxLines = FIGURE_LABEL_MAX_LINES,
+            minLines = labelMinLines,
             onTextLayout = { labelFits = it.showsWholeWords() },
         )
         Row {

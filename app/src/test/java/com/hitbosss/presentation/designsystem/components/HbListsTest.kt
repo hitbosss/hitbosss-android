@@ -1,6 +1,10 @@
 package com.hitbosss.presentation.designsystem.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -40,6 +44,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -266,6 +271,42 @@ class HbListsTest {
                 .assertHeightIsEqualTo(40.dp)
                 .assertWidthIsEqualTo(390.dp)
         }
+    }
+
+    /**
+     * Intrínsecas del encabezado (F15.38): con `IntrinsicSize.Max` mide lo que título y meta en fila (lo mismo que sin
+     * límite de ancho, en un scroll horizontal) y 40 de alto; con `IntrinsicSize.Min`, lo que pide la mayor de las dos,
+     * con la meta bajo el título (más alto que 40). Sin límite de ancho no falla.
+     */
+    @Test
+    fun `el encabezado con meta tiene intrinsecas y aguanta un ancho sin limite`() {
+        compose.setContent {
+            HbTheme {
+                Column {
+                    Box(Modifier.width(IntrinsicSize.Max)) {
+                        HbSectionHeader("Élite", Modifier.testTag("max"), type = HbSectionHeaderType.Band, meta = "105–109 kg")
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        HbSectionHeader("Élite", Modifier.testTag("free"), type = HbSectionHeaderType.Band, meta = "105–109 kg")
+                    }
+                    Box(Modifier.width(IntrinsicSize.Min)) {
+                        HbSectionHeader("Élite", Modifier.testTag("min"), type = HbSectionHeaderType.Band, meta = "105–109 kg")
+                    }
+                    Row(Modifier.height(IntrinsicSize.Min)) {
+                        HbSectionHeader("Élite", Modifier.width(390.dp).testTag("row"), type = HbSectionHeaderType.Band, meta = "105–109 kg")
+                    }
+                }
+            }
+        }
+
+        val max = compose.onNodeWithTag("max").fetchSemanticsNode().size
+        val free = compose.onNodeWithTag("free").fetchSemanticsNode().size
+        val min = compose.onNodeWithTag("min").fetchSemanticsNode().size
+        assertEquals(max, free)
+        assertTrue(min.width < max.width)
+        assertTrue(min.height > max.height)
+        compose.onNodeWithTag("max").assertHeightIsEqualTo(40.dp)
+        compose.onNodeWithTag("row").assertHeightIsEqualTo(40.dp)
     }
 
     @Test

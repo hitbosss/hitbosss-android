@@ -60,6 +60,14 @@ class HbSectionHeaderScreenshotTest {
     @Test @Config(qualifiers = LIGHT)
     fun largeFontLight() = capture(390, 260) { HbFontScale(2f) { WithoutMeta() } }
 
+    // Letra al 200 % con el ancho del pie de Ver Hit (306): el título no cabe al lado de la meta sin partirse y la meta
+    // va debajo (F15.38); en fila, el que sí cabe.
+    @Test @Config(qualifiers = LIGHT)
+    fun largeFontStackedLight() = capture(338, 240) { HbFontScale(2f) { Stacked() } }
+
+    @Test @Config(qualifiers = DARK)
+    fun largeFontStackedDark() = capture(338, 240) { HbFontScale(2f) { Stacked() } }
+
     private companion object {
         const val LIGHT = "es-rES-w1200dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w1200dp-h844dp-night-xxhdpi"
@@ -93,5 +101,14 @@ private fun WithoutMeta() {
         Header(HbSectionHeaderType.Subtle, title = "Cuenta", meta = null)
         Header(HbSectionHeaderType.Plain, title = "Avanzado", meta = "140–169 kg")
         Header(HbSectionHeaderType.Band, title = "Intermedio y principiante de categoría", meta = "100–139 kg")
+    }
+}
+
+/** El pie de Ver Hit con letra muy grande: «Avanzado» · «Desde 140 kg» (meta debajo) y «Élite» · «170 kg» (en fila). */
+@Composable
+private fun Stacked() {
+    Column(Modifier.padding(HbSpacing.md)) {
+        HbSectionHeader("Avanzado", Modifier.width(306.dp), type = HbSectionHeaderType.Band, meta = "Desde 140 kg")
+        HbSectionHeader("Élite", Modifier.width(306.dp), type = HbSectionHeaderType.Subtle, meta = "170 kg")
     }
 }

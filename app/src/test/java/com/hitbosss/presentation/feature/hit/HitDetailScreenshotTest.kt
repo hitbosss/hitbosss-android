@@ -136,6 +136,37 @@ class HitDetailScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 2f)
     fun hit200() = capture(loaded())
 
+    // Letra al 200 % (F15.38): nada cortado (barra que crece, pie con el umbral debajo, cifras a la misma altura). En una
+    // pantalla alta para ver la tarjeta entera (a 844 de alto, scroll); la tarjeta mide igual (306).
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1500dp-xxhdpi", fontScale = 2f)
+    fun hit200Whole() = capture(loaded())
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1500dp-night-xxhdpi", fontScale = 2f)
+    fun hit200WholeDark() = capture(loaded())
+
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h1500dp-xxhdpi", fontScale = 2f)
+    fun hit200Whole360() = capture(loaded())
+
+    @Test
+    @Config(qualifiers = "en-rUS-w390dp-h1500dp-xxhdpi", fontScale = 2f)
+    fun hit200WholeEn() = capture(loaded())
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h1500dp-xxhdpi", fontScale = 2f)
+    fun hit200WholeEn360() = capture(loaded())
+
+    // Letra normal con un nombre de 16 caracteres en tu Hit a 360 (F15.38): barra de 52, nombre con «…» y «Ver perfil» y
+    // el ⋯ en la misma fila.
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi")
+    fun ownLongName360Light() = capture(
+        loaded(figmaHit(isOwn = true).let { it.copy(user = it.user.copy(ref = it.user.ref.copy(username = "powerlifter_2026"))) }),
+    )
+
     // 07.1 con el carrusel de los Hits que cuentan del dueño (F13.2): vecinas e indicador
 
     @Test @Config(qualifiers = LIGHT)

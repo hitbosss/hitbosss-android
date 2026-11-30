@@ -39,8 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,7 +57,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -459,7 +469,9 @@ private fun NeighborPage(content: HitDetailContent, width: Dp) {
 /**
  * Barra de Ver Hit (RNK-07.1, 52 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
  * (Title/M) y, 4 más abajo, «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el .fig Label/S/Medium) y «Ver perfil» (Button S Tertiary) a 16 del borde
- * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado) el ⋯ del DS (Icon
+ * derecho; el nombre en una línea («…» si no cabe). Con letra muy grande (más del 130 %, F15.38) nada se corta: el
+ * nombre y «{n} Hits subidos» parten, y si no caben al lado de «Ver perfil» sin partir palabras, «Ver perfil» (y el ⋯)
+ * bajan a una segunda fila a la derecha; la barra crece en alto. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado) el ⋯ del DS (Icon
  * Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde: abre «Menú · Hit» bajo él
  * (le da sus límites en la ventana).
  */
@@ -471,74 +483,173 @@ private fun HitDetailTopBar(
     onOpenOptions: ((IntRect?) -> Unit)?,
 ) {
     var optionsBounds by remember { mutableStateOf<IntRect?>(null) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(TOP_BAR_HEIGHT)
-            .padding(end = if (onOpenOptions != null && user != null) HbSpacing.xs2 else HbSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.padding(start = HbSpacing.xs2).size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
-            HbIconButton(
-                icon = painterResource(HbIcons.ArrowBack),
-                contentDescription = stringResource(R.string.ds_header_back),
-                onClick = onBack,
-                modifier = Modifier.testTag("hit_back"),
-            )
-        }
-        if (user == null) return@Row
-        HbAvatar(
-            username = user.ref.username,
-            photoUrl = user.ref.profilePic,
-            size = HbAvatarSize.M,
-            modifier = Modifier.padding(start = HbSpacing.xs2),
-        )
-        Column(
-            Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
-        ) {
-            HbText(
-                user.ref.username,
-                HbTheme.type.titleM,
-                modifier = Modifier.semantics { heading() },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            HbText(
-                pluralStringResource(
-                    R.plurals.hit_detail_hits_uploaded,
-                    user.hitsCount,
-                    formatCount(user.hitsCount, hbResourceLocale()),
-                ),
-                HbTheme.type.labelS,
-                color = HbTheme.colors.contentSecondary,
-                maxLines = 1,
-            )
-        }
-        HbButton(
-            text = stringResource(R.string.hit_detail_view_profile),
-            onClick = onOpenProfile,
-            type = HbButtonType.Tertiary,
-            size = HbButtonSize.S,
-            modifier = Modifier.testTag("hit_view_profile"),
-        )
-        if (onOpenOptions != null) {
-            Box(
-                Modifier
-                    .size(TOUCH_SIZE)
-                    .onGloballyPositioned { optionsBounds = it.boundsInWindow().roundToIntRect() },
-                contentAlignment = Alignment.Center,
-            ) {
-                HbIconButton(
-                    icon = painterResource(HbIcons.MoreVert),
-                    contentDescription = stringResource(R.string.hit_own_menu_title),
-                    onClick = { onOpenOptions(optionsBounds) },
-                    modifier = Modifier.testTag(OWN_HIT_MENU_TAG),
+    // Con letra muy grande la línea de la etiqueta pasa del alto fijo del Button S: el botón crece (maxLines > 1) en vez
+    // de recortarla (F15.38); si cabe, el S de siempre.
+    val measurer = rememberTextMeasurer()
+    val viewProfileLabel = stringResource(R.string.hit_detail_view_profile)
+    val labelStyle = HbTheme.type.labelMBold.style
+    val density = LocalDensity.current
+    val viewProfileLines = remember(viewProfileLabel, labelStyle, density) {
+        val line = measurer.measure(viewProfileLabel, labelStyle, maxLines = 1).size.height
+        if (line > with(density) { HbButtonSize.S.height.roundToPx() }) 2 else 1
+    }
+    // Letra muy grande (más del 130 %): nada se corta y la barra crece; si no, la barra de 52 del Figma con el nombre en
+    // una línea («…» si no cabe), como siempre.
+    val largeFont = density.fontScale > LARGE_FONT_SCALE
+    Layout(
+        content = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(start = HbSpacing.xs2).size(TOUCH_SIZE), contentAlignment = Alignment.Center) {
+                    HbIconButton(
+                        icon = painterResource(HbIcons.ArrowBack),
+                        contentDescription = stringResource(R.string.ds_header_back),
+                        onClick = onBack,
+                        modifier = Modifier.testTag("hit_back"),
+                    )
+                }
+                if (user == null) return@Row
+                HbAvatar(
+                    username = user.ref.username,
+                    photoUrl = user.ref.profilePic,
+                    size = HbAvatarSize.M,
+                    modifier = Modifier.padding(start = HbSpacing.xs2),
                 )
+                Column(
+                    Modifier.weight(1f).padding(start = HbSpacing.xs, end = HbSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
+                ) {
+                    HbText(
+                        user.ref.username,
+                        HbTheme.type.titleM,
+                        modifier = Modifier.semantics { heading() },
+                        maxLines = if (largeFont) Int.MAX_VALUE else 1,
+                        overflow = if (largeFont) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    )
+                    HbText(
+                        pluralStringResource(
+                            R.plurals.hit_detail_hits_uploaded,
+                            user.hitsCount,
+                            formatCount(user.hitsCount, hbResourceLocale()),
+                        ),
+                        HbTheme.type.labelS,
+                        color = HbTheme.colors.contentSecondary,
+                        maxLines = if (largeFont) Int.MAX_VALUE else 1,
+                    )
+                }
             }
+            if (user != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HbButton(
+                        text = viewProfileLabel,
+                        onClick = onOpenProfile,
+                        type = HbButtonType.Tertiary,
+                        size = HbButtonSize.S,
+                        maxLines = viewProfileLines,
+                        modifier = Modifier.testTag("hit_view_profile"),
+                    )
+                    if (onOpenOptions != null) {
+                        Box(
+                            Modifier
+                                .size(TOUCH_SIZE)
+                                .onGloballyPositioned { optionsBounds = it.boundsInWindow().roundToIntRect() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            HbIconButton(
+                                icon = painterResource(HbIcons.MoreVert),
+                                contentDescription = stringResource(R.string.hit_own_menu_title),
+                                onClick = { onOpenOptions(optionsBounds) },
+                                modifier = Modifier.testTag(OWN_HIT_MENU_TAG),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (largeFont) Modifier.heightIn(min = TOP_BAR_HEIGHT) else Modifier.height(TOP_BAR_HEIGHT))
+            .padding(end = if (onOpenOptions != null && user != null) HbSpacing.xs2 else HbSpacing.md),
+        measurePolicy = remember(largeFont) { TopBarMeasurePolicy(largeFont) },
+    )
+}
+
+/**
+ * La barra de Ver Hit en dos piezas: [lead] (atrás, avatar, nombre y «{n} Hits subidos», que se queda con lo que sobra) y
+ * la de la derecha («Ver perfil» y el ⋯), centradas en vertical. Con [largeFont], si el nombre y «{n} Hits subidos» no
+ * caben al lado de «Ver perfil» sin partir palabras, la de la derecha baja a una segunda fila, a la derecha (F15.38).
+ */
+private class TopBarMeasurePolicy(private val largeFont: Boolean) : MeasurePolicy {
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val lead = measurables[0]
+        val trail = measurables.getOrNull(1)
+        val width = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            maxIntrinsicWidth(measurables, constraints.maxHeight).coerceAtLeast(constraints.minWidth)
+        }
+        if (trail == null || oneRow(lead, trail, width)) {
+            val trailPlaceable = trail?.measure(
+                Constraints(maxWidth = width, minHeight = constraints.minHeight, maxHeight = constraints.maxHeight),
+            )
+            val leadPlaceable = lead.measure(
+                Constraints(
+                    minWidth = (width - (trailPlaceable?.width ?: 0)).coerceAtLeast(0),
+                    maxWidth = (width - (trailPlaceable?.width ?: 0)).coerceAtLeast(0),
+                    minHeight = constraints.minHeight,
+                    maxHeight = constraints.maxHeight,
+                ),
+            )
+            val height = maxOf(leadPlaceable.height, trailPlaceable?.height ?: 0)
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            return layout(width, height) {
+                leadPlaceable.placeRelative(0, Alignment.CenterVertically.align(leadPlaceable.height, height))
+                trailPlaceable?.let { it.placeRelative(width - it.width, Alignment.CenterVertically.align(it.height, height)) }
+            }
+        }
+        val leadPlaceable = lead.measure(
+            Constraints(minWidth = width, maxWidth = width, minHeight = constraints.minHeight, maxHeight = constraints.maxHeight),
+        )
+        val trailPlaceable = trail.measure(Constraints(maxWidth = width))
+        return layout(width, leadPlaceable.height + trailPlaceable.height) {
+            leadPlaceable.placeRelative(0, 0)
+            trailPlaceable.placeRelative(width - trailPlaceable.width, leadPlaceable.height)
+        }
+    }
+
+    /** En una fila: siempre con la letra normal; con letra muy grande, si el texto cabe sin partir palabras. */
+    private fun oneRow(lead: IntrinsicMeasurable, trail: IntrinsicMeasurable, width: Int): Boolean =
+        !largeFont || lead.minIntrinsicWidth(Constraints.Infinity) + trail.maxIntrinsicWidth(Constraints.Infinity) <= width
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+        val widths = measurables.map { it.minIntrinsicWidth(height) }
+        return if (largeFont) widths.max() else widths.sum()
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.sumOf { it.maxIntrinsicWidth(height) }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        intrinsicHeight(measurables, width) { minIntrinsicHeight(it) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        intrinsicHeight(measurables, width) { maxIntrinsicHeight(it) }
+
+    private fun intrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int, height: IntrinsicMeasurable.(Int) -> Int): Int {
+        val lead = measurables[0]
+        val trail = measurables.getOrNull(1) ?: return lead.height(width)
+        if (width == Constraints.Infinity) return maxOf(lead.height(width), trail.height(width))
+        val trailWidth = trail.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(width)
+        return if (oneRow(lead, trail, width)) {
+            maxOf(lead.height((width - trailWidth).coerceAtLeast(0)), trail.height(trailWidth))
+        } else {
+            lead.height(width) + trail.height(trailWidth)
         }
     }
 }
+
+/** Escala de letra del sistema a partir de la cual la barra deja de ser la de 52 y crece para no cortar (F15.38). */
+private const val LARGE_FONT_SCALE = 1.3f
 
 /** Cargando (sin dibujo, B6): el contorno de la tarjeta del Hit en Skeleton, con su brillo. */
 @Composable

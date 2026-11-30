@@ -142,7 +142,7 @@
 | F15.35 | Calculadora: HitPoints con 2 decimales | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | done | José (2026-11-30). `tasks/F15.md` |
-| F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | todo | Revisiones de F15.37. `tasks/F15.md` |
+| F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | done | Revisiones de F15.37. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -436,6 +436,7 @@ punto 10).
 - F15.31 (Progreso, .fig): icono «info» del objetivo (nodo de 16, glifo pintado como 24; queda en 20); gráfica de la tarjeta de Físico de 294 (no a todo el ancho) sin regla; separación de la leyenda distinta en Físico (4) y Fuerza (8); Toast del detalle a ~120 del borde. Tabla en `tasks/F15.md`.
 - F15.32 (Perfil, .fig): lista de Progreso rediseñada en 02.2/08.2 (tarjeta por ejercicio, mejora en rojo, objetivo por ejercicio que el API no trae — H9/Q12; pendiente de José); flecha atrás del perfil de otro a 16 vs 8; enlace de solo lectura en `content/tertiary`; franja de pestañas `bg/surface` en oscuro. Tabla en `tasks/F15.md`.
 - F15.33 (Ajustes, .fig): icono de la nota de la calculadora (nodo 16, PDF 20); Toast a 40/24 del borde (09.4/17.4); frase «No hace falta elegir ejercicio» (la app tiene selector, D5); icono del fantasma Fotos en oscuro más fuerte que los bordes. Los PDF de Scope/Ajustes son anteriores al .fig.
+- F15.38: Ver Hit con letra > 130 %: «Ver perfil» y ⋯ bajan a una segunda fila de la barra; HbSectionHeader pone la meta bajo el título si no caben (sin Figma).
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -1568,6 +1569,11 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   falta). «Press de banca» sustituye a la decisión de F4.2b Q14 («Press banca»); el Hero parte «PRESS DE / BANCA»
   (Figma «PRESS / DE BANCA», aceptado).
 
+- **F15.38 (2026-11-30)**: Ver Hit legible a 140–200 % (umbral `fontScale > 1.3`; 100/130 % idénticos a antes).
+  `HbSectionHeader` y la barra de Ver Hit con `MeasurePolicy` propio (intrínsecas; la barra sin test de
+  intrínsecas). Pendiente aparte: el chip «POWERHIT» (HbBadge) no crece con letra a 170–200 % y el texto se sale
+  por abajo.
+
 ## Registro
 
 | Fecha | Qué |
@@ -1747,3 +1753,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.33 done (Ajustes: títulos de grupo, márgenes inferiores, calculadora, hojas de ayuda, Hits archivados vacío con fantasma Fotos y documento legal al .fig). Revisión APROBADA. 3484/3484. Pasada de medidas por áreas terminada (F15.28–33). |
 | 2026-11-30 | José: la lista de Progreso del Perfil se queda como está (el rediseño del Figma con objetivo por ejercicio, para después de la 4.0 o si diseño lo confirma); Perfil y vídeo de compartir sin pasar a 2 decimales fijos. |
 | 2026-11-30 | F15.37 done (2 vueltas: el encogido de cifras de Ver Hit cortaba la etiqueta). 3491/3491. Nueva F15.38 (Ver Hit al 200 %). |
+| 2026-11-30 | F15.38 done (2 vueltas: al 100 % un nombre largo bajaba «Ver perfil»; intrínsecas de HbSectionHeader). 3505/3505. |

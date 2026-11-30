@@ -27,6 +27,10 @@ import com.hitbosss.presentation.designsystem.components.LocalHbToastHostState
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -172,6 +176,84 @@ class HitDetailScreenTest {
                 compose.onNodeWithTag(tag).assert(SemanticsMatcher.expectValue(HitFigureLabelFits, true))
             }
         }
+    }
+
+    /**
+     * Con la letra al 200 % (F15.38) todo texto de Ver Hit se ve entero: nada recortado por su caja ni por la de su padre
+     * (barra de 52 de alto, pie), y lo que tiene espacios parte por palabras (el nombre de usuario no tiene). En una
+     * pantalla alta, para que el scroll no recorte nada. Y las dos cifras a la misma altura aunque solo una etiqueta parta.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w390dp-h1400dp-xxhdpi", fontScale = 2f)
+    fun `al 200 por ciento ningun texto se corta en espanol a 390`() = assertTextsWhole()
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w360dp-h1400dp-xxhdpi", fontScale = 2f)
+    fun `al 200 por ciento ningun texto se corta en espanol a 360`() = assertTextsWhole()
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "en-rUS-w390dp-h1400dp-xxhdpi", fontScale = 2f)
+    fun `al 200 por ciento ningun texto se corta en ingles a 390`() = assertTextsWhole()
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "en-rUS-w360dp-h1400dp-xxhdpi", fontScale = 2f)
+    fun `al 200 por ciento ningun texto se corta en ingles a 360`() = assertTextsWhole()
+
+    private fun assertTextsWhole() {
+        val update = show(loaded())
+        for (hit in listOf(figmaHit(), figmaHit().copy(hitPoints = 1024.5))) {
+            update(loaded(hit))
+            compose.waitForIdle()
+            val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            assertTrue(nodes.size >= 5)
+            for (node in nodes) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                val layout = layouts.single()
+                val text = layout.layoutInput.text.text
+                // El ancho de `hasVisualOverflow` no sirve aquí: la acción de semántica maqueta con todo el ancho libre.
+                assertFalse("«$text» cortado por líneas", layout.didOverflowHeight)
+                for (line in 0 until layout.lineCount) {
+                    assertFalse("«$text» con puntos suspensivos", layout.isLineEllipsized(line))
+                    assertTrue("«$text» se sale de su caja", layout.getLineRight(line) - layout.getLineLeft(line) <= node.size.width + 1f)
+                }
+                assertEquals("«$text» recortado en alto", node.size.height.toFloat(), node.boundsInRoot.height, 1f)
+                assertEquals("«$text» recortado en ancho", node.size.width.toFloat(), node.boundsInRoot.width, 1f)
+                if (' ' in text) {
+                    for (line in 0 until layout.lineCount - 1) {
+                        val end = layout.getLineEnd(line)
+                        assertTrue("«$text» parte una palabra", text[end - 1] == ' ' || text[end] == ' ')
+                    }
+                }
+            }
+            val weight = compose.onNodeWithTag(HIT_FIGURE_WEIGHT_TAG).fetchSemanticsNode().boundsInRoot
+            val points = compose.onNodeWithTag(HIT_FIGURE_POINTS_TAG).fetchSemanticsNode().boundsInRoot
+            assertEquals("cifras a distinta altura", weight.bottom, points.bottom, 0.5f)
+        }
+    }
+
+    /**
+     * Con la letra normal la barra es la de 52 del Figma aunque el nombre sea largo (F15.38): «Ver perfil» y el ⋯ (tu
+     * Hit) siguen en la fila del nombre, que sale en una línea con «…», a 360 de ancho.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi")
+    fun `al 100 por ciento un nombre largo no saca Ver perfil de la barra de 52`() {
+        show(loaded(longNameHit()))
+        compose.waitForIdle()
+
+        val back = compose.onNodeWithTag("hit_back").fetchSemanticsNode().boundsInRoot
+        val bar = with(compose.density) { 52.dp.toPx() }
+        for (tag in listOf("hit_view_profile", OWN_HIT_MENU_TAG)) {
+            val bounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertEquals("$tag en la fila del nombre", back.center.y, bounds.center.y, 1f)
+            assertTrue("$tag dentro de la barra de 52", bounds.bottom <= bar + 1f)
+        }
+        val name = compose.onNodeWithText(LONG_NAME.uppercase()).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        name.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        assertEquals(1, layouts.single().lineCount)
+        assertTrue(name.boundsInRoot.bottom <= bar + 1f)
+    }
+
+    private fun longNameHit() = figmaHit(isOwn = true).let {
+        it.copy(user = it.user.copy(ref = it.user.ref.copy(username = LONG_NAME)))
     }
 
     @Test
@@ -349,5 +431,7 @@ class HitDetailScreenTest {
 
     private companion object {
         const val MAIN_URL = "https://cdn.test/v.mp4"
+        /** 16 caracteres, sin espacios (como un nombre de usuario). */
+        const val LONG_NAME = "powerlifter_2026"
     }
 }
