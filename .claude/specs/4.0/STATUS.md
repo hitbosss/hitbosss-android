@@ -140,7 +140,7 @@
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.34 | Notificación «Reintentando…» entre intentos de subida | F15.23 | todo | José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
-| F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | done | Antes de F15.24. `tasks/F15.md` |
 
@@ -1521,6 +1521,11 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   (`fig-tokens.md` §3, §5); colores: manda la variable resuelta en el modo del marco, no corregir los marcados «hex
   guardado» sin mirar el PDF. `fig dump <id>` coge el primer candidato (UPL/SET no siguen la numeración del Figma).
 
+- **F15.24 (2026-11-30)**: en pantallas más altas que 390×844 el vídeo 9:16 de Ver Hit crece hasta que las vecinas
+  asoman como en el Figma (34 + 8); lo que sobra se centra; nunca baja de 306 (scroll). Barra de Ver Hit a 52 (fig
+  dump). En ~411×919 quedan ≈20 dp arriba y abajo: confirmar en el A142 (alternativa: vecinas que asomen menos).
+  Con navegación de 3 botones a 390×844 hace scroll de ≈32 dp, como antes.
+
 ## Registro
 
 | Fecha | Qué |
@@ -1684,3 +1689,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.23 done. Revisión APROBADA; menores arreglados (recuentos de copy-review, nota histórica, y el lint previo de HbAsyncImageTest con `@Suppress`). 3438/3438, lint 0. |
 | 2026-11-30 | F15.26 done. Revisión APROBADA; menores arreglados (color por modo del marco en la herramienta, selftest 5/5; líneas largas). 3438/3438. |
 | 2026-11-30 | José: la notificación dice «Reintentando…» mientras la subida espera su reintento (F15.34). |
+| 2026-11-30 | F15.24 done (2 vueltas: capturas con Ver Hit de fondo regrabadas y revisadas). 3448/3448. |

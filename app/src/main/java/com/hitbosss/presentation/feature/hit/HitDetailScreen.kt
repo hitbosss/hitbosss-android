@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
@@ -226,17 +228,10 @@ fun HitDetailScreen(
             HitCarousel(state, onAction, video, tutorialShowing)
         } else {
             when (val content = state.content) {
-                HitDetailContent.Loading -> HitCardSkeleton()
+                HitDetailContent.Loading -> HitDetailBody { width -> HitCardSkeleton(width) }
                 is HitDetailContent.Error -> HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
-                is HitDetailContent.Loaded -> Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(bottom = HbSpacing.md),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video)
+                is HitDetailContent.Loaded -> HitDetailBody { width ->
+                    VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video, width)
                 }
             }
         }
@@ -286,6 +281,7 @@ private fun VisibleHitCard(
     tutorialShowing: Boolean,
     onAction: (HitDetailAction) -> Unit,
     video: @Composable (url: String, clip: HitClip, loop: Boolean) -> HitVideo,
+    width: Dp,
 ) {
     val hit = content.hit
     val player = hit.videoUrl?.let { video(it, hit.segments.liftClip(), true) }
@@ -301,15 +297,52 @@ private fun VisibleHitCard(
         onShare = { onAction(HitDetailAction.Share) },
         onReport = { onAction(HitDetailAction.OpenReport) },
         modifier = Modifier.hbCoachMarkTarget(TutorialTarget.HitCard),
+        width = width,
     )
 }
 
 /**
+ * Reparto del alto de Ver Hit (F15.24): la tarjeta ([card], con el ancho de [hitCardWidth]: el vídeo 9:16 crece
+ * con el alto que sobra), 8 por encima, el hueco del Page Indicator debajo ([indicator]; sin carrusel, el hueco
+ * igual, para que la tarjeta no cambie) y 32 al final, sobre la zona de gestos. Lo que aún sobre (la tarjeta ya
+ * llega a su ancho máximo) se reparte arriba y abajo, centrada; si no cabe (pantallas bajas, letra grande), scroll.
+ */
+@Composable
+private fun HitDetailBody(
+    indicator: @Composable (() -> Unit)? = null,
+    card: @Composable (width: Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
+        val width = hitCardWidth(maxWidth, maxHeight)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(top = HIT_LAYOUT_TOP, bottom = HIT_LAYOUT_BOTTOM),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            card(width)
+            Box(
+                Modifier
+                    .padding(vertical = HIT_LAYOUT_INDICATOR)
+                    .heightIn(min = HbSpacing.xs2),
+                contentAlignment = Alignment.Center,
+            ) {
+                indicator?.invoke()
+            }
+        }
+    }
+}
+
+/**
  * Carrusel de los Hits que cuentan del dueño (F13.2; Flujo 07: «Deslizando el vídeo se ven los Hits del mismo
- * competidor en otros ejercicios»): páginas de 306 centradas, separadas 8; las vecinas asoman al 90 % y al 60 % de
- * opacidad, sin acciones ni lectura (solo se desliza a ellas), y el Page Indicator 12 bajo la tarjeta. La página en la
- * que se asienta (`settledPage`, no a mitad del arrastre) se avisa con [HitDetailAction.PageChanged]; si el ViewModel
- * cambia la visible (se quita una página que ya no existe), el carrusel salta a ella.
+ * competidor en otros ejercicios»): páginas del ancho de [hitCardWidth] (306 en el Figma) centradas, separadas 8;
+ * las vecinas asoman al 90 % y al 60 % de opacidad, sin acciones ni lectura (solo se desliza a ellas), y el Page
+ * Indicator 12 bajo la tarjeta ([HitDetailBody]). La página en la que se asienta (`settledPage`, no a mitad del
+ * arrastre) se avisa con [HitDetailAction.PageChanged]; si el ViewModel cambia la visible (se quita una página que ya
+ * no existe), el carrusel salta a ella.
  */
 @Composable
 private fun HitCarousel(
@@ -326,20 +359,27 @@ private fun HitCarousel(
     LaunchedEffect(state.currentPage, state.pages.size) {
         if (pagerState.settledPage != state.currentPage) pagerState.scrollToPage(state.currentPage)
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(bottom = HbSpacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val indicator: (@Composable () -> Unit)? = if (state.pages.size <= MAX_INDICATOR_PAGES) {
+        {
+            val position = stringResource(R.string.ds_page_position, state.currentPage + 1, state.pages.size)
+            HbPageIndicator(
+                pageCount = state.pages.size,
+                currentPage = pagerState.currentPage,
+                modifier = Modifier
+                    .semantics { contentDescription = position }
+                    .testTag("hit_page_indicator"),
+            )
+        }
+    } else {
+        null
+    }
+    HitDetailBody(indicator) { width ->
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val side = ((maxWidth - HIT_CARD_WIDTH) / 2).coerceAtLeast(0.dp)
+            val side = ((maxWidth - width) / 2).coerceAtLeast(0.dp)
             HorizontalPager(
                 state = pagerState,
                 contentPadding = PaddingValues(horizontal = side),
-                pageSize = PageSize.Fixed(HIT_CARD_WIDTH),
+                pageSize = PageSize.Fixed(width),
                 pageSpacing = HbSpacing.xs,
                 verticalAlignment = Alignment.Top,
                 // Sin `key`: al quitar una página el carrusel no salta solo a otra; va a la que diga el ViewModel.
@@ -360,25 +400,14 @@ private fun HitCarousel(
                     },
                 ) {
                     if (visible) {
-                        HitPage(page.content, onAction) { content ->
-                            VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video)
+                        HitPage(page.content, width, onAction) { content ->
+                            VisibleHitCard(content, state.sheet, tutorialShowing, onAction, video, width)
                         }
                     } else {
-                        NeighborPage(page.content)
+                        NeighborPage(page.content, width)
                     }
                 }
             }
-        }
-        if (state.pages.size <= MAX_INDICATOR_PAGES) {
-            val position = stringResource(R.string.ds_page_position, state.currentPage + 1, state.pages.size)
-            HbPageIndicator(
-                pageCount = state.pages.size,
-                currentPage = pagerState.currentPage,
-                modifier = Modifier
-                    .padding(top = HbSpacing.sm)
-                    .semantics { contentDescription = position }
-                    .testTag("hit_page_indicator"),
-            )
         }
     }
 }
@@ -387,12 +416,13 @@ private fun HitCarousel(
 @Composable
 private fun HitPage(
     content: HitDetailContent,
+    width: Dp,
     onAction: (HitDetailAction) -> Unit,
     loaded: @Composable (HitDetailContent.Loaded) -> Unit,
 ) {
     when (content) {
-        HitDetailContent.Loading -> HitCardSkeleton()
-        is HitDetailContent.Error -> Box(Modifier.size(HIT_CARD_WIDTH, HIT_CARD_VIDEO_HEIGHT)) {
+        HitDetailContent.Loading -> HitCardSkeleton(width)
+        is HitDetailContent.Error -> Box(Modifier.size(width, width / VIDEO_ASPECT)) {
             HbErrorState(content.error, onRetry = { onAction(HitDetailAction.Retry) })
         }
         is HitDetailContent.Loaded -> loaded(content)
@@ -405,7 +435,7 @@ private fun HitPage(
  * tutorial (el carrusel sigue deslizando por encima).
  */
 @Composable
-private fun NeighborPage(content: HitDetailContent) {
+private fun NeighborPage(content: HitDetailContent, width: Dp) {
     CompositionLocalProvider(LocalHbCoachMarkTargets provides null) {
         Box(Modifier.clearAndSetSemantics {}) {
             when (content) {
@@ -416,8 +446,9 @@ private fun NeighborPage(content: HitDetailContent) {
                     onCheckWeight = {},
                     onShare = {},
                     onReport = {},
+                    width = width,
                 )
-                else -> HitCardEmpty()
+                else -> HitCardEmpty(width = width)
             }
             // Encima de todo: los toques no llegan a la tarjeta (deslizar sí, lo atiende el carrusel).
             Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
@@ -426,7 +457,7 @@ private fun NeighborPage(content: HitDetailContent) {
 }
 
 /**
- * Barra de Ver Hit (RNK-07.1, 56 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
+ * Barra de Ver Hit (RNK-07.1, 52 de alto): atrás (centro a 28 del borde), avatar de 40 sin anillo a 56, nombre
  * (Title/M) y «{n} Hits subidos» (Label/S, `content/secondary`; la spec dice Label/M, el dibujo mide Label/S) y «Ver perfil» (Button S Tertiary) a 16 del borde
  * derecho. Sin [user] (cargando, error) solo la flecha. Con [onOpenOptions] (tu Hit publicado) el ⋯ del DS (Icon
  * Button, `more_vert` como el perfil) tras «Ver perfil», con su zona de 48 a 4 del borde: abre «Menú · Hit» bajo él
@@ -508,13 +539,13 @@ private fun HitDetailTopBar(
 
 /** Cargando (sin dibujo, B6): el contorno de la tarjeta del Hit en Skeleton, con su brillo. */
 @Composable
-private fun HitCardSkeleton() {
+private fun HitCardSkeleton(width: Dp) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.hbShimmer(), verticalArrangement = Arrangement.spacedBy(HbSpacing.xs)) {
-            HbSkeletonBlock(HIT_CARD_WIDTH, HIT_CARD_VIDEO_HEIGHT, shape = RoundedCornerShape(HbRadius.md))
+            HbSkeletonBlock(width, width / VIDEO_ASPECT, shape = RoundedCornerShape(HbRadius.md))
             Spacer(Modifier.height(HbSpacing.xs))
-            HbSkeletonBlock(HIT_CARD_WIDTH / 2, SKELETON_LINE)
-            HbSkeletonBlock(HIT_CARD_WIDTH, SKELETON_FIGURE)
+            HbSkeletonBlock(width / 2, SKELETON_LINE)
+            HbSkeletonBlock(width, SKELETON_FIGURE)
         }
     }
 }
@@ -526,8 +557,8 @@ private const val NEIGHBOR_ALPHA = 0.6f
 /** Máximo de pasos del Page Indicator del DS; con más (no ocurre: 7 ejercicios), sin indicador. */
 private const val MAX_INDICATOR_PAGES = 13
 
-/** Barra superior (y 44–100 del Figma) y zona táctil del botón de atrás. */
-private val TOP_BAR_HEIGHT = 56.dp
+/** Barra superior (Flujo 07 Android: 52, de y 40 a 92) y zona táctil del botón de atrás. */
+private val TOP_BAR_HEIGHT = 52.dp
 private val TOUCH_SIZE = 48.dp
 private val SKELETON_LINE = 16.dp
 private val SKELETON_FIGURE = 40.dp

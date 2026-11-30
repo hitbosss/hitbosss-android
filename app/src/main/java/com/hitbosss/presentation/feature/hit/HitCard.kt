@@ -94,11 +94,12 @@ internal fun HitCard(
     onShare: () -> Unit,
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
+    width: Dp = HIT_CARD_WIDTH,
 ) {
     val shape = RoundedCornerShape(HbRadius.md)
     Column(
         modifier
-            .width(HIT_CARD_WIDTH)
+            .width(width)
             .hbElevation(HbElevation.Raised, shape)
             .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
             .clip(shape)
@@ -134,11 +135,11 @@ internal fun HitCard(
  * [HitCard]. Una vecina del carrusel que carga o falló.
  */
 @Composable
-internal fun HitCardEmpty(modifier: Modifier = Modifier) {
+internal fun HitCardEmpty(modifier: Modifier = Modifier, width: Dp = HIT_CARD_WIDTH) {
     val shape = RoundedCornerShape(HbRadius.md)
     Column(
         modifier
-            .width(HIT_CARD_WIDTH)
+            .width(width)
             .hbElevation(HbElevation.Raised, shape)
             .border(HbBorder.thin, HbTheme.colors.borderDefault, shape)
             .clip(shape),
@@ -395,12 +396,43 @@ private fun LevelRange.lowerBoundText(total: Weight): String {
     return copy(max = if (min == null) max else null).text(unit)
 }
 
-/** Medidas de la tarjeta (ranking.md RNK-07.1): 306 de ancho y el vídeo 9:16 (306 × 544). */
+/** Medidas de la tarjeta (ranking.md RNK-07.1): 306 de ancho y el vídeo 9:16 (306 × 544) en el marco del Figma. */
 internal val HIT_CARD_WIDTH: Dp = 306.dp
-internal val HIT_CARD_VIDEO_HEIGHT: Dp = 544.dp
-private const val VIDEO_ASPECT = 9f / 16f
+internal const val VIDEO_ASPECT = 9f / 16f
 private val FIGURES_HEIGHT = 84.dp
 private val FOOTER_HEIGHT = 40.dp
+
+/**
+ * Reparto del alto de Ver Hit (F15.24; Flujo 07, marco Android de 390 × 844): sobre la tarjeta 8
+ * («Hit · actual» @8), bajo ella el Page Indicator (28 con su relleno 12/12) y al final 32 (lo que el marco deja
+ * libre sobre la zona de gestos).
+ */
+internal val HIT_LAYOUT_TOP: Dp = HbSpacing.xs
+internal val HIT_LAYOUT_INDICATOR: Dp = HbSpacing.sm
+internal val HIT_LAYOUT_BOTTOM: Dp = HbSpacing.xl2
+
+/** Las vecinas asoman 34 y se separan 8 de la tarjeta (en el Figma, 42 a cada lado de la de 306). */
+private val NEIGHBOR_PEEK = 34.dp
+
+/**
+ * Lo que no es vídeo en el alto de Ver Hit: huecos de arriba y abajo, cifras y pie (84 + 40 = 124, lo que mide la
+ * tarjeta; el «Resultado» del Figma mide 125 porque suma fuera su borde inferior de 1, que aquí va dentro) e
+ * indicador (4 + 12 + 12).
+ */
+private val HIT_LAYOUT_CHROME: Dp =
+    HIT_LAYOUT_TOP + FIGURES_HEIGHT + FOOTER_HEIGHT + HbSpacing.xs2 + HIT_LAYOUT_INDICATOR * 2 + HIT_LAYOUT_BOTTOM
+
+/**
+ * Ancho de la tarjeta del Hit para el hueco bajo la barra ([maxWidth] × [maxHeight]) (F15.24): «el vídeo
+ * manda» (Pantallas Especiales · 02 Ver Hit), así que el vídeo 9:16 crece con el alto que sobra, hasta que las
+ * vecinas asomen lo que en el Figma (34 + 8 a cada lado). Nunca baja de los 306 del Figma (en pantallas bajas,
+ * scroll) ni pasa del ancho.
+ */
+internal fun hitCardWidth(maxWidth: Dp, maxHeight: Dp): Dp {
+    val fit = (maxHeight - HIT_LAYOUT_CHROME) * VIDEO_ASPECT
+    val cap = maxWidth - (NEIGHBOR_PEEK + HbSpacing.xs) * 2
+    return fit.coerceAtMost(cap).coerceAtLeast(HIT_CARD_WIDTH).coerceAtMost(maxWidth)
+}
 private val TAG_HEIGHT = 24.dp
 private const val TAG_ALPHA = 0.2f
 private const val SCRIM_START = 2f / 3f

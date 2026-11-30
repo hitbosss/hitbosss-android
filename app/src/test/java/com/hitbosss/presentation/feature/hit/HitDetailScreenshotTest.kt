@@ -133,6 +133,23 @@ class HitDetailScreenshotTest {
     @Test @Config(qualifiers = LIGHT)
     fun carouselFirstLight() = capture(carousel(currentPage = 0))
 
+    // Alto de pantalla (F15.24): móvil alto (411 × 919, como un 1080 × 2400) y bajo (360 × 640)
+
+    @Test @Config(qualifiers = TALL)
+    fun carouselTallLight() = capture(carousel())
+
+    @Test @Config(qualifiers = TALL_DARK)
+    fun carouselTallDark() = capture(carousel())
+
+    @Test @Config(qualifiers = TALL)
+    fun hitTallLight() = capture(loaded())
+
+    @Test @Config(qualifiers = SHORT)
+    fun carouselShortLight() = capture(carousel())
+
+    @Test @Config(qualifiers = SHORT)
+    fun hitShortLight() = capture(loaded())
+
     // Sin dibujo (B6): la página visible cargando y la vecina con error
 
     @Test @Config(qualifiers = LIGHT)
@@ -253,6 +270,9 @@ class HitDetailScreenshotTest {
     private companion object {
         const val LIGHT = "es-rES-w390dp-h844dp-xxhdpi"
         const val DARK = "es-rES-w390dp-h844dp-night-xxhdpi"
+        const val TALL = "es-rES-w411dp-h919dp-xxhdpi"
+        const val TALL_DARK = "es-rES-w411dp-h919dp-night-xxhdpi"
+        const val SHORT = "es-rES-w360dp-h640dp-xxhdpi"
         val NO_SEGMENTS = Segments(0.0, 0.0, 0.0)
         val OTHER_WITH_COMMENT = ReportFormState(reason = ReportReason.Other, comment = "El vídeo no es suyo")
         val OFFLINE = UiError(
