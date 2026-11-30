@@ -123,16 +123,14 @@ class UploadSchedulerTest {
     }
 
     @Test
-    fun `la actividad distingue el primer intento en cola del reintento en espera, con su hora`() = runBlocking<Unit> {
+    fun `hay actividad con un trabajo en cola o esperando su reintento, y no cuando acaba`() = runBlocking<Unit> {
+        assertFalse(scheduler.observeActivity().first())
         scheduler.enqueue(ID)
-        val first = scheduler.observeActivity().first { it != null }!!
-        assertFalse(first.running)
-        assertFalse(first.retrying)
-        assertNull(first.nextRunAt)
+        assertTrue(scheduler.observeActivity().first { it })
         workManager.cancelUniqueWork(UploadScheduler.workName(ID)).result.get()
+        assertFalse(scheduler.observeActivity().first())
 
-        // Un trabajo que ya lo intentó una vez (lo que deja `Result.retry()`): espera su backoff.
-        val before = System.currentTimeMillis()
+        // Un trabajo que ya lo intentó una vez (lo que deja `Result.retry()`): espera su backoff y cuenta.
         val retry = OneTimeWorkRequestBuilder<UploadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
@@ -140,11 +138,7 @@ class UploadSchedulerTest {
             .addTag(UploadScheduler.TAG)
             .build()
         workManager.enqueueUniqueWork("retry", ExistingWorkPolicy.KEEP, retry).result.get()
-
-        val activity = scheduler.observeActivity().first { it?.retrying == true }!!
-        assertFalse(activity.running)
-        val next = activity.nextRunAt!!
-        assertTrue("$next no es posterior a $before", next >= before + TimeUnit.SECONDS.toMillis(30) - 1_000)
+        assertTrue(scheduler.observeActivity().first { it })
         workManager.cancelUniqueWork("retry").result.get()
     }
 

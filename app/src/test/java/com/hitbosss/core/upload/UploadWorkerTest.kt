@@ -34,6 +34,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -105,6 +106,38 @@ class UploadWorkerTest {
             it.notification.text().startsWith(context.getString(R.string.upload_notif_uploading, ""))
         })
     }
+
+    /**
+     * F15.23: una sola notificación por subida. Mientras sube, solo la de primer plano ([UploadNotifications.FOREGROUND_ID],
+     * sin etiqueta); la de estado del Hit ([UploadNotifications.STATUS_ID], etiqueta = `clientHitId`) que quedara de una
+     * pasada anterior («Esperando conexión») se quita antes de ir a primer plano; al acabar, solo la de estado.
+     */
+    @Test
+    fun `una sola notificacion por subida - la de estado anterior se quita antes del primer plano y la final la sustituye`() =
+        runBlocking<Unit> {
+            store.create(UploadTestKit.prepared(PendingHitState.Creating), UploadTestKit.finalVideo(context.cacheDir))
+            UploadNotifications(context).show(UploadNotice.WaitingNetwork(store.get(ID)!!, 0.4f))
+            assertNotNull(statusNotification())
+            enqueueApi(createdWithRealBucketUrl(), 201)
+            enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+            val statusWhileForeground = CopyOnWriteArrayList<Notification?>()
+
+            worker(foreground = ForegroundUpdater { _, _, info ->
+                foregrounds += info
+                statusWhileForeground += statusNotification()
+                ImmediateFuture(null)
+            }).doWork()
+
+            assertTrue(foregrounds.size > 1)
+            foregrounds.forEach { assertEquals(UploadNotifications.FOREGROUND_ID, it.notificationId) }
+            assertTrue(statusWhileForeground.all { it == null })
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val posted = shadowOf(manager).activeNotifications
+            assertEquals(1, posted.size)
+            assertEquals(ID, posted.single().tag)
+            assertEquals(UploadNotifications.STATUS_ID, posted.single().id)
+            assertTrue(posted.single().notification.title().startsWith(context.getString(R.string.upload_notif_published)))
+        }
 
     @Test
     fun `con otro Hit en cola la notificacion es Varios Hits, 1 de 2, con Ver`() = runBlocking<Unit> {

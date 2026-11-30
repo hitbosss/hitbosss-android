@@ -3,7 +3,6 @@ package com.hitbosss.presentation.feature.upload
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hitbosss.core.deeplink.AppLink
-import com.hitbosss.core.di.DispatchersModule
 import com.hitbosss.core.network.ConnectivityObserver
 import com.hitbosss.core.upload.PendingHit
 import com.hitbosss.core.upload.PendingHitState
@@ -23,37 +22,19 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Clock
 import javax.inject.Inject
-import javax.inject.Named
-
-/**
- * Indicador de la subida en curso (UPL-09.7/09.8): progreso (0–1) y si espera a la red (chip negro, % congelado).
- * [retrying]: con red, espera al siguiente reintento (backoff) en vez de subir: «Reintentando en [retryInSeconds]», o
- * «Reintentando…» si no se sabe cuándo (`null`).
- */
-data class UploadChip(
-    val fraction: Float,
-    val waiting: Boolean,
-    val retrying: Boolean = false,
-    val retryInSeconds: Long? = null,
-)
 
 /**
  * Lo que pinta el modal «Hit publicado» (UPL-09.9), del `HitDetail` que guardó la subida (o de `GET /v2/hits/{id}` si
@@ -83,8 +64,6 @@ data class PublishedHitUi(
 )
 
 data class UploadStatusUiState(
-    /** `null` = no hay subida sin terminar (o el usuario no está en la app). */
-    val chip: UploadChip? = null,
     /** El modal que se ve; `null` = ninguno. */
     val published: PublishedHitUi? = null,
 )
@@ -107,13 +86,11 @@ sealed interface UploadStatusEvent {
 }
 
 /**
- * La subida vista desde la app (F5.6), en la raíz (01-architecture §3: por encima del `NavHost`): el indicador de la
- * subida en curso, los avisos (Toast) de pausa sin red, error y cancelada, y el modal «Hit publicado».
+ * La subida vista desde la app (F5.6), en la raíz (01-architecture §3: por encima del `NavHost`): los avisos (Toast) de
+ * pausa sin red, error y cancelada, y el modal «Hit publicado». El progreso no se pinta en la app: está en la
+ * notificación (y en el chip de la Live Update de Android 16); el chip propio se quitó en F15.23.
  *
- * - **Indicador**: hay un trabajo de subida sin terminar ([UploadScheduler.observeActivity]); el % es el del `PUT` en
- *   curso o el último visto (congelado mientras espera). Sin red, negro (UPL-NOT.2). Con red y esperando su reintento,
- *   la cuenta atrás hasta la próxima pasada, segundo a segundo.
- * - **Avisos**: pausa, una vez por corte con una subida pendiente; error y cancelada, cuando un Hit de la cuenta pasa
+ * - **Avisos**: pausa, una vez por corte con una subida sin terminar ([UploadScheduler.observeActivity]); error y cancelada, cuando un Hit de la cuenta pasa
  *   de subiendo a `Failed`/`NeedsAction` o a `Cancelled` mientras la app lo ve. Solo con el usuario en la app.
  * - **Hit publicado**: el almacén guarda el `HitDetail` del publicado hasta que el usuario lo ha visto (A10). Se enseña
  *   el más antiguo de la cuenta cuando el usuario está en la app y se puede (no en la cámara); al cerrarlo se borra su
@@ -130,10 +107,6 @@ class UploadStatusViewModel @Inject constructor(
     connectivity: ConnectivityObserver,
     private val auth: AuthRepository,
     private val hits: HitRepository,
-    /** Hora para la cuenta atrás del reintento. */
-    private val clock: Clock,
-    /** Donde corre la cuenta atrás (su `delay`). */
-    @Named(DispatchersModule.DEFAULT_DISPATCHER) private val timer: CoroutineDispatcher,
 ) : ViewModel() {
 
     private data class Location(val inApp: Boolean, val modalAllowed: Boolean)
@@ -157,61 +130,26 @@ class UploadStatusViewModel @Inject constructor(
     /** Lecturas y borrados del almacén (ficheros). Se cambia en los tests. */
     internal var io: CoroutineDispatcher = Dispatchers.IO
 
-    private var lastFraction = 0f
     private var resumedFor: String? = null
     private var pauseNotified = false
 
-    /** El chip y, si espera su reintento con red, cuándo toca. */
-    private data class ChipBase(val chip: UploadChip, val retryAt: Long?)
-
-    private val chip: Flow<UploadChip?> =
-        combine(scheduler.observeActivity(), connectivity.isOnline, location) { activity, online, location ->
-            if (activity == null) {
-                lastFraction = 0f
-                pauseNotified = false
-                return@combine null
-            }
-            activity.progress?.let { lastFraction = it.coerceIn(0f, 1f) }
-            if (online) {
+    /**
+     * Aviso de pausa (UPL-09.A2): una vez por corte de red con una subida sin terminar y el usuario en la app. Corre
+     * mientras se observa [state] (la pantalla está viva).
+     */
+    private val pauseWatch: Flow<Unit> =
+        combine(scheduler.observeActivity(), connectivity.isOnline, location) { active, online, location ->
+            if (!active || online) {
                 pauseNotified = false
             } else if (!pauseNotified && location.inApp) {
                 pauseNotified = true
                 _events.trySend(UploadStatusEvent.Paused)
             }
-            val retrying = online && !activity.running && activity.retrying
-            ChipBase(
-                UploadChip(lastFraction, waiting = !online, retrying = retrying),
-                retryAt = activity.nextRunAt.takeIf { retrying },
-            )
-        }.flatMapLatest { base ->
-            val at = base?.retryAt
-            if (base == null || at == null) flowOf(base?.chip)
-            else retryCountdown(at).map { base.chip.copy(retryInSeconds = it) }
         }
-
-    /**
-     * Segundos que faltan hasta [at] (hacia arriba: «0:01» hasta el final), uno por segundo; al llegar, `null`
-     * («Reintentando…» hasta que la pasada arranque).
-     */
-    private fun retryCountdown(at: Long): Flow<Long?> = flow {
-        while (true) {
-            val left = at - clock.millis()
-            if (left <= 0) {
-                emit(null)
-                return@flow
-            }
-            val seconds = (left + MS_PER_SECOND - 1) / MS_PER_SECOND
-            emit(seconds)
-            delay(left - (seconds - 1) * MS_PER_SECOND)
-        }
-    }.flowOn(timer)
 
     val state: StateFlow<UploadStatusUiState> =
-        combine(chip, displayed, location) { chip, published, location ->
-            UploadStatusUiState(
-                chip = chip.takeIf { location.inApp },
-                published = published.takeIf { location.modalAllowed },
-            )
+        combine(pauseWatch, displayed, location) { _, published, location ->
+            UploadStatusUiState(published = published.takeIf { location.modalAllowed })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UploadStatusUiState())
 
     init {
@@ -349,7 +287,6 @@ class UploadStatusViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val MS_PER_SECOND = 1_000L
 
         /** Estados de una subida en marcha: si pasa de uno de estos a fallido o cancelado, se avisa. */
         val UPLOADING = setOf(

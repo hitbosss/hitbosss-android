@@ -8,8 +8,6 @@
     <string name="upload_notif_stopped_title">Upload stopped</string>
     <string name="upload_notif_stopped_text">Open HitBosss to continue</string>
     <string name="upload_notif_open">Open</string>
-    <string name="upload_chip_retrying_in">Retrying in %1$s</string>
-    <string name="upload_chip_retrying">Retrying…</string>
     <string name="upload_notif_published_position">Hit published · Rank #%1$s</string>
     <string name="upload_notif_published">Hit published</string>
     <string name="upload_notif_cancelled_title">Upload canceled</string>

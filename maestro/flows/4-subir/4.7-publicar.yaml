@@ -4,7 +4,8 @@
 # y el Hit publicado no se puede borrar (sí archivar, 5.4). Entra con `write` cuando checklist-auto.sh consta que la
 # build va contra PRE (la compila e instala él) o con MAESTRO_HB_PUBLISH=1; contra el API local, nunca. Graba con
 # discos 7,5 (un Hit pequeño, que no supera tu marca: no cambia tu sitio en el ranking).
-# Alcance: el progreso de la subida pasa deprisa y puede no llegar a verse; el puesto se mira en la captura.
+# Alcance: el progreso de la subida está solo en la notificación (4.8; la app no pinta chip desde F15.23) y pasa
+# deprisa; el puesto se mira en la captura.
 appId: com.hitbosss
 tags:
   - write

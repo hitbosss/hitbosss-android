@@ -88,6 +88,7 @@ class HbAsyncImageTest {
      * Monta [image] en una composición hecha durante la medida (el contenido de un `BoxWithConstraints`), con una
      * escritura global en esa misma medida justo antes.
      */
+    @Suppress("UnusedBoxWithConstraintsScope")
     private fun composeDuringMeasure(image: @Composable () -> Unit) {
         var show by mutableStateOf(false)
         var firstMeasure = true

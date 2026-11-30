@@ -376,12 +376,17 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
   usando la app (UPL-09.8).
 - **Android**: el chip es el de la **Live Update de Android 16** (notificación promocionada; ficha DS: «En Android 16
   es una Live Update: además aparece el chip en la barra de estado»). Lo pinta el sistema, no la app. En Android 8–15
-  no hay chip: solo el icono de la notificación en la barra de estado (Preguntas P25). Hoy no hay chip (B30); **D6 →
-  F15.12** (pendiente).
+  no hay chip: solo el icono de la notificación en la barra de estado (Preguntas P25). **D6 → F15.12** (Live Update).
+- **Superado por F15.23 (José 2026-11-30)**: la app ya **no** pinta su chip (`HbUploadChip`/`UploadChipOverlay` de
+  F5.6, borrados). Se dibujaba en la franja de la barra de estado, pero el sistema pinta sus iconos **encima** de la
+  ventana de la app: el icono «S» de la notificación de la subida (y los demás) quedaba superpuesto al chip. El progreso
+  queda en la notificación (UPL-NOT) y, en Android 16, en el chip de la Live Update que pinta el sistema. Toasts, modal
+  «Hit publicado» y Hits pendientes, igual. Responde a la pregunta 25: basta con la notificación.
 
 ## UPL-09.8 — Seguir navegando + cortina
 
-- **Referencia**: Flujo 09 · r0c5/r1c5. Izquierda: visor de un Hit ajeno con chip «90 %». Derecha: cortina bajada.
+- **Referencia**: Flujo 09 · r0c5/r1c5. Izquierda: visor de un Hit ajeno con chip «90 %» (en Android, sin chip de la
+  app: superado por F15.23, José 2026-11-30; ver UPL-09.7). Derecha: cortina bajada.
 - **Interacción**: «Mientras el Hit se sube en segundo plano, el usuario sigue usando la app con normalidad, por
   ejemplo viendo otros Hits.» · «Al bajar la cortina: ejercicio, peso, progreso y Cancelar.» → UPL-NOT.1 expandida.
 
@@ -449,7 +454,7 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
     curso). Si la construcción de la Live Update lanza, se cae a la notificación normal (log sin datos personales): la
     subida no pierde el primer plano por esto. Antes de Android 16, `NotificationCompat` con `setProgress()` y sin chip,
     como antes. El color del chip lo pone el sistema (el Figma lo pinta rojo en Subiendo y negro en Sin conexión).
-    `HbUploadChip` (F5.6) no cambia.
+    `HbUploadChip` (F5.6) se quitó en F15.23 (José 2026-11-30): el único chip es el del sistema.
   - **Sin probar en dispositivo** (no hay AVD de API 36; Robolectric 4.14 llega a la 35). **Guion en el móvil Android 16**
     (build `debug` contra el API local o `staging` contra PRE; un Hit de prueba):
     0. Durante toda la prueba, `adb logcat -s UploadNotifications`: no debe salir «Live Update not built…» (si sale, el nombre de la excepción dice qué falló y la app ha usado la notificación normal).
@@ -465,7 +470,8 @@ hay ficha en el DS); nombre Compose propuesto entre paréntesis.
        barra **gris** congelada, sigue promocionada y el chip con el último %.
     5. Al publicar: «Hit publicado · Puesto #n» en `hit_upload_alerts`, suena, sin `FLAG_ONGOING_EVENT` ni
        `FLAG_PROMOTED_ONGOING`, sin chip.
-    6. Con la app delante durante la subida: ¿se ven a la vez el chip del sistema y `HbUploadChip`? (decisión de José).
+    6. ~~Con la app delante: ¿conviven el chip del sistema y `HbUploadChip`?~~ Superado por F15.23 (José 2026-11-30): la
+       app ya no pinta chip.
   - Varios Hits, Publicado y Cancelada solo probados en tests (probar en PRE).
 - **Diferencias con el Figma**: Cancelada y Error llevan «Ver» (a Hits pendientes) en Android; la tabla de iOS no lleva
   acción. Detenida no tiene porcentaje.
@@ -700,7 +706,8 @@ animaciones del sistema a 0 (`Settings.Global.ANIMATOR_DURATION_SCALE`). La fras
 ## UPL-09.A2 — Subida en pausa sin conexión
 
 - **Referencia**: Flujo 09 · r0c9 derecha/r0c10 izquierda, r1c10.
-- **Estructura**: Ranking normal; chip de la barra de estado **negro** con «65 %»; notificación UPL-NOT.2.
+- **Estructura**: Ranking normal; chip de la barra de estado **negro** con «65 %»; notificación UPL-NOT.2. En Android,
+  sin chip de la app (superado por F15.23, José 2026-11-30): Toast de pausa + notificación UPL-NOT.2.
 - **Notas del Figma**: «La subida se pausa y sigue sola al volver la conexión.»
 
 ## UPL-09.A3 — No se pudo subir
@@ -1071,7 +1078,7 @@ publicado, D24).
     contrato dice «Pide completar el peso» / «Vuelve a Ajustar el peso», pero el diseño solo tiene «No se pudo subir
     tu Hit». ¿Dónde y con qué texto?
 25. **Progreso dentro de la app en Android 8–15**: sin chip de sistema, el Figma no dibuja ningún indicador en la app.
-    ¿Basta con la notificación?
+    ¿Basta con la notificación? **Sí (F15.23, José 2026-11-30)**: sin chip de la app.
 26. **Primer Hit** (`improvement` y `previousPosition` `null`): ¿es «Nueva marca personal» con animación completa?
     ¿Y el modal sin marca personal (no dibujado)?
 27. Si la subida termina con la app en segundo plano, ¿se enseña el modal al volver a la app aunque no se toque la

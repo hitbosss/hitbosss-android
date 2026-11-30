@@ -29,10 +29,10 @@ import com.hitbosss.presentation.navigation.opensAppLinks
 import kotlinx.coroutines.launch
 
 /**
- * La subida en la raíz de la app (encima del shell): el chip de la subida en curso, los Toast de pausa, error y
- * cancelada y el modal «Hit publicado» ([UploadStatusViewModel]) con su «Compartir» ([ShareHitViewModel]). Solo con
- * el usuario en la app (como los enlaces); el modal, además, no se pone encima de la cámara mientras se graba otro Hit
- * (sale al terminar; propuesta) y el chip tampoco (la cámara tiene su HUD arriba).
+ * La subida en la raíz de la app (encima del shell): los Toast de pausa, error y cancelada y el modal «Hit publicado»
+ * ([UploadStatusViewModel]) con su «Compartir» ([ShareHitViewModel]). Solo con el usuario en la app (como los enlaces);
+ * el modal, además, no se pone encima de la cámara mientras se graba otro Hit (sale al terminar; propuesta). El progreso
+ * de la subida no se pinta en la app (F15.23): está en la notificación.
  *
  * «Ver» de los Toast lleva a Hits pendientes ([Routes.PendingHits]).
  */
@@ -82,7 +82,6 @@ internal fun UploadStatusHost(
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
-    if (!recording) state.chip?.let { UploadChipOverlay(it) }
     state.published?.let { hit ->
         HbHitPublishedModal(
             hit = hit,

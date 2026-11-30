@@ -11,7 +11,6 @@ import com.hitbosss.core.network.ConnectivityObserver
 import com.hitbosss.core.upload.PendingHit
 import com.hitbosss.core.upload.PendingHitState
 import com.hitbosss.core.upload.PendingHitStore
-import com.hitbosss.core.upload.UploadActivity
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.HitUserDto
@@ -34,10 +33,6 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.testing.UploadTestKit
 import java.io.File
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,8 +44,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -66,7 +59,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * La subida vista desde la app (F5.6): chip de la subida en curso (UPL-09.7/09.8), avisos de pausa, error y cancelada
+ * La subida vista desde la app (F5.6): avisos de pausa, error y cancelada
  * (UPL-09.A2–A4) y modal «Hit publicado» (UPL-09.9): sale una sola vez, también si se publicó con la app fuera, no
  * encima de la cámara, desde «Ver Hit» de la notificación, y con los datos que falten ocultos (B17).
  *
@@ -79,42 +72,18 @@ class UploadStatusViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val store = PendingHitStore(context)
     private lateinit var workManager: WorkManager
-    private val activity = MutableStateFlow<UploadActivity?>(null)
+    private val activity = MutableStateFlow(false)
     private val online = MutableStateFlow(true)
     private val viewModels = CopyOnWriteArrayList<UploadStatusViewModel>()
     private var uid: String? = UploadTestKit.UID
     private val hits = FakeHits()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    /** Reloj virtual de la cuenta atrás: el dispatcher donde corre y la hora salen del mismo planificador. */
-    private val timeScheduler = TestCoroutineScheduler()
-    private val timer = StandardTestDispatcher(timeScheduler)
-    private val clock = object : Clock() {
-        override fun millis() = now()
-        override fun instant(): Instant = Instant.ofEpochMilli(millis())
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId?): Clock = this
-    }
-
-    private fun now() = BASE_TIME_MS + timeScheduler.currentTime
-
-    /** No queda ninguna cuenta atrás programada: correr todo lo pendiente no mueve el reloj virtual. */
-    private fun assertNoTimerPending() {
-        val before = timeScheduler.currentTime
-        timeScheduler.advanceUntilIdle()
-        assertEquals(before, timeScheduler.currentTime)
-    }
-
-    /** Avanza el reloj virtual [ms] y corre lo que toque en ese instante. */
-    private fun tick(ms: Long) {
-        timeScheduler.advanceTimeBy(ms)
-        timeScheduler.runCurrent()
-    }
     private val jobs = mutableListOf<Job>()
 
     private val scheduler by lazy {
         object : UploadScheduler(workManager, UploadTestKit.pipeline(store, "http://localhost:9/api/"), store) {
-            override fun observeActivity(): Flow<UploadActivity?> = activity
+            override fun observeActivity(): Flow<Boolean> = activity
         }
     }
 
@@ -151,16 +120,11 @@ class UploadStatusViewModelTest {
         jobs.forEach { it.cancel() }
         // Sin esto, viewModelScope sigue vivo y un bloque en IO que vuelve a Main al terminar choca con resetMain():
         // «Dispatchers.Main is used concurrently with setting it». Cancelar no basta: hay que esperar a que acabe.
-        // La cuenta atrás corre en el planificador virtual: para que su cancelación termine, hay que hacerlo avanzar.
         runBlocking {
             withTimeout(TIMEOUT_MS) {
                 viewModels.forEach { vm ->
                     val job = vm.viewModelScope.coroutineContext.job
                     job.cancel()
-                    while (!job.isCompleted) {
-                        timeScheduler.advanceUntilIdle()
-                        kotlinx.coroutines.delay(10)
-                    }
                     job.join()
                 }
             }
@@ -221,7 +185,7 @@ class UploadStatusViewModelTest {
     }
 
     private fun viewModel(): Pair<UploadStatusViewModel, MutableList<UploadStatusEvent>> {
-        val vm = UploadStatusViewModel(store, scheduler, ConnectivityObserver(online), auth, hits, clock, timer)
+        val vm = UploadStatusViewModel(store, scheduler, ConnectivityObserver(online), auth, hits)
         viewModels += vm
         val events = CopyOnWriteArrayList<UploadStatusEvent>()
         jobs += scope.launch { vm.events.collect { events += it } }
@@ -229,18 +193,11 @@ class UploadStatusViewModelTest {
         return vm to events
     }
 
-    /**
-     * Espera a un estado. Corre lo que esté en el instante actual del reloj virtual (sin avanzarlo): al cambiar de
-     * estado, `flatMapLatest` espera a que acabe la cuenta atrás anterior, que vive en ese planificador.
-     */
+    /** Espera a un estado. */
     private fun UploadStatusViewModel.awaitState(predicate: (UploadStatusUiState) -> Boolean): UploadStatusUiState =
         runBlocking {
             withTimeout(TIMEOUT_MS) {
-                timeScheduler.runCurrent()
-                while (!predicate(state.value)) {
-                    kotlinx.coroutines.delay(10)
-                    timeScheduler.runCurrent()
-                }
+                while (!predicate(state.value)) kotlinx.coroutines.delay(10)
                 state.value
             }
         }
@@ -532,138 +489,60 @@ class UploadStatusViewModelTest {
         assertTrue(events.isEmpty())
     }
 
-    // ── Chip ──────────────────────────────────────────────────────────────────────────────────────────────────
+    // ── Aviso de pausa (UPL-09.A2; el chip de la app se quitó en F15.23) ──────────────────────────────────────
 
     @Test
-    fun `el chip sigue el progreso, congela el ultimo al esperar y se pone negro sin red con un aviso por corte`() {
+    fun `sin red con una subida sin terminar, un aviso de pausa por corte`() {
         val (vm, events) = viewModel()
         vm.onLocationChanged(inApp = true, modalAllowed = true)
-        assertNull(vm.state.value.chip)
+        activity.value = true
+        settle()
+        assertTrue(events.isEmpty())
 
-        activity.value = UploadActivity(running = true, progress = null)
-        assertEquals(UploadChip(0f, waiting = false), vm.awaitState { it.chip != null }.chip)
-        activity.value = UploadActivity(running = true, progress = 0.65f)
-        assertEquals(UploadChip(0.65f, waiting = false), vm.awaitState { it.chip?.fraction == 0.65f }.chip)
-
-        // Se va la red: WorkManager para el trabajo (sin progreso) y el chip se queda en el 65 %, negro.
         online.value = false
-        activity.value = UploadActivity(running = false, progress = null)
-        assertEquals(UploadChip(0.65f, waiting = true), vm.awaitState { it.chip?.waiting == true }.chip)
         awaitTrue { events.isNotEmpty() }
+        // Sigue sin red: no se repite aunque cambie otra cosa (dónde está el usuario).
+        vm.onLocationChanged(inApp = true, modalAllowed = false)
+        settle()
+        assertEquals(1, events.size)
         online.value = true
         online.value = false
         awaitTrue { events.size == 2 }
         assertEquals(listOf(UploadStatusEvent.Paused, UploadStatusEvent.Paused), events.toList())
-
-        activity.value = null
-        assertNull(vm.awaitState { it.chip == null }.chip)
     }
 
     @Test
-    fun `publicar sin red ensena el chip negro y el aviso de pausa`() {
+    fun `publicar sin red da el aviso de pausa`() {
         online.value = false
         val (vm, events) = viewModel()
         vm.onLocationChanged(inApp = true, modalAllowed = true)
 
-        activity.value = UploadActivity(running = false, progress = null)
+        activity.value = true
 
-        assertEquals(UploadChip(0f, waiting = true), vm.awaitState { it.chip != null }.chip)
         awaitTrue { events.isNotEmpty() }
         assertEquals(listOf(UploadStatusEvent.Paused), events.toList())
     }
 
     @Test
-    fun `esperando el reintento con red y hora conocida - Reintentando en, y la cuenta baja`() {
+    fun `sin subida no hay aviso aunque se vaya la red`() {
         val (vm, events) = viewModel()
         vm.onLocationChanged(inApp = true, modalAllowed = true)
-        activity.value = UploadActivity(running = true, progress = 1f)
-        vm.awaitState { it.chip?.fraction == 1f }
 
-        activity.value = UploadActivity(running = false, progress = null, retrying = true, nextRunAt = now() + 45_000)
-        timeScheduler.runCurrent()
-        assertEquals(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45), vm.state.value.chip)
+        online.value = false
 
-        tick(1_000)
-        assertEquals(44L, vm.state.value.chip!!.retryInSeconds)
-        // Hacia arriba: con 43,5 s por delante aún dice 0:44.
-        tick(500)
-        assertEquals(44L, vm.state.value.chip!!.retryInSeconds)
-        tick(500)
-        assertEquals(43L, vm.state.value.chip!!.retryInSeconds)
-        // Llega la hora y la pasada aún no ha arrancado: «Reintentando…», y la cuenta se acaba.
-        tick(43_000)
-        assertEquals(UploadChip(1f, waiting = false, retrying = true), vm.state.value.chip)
-        assertNoTimerPending()
+        settle()
         assertTrue(events.isEmpty())
     }
 
     @Test
-    fun `esperando el reintento sin saber cuando - Reintentando sin cuenta`() {
-        val (vm, _) = viewModel()
-        vm.onLocationChanged(inApp = true, modalAllowed = true)
-
-        activity.value = UploadActivity(running = false, progress = null, retrying = true, nextRunAt = null)
-        timeScheduler.runCurrent()
-
-        assertEquals(UploadChip(0f, waiting = false, retrying = true), vm.awaitState { it.chip != null }.chip)
-        assertNoTimerPending()
-    }
-
-    @Test
-    fun `al arrancar la pasada vuelve el porcentaje y la cuenta anterior ya no emite`() {
-        val (vm, _) = viewModel()
-        val chips = CopyOnWriteArrayList<UploadChip?>()
-        jobs += scope.launch { vm.state.collect { chips += it.chip } }
-        vm.onLocationChanged(inApp = true, modalAllowed = true)
-        activity.value = UploadActivity(running = false, progress = null, retrying = true, nextRunAt = now() + 30_000)
-        timeScheduler.runCurrent()
-        assertEquals(30L, vm.state.value.chip!!.retryInSeconds)
-        tick(1_000)
-        assertEquals(29L, vm.state.value.chip!!.retryInSeconds)
-
-        activity.value = UploadActivity(running = true, progress = null)
-        assertEquals(UploadChip(0f, waiting = false), vm.awaitState { it.chip?.retrying == false }.chip)
-        activity.value = UploadActivity(running = true, progress = 0.4f)
-        assertEquals(UploadChip(0.4f, waiting = false), vm.awaitState { it.chip?.fraction == 0.4f }.chip)
-        val seen = chips.size
-
-        // Ni el segundo siguiente ni los que quedaban: la cuenta se canceló y no queda nada programado.
-        tick(1_000)
-        assertNoTimerPending()
-        assertEquals(seen, chips.size)
-        assertEquals(UploadChip(0.4f, waiting = false), vm.state.value.chip)
-    }
-
-    @Test
-    fun `sin red, aunque espere un reintento, es el chip negro de siempre con el aviso`() {
-        val (vm, events) = viewModel()
-        vm.onLocationChanged(inApp = true, modalAllowed = true)
-        activity.value = UploadActivity(running = true, progress = 0.65f)
-        vm.awaitState { it.chip?.fraction == 0.65f }
-
-        online.value = false
-        activity.value = UploadActivity(running = false, progress = null, retrying = true, nextRunAt = now() + 45_000)
-        timeScheduler.runCurrent()
-
-        assertEquals(UploadChip(0.65f, waiting = true), vm.awaitState { it.chip?.waiting == true }.chip)
-        awaitTrue { events.isNotEmpty() }
-        assertEquals(listOf(UploadStatusEvent.Paused), events.toList())
-        // Sin cuenta atrás.
-        assertNoTimerPending()
-        tick(5_000)
-        assertEquals(UploadChip(0.65f, waiting = true), vm.state.value.chip)
-    }
-
-    @Test
-    fun `fuera de la app no hay chip ni aviso`() {
+    fun `fuera de la app no hay aviso`() {
         online.value = false
         val (vm, events) = viewModel()
         vm.onLocationChanged(inApp = false, modalAllowed = false)
 
-        activity.value = UploadActivity(running = false, progress = null)
+        activity.value = true
 
         settle()
-        assertNull(vm.state.value.chip)
         assertTrue(events.isEmpty())
     }
 
@@ -692,6 +571,5 @@ class UploadStatusViewModelTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val SETTLE_MS = 300L
-        const val BASE_TIME_MS = 1_700_000_000_000L
     }
 }

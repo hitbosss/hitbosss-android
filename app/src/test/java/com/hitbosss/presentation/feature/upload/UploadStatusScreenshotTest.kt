@@ -1,16 +1,11 @@
 package com.hitbosss.presentation.feature.upload
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.Insets
@@ -33,7 +28,6 @@ import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.hbTestImageLoader
 import com.hitbosss.presentation.designsystem.icons.HbIcons
-import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
 import com.hitbosss.presentation.feature.hit.HitDetailScreen
@@ -54,9 +48,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * La subida vista desde la app (Ranking/Flujo 09, marcos de 390 × 844, insets del Figma Android: barra de estado de 40 y
- * zona de gestos de 16) con los datos del Figma: el chip (ficha · Notificación de subida, columna Chip), 09.7 Ranking
- * subiendo (x4090), 09.8 Ver Hit subiendo (x4600), 09.A2 sin conexión (x8680), 09.A3 error (x9190) y 09.A4 cancelada
- * (x9700) como Toast; el modal «Hit publicado» 09.9 sobre Ver Hit (x5620) y sobre el Ranking desde la notificación
+ * zona de gestos de 16) con los datos del Figma: 09.A2 sin conexión (x8680), 09.A3 error (x9190) y 09.A4 cancelada
+ * (x9700) como Toast (sin el chip de la subida, que se quitó en F15.23); el modal «Hit publicado» 09.9 sobre Ver Hit (x5620) y sobre el Ranking desde la notificación
  * (x7660), y los fotogramas clave del Storyboard · Hit publicado (ANI-HP, con el reloj parado y avanzado a mano), sin
  * marca personal, con datos nulos (B17) y con «Quitar animaciones».
  */
@@ -163,123 +156,15 @@ class UploadStatusScreenshotTest {
     /** Un fotograma del Storyboard: el reloj se para y se avanza hasta [ms] desde el primer frame del modal. */
     private fun frame(ms: Long) = capture(advanceMs = ms, frozenClock = true, overlay = modal())
 
-    // Chip (ficha · Notificación de subida, columna Chip: Subiendo y Sin conexión)
-
-    @Test @Config(qualifiers = CHIP_LIGHT)
-    fun chipLight() = captureChips()
-
-    @Test @Config(qualifiers = CHIP_DARK)
-    fun chipDark() = captureChips()
-
-    // Esperando el reintento con red (F5.fix-4, sin Figma): dos cuentas para ver que el ancho no cambia, y sin hora
-
-    @Test @Config(qualifiers = CHIP_LIGHT)
-    fun chipRetryingLight() = captureRetryingChips()
-
-    @Test @Config(qualifiers = CHIP_DARK)
-    fun chipRetryingDark() = captureRetryingChips()
-
-    private fun captureChips() {
-        compose.setContent {
-            HbTheme {
-                Column(
-                    Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
-                ) {
-                    HbUploadChip(UploadChip(0.65f, waiting = false))
-                    HbUploadChip(UploadChip(0.65f, waiting = true))
-                    HbUploadChip(UploadChip(1f, waiting = false))
-                }
-            }
-        }
-        compose.onRoot().captureRoboImage()
-    }
-
-    // Forma corta (no cabe entera en la barra de estado: recorte centrado): «0:45», «1:15:00» y sin hora «…»
-
-    @Test @Config(qualifiers = CHIP_LIGHT)
-    fun chipRetryingCompactLight() = captureCompactChips()
-
-    @Test @Config(qualifiers = CHIP_DARK)
-    fun chipRetryingCompactDark() = captureCompactChips()
-
-    private fun captureRetryingChips() {
-        compose.setContent {
-            HbTheme {
-                Column(
-                    Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
-                ) {
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 11))
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true))
-                }
-            }
-        }
-        compose.onRoot().captureRoboImage()
-    }
-
-    private fun captureCompactChips() {
-        compose.setContent {
-            HbTheme {
-                Column(
-                    Modifier.background(HbTheme.colors.bgCanvas).padding(HbSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
-                ) {
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45), compact = true)
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 4_500), compact = true)
-                    HbUploadChip(UploadChip(1f, waiting = false, retrying = true), compact = true)
-                }
-            }
-        }
-        compose.onRoot().captureRoboImage()
-    }
-
-    // 09.7 Ranking con la subida en curso
-
-    @Test @Config(qualifiers = LIGHT)
-    fun uploadingRankingLight() = capture { UploadChipOverlay(UploadChip(0.65f, waiting = false)) }
-
-    @Test @Config(qualifiers = DARK)
-    fun uploadingRankingDark() = capture { UploadChipOverlay(UploadChip(0.65f, waiting = false)) }
-
-    // 09.8 Seguir navegando (Ver Hit) con la subida al 90 %
-
-    @Test @Config(qualifiers = LIGHT)
-    fun uploadingHitLight() = capture(Background.Hit) { UploadChipOverlay(UploadChip(0.9f, waiting = false)) }
-
-    @Test @Config(qualifiers = DARK)
-    fun uploadingHitDark() = capture(Background.Hit) { UploadChipOverlay(UploadChip(0.9f, waiting = false)) }
-
-    // Esperando el reintento con red (F5.fix-4, sin Figma): en la barra de estado, sobre el Ranking
-
-    @Test @Config(qualifiers = LIGHT)
-    fun retryingRankingLight() = capture {
-        UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
-    }
-
-    @Test @Config(qualifiers = DARK)
-    fun retryingRankingDark() = capture {
-        UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true, retryInSeconds = 45))
-    }
-
-    @Test @Config(qualifiers = LIGHT)
-    fun retryingUnknownRankingLight() = capture { UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true)) }
-
-    @Test @Config(qualifiers = DARK)
-    fun retryingUnknownRankingDark() = capture { UploadChipOverlay(UploadChip(1f, waiting = false, retrying = true)) }
-
-    // 09.A2 Sin conexión: chip negro con el % congelado y aviso de pausa
+    // 09.A2 Sin conexión: aviso de pausa (el chip de la app se quitó en F15.23)
 
     @Test @Config(qualifiers = LIGHT)
     fun pausedLight() = capture { toasts ->
-        UploadChipOverlay(UploadChip(0.65f, waiting = true))
         Toast(HbToastType.Info, R.string.upload_toast_paused, action = false, toasts)
     }
 
     @Test @Config(qualifiers = DARK)
     fun pausedDark() = capture { toasts ->
-        UploadChipOverlay(UploadChip(0.65f, waiting = true))
         Toast(HbToastType.Info, R.string.upload_toast_paused, action = false, toasts)
     }
 
@@ -447,8 +332,6 @@ class UploadStatusScreenshotTest {
         const val NARROW_LIGHT = "es-rES-w360dp-h800dp-xxhdpi"
         const val NARROW_DARK = "es-rES-w360dp-h800dp-night-xxhdpi"
         const val NARROW_EN_LIGHT = "en-rUS-w360dp-h800dp-xxhdpi"
-        const val CHIP_LIGHT = "es-rES-w200dp-h140dp-xxhdpi"
-        const val CHIP_DARK = "es-rES-w200dp-h140dp-night-xxhdpi"
 
         /** El Hit del Flujo 09 y del Storyboard (nombre del Figma como `username`, H2). */
         val FIGMA_HIT = PublishedHitUi(

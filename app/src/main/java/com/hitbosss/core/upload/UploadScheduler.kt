@@ -133,36 +133,13 @@ open class UploadScheduler @Inject constructor(
         return hits.size
     }
 
-    /** Progreso (0–1) de la subida que esté corriendo, o `null` si no hay ninguna. */
-    fun observeRunningProgress(): Flow<Float?> =
-        workManager.getWorkInfosByTagFlow(TAG)
-            .map { infos ->
-                infos.firstOrNull { it.state == WorkInfo.State.RUNNING }
-                    ?.progress?.getFloat(UploadWorker.KEY_PROGRESS, 0f)
-            }
-            .distinctUntilChanged()
-
     /**
-     * La subida que queda por hacer (UPL-09.7/09.8): `null` si no hay ningún trabajo sin terminar; si lo hay, si está
-     * corriendo y su progreso (0–1). Un trabajo que espera a la red o a su reintento cuenta, sin progreso.
+     * ¿Queda alguna subida sin terminar (corriendo, en cola, esperando la red o su reintento)? Para el aviso de pausa
+     * sin conexión (UPL-09.A2). El progreso solo está en la notificación (F15.23).
      */
-    open fun observeActivity(): Flow<UploadActivity?> =
+    open fun observeActivity(): Flow<Boolean> =
         workManager.getWorkInfosByTagFlow(TAG)
-            .map { infos ->
-                val pending = infos.filterNot { it.state.isFinished }
-                if (pending.isEmpty()) return@map null
-                val running = pending.firstOrNull { it.state == WorkInfo.State.RUNNING }
-                // Ya lo intentó y vuelve a esperar: es su reintento (backoff), con la hora de la próxima pasada.
-                val retry = if (running != null) null
-                else pending.firstOrNull { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
-                UploadActivity(
-                    running = running != null,
-                    progress = running?.progress?.takeIf { it.keyValueMap.containsKey(UploadWorker.KEY_PROGRESS) }
-                        ?.getFloat(UploadWorker.KEY_PROGRESS, 0f),
-                    retrying = retry != null,
-                    nextRunAt = retry?.nextScheduleTimeMillis?.takeIf { it in 1 until Long.MAX_VALUE },
-                )
-            }
+            .map { infos -> infos.any { !it.state.isFinished } }
             .distinctUntilChanged()
 
     private suspend fun workInfos(clientHitId: String): List<WorkInfo> =
@@ -184,15 +161,3 @@ open class UploadScheduler @Inject constructor(
         fun workName(clientHitId: String) = "upload-$clientHitId"
     }
 }
-
-/**
- * Hay una subida sin terminar. [progress] (0–1) solo si está corriendo y ya ha avisado de algún progreso; `null` si
- * espera (red, reintento) o acaba de arrancar. [retrying]: no corre y espera a su siguiente intento tras uno fallido;
- * [nextRunAt] (epoch ms), cuándo toca según WorkManager (`WorkInfo.nextScheduleTimeMillis`), si se sabe.
- */
-data class UploadActivity(
-    val running: Boolean,
-    val progress: Float?,
-    val retrying: Boolean = false,
-    val nextRunAt: Long? = null,
-)

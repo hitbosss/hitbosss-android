@@ -138,7 +138,7 @@
 | F15.31 | Pasada de medidas con el .fig: Progreso | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.32 | Pasada de medidas con el .fig: Perfil | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
 | F15.33 | Pasada de medidas con el .fig: Ajustes | F15.26 | todo | José (2026-11-30). `tasks/F15.md` §F15.28–33 |
-| F15.23 | Notificación de subida duplicada o superpuesta | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | todo | Antes de F15.24. `tasks/F15.md` |
@@ -154,7 +154,7 @@ Decisiones de producto que José ha dejado en un valor provisional para cerrarla
 Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 
 - **«Objetivo» en la leyenda de Progreso del perfil** (F6.2b, Q12/H9): hoy no sale; el gris es solo la escala (mayor marca × 1,1). José, 2026-11-24: dejarlo así y revisarlo al final (¿quitarlo del Figma o pedir al API un objetivo real por ejercicio?).
-- **Chip de subida entre reintentos** (F5.fix-4, hecho): «Reintentando en m:ss» (h:mm:ss desde 1 h) o «Reintentando…»; forma corta (logo + «0:45» / «…») si con recorte de cámara no cabe antes de la reserva de iconos (88 dp, empírica). Revisar en dispositivo real: la forma corta con recorte centrado, la reserva con muchos iconos de sistema, y que tras un corte de red el chip diga «Reintentando…» hasta que arranque (fiel a WorkManager). La notificación del sistema y la Live Update siguen sin «Reintentando».
+- ~~**Chip de subida entre reintentos** (F5.fix-4, hecho)~~ **Superado por F15.23 (José 2026-11-30)**: la app ya no pinta chip. Entre reintentos con red la notificación se quita y no dice «Reintentando» (ni hay cuenta atrás en ningún sitio); si se quiere, sería un estado nuevo de la notificación. Texto original: «Reintentando en m:ss» (h:mm:ss desde 1 h) o «Reintentando…»; forma corta (logo + «0:45» / «…») si con recorte de cámara no cabe antes de la reserva de iconos (88 dp, empírica). Revisar en dispositivo real: la forma corta con recorte centrado, la reserva con muchos iconos de sistema, y que tras un corte de red el chip diga «Reintentando…» hasta que arranque (fiel a WorkManager). La notificación del sistema y la Live Update siguen sin «Reintentando».
 - **«NUEVO RÉCORD» en Hits de la 3.x** (F6.6, B51): José, 2026-11-24 → se deja literal (los Hits viejos salen «NUEVO RÉCORD») porque la 3.x se depreca rápido. Revisar si sigue habiendo Hits 3.x visibles al lanzar.
 - **«6 meses» en Evolución del Físico** (F7.4a, MTF-10.3): José, 2026-11-24 → manda la nota del Figma: **últimos 6 meses** (ventana móvil), no semestre natural.
 - **Color de la ganancia en Evolución** (F7.4a, Pregunta 11): hoy ganar/sin cambio en `content/secondary` con su flecha; José, 2026-11-24 → comprobarlo en las pruebas generales.
@@ -174,7 +174,7 @@ Arreglos o dudas que se dejan como están hasta acabar todas las fases.
 | GA-LINKS | `assetlinks.json` en `hitbosss.app` | abierta |
 | GA-ANALYTICS | ¿Firebase Analytics? (A16) | abierta |
 | GA-ADAPTIVE | ¿Plegables y tablets en la 4.0.0? (A15) | abierta |
-| GA-PRE | API 4.0 en PRE + subida real con permiso + release interna. Desde F5 (José): una subida real en PRE con `staging`; confirmar ahí atrás con teclado en Subir Hit, remux AAC reproducido en iOS, resplandor en API 26–27 y chip con recorte de cámara | cuando el API pase sus puertas |
+| GA-PRE | API 4.0 en PRE + subida real con permiso + release interna. Desde F5 (José): una subida real en PRE con `staging`; confirmar ahí atrás con teclado en Subir Hit, remux AAC reproducido en iOS, resplandor en API 26–27 (chip con recorte de cámara: superado por F15.23) | cuando el API pase sus puertas |
 
 ## Para José: GA-ASSETS (lista de F1)
 
@@ -640,7 +640,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F5.2c (Notificación de subida · Android): en Android 12+ con Material You la barra y la acción salen con el color dinámico del sistema (`setColor` solo tiñe el icono; `setColorized` pintaría la tarjeta entera); la barra de «sin conexión» no sale gris (ds-forms Preguntas 12); el icono de error va relleno en su círculo; el título no va en negrita. Aceptado.
 - F5.2c: ds-forms pide un mismo id con `STOP_FOREGROUND_DETACH`; WorkManager quita la del servicio (2001) al acabar cada trabajo, así que los estados finales y «Esperando conexión» van con id 2002 y tag = `clientHitId`. Se ve una sola a la vez.
 - F5.3: UPL-09.2 sin las tres filas Streethit (B3): la hoja es más baja (−12 dp sobre la primera fila). `HbExerciseOptionRow` = `HbOptionRow` existente.
-- F5.6 — **pendiente de José**: UPL-09.7/09.8 nota Android «Lo pinta el sistema, no la app. En Android 8–15 no hay chip» (B30) frente al Figma que dibuja el chip. Provisional: la app pinta el chip en la franja de la barra de estado a 64 dp del borde izquierdo físico (también en RTL), apartándose del recorte de cámara. Tapa la franja x 64–126 dp (los primeros 3–4 iconos de notificación tras la hora, incluido el de la subida); no tapa batería, cobertura, reloj ni la app. No se puede tocar; en oscuro, el «sin conexión» es `bg/subtle`. Alternativa si José no lo acepta: bajo la barra de estado.
+- F5.6 — **Superado por F15.23 (José 2026-11-30)**: sin chip de la app; el sistema pinta sus iconos encima de la ventana de la app y se superponían al chip. Texto original: UPL-09.7/09.8 nota Android «Lo pinta el sistema, no la app. En Android 8–15 no hay chip» (B30) frente al Figma que dibuja el chip. Provisional: la app pinta el chip en la franja de la barra de estado a 64 dp del borde izquierdo físico (también en RTL), apartándose del recorte de cámara. Tapa la franja x 64–126 dp (los primeros 3–4 iconos de notificación tras la hora, incluido el de la subida); no tapa batería, cobertura, reloj ni la app. No se puede tocar; en oscuro, el «sin conexión» es `bg/subtle`. Alternativa si José no lo acepta: bajo la barra de estado.
 - F5.6: 09.10 con «#9» del texto frente a «#16» del dibujo (P3); la fila «Tu posición» lleva HP (componente de F4). 09.9 sin «↑ +6,2» (H1) y con username (H2).
 - F5.7 (Ajustes/Flujo 05): 14.2 sin pestañas Ranking/Grupos/Eventos (B2); «Press banca» (catálogo de la app) frente a «Press de banca»; tarjeta Flat con borde frente a sombra suave; 14.3 play (~40 dp) y × (~33 dp) con los tamaños del IconButton del DS frente a ~54–60 / 36–40 del dibujo (A20.2); 14.4 diálogo centrado (ficha del Dialog); 14.5 vacío arriba con 64 dp.
 - F6.1 (Perfil, Q10): B34/API·D3 mandan sobre el Figma: el total en HP suma el mismo peso muerto (el de más kilos, empate → convencional) que el total en KG, no los cuatro de PowerHIT (12.000 HP del mock). Con sumo las cifras no coinciden con el mock.
@@ -681,7 +681,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
 - F15.13a (menores): Toast «Enlace copiado» abajo dentro de la hoja tapando «Copiar enlace» (como el cromo) frente a arriba en el Figma 17.2; descripción de «Tarjeta clara» inventada (GA-COPY); iconos de destinos elegidos por nosotros (el Figma solo tiene iconos de muestra); dependencias cruzadas entre `feature/hit/share` y `feature/profile`.
 
-- F15.12: pendiente el guion en el móvil Android 16 de José (UPL-NOT); decisión de José si conviven el chip del sistema y `HbUploadChip` con la app delante; con core 1.17, cambiar el extra literal por `setRequestPromotedOngoing`.
+- F15.12: pendiente el guion en el móvil Android 16 de José (UPL-NOT); (convivencia con `HbUploadChip`: superado por F15.23, José 2026-11-30, sin chip de la app); con core 1.17, cambiar el extra literal por `setRequestPromotedOngoing`.
 
 - F15.9 (menores): el aviso de cámara y `canAskCameraAgain` no sobreviven a la muerte del proceso; si se cierra el primer diálogo del sistema sin contestar, «Dar permiso» va a Ajustes; 04/01.7 de Ajustes sin PDF (comparados por textos del .fig).
 
@@ -1507,6 +1507,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   sin chincheta, o la fecha Unix; la migración 0012 los deja en `{0,0,0}` → empiezan en 0 por B50). Confirmar con los
   `segments` de ese Hit en PRE. La hoja Comprobar peso sale unos 40 dp más baja que el Figma (previo).
 
+- **F15.23 (2026-11-30)**: no había notificaciones duplicadas (solo la 2001 de primer plano). Lo superpuesto era el chip
+  de subida de la app (`UploadChipOverlay`): la barra de estado del sistema se dibuja encima de la ventana de la app.
+  José elige quitar el chip en Android (nota del Figma UPL-09.7/09.8). Consecuencia: con red y `Result.retry()` (y
+  durante un 503 MAINTENANCE) el worker quita la notificación y la espera del reintento no se ve en ningún sitio; el
+  Hit sigue en disco y en Hits pendientes. Pregunta a José: ¿estado «Reintentando…» en la notificación (sin Figma)?
+
 ## Registro
 
 | Fecha | Qué |
@@ -1667,3 +1673,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | José: el tag «Nuevo récord» del vídeo de Compartir (B51) solo con mejora en kilos; textos de mantenimiento de mañana/otro día se quedan así; sin punto manual de crear cuenta; 1.2 (inicio de sesión) lo prueba él. Nuevas F15.21–F15.25 de su prueba manual. |
 | 2026-11-30 | F15.21 done. Revisión APROBADA (menor opcional: TalkBack no anuncia la cámara en espera). 3458/3458. Nueva F15.26 (medidas, colores y tipografías desde el .fig). |
 | 2026-11-30 | F15.22 done. Revisión APROBADA; menores arreglados (docs de RNK-07.2 y B50; test y tramo mínimo de 0,5 s en Comprobar peso de Revisar Hit). 3468/3468. Nueva F15.27 (negro antes de play). |
+| 2026-11-30 | F15.23 done. Revisión APROBADA; menores arreglados (recuentos de copy-review, nota histórica, y el lint previo de HbAsyncImageTest con `@Suppress`). 3438/3438, lint 0. |

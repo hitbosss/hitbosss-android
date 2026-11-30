@@ -2,8 +2,8 @@
 
 Generado el 2026-11-25 (F9.3) y puesto al día con F15 el 2026-11-29 (F15.fix-1) a partir de `app/src/main/res/values/strings*.xml` (español) y
 `app/src/main/res/values-en/strings*.xml` (inglés), comparados con la base de la 3.x (`42a0d64`, punto de partida de
-`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **876 claves** (863 nuevas y
-13 cambiadas) y **243 marcadas con ⚠**.
+`feature/4.0-android`). Está todo lo que la 4.0 añade o cambia: **874 claves** (861 nuevas y
+13 cambiadas) y **242 marcadas con ⚠**.
 
 ## Cómo usarla
 
@@ -321,12 +321,10 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 - `hit_link_unavailable_title` — es: «Hit no disponible» — en: «Hit unavailable»
 - `hit_link_unavailable_message` — es: «No podemos mostrar este Hit. Comprueba el enlace o descubre otros Hits en el ranking.» — en: «We can't show this Hit. Check the link or discover other Hits in the ranking.»
 
-## Subida (114 claves, 26 ⚠)
+## Subida (112 claves, 25 ⚠)
 
 - `upload_notif_uploading` — es: «Subiendo tu Hit · %1$s» — en: «Uploading your Hit · %1$s»
 - `upload_notif_waiting_network` — es: «Esperando conexión · %1$s» — en: «Waiting for connection · %1$s»
-- ⚠ `upload_chip_retrying_in` — es: «Reintentando en %1$s» — en: «Retrying in %1$s» — ⚠ sin Figma
-- `upload_chip_retrying` — es: «Reintentando…» — en: «Retrying…»
 - `upload_notif_published_position` — es: «Hit publicado · Puesto #%1$s» — en: «Hit published · Rank #%1$s»
 - `upload_notif_published` — es: «Hit publicado» — en: «Hit published»
 - `upload_notif_cancelled_title` — es: «Subida cancelada» — en: «Upload canceled»
@@ -995,7 +993,7 @@ suelto en «Datos personales tratados»). Aquí solo van las 6 claves de enlaces
 ## Apéndice A — Sin traducir (`translatable="false"`, 62)
 
 Formatos, unidades, símbolos y marcas: iguales en los dos idiomas; no se revisan salvo que alguno deba traducirse.
-`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_chip_retrying_short`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
+`auth_profile_card_empty`, `auth_profile_card_no_name_initials`, `auth_profile_username_counter`, `auth_profile_unit_ft`, `auth_profile_unit_cm`, `auth_profile_unit_lb`, `auth_profile_unit_kg`, `auth_profile_card_meters`, `ds_discipline_powerhit`, `ds_discipline_crosshit`, `ds_separator_dot`, `ds_ranking_values`, `hit_detail_position`, `hit_detail_hitpoints`, `hit_check_weight_range`, `metrics_no_value`, `metrics_unit_percent`, `metrics_goal_target`, `metrics_goal_percent`, `metrics_goal_value`, `metrics_goal_dates`, `metrics_evolution_month_label`, `metrics_evolution_half_year_label`, `metrics_evolution_half_year_label_cross`, `metrics_evolution_delta_down`, `metrics_evolution_delta_up`, `metrics_strength_signed`, `metrics_strength_rival_position`, `profile_separator`, `profile_height_meters`, `profile_no_value`, `profile_position`, `profile_unit_hp`, `profile_social_instagram`, `profile_social_tiktok`, `profile_social_facebook`, `profile_social_x`, `profile_social_youtube`, `profile_social_strava`, `profile_social_threads`, `profile_social_snapchat`, `profile_social_telegram`, `profile_progress_plus`, `profile_share_link_display`, `report_comment_counter`, `settings_invite_whatsapp`, `settings_invite_instagram`, `settings_invite_facebook`, `settings_invite_tiktok`, `settings_invite_x`, `settings_invite_mail_mark`, `settings_guide_unit_kg`, `settings_guide_unit_lb`, `settings_guide_hitpoints`, `upload_notif_hit_title`, `upload_plus`, `upload_record_elapsed`, `upload_review_time`, `upload_published_position_value`, `upload_published_hitpoints`, `upload_published_improvement`.
 
 ## Apéndice B — Sin cambios desde la 3.x (61)
 
