@@ -78,13 +78,16 @@ class ProgressPhotosScreenshotTest {
         photo(6, noon(2026, 2, 28)),
     )
 
+    /** «Hoy» fijo para la tarjeta de Estadísticas, que por defecto toma `LocalDate.now()` (F15.20). */
+    private val stats = PhysicalSection.Ready(PhysicalStats(today = LocalDate.of(2026, 11, 25), zone = ZoneOffset.UTC))
+
     private fun state(
         photos: PhysicalSection<PhysicalPhotos> = PhysicalSection.Ready(PhysicalPhotos(six)),
         view: PhotoView = PhotoView(),
         sheet: PhysicalSheet? = null,
         uploading: Boolean = false,
     ) = ProgressUiState(
-        physical = PhysicalContent.Loaded(data, photos = photos),
+        physical = PhysicalContent.Loaded(data, stats = stats, photos = photos),
         sheet = sheet,
         photoView = view,
         uploadingPhoto = uploading,

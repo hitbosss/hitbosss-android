@@ -37,6 +37,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Progreso › Físico (Metricas/Fisico/Flujo 01 y 02, marcos de 390 de ancho) en el shell con la barra (Progreso
@@ -53,7 +55,10 @@ class ProgressScreenshotTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun loaded(data: PhysicalData) = ProgressUiState(physical = PhysicalContent.Loaded(data))
+    /** «Hoy» fijo para la tarjeta de Estadísticas, que por defecto toma `LocalDate.now()` (F15.20). */
+    private val stats = PhysicalSection.Ready(PhysicalStats(today = LocalDate.of(2026, 11, 25), zone = ZoneOffset.UTC))
+
+    private fun loaded(data: PhysicalData) = ProgressUiState(physical = PhysicalContent.Loaded(data, stats = stats))
 
     private val measures = loaded(ProgressFixtures.measures)
     private val healthy = loaded(ProgressFixtures.measures.copy(weight = 70.0))

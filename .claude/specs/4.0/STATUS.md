@@ -128,6 +128,7 @@
 | F15.18 | Enlaces del API (sin `hitbosss.app`), `hitbosss://hit/<id>` y API F6.19 (`improvementHitPoints`, perfil sin ocultos) | F15.17 | done | Compartir Hit/perfil (copiar, Más, WhatsApp, cromo) con `<base>/api/deeplink/hit|profile/<id>` (`Environment.deeplinkBaseUrl`); entra `hitbosss://hit/<id>` (id inválido → «Hit no disponible» sin cargar ni apilar), `profile/<id>`, `savedhits`; group/event sin destino. Manifest sin App Links. Borrado lo que solo llegaba por `hitbosss.app`: «Crea una nueva contraseña» y el aviso «Contraseña cambiada» (el correo abre la página de Firebase), y la ficha por nombre (`getUserByUsername`). `improvementHitPoints` → «Nueva marca personal» en Hit publicado (`isNewPersonalHit`); B35 fuera (el API ya no trae ocultos). A17 superada y GA-LINKS sin objeto. 3451 tests (borrados los de lo eliminado), lint 0 errores, Figma OK (PRF-09.4 con el enlace del API). 2 vueltas |
 | F14.4 | Arreglos de los recorridos de Maestro tras la primera pasada en el móvil | F14.3 | done | Falta la pasada en el móvil (write en PRE incluidos). `tasks/F15.md` §F14.4 |
 | F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | done | Causa: `AsyncImage` de Coil 2.7 en las filas del Ranking durante la transición; `HbAsyncImage` propio. Falta confirmar en el móvil (4.2). |
+| F15.20 | Capturas de Progreso con fecha fija | — | done | `tasks/F15.md` |
 
 ## Dudas para el equipo
 
@@ -1477,8 +1478,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   9.3 depende del texto `err_username_invalid` y de `copyTextFrom` de Maestro 2.13 (falla en el lado seguro). 1.2
   sigue ❌ sin `MAESTRO_EMAIL`/`MAESTRO_PASSWORD`. Confirmar en el móvil: 7.4/8.3 ⏭ con objetivo en curso, 1.6/10.1,
   y los write (7.2, 7.3, 7.4, 8.3) sin lanzar todavía.
-- **`ProgressGoalsScreenshotTest` (2026-11-30)**: 12 capturas dependen de la fecha de hoy y rompen testDebugUnitTest
-  desde el 30-11 (3442/3454). Fijar la fecha en el test.
+- **F15.20 (2026-11-30)**: las capturas de Progreso (Objetivos, Progreso, Fotos) fijan `PhysicalStats(today =
+  2026-11-25, zone = UTC)`. `PhysicalStats.today` vale por defecto `LocalDate.now()` (`ProgressViewModel.kt:66`): un
+  test de capturas nuevo con `PhysicalContent.Loaded(data)` sin `stats` vuelve a depender de la fecha. Otros que toman
+  hoy (sin fallos hoy): `ProgressViewModel.kt:855`, `StrengthViewModel.kt:72/662`, `StrengthEvolutionViewModel.kt:165`,
+  `PhysicalEvolutionViewModel.kt:143`; tests de ViewModel que comparan con `now()` a propósito (ProgressViewModelTest,
+  StrengthViewModelTest, Physical/StrengthEvolutionViewModelTest, UploadHitViewModelTest).
 
 ## Registro
 
@@ -1636,3 +1641,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-29 | F15.18 done (2 vueltas). Pendiente de José: ¿el tag del vídeo de Compartir (B51) sigue la regla de «Nueva marca personal» (también con mejora solo en HitPoints)? Hoy solo kg. En PRO el enlace de perfil es largo (~66 caracteres) en PRF-09.4. |
 | 2026-11-30 | F15.19 done. Revisión APROBADA; menores arreglados (intrínsecas a 0, callbacks sin observar en la medida, sin fundido en las imágenes exportadas). Confirmar en el móvil con PRE (recorrido 4.2). |
 | 2026-11-30 | F14.4 done (2 vueltas: 9.3 no comprobaba el campo vacío, ⏭ por Requisito sin comprobar la carga, 7.5 Año aceptaba vacío, weight-before antes de cargar la lista). |
+| 2026-11-30 | F15.20 done. Revisión APROBADA. testDebugUnitTest 3454/3454 y verifyRoborazzi en verde, 0 capturas regrabadas. |

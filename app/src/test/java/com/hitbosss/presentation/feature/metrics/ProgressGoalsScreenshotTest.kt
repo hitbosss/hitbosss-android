@@ -59,6 +59,12 @@ class ProgressGoalsScreenshotTest {
         GoalMetric.Muscle to ActiveGoal(42.0, reached = false),
     )
 
+    /**
+     * «Hoy» fijo para la tarjeta de Estadísticas (debajo de Objetivos), que por defecto toma `LocalDate.now()`: las
+     * capturas se grabaron con la semana del 23 al 29 de noviembre de 2026.
+     */
+    private val stats = PhysicalSection.Ready(PhysicalStats(today = LocalDate.of(2026, 11, 25), zone = ZoneOffset.UTC))
+
     private fun noon(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).atTime(12, 0).toEpochSecond(ZoneOffset.UTC)
 
     private val history = listOf(
@@ -68,7 +74,7 @@ class ProgressGoalsScreenshotTest {
     )
 
     private fun state(goals: PhysicalGoals = PhysicalGoals(active), sheet: PhysicalSheet? = null) =
-        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Ready(goals)), sheet = sheet)
+        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Ready(goals), stats), sheet = sheet)
 
     private val expanded = PhysicalGoals(active, mapOf(GoalMetric.Weight to GoalHistoryState.Loaded(history)))
 
@@ -228,24 +234,24 @@ class ProgressGoalsScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
     fun objetivosSinConexion() = capture(
-        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Sin conexión", "Sin red", offline = true)))),
+        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Sin conexión", "Sin red", offline = true)), stats)),
     )
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun objetivosSinConexionOscuro() = capture(
-        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Sin conexión", "Sin red", offline = true)))),
+        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Sin conexión", "Sin red", offline = true)), stats)),
     )
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
     fun objetivosError() = capture(
-        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Algo ha fallado", "Inténtalo de nuevo en unos segundos.")))),
+        ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Error(UiError("Algo ha fallado", "Inténtalo de nuevo en unos segundos.")), stats)),
     )
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-    fun objetivosCargando() = capture(ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Loading)))
+    fun objetivosCargando() = capture(ProgressUiState(physical = PhysicalContent.Loaded(data, PhysicalSection.Loading, stats)))
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
