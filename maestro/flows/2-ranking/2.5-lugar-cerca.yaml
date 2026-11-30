@@ -2,23 +2,32 @@
 # (En la app la opción se llama «Actual».) Se dice que no: la app avisa de que hace falta el permiso y la lista sigue.
 # Android deja de preguntar tras dos «No»: checklist-auto.sh (etiqueta adb-permisos) borra antes las marcas de «ya
 # respondido» del permiso de ubicación, como en un móvil donde aún no se ha preguntado, y al final devuelve los permisos
-# (y sus marcas) como estaban. Los textos del diálogo del sistema, en español o en inglés.
+# (y sus marcas) como estaban. Los textos del diálogo del sistema, en español o en inglés. Si falla con el diálogo
+# abierto, onFlowComplete lo cierra (permission-dismiss.yaml).
 # Alcance: solo el «No». Con el permiso dado, la app guarda tu ubicación en el perfil (escribe en PRE): esa mitad, la lista de gente cercana, es de F14.3 (con permiso) o de una persona.
 appId: com.hitbosss
 tags:
   - auto
   - s2
   - adb-permisos
+onFlowComplete:
+  - runFlow: ../../common/permission-dismiss.yaml
 ---
 - runFlow: ../../common/open-app.yaml
 - extendedWaitUntil:
     visible:
       text: "Puesto 1,.*"
     timeout: 20000
-- swipe:
-    from:
-      text: "(?i)nivel"
-    direction: LEFT
+# El filtro Lugar está a la derecha de la fila de filtros: se desliza la fila hasta que se ve (una vez no siempre basta).
+- repeat:
+    times: 3
+    while:
+      notVisible: "(?i)lugar"
+    commands:
+      - swipe:
+          from:
+            text: "(?i)(edad|nivel)"
+          direction: LEFT
 - tapOn:
     text: "(?i)lugar"
     label: "Filtro Lugar"

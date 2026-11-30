@@ -1,9 +1,10 @@
-# Borra el registro de peso de hoy con valor VALOR desde Más detalles (output.hoy). Desde cualquier pestaña.
+# Borra el registro de peso de hoy con valor VALOR desde Más detalles (output.hoy). Desde cualquier pestaña. La lista
+# escribe el peso con un decimal («103,0 KG»): VALOR «103» casa con «103» y con «103,0».
 appId: com.hitbosss
 ---
 - runFlow: weight-detail.yaml
 - assertVisible:
-    text: "${output.hoy}, ${VALOR} .*"
+    text: "${output.hoy}, ${VALOR}(,0+)? .*"
     label: "Está el registro de prueba de hoy (${VALOR})"
 - tapOn:
     text: "Opciones del registro del ${output.hoy}"

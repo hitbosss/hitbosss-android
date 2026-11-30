@@ -1,5 +1,6 @@
 # Checklist 9.7: «Reglas de HitBosss, Guía para grabar un Hit y Calculadora de HitPoints se abren y se leen bien.»
 # Reglas (las 7 normas), la guía de Sentadilla y la calculadora con un peso escrito (se calcula; no se guarda nada).
+# TalkBack lee el resultado con el nivel detrás: «Tus HitPoints 60,39, Novato».
 appId: com.hitbosss
 tags:
   - auto
@@ -48,7 +49,7 @@ tags:
 - hideKeyboard
 - extendedWaitUntil:
     visible:
-      text: "Tus HitPoints (?!0$)[\\d.,]+"
+      text: "Tus HitPoints (?!0(,0+)?(, |$))\\d[\\d.]*(,\\d+)?(, .+)?"
     timeout: 5000
     label: "Calcula los HitPoints"
 - takeScreenshot: 9.7-calculadora

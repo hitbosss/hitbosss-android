@@ -1,7 +1,8 @@
 # Checklist 8.3: «Crea un objetivo de fuerza.» Progreso › Fuerza, en el ejercicio que sale al abrir: Tu objetivo ›
 # Objetivo · <ejercicio> con tu mejor marca + 10; la tarjeta enseña el progreso en % y «Te faltan…»; luego se borra
 # desde Historial de objetivos. Escribe en PRE y lo deja como estaba (goal-cleanup.yaml, también si falla a medias). No
-# se lanza si ya tienes un objetivo en curso en ese ejercicio: crear otro archivaría el tuyo y no se podría deshacer.
+# se lanza si ya tienes un objetivo en curso en ese ejercicio: crear otro archivaría el tuyo y no se podría deshacer
+# (sale ⏭ en el informe: la comprobación lleva «Requisito:» en la etiqueta).
 appId: com.hitbosss
 tags:
   - write
@@ -29,9 +30,15 @@ onFlowComplete:
     visible:
       text: "(?i)tu objetivo"
     timeout: 15000
+# Antes del requisito, que la tarjeta ha cargado: enseña o «Sin objetivos» o el objetivo en curso («200 /260 KG»).
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(sin objetivos|.+ /[\\d,]+ (kg|lb|lbs))"
+    timeout: 15000
+    label: "La tarjeta Tu objetivo ha cargado (sin objetivos o el que está en curso)"
 - assertVisible:
     text: "(?i)sin objetivos"
-    label: "No tienes un objetivo en curso en este ejercicio (si lo hay, no se sigue: crear otro archivaría el tuyo)"
+    label: "Requisito: no tener un objetivo en curso en este ejercicio (crear otro archivaría el tuyo)"
 # Tu mejor marca, de «Mejor marca» en Más detalles; sin marca (ejercicio sin datos), 50.
 - scrollUntilVisible:
     element:

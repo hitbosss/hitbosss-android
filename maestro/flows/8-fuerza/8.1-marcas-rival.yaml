@@ -27,11 +27,8 @@ tags:
     element:
       text: "(?i)(próximo rival a superar|no hay ningún rival por encima.*)"
     label: "Bajar hasta el rival"
-- runFlow:
-    when:
-      visible: "(?i)próximo rival a superar"
-    commands:
-      - assertVisible:
-          text: "(?i)te saca una ventaja de .+"
-          label: "Cuánto te saca el rival"
+# La cabecera «Próximo rival a superar» sale siempre; debajo, o cuánto te saca o «¡Eres el número 1!».
+- assertVisible:
+    text: "(?i)(te saca una ventaja de .+|.*eres el número 1.*)"
+    label: "Cuánto te saca el rival (o que eres el número 1)"
 - takeScreenshot: 8.1-rival

@@ -77,6 +77,15 @@ Lo que el script toca del móvil y deja como estaba al acabar (también si lo co
   cortaría adb.
 - **Tamaño de letra** (10.3): la pone al 130 % durante ese recorrido y la devuelve.
 - **Giro automático** (10.2): Maestro gira la pantalla y lo apaga; el script lo devuelve como estaba.
+- **Pantalla encendida**: durante la pasada pone «Pantalla siempre encendida» mientras carga (`svc power stayon true`,
+  `stay_on_while_plugged_in`) y el apagado de pantalla a 30 min (`screen_off_timeout`), y al acabar los devuelve. Si
+  el móvil no lo acepta, o si antes de un recorrido la pantalla estaba apagada igualmente, lo avisa (¿cable sin carga?
+  ¿ahorro de batería?).
+- **Antes de la pasada y de cada recorrido aparte**: cierra cualquier diálogo de permisos de Android que se haya quedado
+  abierto (un diálogo abierto tapa todos los recorridos siguientes), despierta la pantalla y quita el bloqueo si es de
+  deslizar. Si el móvil tiene **bloqueo con PIN, patrón o huella**, no puede quitarlo: para con un aviso (antes de
+  empezar, no lanza nada; a mitad, los recorridos aparte que quedan salen ⏭ «el móvil estaba bloqueado»). Desbloquéalo
+  (o quita el bloqueo mientras dura la pasada) y vuelve a lanzarlo.
 - **Modo avión** (4.9, `publish`): lo enciende el recorrido; el script lo deja como estaba. Con el móvil por wifi,
   4.9 se omite (⏭).
 - **Permisos de cámara y micro** (4.4, 4.5 y los de `publish`): el script borra antes sus marcas de «ya respondido»
@@ -130,7 +139,7 @@ de Markdown). Una fila por punto del checklist, con su número (`2.4` = cuarto p
 |---|---|
 | ✅ | El recorrido ha pasado. |
 | ❌ | Ha fallado: dice en qué paso y el error. Mira la captura enlazada (la primera es la del fallo). |
-| ⏭ | Tiene recorrido pero no se lanzó en esta pasada (p. ej. es `write` y no lo pediste). |
+| ⏭ | Tiene recorrido pero no se lanzó en esta pasada (p. ej. es `write` y no lo pediste), o se paró antes de empezar porque no se daban sus condiciones (p. ej. 7.4 si ya tienes un objetivo de peso en curso, 5.6 si tu perfil no tiene redes): el detalle dice cuál. |
 | 👤 | No hay recorrido: lo prueba una persona con el checklist (el motivo sale en el detalle). |
 
 En los ✅, el detalle dice el **alcance** cuando el recorrido no comprueba todo el punto (por ejemplo, 3.7 abre
@@ -139,6 +148,10 @@ Denunciar y elige un motivo pero no envía la denuncia). Eso que falta lo prueba
 Junto al informe: `maestro/<recorrido>/` (capturas, `commands.json` con cada paso, logcat del móvil), los
 `junit-*.xml` (uno de la pasada principal y uno por recorrido aparte) y el `config.yaml` con el orden de la pasada.
 Un ❌ no siempre es un fallo de la app: mira la captura (puede ser un permiso del sistema o una ventana encima).
+
+Para quien escribe recorridos: un paso que comprueba que el recorrido **se puede** lanzar (no que la app funcione) lleva
+en su `label` el prefijo `Requisito:` (p. ej. `label: "Requisito: no tener un objetivo de peso en curso"`). Si el
+recorrido se para en ese paso, el informe lo saca como ⏭ con ese motivo, no como ❌.
 
 ## Qué hace solo y qué no
 
@@ -151,7 +164,8 @@ Un ❌ no siempre es un fallo de la app: mira la captura (puede ser un permiso d
 - **`write`** (escriben y lo deshacen): 4.11 guardar como registro, 7.2 añadir un peso, 7.3 editarlo y borrarlo, 7.4
   objetivo de peso, 8.3 objetivo de fuerza, 8.4 registro de fuerza y editarlo, 9.1 Editar perfil (redes hasta el
   tope de 4, guardar, comprobar en el Perfil y quitarlas) y 9.5 sistema de medida (Imperial y vuelta). Antes de
-  escribir comprueban que se podrá deshacer y, si no, fallan sin tocar nada: 7.2/7.3 no siguen si ya tienes un
+  escribir comprueban que se podrá deshacer y, si no, se paran sin tocar nada (⏭ en el informe para 7.2/7.3, 7.4 y
+  8.3; ❌ diciendo qué pasa en los demás): 7.2/7.3 no siguen si ya tienes un
   registro de peso de hoy (el API guarda uno por día y lo sustituiría) o si no tienes ninguno anterior en el año;
   7.4/8.3, si ya tienes un objetivo en curso (crear otro archivaría el tuyo); 4.11/4.12/8.4, si hoy ya tienes un
   registro de fuerza con el total de la prueba en ese ejercicio; 9.1, si ya tienes 4 redes.
@@ -167,7 +181,7 @@ Un ❌ no siempre es un fallo de la app: mira la captura (puede ser un permiso d
   `solo-persona.txt`.
 
 Varios recorridos dependen de tus datos: 2.7 necesita que tengas puesto en algún ejercicio; 5.3 y 5.4, algún Hit en
-ranking; 5.6, alguna red social en tu perfil. Si no, fallan diciendo qué falta.
+ranking; 5.6, alguna red social en tu perfil. Si no, fallan diciendo qué falta (5.6 sale ⏭, no ❌).
 
 ## Cómo está montado
 

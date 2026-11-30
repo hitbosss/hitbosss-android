@@ -1,6 +1,7 @@
 # Checklist 2.5, la otra mitad: «Lugar › Cerca: pide permiso de ubicación y muestra gente cercana.» Se dice que sí
-# («Mientras se usa la app», o «Ubicación aproximada» si el móvil lo ofrece así): la app lee la ubicación, la guarda en
-# tu perfil (PATCH personal-info con latitud y longitud) y enseña el ranking de cerca, con el filtro en «Actual».
+# («Mientras se usa la aplicación», «… la app» según el móvil; si no sale, «Solo esta vez»): la app lee la ubicación, la
+# guarda en tu perfil (PATCH personal-info con latitud y longitud) y enseña el ranking de cerca, con el filtro en
+# «Actual». Si falla con el diálogo abierto, onFlowComplete lo cierra (permission-dismiss.yaml).
 # Luego se vuelve a Global. checklist-auto.sh (adb-permisos) borra antes las marcas de «ya respondido» de la ubicación
 # y al acabar devuelve los permisos como estaban.
 # ⚠ No deja los datos como estaban: la ubicación guardada en tu perfil pasa a ser la de ahora del móvil (como cada vez
@@ -12,16 +13,24 @@ tags:
   - ubicacion
   - s2
   - adb-permisos
+onFlowComplete:
+  - runFlow: ../../common/permission-dismiss.yaml
 ---
 - runFlow: ../../common/open-app.yaml
 - extendedWaitUntil:
     visible:
       text: "Puesto 1,.*"
     timeout: 20000
-- swipe:
-    from:
-      text: "(?i)nivel"
-    direction: LEFT
+# El filtro Lugar está a la derecha de la fila de filtros: se desliza la fila hasta que se ve (una vez no siempre basta).
+- repeat:
+    times: 3
+    while:
+      notVisible: "(?i)lugar"
+    commands:
+      - swipe:
+          from:
+            text: "(?i)(edad|nivel)"
+          direction: LEFT
 - tapOn:
     text: "(?i)lugar"
     label: "Filtro Lugar"
@@ -30,13 +39,28 @@ tags:
     label: "Lugar › Actual (cerca)"
 - extendedWaitUntil:
     visible:
-      text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+      text: "(No permitir|Don.t allow)"
     timeout: 10000
     label: "Android pide el permiso de ubicación"
 - takeScreenshot: 2.5-permiso
-- tapOn:
-    text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
-    label: "Permiso › Mientras se usa la app"
+# Primero «mientras se usa» (el texto cambia con el móvil); solo si no está, «Solo esta vez» (ese no se puede volver a
+# marcar desde adb: checklist-auto.sh lo avisa al salir).
+- runFlow:
+    when:
+      visible:
+        text: "(Mientras se usa la (app|aplicación)|Al usar la (app|aplicación)|Mientras la app está en uso|While using the app).*"
+    commands:
+      - tapOn:
+          text: "(Mientras se usa la (app|aplicación)|Al usar la (app|aplicación)|Mientras la app está en uso|While using the app).*"
+          label: "Permiso › Mientras se usa la aplicación"
+      - evalScript: ${output.permisoDado = true}
+- runFlow:
+    when:
+      true: ${output.permisoDado !== true}
+    commands:
+      - tapOn:
+          text: "(Solo esta vez|Only this time)"
+          label: "Permiso › Solo esta vez (no hay «Mientras se usa la aplicación»)"
 - extendedWaitUntil:
     visible:
       text: "(?i)actual"

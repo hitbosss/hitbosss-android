@@ -17,7 +17,11 @@
 #      preparación antes y su vuelta atrás después (adb-sesion: volver a abrir la sesión; adb-sin-red: wifi y datos;
 #      adb-letra: letra grande; adb-giro: giro automático; adb-idioma: español; adb-permisos y adb-camara: volver a
 #      preguntar la ubicación, o la cámara y el micro; adb-avion: modo avión como estaba).
-#   5. Al salir (también si se corta): devuelve idioma, permisos, modo avión, wifi, datos, letra y giro como estaban y
+#      Antes de la pasada y de cada recorrido aparte: cierra cualquier diálogo de permisos (permissioncontroller),
+#      despierta la pantalla y comprueba que no está bloqueado (si lo está, para con aviso en vez de encadenar fallos).
+#      Mantiene la pantalla encendida (svc power stayon + screen_off_timeout) y avisa si el móvil no lo respeta.
+#   5. Al salir (también si se corta): devuelve idioma, permisos, modo avión, wifi, datos, letra, giro, «pantalla
+#      siempre encendida» y apagado de pantalla como estaban y
 #      borra de los logs de Maestro el valor de MAESTRO_EMAIL, MAESTRO_PASSWORD y MAESTRO_GOOGLE_ACCOUNT.
 #   6. Escribe build/checklist-auto/<fecha>/informe.md: una fila por punto del checklist (✅ ❌ ⏭ 👤).
 #
@@ -189,13 +193,19 @@ if [[ -f "$STATE" ]]; then
   echo "⚠ Una pasada anterior no llegó a devolver el móvil como estaba: uso lo que apuntó entonces ($STATE)." >&2
   # shellcheck disable=SC1090
   source "$STATE"
+  # Un apunte de antes de F14.4 no lleva la pantalla: esa pasada no la tocaba, así que vale la de ahora.
+  if [[ -z "${PREV_STAY_ON+x}" ]]; then
+    PREV_STAY_ON="$(sys_get global stay_on_while_plugged_in)" PREV_SCREEN_OFF="$(sys_get system screen_off_timeout)"
+    printf '%s=%q\n' PREV_STAY_ON "$PREV_STAY_ON" PREV_SCREEN_OFF "$PREV_SCREEN_OFF" >>"$STATE"
+  fi
 else
   PREV_LOCALES="$(read_locales)"
   PERMS="$(read_perms)"
   PREV_WIFI="$(sys_get global wifi_on)" PREV_DATA="$(sys_get global mobile_data)"
   PREV_FONT="$(sys_get system font_scale)" PREV_ACC_ROT="$(sys_get system accelerometer_rotation)"
   PREV_USER_ROT="$(sys_get system user_rotation)" PREV_AIRPLANE="$(sys_get global airplane_mode_on)"
-  for v in PREV_LOCALES PERMS PREV_WIFI PREV_DATA PREV_FONT PREV_ACC_ROT PREV_USER_ROT PREV_AIRPLANE; do
+  PREV_STAY_ON="$(sys_get global stay_on_while_plugged_in)" PREV_SCREEN_OFF="$(sys_get system screen_off_timeout)"
+  for v in PREV_LOCALES PERMS PREV_WIFI PREV_DATA PREV_FONT PREV_ACC_ROT PREV_USER_ROT PREV_AIRPLANE PREV_STAY_ON PREV_SCREEN_OFF; do
     printf '%s=%q\n' "$v" "${!v}"
   done >"$STATE"
 fi
@@ -208,6 +218,75 @@ sys_put() {
   fi
 }
 on_off() { [[ -z "$1" || "$1" == "null" || "$1" == "0" ]] && echo 0 || echo 1; }
+# Pantalla encendida durante la pasada: un móvil que se apaga o se bloquea entre recorridos los hace fallar todos en
+# cadena (capturas negras). `svc power stayon true` (stay_on_while_plugged_in, mientras carga) y un apagado de 30 min;
+# los dos se devuelven al salir (lo de antes va en el apunte de $STATE, como el resto).
+SCREEN_OFF_RUN=1800000
+keep_screen_on() {
+  "$ADB" shell svc power stayon true </dev/null >/dev/null 2>&1
+  "$ADB" shell settings put system screen_off_timeout "$SCREEN_OFF_RUN" </dev/null >/dev/null 2>&1
+  local stay off
+  stay="$(sys_get global stay_on_while_plugged_in)" off="$(sys_get system screen_off_timeout)"
+  if [[ "$(on_off "$stay")" == "0" || "$off" != "$SCREEN_OFF_RUN" ]]; then
+    echo "⚠ El móvil no deja mantener la pantalla encendida (stay_on_while_plugged_in=$stay, screen_off_timeout=$off): ponla a mano en Opciones de desarrollador › «Pantalla siempre encendida» o vigila que no se bloquee." >&2
+  fi
+}
+wakefulness() { "$ADB" shell dumpsys power 2>/dev/null | tr -d '\r' | sed -n 's/.*mWakefulness=\([A-Za-z]*\).*/\1/p' | head -1; }
+is_locked() {
+  "$ADB" shell dumpsys window 2>/dev/null | tr -d '\r' \
+    | grep -qE 'isKeyguardShowing=true|mShowingLockscreen=true|mDreamingLockscreen=true'
+}
+# Cierra cualquier ventana del controlador de permisos de Android (un diálogo que un recorrido dejó abierto tapa todos los
+# siguientes): atrás y, si sigue, se para el proceso.
+close_permission_dialogs() {
+  local i
+  for i in 1 2 3; do
+    "$ADB" shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q permissioncontroller || return 0
+    if [[ $i -lt 3 ]]; then
+      echo "  · Cierro un diálogo de permisos que quedó abierto"
+      "$ADB" shell input keyevent KEYCODE_BACK </dev/null >/dev/null 2>&1
+    else
+      "$ADB" shell am force-stop com.google.android.permissioncontroller </dev/null >/dev/null 2>&1
+      "$ADB" shell am force-stop com.android.permissioncontroller </dev/null >/dev/null 2>&1
+    fi
+    sleep 1
+  done
+  "$ADB" shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q permissioncontroller \
+    && echo "  ✖ El diálogo de permisos sigue abierto" >&2
+  return 0
+}
+# Antes de cada tanda: sin diálogos de permisos, pantalla despierta y sin bloqueo. Si la pantalla se había apagado con
+# stayon puesto, el móvil no lo respeta (lo dice). Con bloqueo (PIN, patrón, huella) devuelve 1: el que llama se para.
+WARNED_SLEEP=0
+prepare_device() {
+  local wake
+  close_permission_dialogs
+  wake="$(wakefulness)"
+  if [[ -n "$wake" && "$wake" != "Awake" ]]; then
+    if [[ "${SCREEN_KEPT_ON:-0}" -eq 1 && $WARNED_SLEEP -eq 0 ]]; then
+      echo "⚠ La pantalla estaba apagada ($wake) aunque se pidió mantenerla encendida: el móvil no lo respeta (¿no está cargando por el cable? ¿ahorro de batería?)." >&2
+      WARNED_SLEEP=1
+    fi
+    "$ADB" shell input keyevent KEYCODE_WAKEUP </dev/null >/dev/null 2>&1
+    sleep 1
+  fi
+  # Un bloqueo sin seguridad (deslizar) se quita solo (dismiss-keyguard y, si no basta, la tecla Menú); uno con PIN o
+  # patrón, no.
+  local i
+  for i in 1 2 3 4 5 6; do
+    is_locked || break
+    case $i in
+      1) "$ADB" shell wm dismiss-keyguard </dev/null >/dev/null 2>&1 ;;
+      3|5) "$ADB" shell input keyevent KEYCODE_MENU </dev/null >/dev/null 2>&1 ;;
+    esac
+    sleep 1
+  done
+  if is_locked; then
+    echo "✖ $DEVICE está bloqueado: desbloquéalo (o quita el bloqueo mientras dura la pasada) y vuelve a lanzarlo." >&2
+    return 1
+  fi
+  return 0
+}
 restore_network() {
   # Modo avión (4.9 lo enciende con setAirplaneMode de Maestro). Antes que wifi y datos: al apagarlo vuelven solos.
   if [[ "$(on_off "${PREV_AIRPLANE:-0}")" == "0" ]]; then
@@ -265,6 +344,10 @@ restore_state() {
     sys_put system font_scale "$PREV_FONT"
     sys_put system accelerometer_rotation "$PREV_ACC_ROT"
     sys_put system user_rotation "$PREV_USER_ROT"
+    if [[ -n "${PREV_STAY_ON+x}" ]]; then
+      sys_put global stay_on_while_plugged_in "$PREV_STAY_ON"
+      sys_put system screen_off_timeout "$PREV_SCREEN_OFF"
+    fi
     if [[ -n "$PREV_LOCALES" ]]; then
       "$ADB" shell cmd locale set-app-locales "$PKG" --locales "$PREV_LOCALES" >/dev/null 2>&1
     else
@@ -277,11 +360,16 @@ restore_state() {
     cur="$(sys_get global wifi_on)"; [[ "$(on_off "$cur")" == "$(on_off "$PREV_WIFI")" ]] || warn_restore "el wifi" "$PREV_WIFI" "$cur"
     cur="$(sys_get global mobile_data)"; [[ "$(on_off "$cur")" == "$(on_off "$PREV_DATA")" ]] || warn_restore "los datos móviles" "$PREV_DATA" "$cur"
     local key prev
-    for key in font_scale accelerometer_rotation user_rotation; do
-      case "$key" in font_scale) prev="$PREV_FONT" ;; accelerometer_rotation) prev="$PREV_ACC_ROT" ;; *) prev="$PREV_USER_ROT" ;; esac
-      cur="$(sys_get system "$key")"
+    local keys=(system/font_scale system/accelerometer_rotation system/user_rotation)
+    [[ -n "${PREV_STAY_ON+x}" ]] && keys+=(global/stay_on_while_plugged_in system/screen_off_timeout)
+    for key in "${keys[@]}"; do
+      case "$key" in
+        */font_scale) prev="$PREV_FONT" ;; */accelerometer_rotation) prev="$PREV_ACC_ROT" ;; */user_rotation) prev="$PREV_USER_ROT" ;;
+        */stay_on_while_plugged_in) prev="$PREV_STAY_ON" ;; *) prev="$PREV_SCREEN_OFF" ;;
+      esac
+      cur="$(sys_get "${key%%/*}" "${key#*/}")"
       [[ "$cur" == "$prev" || ( "$prev" == "null" && -z "$cur" ) || ( -z "$prev" && "$cur" == "null" ) ]] \
-        || warn_restore "system/$key" "$prev" "$cur"
+        || warn_restore "$key" "$prev" "$cur"
     done
     cur="$(read_locales)"; [[ "$cur" == "$PREV_LOCALES" ]] || warn_restore "el idioma de la app" "${PREV_LOCALES:-el del sistema}" "${cur:-el del sistema}"
     # Permisos: concedido y marcas user-set/user-fixed. ONE_TIME no se puede devolver: si estaba, se avisa.
@@ -336,6 +424,9 @@ if [[ $CLEAN -eq 1 ]]; then
   "$ADB" shell pm clear "$PKG" >/dev/null
 fi
 "$ADB" shell cmd locale set-app-locales "$PKG" --locales es-ES >/dev/null 2>&1
+keep_screen_on
+SCREEN_KEPT_ON=1
+prepare_device || die "Sin desbloquear no se lanza nada (los recorridos fallarían todos con la pantalla negra)" 2
 [[ $CLEAN -eq 1 ]] && dev_relogin
 
 # 4. Maestro. Google solo en un móvil físico (en el emulador no hay cuenta y no se pulsa).
@@ -370,6 +461,9 @@ if [[ ${#MAIN[@]} -gt 0 ]]; then
   } >"$RUN/config.yaml"
   run_maestro "$RUN/junit-principal.xml" "$RUN/config.yaml" "$ROOT/maestro"
 fi
+# Recorridos aparte: antes de cada uno, prepare_device (sin diálogos de permisos, pantalla despierta, sin bloqueo). Si
+# el móvil está bloqueado, los que quedan no se lanzan (⏭ con el motivo) en vez de fallar uno tras otro.
+LOCKED=0
 # Recorridos aparte, uno a uno, con lo que prepara cada etiqueta adb-… antes y lo que deshace después.
 aparte_setup() {
   case "$1" in
@@ -406,6 +500,14 @@ for entry in ${APARTE[@]+"${APARTE[@]}"}; do
   if [[ $WIRELESS -eq 1 && ( ",$tags," == *",adb-sin-red,"* || ",$tags," == *",adb-avion,"* ) ]]; then
     echo "▶ Omitido: $name (adb por wifi: apagar la red cortaría la conexión con el móvil; conéctalo por USB)"
     printf '%s\t%s\n' "$name" "Omitido: el móvil está conectado por wifi y apagar la red cortaría adb; conéctalo por USB" >>"$RUN/omitidos.txt"
+    continue
+  fi
+  if [[ $LOCKED -eq 0 ]] && ! prepare_device; then
+    LOCKED=1
+    echo "✖ Paro los recorridos aparte que quedan: el móvil se ha bloqueado." >&2
+  fi
+  if [[ $LOCKED -eq 1 ]]; then
+    printf '%s\t%s\n' "$name" "Omitido: el móvil estaba bloqueado; desbloquéalo y lánzalo otra vez" >>"$RUN/omitidos.txt"
     continue
   fi
   echo "▶ Aparte: $name (${adb_tags[*]})"

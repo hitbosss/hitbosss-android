@@ -1,0 +1,21 @@
+# onFlowComplete de los recorridos que abren un diálogo de permisos de Android (2.5, 4.4): si sigue abierto (el recorrido
+# falló antes de responderlo), lo cierra con «No permitir» para que no tape los recorridos siguientes. Si no hay
+# diálogo, no hace nada. checklist-auto.sh devuelve los permisos como estaban al acabar la pasada.
+appId: com.hitbosss
+---
+- runFlow:
+    when:
+      visible:
+        id: ".*permission_deny_button"
+    commands:
+      - tapOn:
+          id: ".*permission_deny_button"
+          label: "Limpieza: cerrar el diálogo de permisos que quedó abierto (No permitir)"
+- runFlow:
+    when:
+      visible:
+        text: "(No permitir|Don.t allow)"
+    commands:
+      - tapOn:
+          text: "(No permitir|Don.t allow)"
+          label: "Limpieza: cerrar el diálogo de permisos que quedó abierto (No permitir)"

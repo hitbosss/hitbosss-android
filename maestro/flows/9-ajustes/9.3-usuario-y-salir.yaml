@@ -17,11 +17,25 @@ tags:
     visible:
       text: "(?i)nombre de usuario"
     timeout: 10000
-# La etiqueta está dentro del campo: tocarla lo enfoca.
+# El campo (EditText) lleva dentro la etiqueta, el texto y la ayuda. Se toca a la derecha de la línea del texto para
+# dejar el cursor al final (tocar la etiqueta lo dejaba a media palabra y eraseText, que borra hacia atrás, no lo
+# vaciaba: «Lemmyk» → «Gonzaloyk»). Luego se borra de sobra (el nombre tiene como mucho 16 letras; cada borrado es
+# lento porque la app vuelve a comprobar el nombre) y se comprueba que no queda texto.
 - tapOn:
-    text: "(?i)nombre de usuario"
-    label: "Tocar el campo Nombre de usuario"
-- eraseText: 40
+    containsChild:
+      text: "(?i)nombre de usuario"
+    point: "95%,50%"
+    label: "Tocar el campo Nombre de usuario (al final del texto)"
+- eraseText: 25
+- copyTextFrom:
+    containsChild:
+      text: "(?i)nombre de usuario"
+    label: "Leer el campo Nombre de usuario"
+# Con el campo vacío, el EditText no tiene texto y copyTextFrom devuelve su error («Usa de 3 a 16 letras…», el de un
+# nombre no válido). Si quedara algo escrito, devolvería ese texto: así que vacío = nada o ese error.
+- assertTrue:
+    condition: ${!maestro.copiedText || String(maestro.copiedText).indexOf('Usa de 3 a 16 letras') === 0}
+    label: "El campo Nombre de usuario se ha quedado vacío"
 - inputText:
     text: ${output.taken}
     label: "Escribir el nombre de otra persona"

@@ -17,8 +17,8 @@ tags:
       text: "(?i)redes sociales"
     timeout: 10000
 - assertVisible:
-    text: "Instagram, TikTok, Facebook, X, YouTube, Strava, Threads, Snapchat o Telegram\\..*hasta 4\\."
-    label: "La ayuda dice las 9 redes y el tope de 4"
+    text: "(Añade hasta 4 redes para mostrarlas en tu perfil|Puedes mostrar hasta 4 redes en tu perfil)\\."
+    label: "La ayuda dice el tope de 4"
 - repeat:
     times: 4
     while:

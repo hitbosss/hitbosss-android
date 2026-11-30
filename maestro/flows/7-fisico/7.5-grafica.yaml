@@ -1,5 +1,7 @@
 # Checklist 7.5: «La gráfica de evolución se ve bien y se pueden tocar los puntos.» Evolución de peso por semana y por
-# mes, y «Más detalles» con sus periodos y la lista de registros.
+# mes, y «Más detalles» con sus periodos y la lista de registros. La gráfica se busca por lo que lee TalkBack: «Peso de
+# 119,8 a 103 kg…» o, en una semana sin registros, «Peso: sin registros» (no «Peso: 102 kg» de Medidas corporales). En
+# Más detalles › Año se exige la gráfica con datos y la lista; sin ningún registro de peso este año, ⏭ (requisito).
 # Alcance: el toque en un punto de la gráfica no deja texto que Maestro pueda leer: se toca y se mira en la captura.
 appId: com.hitbosss
 tags:
@@ -14,12 +16,12 @@ tags:
 - tapOn: "(?i)físico"
 - scrollUntilVisible:
     element:
-      text: "Peso de .+"
+      text: "Peso( de .+|: sin registros)"
     centerElement: true
     label: "Bajar hasta la evolución de peso"
 - assertVisible: "(?i)evolución de peso"
 - tapOn:
-    text: "Peso de .+"
+    text: "Peso( de .+|: sin registros)"
     label: "Tocar la gráfica"
 - takeScreenshot: 7.5-semana
 - tapOn:
@@ -39,11 +41,23 @@ tags:
     visible:
       text: "(?i)6 meses"
     timeout: 10000
-- assertVisible: "(?i)año"
+- tapOn:
+    text: "(?i)año"
+    label: "Más detalles › Año"
+- extendedWaitUntil:
+    visible:
+      text: "Registros: .+"
+    timeout: 10000
+    label: "El detalle de la evolución ha cargado"
+- extendedWaitUntil:
+    visible:
+      text: "Registros: [1-9]\\d*"
+    timeout: 5000
+    label: "Requisito: tener registros de peso este año"
 - assertVisible:
     text: "Peso de .+"
-    label: "La gráfica grande"
+    label: "La gráfica grande (del año) con tus registros"
 - assertVisible:
-    text: "(?i)registros"
+    text: "\\d+ [a-z]+ \\d+, .+"
     label: "La lista de registros"
 - takeScreenshot: 7.5-detalles

@@ -1,14 +1,14 @@
-# Si Android pregunta por la cámara y luego por el micro, «Mientras se usa la app» en los dos (textos del sistema en
-# español o en inglés). Si no pregunta (ya estaban dados), no hace nada.
+# Si Android pregunta por la cámara y luego por el micro, «Mientras se usa la aplicación» (o «… la app», según el
+# móvil) en los dos (textos del sistema en español o en inglés). Si no pregunta (ya estaban dados), no hace nada.
 appId: com.hitbosss
 ---
 - repeat:
     times: 2
     while:
       visible:
-        text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+        text: "(Mientras se usa la (app|aplicación)|Al usar la (app|aplicación)|Mientras la app está en uso|While using the app).*"
     commands:
       - tapOn:
-          text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
-          label: "Permiso › Mientras se usa la app"
+          text: "(Mientras se usa la (app|aplicación)|Al usar la (app|aplicación)|Mientras la app está en uso|While using the app).*"
+          label: "Permiso › Mientras se usa la aplicación"
           waitToSettleTimeoutMs: 2000

@@ -6,6 +6,8 @@ tags:
   - partial
   - s4
   - adb-camara
+onFlowComplete:
+  - runFlow: ../../common/permission-dismiss.yaml
 ---
 - runFlow: ../../common/upload-open.yaml
 - tapOn:
@@ -13,7 +15,7 @@ tags:
     label: "Grabar Hit"
 - extendedWaitUntil:
     visible:
-      text: "(Mientras se usa la app|Al usar la app|Mientras la app está en uso|While using the app)"
+      text: "(Mientras se usa la (app|aplicación)|Al usar la (app|aplicación)|Mientras la app está en uso|While using the app).*"
     timeout: 10000
     label: "Android pide permiso (cámara)"
 - assertVisible:

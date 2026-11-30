@@ -6,7 +6,10 @@
 
 Una fila por punto del checklist, numerado como en el documento (sección.orden: «2.4» = cuarto punto de la sección 2):
   ✅ el recorrido pasó · ❌ falló (con el paso y el error) · ⏭ hay recorrido pero no se lanzó (sus etiquetas no
-  entraron) · 👤 no hay recorrido: lo prueba una persona.
+  entraron) o se paró en una comprobación previa · 👤 no hay recorrido: lo prueba una persona.
+Comprobación previa: un paso cuya etiqueta empieza por «Requisito:» (p. ej. «Requisito: no tener un objetivo de peso en
+curso»). Si el recorrido falla ahí, no es un fallo de la app sino que no se dan las condiciones para lanzarlo: sale ⏭
+con ese motivo.
 Las capturas se enlazan con rutas relativas al informe. En ✅ el detalle es el «Alcance» del recorrido (línea
 `# Alcance: …` de su cabecera: lo que no comprueba) y en 👤 el motivo de `maestro/solo-persona.txt`.
 Un punto puede tener varios recorridos (`2.5-lugar-cerca.yaml` y `2.5-lugar-cerca-actual.yaml`) y un recorrido puede
@@ -34,6 +37,8 @@ FLOW_ID = re.compile(r"^(\d+\.\d+)-")
 # Etiquetas que solo entran si se piden expresamente: escriben en PRE (write), necesitan algo del entorno (partial),
 # publican un Hit de verdad (publish) o guardan la ubicación del móvil en el perfil sin poder deshacerlo (ubicacion).
 GATED = ("write", "partial", "publish", "ubicacion")
+# Etiqueta de los pasos que comprueban que se puede lanzar el recorrido (si fallan, ⏭ y no ❌).
+REQUISITE = "Requisito:"
 
 
 def checklist_points(path):
@@ -232,20 +237,32 @@ def point_row(pid, point_flows, results, omitted, reasons, debug_dir, out_dir):
     """(marca, detalle, capturas) de un punto a partir de sus recorridos (puede tener varios, o ninguno)."""
     if not point_flows:
         return "👤", short(reasons.get(pid, "Sin recorrido: lo prueba una persona"), 200), ""
-    ran, skipped = [], []
+    ran, skipped, unmet = [], [], {}
     for name, tags, scope in point_flows:
         if name in omitted:
             skipped.append(f"{name}: {omitted[name]}")
         elif name not in results:
             skipped.append(f"{name}: no lanzado (etiquetas: {', '.join(tags) or '—'})")
         else:
-            ran.append((name, scope) + results[name])
+            ok, msg = results[name]
+            step = None if ok else failed_step(debug_dir, name)
+            if step and step.startswith(REQUISITE):
+                unmet[name] = f"Parado antes de empezar, no se cumple: {step[len(REQUISITE):].strip()}"
+                skipped.append(f"{name}: {unmet[name]}")
+            else:
+                ran.append((name, scope, ok, msg))
     if not ran:
+        # Los parados por requisito enlazan la captura del paso en que se pararon (para ver por qué).
+        links = " ".join(
+            f"[{os.path.splitext(os.path.basename(s))[0]}](<{os.path.relpath(s, out_dir)}>)"
+            for name in unmet
+            for s in screenshots(debug_dir, name, False)
+        )
         if len(point_flows) == 1:
             name, tags, _ = point_flows[0]
-            why = omitted.get(name) or f"No lanzado en esta pasada (etiquetas: {', '.join(tags) or '—'})"
-            return "⏭", short(why, 200), ""
-        return "⏭", short(" · ".join(skipped), 300), ""
+            why = omitted.get(name) or unmet.get(name) or f"No lanzado en esta pasada (etiquetas: {', '.join(tags) or '—'})"
+            return "⏭", short(why, 200), links
+        return "⏭", short(" · ".join(skipped), 300), links
     several = len(point_flows) > 1
     failed = [r for r in ran if not r[2]]
     parts = []
@@ -314,10 +331,11 @@ def main():
         "",
         a.title,
         "",
-        f"✅ {counts['✅']} pasan · ❌ {counts['❌']} fallan · ⏭ {counts['⏭']} no lanzados · 👤 {counts['👤']} solo persona",
+        f"✅ {counts['✅']} pasan · ❌ {counts['❌']} fallan · ⏭ {counts['⏭']} no lanzados o sin requisito · 👤 {counts['👤']} solo persona",
         "",
         "Leyenda: ✅ el recorrido pasó · ❌ falló (paso y error) · ⏭ tiene recorrido pero sus etiquetas no entraron en "
-        "esta pasada · 👤 no hay recorrido, lo prueba una persona con `docs/checklist-pruebas-4.0.md`.",
+        "esta pasada, o no se daban las condiciones para lanzarlo (el detalle dice cuál) · 👤 no hay recorrido, lo "
+        "prueba una persona con `docs/checklist-pruebas-4.0.md`.",
     ]
     with open(a.out, "w", encoding="utf-8") as f:
         f.write("\n".join(head + rows) + "\n")

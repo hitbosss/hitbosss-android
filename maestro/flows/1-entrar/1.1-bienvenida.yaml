@@ -20,8 +20,8 @@ tags:
     timeout: 30000
     label: "Al abrir sin sesión sale la bienvenida"
 - assertVisible:
-    text: "HitBosss"
-    label: "Logo de HitBosss"
+    text: "HitBosss.*"
+    label: "Logo de HitBosss (staging dice «HitBosss PRE»)"
 - assertVisible:
     text: "(?i)iniciar sesión"
     label: "Botón Iniciar sesión"

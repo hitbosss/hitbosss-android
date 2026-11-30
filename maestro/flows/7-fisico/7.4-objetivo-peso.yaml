@@ -1,7 +1,8 @@
 # Checklist 7.4: «Objetivos: crea un objetivo de peso y comprueba que se ve el porcentaje que llevas.» Progreso ›
 # Físico › Objetivo de peso › Añadir: objetivo = tu peso − 2; la tarjeta enseña el progreso en % y «Te faltan…»; luego
 # se borra desde Historial de objetivos. Escribe en PRE y lo deja como estaba (goal-cleanup.yaml, también si falla a
-# medias). No se lanza si ya tienes un objetivo de peso en curso: crear otro archivaría el tuyo y no se podría deshacer.
+# medias). No se lanza si ya tienes un objetivo de peso en curso: crear otro archivaría el tuyo y no se podría deshacer
+# (sale ⏭ en el informe: la comprobación lleva «Requisito:» en la etiqueta).
 appId: com.hitbosss
 tags:
   - write
@@ -39,12 +40,21 @@ onFlowComplete:
     element:
       text: "(?i)objetivo de peso"
     centerElement: true
+# Antes del requisito, que la tarjeta ha cargado: enseña o «Sin objetivos» o el objetivo en curso («102 /300 KG»).
+- extendedWaitUntil:
+    visible:
+      text: "(?i)(sin objetivos|.+ /[\\d,]+ (kg|lb|lbs))"
+    timeout: 10000
+    label: "La tarjeta Objetivo de peso ha cargado (sin objetivos o el que está en curso)"
+- assertVisible:
+    text: "Añadir objetivo de peso"
+    label: "La tarjeta Objetivo de peso deja añadir"
 - assertVisible:
     text: "(?i)sin objetivos"
-    label: "No tienes un objetivo de peso en curso (si lo hay, no se sigue: crear otro archivaría el tuyo)"
+    label: "Requisito: no tener un objetivo de peso en curso (crear otro archivaría el tuyo)"
 - assertNotVisible:
     text: ".+ /[\\d,]+ (KG|LB|LBS)"
-    label: "Ninguna tarjeta de objetivo a la vista tiene uno en curso"
+    label: "Requisito: ninguna tarjeta de objetivo a la vista tiene uno en curso"
 - tapOn:
     text: "Añadir objetivo de peso"
     label: "Objetivo de peso › Añadir (+)"

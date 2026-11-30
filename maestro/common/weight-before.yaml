@@ -3,7 +3,8 @@
 #   - output.hoy: la fecha de hoy como la escriben las listas («29 nov 2026»), del campo Fecha de la hoja.
 # Se para (sin escribir nada) si ya hay un registro de peso de hoy (el API guarda uno por día: añadir otro lo
 # sustituiría y borrarlo después se llevaría el tuyo) o si no hay ninguno anterior en el año (borrar el único deja el
-# peso del perfil en el valor borrado).
+# peso del perfil en el valor borrado). Esas dos comprobaciones llevan «Requisito:» en la etiqueta: el informe las
+# saca como ⏭ (no se dan las condiciones), no como ❌.
 appId: com.hitbosss
 ---
 - runFlow:
@@ -53,12 +54,19 @@ appId: com.hitbosss
       text: "(?i)añadir registro de peso"
     timeout: 5000
 - runFlow: weight-detail.yaml
+# Antes de mirar si hay uno de hoy, que la lista del año ha cargado (filas o «Sin registros»): si no, «no hay uno de
+# hoy» pasaría con la lista sin cargar y la prueba sustituiría tu peso de hoy.
+- extendedWaitUntil:
+    visible:
+      text: "(\\d+ [a-z]+ \\d+, .*|Sin registros)"
+    timeout: 10000
+    label: "La lista de registros de peso del año ha cargado"
 - assertNotVisible:
     text: "${output.hoy}, .*"
-    label: "No tienes ya un registro de peso de hoy (si lo hay, no se sigue: añadir otro lo sustituiría)"
+    label: "Requisito: no tener ya un registro de peso de hoy (añadir otro lo sustituiría)"
 - assertVisible:
     text: "(?!${output.hoy}, )\\d+ [a-z]+ \\d+, .*"
-    label: "Tienes algún registro de peso anterior este año (si no, borrar el de prueba dejaría su valor en el perfil)"
+    label: "Requisito: tener algún registro de peso anterior este año (si no, borrar el de prueba dejaría su valor en el perfil)"
 - tapOn:
     text: "Volver"
     label: "Volver a Físico"
