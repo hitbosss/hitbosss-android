@@ -129,6 +129,11 @@
 | F14.4 | Arreglos de los recorridos de Maestro tras la primera pasada en el móvil | F14.3 | done | Falta la pasada en el móvil (write en PRE incluidos). `tasks/F15.md` §F14.4 |
 | F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | done | Causa: `AsyncImage` de Coil 2.7 en las filas del Ranking durante la transición; `HbAsyncImage` propio. Falta confirmar en el móvil (4.2). |
 | F15.20 | Capturas de Progreso con fecha fija | — | done | `tasks/F15.md` |
+| F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.23 | Notificación de subida duplicada o superpuesta | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 
 ## Dudas para el equipo
 
@@ -1642,3 +1647,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.19 done. Revisión APROBADA; menores arreglados (intrínsecas a 0, callbacks sin observar en la medida, sin fundido en las imágenes exportadas). Confirmar en el móvil con PRE (recorrido 4.2). |
 | 2026-11-30 | F14.4 done (2 vueltas: 9.3 no comprobaba el campo vacío, ⏭ por Requisito sin comprobar la carga, 7.5 Año aceptaba vacío, weight-before antes de cargar la lista). |
 | 2026-11-30 | F15.20 done. Revisión APROBADA. testDebugUnitTest 3454/3454 y verifyRoborazzi en verde, 0 capturas regrabadas. |
+| 2026-11-30 | José: el tag «Nuevo récord» del vídeo de Compartir (B51) solo con mejora en kilos; textos de mantenimiento de mañana/otro día se quedan así; sin punto manual de crear cuenta; 1.2 (inicio de sesión) lo prueba él. Nuevas F15.21–F15.25 de su prueba manual. |
