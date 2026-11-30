@@ -42,10 +42,11 @@ import kotlin.math.roundToLong
 enum class RecordPermission { Unknown, Granted, Denied }
 
 /**
- * Paso de la grabación: la guía antes de empezar (UPL-09.3), grabando los discos y la barra (UPL-09.4), grabando el
- * levantamiento (UPL-09.5) y terminando (parada pedida, esperando el fichero y guardándolo como borrador).
+ * Paso de la grabación: la guía antes de empezar (UPL-09.3), la cámara en espera tras aceptar la guía (sin grabar
+ * hasta que se pulsa el Botón grabar, F15.21), grabando los discos y la barra (UPL-09.4), grabando el levantamiento
+ * (UPL-09.5) y terminando (parada pedida, esperando el fichero y guardándolo como borrador).
  */
-enum class RecordStep { Guide, Plates, Lift, Finishing }
+enum class RecordStep { Guide, Ready, Plates, Lift, Finishing }
 
 enum class CameraLens { Back, Front }
 
@@ -66,7 +67,7 @@ data class RecordHitUiState(
     /** Estado del Botón grabar (ds-actions 1.04): empezar, pasar al levantamiento, terminar. */
     val buttonState: HbRecordState
         get() = when (step) {
-            RecordStep.Guide -> HbRecordState.Start
+            RecordStep.Guide, RecordStep.Ready -> HbRecordState.Start
             RecordStep.Plates -> HbRecordState.Lift
             RecordStep.Lift, RecordStep.Finishing -> HbRecordState.Stop
         }
@@ -96,6 +97,9 @@ sealed interface RecordHitAction {
 
     /** ← o atrás del sistema. */
     data object Back : RecordHitAction
+
+    /** Botón de aceptar de la guía «Graba tu Hit»: la cierra y deja la cámara en espera, sin grabar (F15.21). */
+    data object AcceptGuide : RecordHitAction
 
     /** Botón grabar: empezar, pasar al levantamiento o terminar según el paso. */
     data object RecordButton : RecordHitAction
@@ -150,7 +154,8 @@ sealed interface RecordHitEvent {
 }
 
 /**
- * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5, 09.A1; B41, B55): un solo vídeo continuo. «Empezar grabación»
+ * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5, 09.A1; B41, B55): un solo vídeo continuo. La guía se acepta
+ * con su botón y deja la cámara en espera (F15.21); «Empezar grabación»
  * crea el `clientHitId` y fija `performedAt` (fecha de grabación, A11); «Pasar al levantamiento» marca el «Inicio»
  * (`liftStart`, segundo del vídeo) sin cortar, y no cuenta hasta llevar [MIN_PLATES_SECONDS] grabados (un doble toque
  * en «Empezar grabación» no salta los discos); «Terminar grabación» para. Con el vídeo cerrado se guarda **ya** en el
@@ -218,6 +223,9 @@ class RecordHitViewModel @Inject constructor(
                 _events.trySend(if (canAskAgain) RecordHitEvent.RequestPermissions else RecordHitEvent.OpenAppSettings)
             RecordHitAction.NotNow -> _events.trySend(RecordHitEvent.Close)
             RecordHitAction.Back -> back()
+            RecordHitAction.AcceptGuide -> _state.update {
+                if (it.step == RecordStep.Guide) it.copy(step = RecordStep.Ready) else it
+            }
             RecordHitAction.RecordButton -> recordButton()
             RecordHitAction.SwitchCamera -> _state.update {
                 it.copy(lens = if (it.lens == CameraLens.Back) CameraLens.Front else CameraLens.Back)
@@ -261,7 +269,9 @@ class RecordHitViewModel @Inject constructor(
         val s = _state.value
         if (s.permission != RecordPermission.Granted) return
         when (s.step) {
-            RecordStep.Guide -> start()
+            // La guía no graba: se acepta con su botón y la grabación empieza con el Botón grabar (F15.21).
+            RecordStep.Guide -> Unit
+            RecordStep.Ready -> start()
             RecordStep.Plates -> {
                 // Hasta que la cámara graba de verdad y pasa el pesaje mínimo, el toque no cuenta (F5.fix-6).
                 if (recordedNanos < MIN_PLATES_SECONDS * NANOS_PER_SECOND) return
@@ -302,7 +312,7 @@ class RecordHitViewModel @Inject constructor(
     private fun finalized(action: RecordHitAction.RecordingFinalized) {
         val s = _state.value
         val id = clientHitId
-        if (s.step == RecordStep.Guide || id == null) return
+        if (s.step == RecordStep.Guide || s.step == RecordStep.Ready || id == null) return
         clientHitId = null
         val usable = !action.failed && action.file.length() > 0
         if (!usable) {
@@ -337,8 +347,9 @@ class RecordHitViewModel @Inject constructor(
         }
     }
 
+    /** Vuelve a la cámara en espera (la guía ya se aceptó): otra grabación empieza con el Botón grabar. */
     private fun failed(canRetry: Boolean = false) {
-        _state.update { it.copy(step = RecordStep.Guide, elapsedSeconds = 0) }
+        _state.update { it.copy(step = RecordStep.Ready, elapsedSeconds = 0) }
         _events.trySend(RecordHitEvent.Failed(canRetry))
     }
 

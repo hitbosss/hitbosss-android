@@ -82,6 +82,8 @@
     <!-- Grabar el Hit (upload.md UPL-09.3, 09.4, 09.5, 09.A1). Literales del Figma. -->
     <string name="upload_record_guide_title">Graba tu Hit</string>
     <string name="upload_record_guide_note">La grabación no se detiene entre un paso y otro.</string>
+    <!-- Sin dibujo (F15.21): botón que acepta la guía y deja la cámara en espera, sin grabar. -->
+    <string name="upload_record_guide_ok">Entendido</string>
     <!-- %1$d = número del paso. -->
     <string name="upload_record_step">Paso %1$d</string>
     <string name="upload_record_step_plates_title">Discos y barra</string>

@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Grabar el Hit (Ranking/Flujo 09, marcos de 390 × 844) con los insets del Figma Android (barra de estado de 40 y gestos
- * de 16), en claro y oscuro: la guía (09.3), los dos pasos grabando (09.4 a 00:09 con 180 kg, 09.5 a 00:21) y
+ * de 16), en claro y oscuro: la guía (09.3), la cámara en espera (F15.21), los dos pasos grabando (09.4 a 00:09 con 180 kg, 09.5 a 00:21) y
  * «Necesitamos tu cámara» (09.A1). La cámara se sustituye por un fondo fijo (`bg/subtle` oscuro). La grabación va
  * siempre en oscuro: claro y oscuro salen iguales salvo 09.A1, que sigue el tema.
  */
@@ -73,6 +73,14 @@ class RecordHitScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
     fun guide130() = capture(figma())
+
+    // Cámara en espera tras aceptar la guía (F15.21, sin dibujo).
+
+    @Test @Config(qualifiers = LIGHT)
+    fun readyLight() = capture(figma(step = RecordStep.Ready))
+
+    @Test @Config(qualifiers = DARK)
+    fun readyDark() = capture(figma(step = RecordStep.Ready))
 
     // 09.4
 

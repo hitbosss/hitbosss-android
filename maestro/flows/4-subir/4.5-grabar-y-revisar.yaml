@@ -1,5 +1,6 @@
 # Checklist 4.5: «La grabación tiene dos pasos: primero discos y barra de cerca y luego el levantamiento de lejos. No se
-# corta entre un paso y otro. Un doble toque en "Empezar grabación" no salta el paso de los discos.» Y 4.6: «Revisar
+# corta entre un paso y otro. Un doble toque en "Empezar grabación" no salta el paso de los discos.» F15.21: la guía se
+# acepta con «Entendido» y la cámara espera a que se pulse REC. Y 4.6: «Revisar
 # Hit: el vídeo se ve y se puede ajustar el inicio y el final con los botones de −1 s / +1 s.»
 # Graba con la cámara del móvil (en el emulador, la escena virtual) con discos 7,5, revisa y vuelve sin publicar.
 # ⚠ Deja la grabación en Hits pendientes como borrador (la app guarda todo lo grabado; no se sube sola): bórrala a
@@ -23,11 +24,26 @@ tags:
 - runFlow: ../../common/allow-camera.yaml
 - extendedWaitUntil:
     visible:
-      text: "(?i)empezar grabación"
+      text: "(?i)entendido"
     timeout: 10000
+- assertVisible: "(?i)graba tu hit"
 - assertVisible: "(?i)discos y barra"
 - assertVisible: "(?i)levantamiento"
+- assertNotVisible: "(?i)empezar grabación"
 - takeScreenshot: 4.5-guia
+# F15.21: aceptar la guía no graba; la cámara queda en espera hasta pulsar REC.
+- tapOn:
+    text: "(?i)entendido"
+    label: "Acepta la guía"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)empezar grabación"
+    timeout: 5000
+    label: "Cámara en espera con el Botón grabar"
+- assertNotVisible:
+    text: "(?i)grabando discos y barra.*"
+    label: "Aún no graba"
+- takeScreenshot: 4.5-espera
 - doubleTapOn:
     text: "(?i)empezar grabación"
     label: "Doble toque en Empezar grabación"

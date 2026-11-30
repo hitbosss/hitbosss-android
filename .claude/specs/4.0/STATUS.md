@@ -129,11 +129,12 @@
 | F14.4 | Arreglos de los recorridos de Maestro tras la primera pasada en el móvil | F14.3 | done | Falta la pasada en el móvil (write en PRE incluidos). `tasks/F15.md` §F14.4 |
 | F15.19 | Cierre al abrir Subir Hit (cambio de estado concurrente en composición) | — | done | Causa: `AsyncImage` de Coil 2.7 en las filas del Ranking durante la transición; `HbAsyncImage` propio. Falta confirmar en el móvil (4.2). |
 | F15.20 | Capturas de Progreso con fecha fija | — | done | `tasks/F15.md` |
-| F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.21 | Grabar Hit: la guía no arranca la grabación sola | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.22 | Ver Hit: el vídeo empieza en el ejercicio; «Comprobar peso» enseña los pesos | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | todo | Prueba manual de José (2026-11-30). `tasks/F15.md` |
+| F15.26 | Medidas, colores y tipografías desde el .fig (herramienta + pasada al Design System) | — | todo | Antes de F15.24. `tasks/F15.md` |
 
 ## Dudas para el equipo
 
@@ -414,6 +415,7 @@ punto 10).
 - F15.11 (sin dibujo, D5): selector de ejercicio de la Calculadora = `HbExerciseSelector` de Subir Hit (Display/M + flecha, sin padding) encima de la tarjeta, a 8 de ella; abre la hoja «Elige el ejercicio» de Subir Hit. Empieza en Sentadilla (como iOS; con los datos del Figma da el «Avanzado» dibujado). El nivel usa los umbrales de **HitPoints** del ejercicio y el género del Segmented (`LevelTable`, como iOS), no los de kg de Subir Hit. Sin resultado, sin Tag. Nota sin «No hace falta elegir ejercicio.» (como iOS). El peso levantado también se valida a 20–500 kg / 44–1102 lb con el mismo borde y aviso que el corporal (como iOS; cierra la Pregunta 16 de F8.3c). Todo baja ≈56 dp frente al marco.
 - F8.3b: en oscuro la cabecera de la tabla de umbrales (`bg/subtle`) y los divisores (`border/default`) no se distinguen de la tarjeta Raised (`bg/subtle` = `border/default` = #2B2B2B); pasa también en las tarjetas de Ajustes. Decidir a nivel de DS.
 
+- F15.21: «Entendido» en la guía «Graba tu Hit» y la cámara en espera (HUD sin marco rojo, píldoras ni barra) no tienen dibujo.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -449,6 +451,7 @@ Notas que venían de las tareas (siguen valiendo):
 - F1.6b: `ds_percent` lleva espacio de no separación en español («65 %») y ninguno en inglés («65%»).
 - F8.4 → F9.2: «Restaurar Hit»/«Mostrar» ya unificado («Show Hit»); «HIT»/«Hit» unificado a «Hit».
 
+- F15.21: `upload_record_guide_ok` «Entendido» → «Got it».
 ## Contradicciones del Figma resueltas
 
 - F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
@@ -656,6 +659,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F9.1 (Tutoriales): barra del Figma con 4 pestañas («Comunidad»; manda P2/B1); TUT-02.3 «Ranking global» y TUT-03.1–03.2 (deslizar entre Hits/usuarios, mano animada) fuera (B4): TUT-02 y TUT-03 con 3 y 2 puntos; TUT-01.2 reescrito sin StreetHIT con el nº real de rankings (B3); texto de tarjeta en Body/M 15/20 (el Figma pinta 14/17 sin token); margen blanco del recorte según cada dibujo (transparente en Ver Hit y Compartir; en filtros sin relleno, menor); «FUERZA.» en `bg/brand` en la pieza oscura; separación recorte–tarjeta 8 (el Figma va de 5 a 12); persistencia en SharedPreferences (login.md dice DataStore; coherente con WhatsNew/Terms).
 - F9.2 (copia): diálogo de Hits ocultos «Restaurar Hit» → «Mostrar Hit» / «¿Seguro que quieres mostrar este Hit?» para coincidir con el botón (settings.md decía «textos de hoy»).
 
+- F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
 - F15.fix-1 (menores): tras la muerte del proceso con la ficha por enlace ya cargada, la barra parpadea una vez al restaurar; el Apéndice C de `copy-review.md` mezcla borradas de la 3.x y de la 4.0 (las de F15.4 no están listadas).
@@ -1648,3 +1652,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F14.4 done (2 vueltas: 9.3 no comprobaba el campo vacío, ⏭ por Requisito sin comprobar la carga, 7.5 Año aceptaba vacío, weight-before antes de cargar la lista). |
 | 2026-11-30 | F15.20 done. Revisión APROBADA. testDebugUnitTest 3454/3454 y verifyRoborazzi en verde, 0 capturas regrabadas. |
 | 2026-11-30 | José: el tag «Nuevo récord» del vídeo de Compartir (B51) solo con mejora en kilos; textos de mantenimiento de mañana/otro día se quedan así; sin punto manual de crear cuenta; 1.2 (inicio de sesión) lo prueba él. Nuevas F15.21–F15.25 de su prueba manual. |
+| 2026-11-30 | F15.21 done. Revisión APROBADA (menor opcional: TalkBack no anuncia la cámara en espera). 3458/3458. Nueva F15.26 (medidas, colores y tipografías desde el .fig). |

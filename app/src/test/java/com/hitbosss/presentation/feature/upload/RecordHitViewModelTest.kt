@@ -92,8 +92,12 @@ class RecordHitViewModelTest {
 
     private fun seconds(s: Double) = (s * 1_000_000_000).toLong()
 
-    /** Empieza a grabar y devuelve el fichero que pidió a la cámara (con algo dentro, como si hubiera grabado). */
+    /**
+     * Acepta la guía si está a la vista, empieza a grabar y devuelve el fichero que pidió a la cámara (con algo dentro,
+     * como si hubiera grabado).
+     */
     private suspend fun ReceiveTurbine<RecordHitEvent>.startRecording(vm: RecordHitViewModel): File {
+        if (vm.state.value.step == RecordStep.Guide) vm.onAction(RecordHitAction.AcceptGuide)
         vm.onAction(RecordHitAction.RecordButton)
         val start = awaitItem() as RecordHitEvent.StartRecording
         start.file.parentFile?.mkdirs()
@@ -139,6 +143,7 @@ class RecordHitViewModelTest {
             assertEquals(RecordPermission.Granted, vm.state.value.permission)
             assertEquals(RecordStep.Guide, vm.state.value.step)
 
+            vm.onAction(RecordHitAction.AcceptGuide)
             vm.onAction(RecordHitAction.RecordButton)
             assertTrue((awaitItem() as RecordHitEvent.StartRecording).withAudio)
         }
@@ -164,6 +169,7 @@ class RecordHitViewModelTest {
             )
             assertEquals(RecordPermission.Granted, vm.state.value.permission)
 
+            vm.onAction(RecordHitAction.AcceptGuide)
             vm.onAction(RecordHitAction.RecordButton)
             assertFalse((awaitItem() as RecordHitEvent.StartRecording).withAudio)
         }
@@ -197,6 +203,47 @@ class RecordHitViewModelTest {
             vm.onAction(RecordHitAction.RecordButton)
             vm.onAction(RecordHitAction.Back)
             expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `aceptar la guia deja la camara en espera sin grabar y REC empieza el paso de los discos`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onAction(granted())
+            vm.events.test {
+                assertEquals(RecordStep.Guide, vm.state.value.step)
+                // En la guía el Botón grabar no está: un toque no graba.
+                vm.onAction(RecordHitAction.RecordButton)
+                assertEquals(RecordStep.Guide, vm.state.value.step)
+
+                vm.onAction(RecordHitAction.AcceptGuide)
+                assertEquals(RecordStep.Ready, vm.state.value.step)
+                assertFalse(vm.state.value.recording)
+                assertEquals(HbRecordState.Start, vm.state.value.buttonState)
+                advanceUntilIdle()
+                expectNoEvents() // en espera: la cámara no empieza a grabar sola
+
+                // Aceptar otra vez no cambia nada.
+                vm.onAction(RecordHitAction.AcceptGuide)
+                assertEquals(RecordStep.Ready, vm.state.value.step)
+                expectNoEvents()
+
+                vm.onAction(RecordHitAction.RecordButton)
+                assertTrue(awaitItem() is RecordHitEvent.StartRecording)
+                assertEquals(RecordStep.Plates, vm.state.value.step)
+                assertTrue(vm.state.value.recording)
+            }
+        }
+
+    @Test
+    fun `atras con la camara en espera vuelve a Subir Hit sin grabar`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onAction(granted())
+        vm.onAction(RecordHitAction.AcceptGuide)
+        vm.events.test {
+            vm.onAction(RecordHitAction.Back)
+            assertEquals(RecordHitEvent.Close, awaitItem())
         }
     }
 
@@ -404,14 +451,14 @@ class RecordHitViewModelTest {
     }
 
     @Test
-    fun `si la camara no deja video vuelve a la guia con un aviso y no guarda nada`() = runTest(dispatcher) {
+    fun `si la camara no deja video vuelve a la camara en espera con un aviso y no guarda nada`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onAction(granted())
         vm.events.test {
             val file = startRecording(vm)
             vm.onAction(RecordHitAction.RecordingFinalized(file, 0, failed = true))
             assertEquals(RecordHitEvent.Failed(canRetry = false), awaitItem())
-            assertEquals(RecordStep.Guide, vm.state.value.step)
+            assertEquals(RecordStep.Ready, vm.state.value.step)
             assertTrue(store.list(UID).isEmpty())
         }
     }
@@ -433,7 +480,7 @@ class RecordHitViewModelTest {
             vm.onAction(RecordHitAction.RecordingFinalized(first, seconds(5.0)))
             advanceUntilIdle()
             assertEquals(RecordHitEvent.Failed(canRetry = true), awaitItem())
-            assertEquals(RecordStep.Guide, vm.state.value.step)
+            assertEquals(RecordStep.Ready, vm.state.value.step)
             assertTrue(first.exists())
 
             // Otra grabación: el barrido de recordings/ borra lo que no es vídeo (un resto vacío), no el grabado.

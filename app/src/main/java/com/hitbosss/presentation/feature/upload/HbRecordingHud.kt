@@ -51,14 +51,17 @@ enum class HbRecordingStep { Plates, Lift }
  * · cambiar cámara y, debajo, la píldora del paso; abajo, degradado oscuro, barra de progreso de dos tramos (el paso
  * activo en rojo, el hecho en blanco, el que falta en gris) y el [HbRecordButton] del paso.
  *
+ * Sin [step] es la cámara en espera tras aceptar la guía (F15.21, sin dibujo): sin marco rojo, sin píldoras ni barra de
+ * progreso (no se graba), con la rejilla, ←, cambiar cámara y el Botón grabar en «Empezar grabación».
+ *
  * Medidas del Figma (marco de 390 × 844): fila de arriba centrada a 72, píldoras de 26 de alto con 12 / 16 de margen
  * interior, píldora del paso centrada a 125; barra de 3 a 16 de los lados con 8 entre tramos, 20 por encima del botón.
  */
 @Composable
 internal fun HbRecordingHud(
-    step: HbRecordingStep,
-    elapsed: String,
-    stepLabel: String,
+    step: HbRecordingStep?,
+    elapsed: String?,
+    stepLabel: String?,
     buttonState: HbRecordState,
     onBack: () -> Unit,
     onSwitchCamera: () -> Unit,
@@ -67,7 +70,8 @@ internal fun HbRecordingHud(
 ) {
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
-        Box(modifier.fillMaxSize().recordingFrame(colors.bgBrand).recordingGrid(colors.contentPrimary)) {
+        val frame = if (step != null) Modifier.recordingFrame(colors.bgBrand) else Modifier
+        Box(modifier.fillMaxSize().then(frame).recordingGrid(colors.contentPrimary)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -83,7 +87,7 @@ internal fun HbRecordingHud(
                         modifier = Modifier.align(Alignment.CenterStart),
                         size = HbButtonSize.L,
                     )
-                    TimePill(elapsed, Modifier.align(Alignment.Center))
+                    if (elapsed != null) TimePill(elapsed, Modifier.align(Alignment.Center))
                     HbIconButton(
                         icon = painterResource(HbIcons.Cameraswitch),
                         contentDescription = stringResource(R.string.upload_record_switch_camera),
@@ -92,23 +96,25 @@ internal fun HbRecordingHud(
                         size = HbButtonSize.L,
                     )
                 }
-                Spacer(Modifier.height(STEP_PILL_GAP))
-                Pill(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    HbText(text = stepLabel, style = HbTheme.type.titleS, color = colors.contentPrimary, maxLines = 1)
+                if (stepLabel != null) {
+                    Spacer(Modifier.height(STEP_PILL_GAP))
+                    Pill(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        HbText(text = stepLabel, style = HbTheme.type.titleS, color = colors.contentPrimary, maxLines = 1)
+                    }
                 }
             }
             RecordControls(
                 buttonState = buttonState,
                 onRecordButton = onRecordButton,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                progress = { StepProgress(step) },
+                progress = { if (step != null) StepProgress(step) else Spacer(Modifier.height(PROGRESS_HEIGHT)) },
             )
         }
     }
 }
 
 /**
- * Lo de abajo de la guía y del HUD, en el mismo sitio en las tres pantallas: [progress] (o su hueco), 20 y el Botón
+ * Lo de abajo del HUD, en el mismo sitio en espera y en los dos pasos: [progress] (o su hueco), 20 y el Botón
  * grabar con su etiqueta, a 16 de la barra del sistema. Con un degradado oscuro detrás para que se lea sobre la cámara.
  */
 @Composable

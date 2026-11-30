@@ -59,6 +59,7 @@
     <!-- Record the Hit (upload.md UPL-09.3, 09.4, 09.5, 09.A1). -->
     <string name="upload_record_guide_title">Record your Hit</string>
     <string name="upload_record_guide_note">Recording doesn\'t stop between one step and the next.</string>
+    <string name="upload_record_guide_ok">Got it</string>
     <string name="upload_record_step">Step %1$d</string>
     <string name="upload_record_step_plates_title">Plates and bar</string>
     <string name="upload_record_step_plates_text">Show each plate and the bar up close so their weight can be read.</string>

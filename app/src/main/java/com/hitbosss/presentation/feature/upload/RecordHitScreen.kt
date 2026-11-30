@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -63,12 +64,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hitbosss.R
 import com.hitbosss.core.format.formatWeight
+import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbEmptyAction
 import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbIconButton
-import com.hitbosss.presentation.designsystem.components.HbRecordState
 import com.hitbosss.presentation.designsystem.components.HbStatusBarStyle
 import com.hitbosss.presentation.designsystem.components.HbSystemBars
 import com.hitbosss.presentation.designsystem.components.HbTag
@@ -206,8 +207,8 @@ fun RecordHitRoute(
 /**
  * La grabación, pasiva (upload.md UPL-09.3, 09.4, 09.5 y 09.A1):
  * - Sin permiso de cámara: «Necesitamos tu cámara» (Empty State Permiso del DS) con el tema de la app.
- * - Con permiso, siempre en oscuro sobre la cámara ([camera]): la guía «Graba tu Hit» antes de empezar y el
- *   [HbRecordingHud] de cada paso mientras graba.
+ * - Con permiso, siempre en oscuro sobre la cámara ([camera]): la guía «Graba tu Hit» antes de empezar (se acepta
+ *   con su botón), la cámara en espera con el Botón grabar (F15.21) y el [HbRecordingHud] de cada paso mientras graba.
  * Mientras se pide el permiso, fondo negro.
  */
 @Composable
@@ -231,17 +232,28 @@ fun RecordHitScreen(
                     RecordGuide(onAction)
                 } else {
                     val locale = hbResourceLocale()
+                    // En espera (F15.21): sin paso, tiempo ni píldora; aún no se graba.
+                    val ready = state.step == RecordStep.Ready
                     HbRecordingHud(
-                        step = if (state.step == RecordStep.Plates) HbRecordingStep.Plates else HbRecordingStep.Lift,
-                        elapsed = stringResource(
-                            R.string.upload_record_elapsed,
-                            state.elapsedSeconds / 60,
-                            state.elapsedSeconds % 60,
-                        ),
-                        stepLabel = if (state.step == RecordStep.Plates) {
-                            stringResource(R.string.upload_record_hud_plates, formatWeight(state.total, locale))
+                        step = when {
+                            ready -> null
+                            state.step == RecordStep.Plates -> HbRecordingStep.Plates
+                            else -> HbRecordingStep.Lift
+                        },
+                        elapsed = if (ready) {
+                            null
                         } else {
-                            stringResource(R.string.upload_record_hud_lift)
+                            stringResource(
+                                R.string.upload_record_elapsed,
+                                state.elapsedSeconds / 60,
+                                state.elapsedSeconds % 60,
+                            )
+                        },
+                        stepLabel = when {
+                            ready -> null
+                            state.step == RecordStep.Plates ->
+                                stringResource(R.string.upload_record_hud_plates, formatWeight(state.total, locale))
+                            else -> stringResource(R.string.upload_record_hud_lift)
                         },
                         buttonState = state.buttonState,
                         onBack = { onAction(RecordHitAction.Back) },
@@ -256,18 +268,20 @@ fun RecordHitScreen(
 
 /**
  * «Graba tu Hit» (UPL-09.3): velo oscuro sobre la cámara, ←, título, la nota con la cámara roja y las dos tarjetas de
- * paso unidas por una línea; abajo, «Empezar grabación» en el mismo sitio que el botón del HUD.
+ * paso unidas por una línea; abajo, el botón de aceptar, que la cierra y deja la cámara en espera sin grabar (F15.21:
+ * el Figma pone aquí el Botón grabar y la guía arrancaba la grabación; ahora la empieza el Botón grabar de la cámara).
  */
 @Composable
 private fun RecordGuide(onAction: (RecordHitAction) -> Unit) {
     val colors = HbTheme.colors
-    Box(Modifier.fillMaxSize().background(colors.bgOverlay)) {
+    Column(Modifier.fillMaxSize().background(colors.bgOverlay)) {
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(top = HbSpacing.xs, bottom = GUIDE_BOTTOM_SPACE),
+                .padding(top = HbSpacing.xs, bottom = HbSpacing.xl),
         ) {
             HbIconButton(
                 icon = painterResource(HbIcons.ArrowBack),
@@ -320,10 +334,13 @@ private fun RecordGuide(onAction: (RecordHitAction) -> Unit) {
                 )
             }
         }
-        RecordControls(
-            buttonState = HbRecordState.Start,
-            onRecordButton = { onAction(RecordHitAction.RecordButton) },
-            modifier = Modifier.align(Alignment.BottomCenter),
+        HbButton(
+            text = stringResource(R.string.upload_record_guide_ok),
+            onClick = { onAction(RecordHitAction.AcceptGuide) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = HbSpacing.screenHorizontal, end = HbSpacing.screenHorizontal, bottom = HbSpacing.md),
         )
     }
 }
@@ -437,6 +454,3 @@ private val STEP_IMAGE_HEIGHT = 128.dp
 private val STEP_CARD_HEIGHT = 150.dp
 private val STEP_CARD_RADIUS = 20.dp
 private val NOTE_ICON = 20.dp
-
-/** Hueco bajo la guía para que el botón no tape la última tarjeta al desplazar. */
-private val GUIDE_BOTTOM_SPACE = 160.dp

@@ -63,7 +63,7 @@ flowchart TD
   S -->|Grabar Hit| PERM{¿Cámara?}
   PERM -->|denegado| A1[UPL-09.A1 Necesitamos tu cámara]
   PERM -->|concedido| G[UPL-09.3 Graba tu Hit]
-  G -->|Empezar grabación| P1[UPL-09.4 Paso 1 · Discos y barra]
+  G -->|Entendido| RD[Cámara en espera · F15.21] -->|Empezar grabación| P1[UPL-09.4 Paso 1 · Discos y barra]
   P1 -->|Pasar al levantamiento| P2[UPL-09.5 Paso 2 · Levantamiento]
   P2 -->|Terminar grabación| RV[UPL-09.6 Revisar Hit]
   RV -->|Publicar Hit| BG[UPL-09.7 Ranking + subida en 2.º plano]

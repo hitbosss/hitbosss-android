@@ -1,4 +1,4 @@
-# Desde Subir Hit (o «Convertir en Hit»): Grabar Hit, da los permisos de cámara y micro si los pide, graba unos
+# Desde Subir Hit (o «Convertir en Hit»): Grabar Hit, da los permisos de cámara y micro si los pide, acepta la guía, graba unos
 # segundos cada paso (discos y barra, levantamiento) y termina. Deja Revisar Hit a la vista. La grabación queda
 # guardada en el móvil como borrador (sale en Hits pendientes hasta que se publica o se borra a mano).
 appId: com.hitbosss
@@ -14,9 +14,19 @@ appId: com.hitbosss
 - runFlow: allow-camera.yaml
 - extendedWaitUntil:
     visible:
-      text: "(?i)empezar grabación"
+      text: "(?i)entendido"
     timeout: 10000
     label: "Sale la guía «Graba tu Hit»"
+- tapOn:
+    text: "(?i)entendido"
+    label: "Acepta la guía"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)empezar grabación"
+    timeout: 5000
+    label: "Cámara en espera: no graba hasta pulsar REC"
+- assertNotVisible:
+    text: "(?i)grabando discos y barra.*"
 - tapOn:
     text: "(?i)empezar grabación"
     label: "Empezar grabación"

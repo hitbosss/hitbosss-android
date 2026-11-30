@@ -25,7 +25,7 @@ onFlowComplete:
 - runFlow: ../../common/allow-camera.yaml
 - extendedWaitUntil:
     visible:
-      text: "(?i)empezar grabación"
+      text: "(?i)graba tu hit"
     timeout: 10000
     label: "Con el permiso, sale la guía «Graba tu Hit»"
 - takeScreenshot: 4.4-guia
