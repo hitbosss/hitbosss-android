@@ -8,6 +8,7 @@ import com.hitbosss.data.repository.MetricsRepositoryImpl
 import com.hitbosss.data.repository.ProfilePhotoRepositoryImpl
 import com.hitbosss.data.repository.ProfileRepositoryImpl
 import com.hitbosss.data.repository.ProgressPhotoRepositoryImpl
+import com.hitbosss.data.repository.RankingPageRepositoryImpl
 import com.hitbosss.data.repository.RankingRepositoryImpl
 import com.hitbosss.data.repository.TermsRepositoryImpl
 import com.hitbosss.data.repository.ThemeRepositoryImpl
@@ -23,6 +24,7 @@ import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.ProfilePhotoRepository
 import com.hitbosss.domain.repository.ProfileRepository
 import com.hitbosss.domain.repository.ProgressPhotoRepository
+import com.hitbosss.domain.repository.RankingPageRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.TermsRepository
 import com.hitbosss.domain.repository.ThemeRepository
@@ -99,4 +101,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindThemeRepository(impl: ThemeRepositoryImpl): ThemeRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRankingPageRepository(impl: RankingPageRepositoryImpl): RankingPageRepository
 }

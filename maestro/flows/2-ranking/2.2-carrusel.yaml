@@ -1,5 +1,6 @@
 # Checklist 2.2: «Desliza el carrusel de ejercicios de arriba (Sumatorio, Sentadilla, Press de banca, Peso muerto…).
-# La lista cambia con cada ejercicio.» La app abre en Sentadilla (página 2 de 9), con el sumatorio a la izquierda.
+# La lista cambia con cada ejercicio.» open-app.yaml deja el carrusel en Sentadilla (página 2 de 9; la app abre en la
+# última vista, F15.43), con el sumatorio a la izquierda.
 # Se lee la descripción del hero («PowerHIT, Sentadilla, 25 competidores») y la del primer puesto de la lista.
 appId: com.hitbosss
 tags:

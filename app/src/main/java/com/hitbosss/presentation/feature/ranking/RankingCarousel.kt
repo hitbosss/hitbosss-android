@@ -22,8 +22,14 @@ object RankingCarousel {
             ExerciseId.forSport(sport).map { RankingExercise(sport, it) }
     }
 
-    /** Sentadilla: la página al abrir la app (RNK-02.2), con el sumatorio a su izquierda. */
-    val default: RankingExercise = RankingExercise(Sport.Powerlifting, ExerciseId.Squat)
+    /**
+     * Crosshit · Sumatorio: la página la primera vez que se abre la app (F15.43; el Figma 02.2 dice Sentadilla). Las
+     * siguientes, la última vista ([initial]).
+     */
+    val default: RankingExercise = RankingExercise(Sport.Crossfit, ExerciseId.Official)
+
+    /** Página al abrir: la última vista ([saved]) si sigue en el carrusel; si no (o no hay), [default]. */
+    fun initial(saved: RankingExercise?): RankingExercise = saved?.takeIf { it in pages } ?: default
 
     fun indexOf(exercise: RankingExercise): Int = pages.indexOf(exercise).coerceAtLeast(0)
 }

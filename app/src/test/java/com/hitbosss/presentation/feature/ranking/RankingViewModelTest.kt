@@ -29,6 +29,7 @@ import com.hitbosss.domain.model.UserSummary
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.RankingPageRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.UserRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -205,13 +206,27 @@ class RankingViewModelTest {
         }
     }
 
+    /** Última página guardada; por defecto Sentadilla (el resto de tests abren en ella, como quien ya la vio). */
+    private class FakeRankingPages : RankingPageRepository {
+        var saved: Pair<Sport, ExerciseId>? = Sport.Powerlifting to ExerciseId.Squat
+        val saves = mutableListOf<Pair<Sport, ExerciseId>>()
+        override fun lastPage(): Pair<Sport, ExerciseId>? = saved
+        override fun saveLastPage(sport: Sport, exercise: ExerciseId) {
+            saves += sport to exercise
+            saved = sport to exercise
+        }
+    }
+
     private val ranking = FakeRanking()
     private val refresh = RefreshCoordinator()
     private val auth = FakeAuth()
     private val users = FakeUsers()
     private val location = FakeLocation()
+    private val pages = FakeRankingPages()
 
-    private fun viewModel() = RankingViewModel(ranking, refresh, context, users, auth, location)
+    private fun viewModel() = RankingViewModel(ranking, refresh, context, users, auth, location, pages)
+
+    private val squat = RankingExercise(Sport.Powerlifting, ExerciseId.Squat)
 
     private fun httpError(code: Int, errorCode: String) = HttpException(
         Response.error<Any>(
@@ -237,6 +252,56 @@ class RankingViewModelTest {
         assertEquals(1, window.rows.first().position)
         assertEquals(130, vm.state.value.competitors)
         assertEquals(16, vm.state.value.me?.position)
+    }
+
+    // Página al abrir (F15.43)
+
+    @Test
+    fun `la primera vez abre en el sumatorio de crosshit`() = runTest(dispatcher) {
+        pages.saved = null
+        val vm = viewModel()
+        assertEquals(RankingExercise(Sport.Crossfit, ExerciseId.Official), vm.state.value.exercise)
+
+        advanceUntilIdle()
+
+        assertEquals(RankingQuery(Sport.Crossfit, ExerciseId.Official), ranking.calls.single().query)
+        assertTrue(pages.saves.isEmpty())
+    }
+
+    @Test
+    fun `abre en la ultima pagina guardada`() = runTest(dispatcher) {
+        pages.saved = Sport.Powerlifting to ExerciseId.Deadlift
+        val vm = viewModel()
+        assertEquals(RankingExercise(Sport.Powerlifting, ExerciseId.Deadlift), vm.state.value.exercise)
+
+        advanceUntilIdle()
+
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Deadlift), ranking.calls.single().query)
+    }
+
+    @Test
+    fun `una pagina guardada que no esta en el carrusel abre en el sumatorio de crosshit`() = runTest(dispatcher) {
+        pages.saved = Sport.Powerlifting to ExerciseId.Snatch
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(RankingQuery(Sport.Crossfit, ExerciseId.Official), ranking.calls.single().query)
+    }
+
+    @Test
+    fun `la pagina asentada del carrusel o elegida en la hoja se guarda`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Crossfit, ExerciseId.Clean), swiped = true))
+        assertEquals(Sport.Crossfit to ExerciseId.Clean, pages.saved)
+        vm.onAction(RankingAction.SelectExercise(RankingExercise(Sport.Powerlifting, ExerciseId.Official)))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(Sport.Crossfit to ExerciseId.Clean, Sport.Powerlifting to ExerciseId.Official),
+            pages.saves,
+        )
     }
 
     @Test
@@ -626,7 +691,7 @@ class RankingViewModelTest {
         assertEquals(1, ranking.calls.size)
 
         // Las otras ocho páginas asentadas seguidas, cada una antes de que acabe la espera de la anterior.
-        val pages = RankingCarousel.pages.filter { it != RankingCarousel.default }
+        val pages = RankingCarousel.pages.filter { it != squat }
         pages.forEach { exercise ->
             vm.onAction(RankingAction.SelectExercise(exercise, swiped = true))
             assertEquals(exercise, vm.state.value.exercise)
@@ -675,7 +740,7 @@ class RankingViewModelTest {
 
         vm.onAction(RankingAction.SeeAllExercises)
         assertEquals(RankingSheet.Exercises, vm.state.value.sheet)
-        vm.onAction(RankingAction.SelectExercise(RankingCarousel.default))
+        vm.onAction(RankingAction.SelectExercise(squat))
         advanceUntilIdle()
 
         assertNull(vm.state.value.sheet)

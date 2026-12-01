@@ -1,0 +1,30 @@
+# Deja el carrusel del Ranking en Sentadilla. La app abre en la última página vista (la primera vez, CrossHIT ·
+# Sumatorio, que puede no tener Hits; F15.43): los recorridos que cuentan con Sentadilla (y con su lista) pasan por
+# aquí desde open-app.yaml (y 1.6, tras cerrar el tutorial del Ranking). Si ya está en Sentadilla, no toca nada.
+# Se llama con la app recién abierta en el Ranking, arriba del todo (hero y «Ver todos» a la vista) y sin nada encima:
+# el toque en «Ver todos» no es opcional y falla si no está.
+appId: com.hitbosss
+---
+- extendedWaitUntil:
+    visible:
+      text: "(Sumatorio|PowerHIT|CrossHIT), .*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        text: "PowerHIT, Sentadilla.*"
+    commands:
+      - tapOn:
+          text: "(?i)ver todos"
+          label: "Ranking › Ver todos (para ir a Sentadilla)"
+      - tapOn:
+          text: "(?i)sentadilla"
+          below:
+            text: "(?i)todos los ejercicios"
+          label: "Todos los ejercicios › Sentadilla"
+      - extendedWaitUntil:
+          visible:
+            text: "PowerHIT, Sentadilla.*"
+          timeout: 10000
+          label: "El carrusel queda en Sentadilla"

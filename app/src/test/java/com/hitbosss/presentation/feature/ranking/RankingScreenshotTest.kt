@@ -162,10 +162,10 @@ class RankingScreenshotTest {
     // 01.2
 
     @Test @Config(qualifiers = LIGHT)
-    fun loadingLight() = capture(RankingUiState())
+    fun loadingLight() = capture(loading())
 
     @Test @Config(qualifiers = DARK)
-    fun loadingDark() = capture(RankingUiState())
+    fun loadingDark() = capture(loading())
 
     // «Actual» leyendo la ubicación (sin dibujo, B6; F4.fix-3): hero y chips como estaban y la lista en skeleton.
 
@@ -555,9 +555,13 @@ class RankingScreenshotTest {
             )
         }
 
+        /** RNK-01.2 en Sentadilla, como el Figma (la app abre en la última página vista, F15.43). */
+        fun loading() = RankingUiState(query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat))
+
         fun empty() = RankingUiState(
+            query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat),
             content = RankingContent.Empty,
-            competitorCounts = COUNTS + (RankingCarousel.default to 0),
+            competitorCounts = COUNTS + (RankingExercise(Sport.Powerlifting, ExerciseId.Squat) to 0),
         )
 
         fun singleHit(): RankingUiState {
@@ -700,6 +704,7 @@ class RankingScreenshotTest {
         )
 
         fun error(offline: Boolean) = RankingUiState(
+            query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat),
             content = RankingContent.Error(UiError(title = "", message = "", offline = offline)),
             competitorCounts = COUNTS,
         )

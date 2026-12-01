@@ -22,6 +22,7 @@ import com.hitbosss.domain.model.RankingWindow
 import com.hitbosss.domain.model.Sport
 import com.hitbosss.domain.model.UserRef
 import com.hitbosss.domain.repository.AuthRepository
+import com.hitbosss.domain.repository.RankingPageRepository
 import com.hitbosss.domain.repository.RankingRepository
 import com.hitbosss.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -317,7 +318,8 @@ sealed interface RankingEvent {
  * - **Competidores** (hero, barra compacta y «Todos los ejercicios»): `/summary` de los dos deportes **sin filtros**
  *   (Q24: el Figma mantiene la cifra en todos los estados filtrados), al entrar y en cada recarga; una página del
  *   ranking sin filtros ni búsqueda trae la misma cifra y la actualiza.
- * - **Cambiar de ejercicio** (carrusel u hoja): ranking nuevo desde el puesto 1 con los mismos filtros (Q34).
+ * - **Cambiar de ejercicio** (carrusel u hoja): ranking nuevo desde el puesto 1 con los mismos filtros (Q34). La
+ *   página se guarda y al abrir la app se vuelve a ella; la primera vez, Crosshit · Sumatorio (F15.43). Los filtros no.
  * - **Hojas de filtro** (RNK-04, B49): Orden y Género se cierran al elegir; Nivel y Edad guardan lo marcado en
  *   [RankingUiState.draft] y lo aplican al cerrar la hoja. Todos los filtros van juntos en la misma petición (AND) y
  *   cada cambio es un ranking nuevo desde el puesto 1.
@@ -339,9 +341,13 @@ class RankingViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val locationService: RankingLocationService,
+    private val pageRepository: RankingPageRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(RankingUiState())
+    private val _state = MutableStateFlow(
+        RankingCarousel.initial(pageRepository.lastPage()?.let { (sport, exercise) -> RankingExercise(sport, exercise) })
+            .let { page -> RankingUiState(query = RankingQuery(page.sport, page.exercise)) },
+    )
     val state: StateFlow<RankingUiState> = _state.asStateFlow()
 
     private val _events = Channel<RankingEvent>(Channel.BUFFERED)
@@ -493,6 +499,8 @@ class RankingViewModel @Inject constructor(
      */
     private fun selectExercise(exercise: RankingExercise, swiped: Boolean) {
         cancelNear()
+        // La página que se ve, para volver a ella al abrir la app (F15.43).
+        if (exercise in RankingCarousel.pages) pageRepository.saveLastPage(exercise.sport, exercise.exercise)
         _state.update { it.copy(sheet = null) }
         changeQuery(
             _state.value.query.copy(sport = exercise.sport, exercise = exercise.exercise),

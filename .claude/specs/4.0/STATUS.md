@@ -147,7 +147,7 @@
 | F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | done | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
-| F15.43 | Ranking: recordar la última página del carrusel (primera vez, Crosshit) | — | todo | José (2026-12-01). `tasks/F15.md` |
+| F15.43 | Ranking: recordar la última página del carrusel (primera vez, Crosshit) | — | done | José (2026-12-01). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -486,6 +486,9 @@ Notas que venían de las tareas (siguen valiendo):
 - F15.25: `settings_theme*` (Appearance, System, Light, Dark, Choose appearance, Follows your phone's light or dark mode).
 ## Contradicciones del Figma resueltas
 
+- F15.43: página del carrusel del Ranking al abrir la app: el .fig (nota de 02.2) dice Sentadilla; por decisión de José
+  (2026-12-01) se abre en la última página vista (en local) y, la primera vez, en Crosshit · Sumatorio. ranking.md
+  RNK-02.x al día.
 - F15.41: Fuerza (MTS-15.1), campo «Ejercicio»: el .fig es una instancia del Text Field (fondo `input/default/background` = `bg/surface`, flecha `content/secondary`), como el de Nuevo registro (MTS-20.1); la app lo pintaba sin fondo, con flecha `content/tertiary`, valor en Body/L y padding 16/16. Ahora como el .fig: `bg/surface`, `content/secondary`, Body/M 15/20 y padding 16 izquierda / 12 derecha. No es el `HbExerciseSelector` (Display sin borde, Subir Hit).
 - F15.39: oscuro de fondos y tarjetas según las variables del .fig (José, 2026-12-01), no la prosa de foundations («en Dark la elevación sube a `bg/subtle`»): pantallas de tarjetas (Ajustes y subpáginas, Métricas Físico/Fuerza y Evolución, Hits pendientes) sobre `bg/subtle` también en oscuro (#2B2B2B, sin pasar al lienzo) y Raised/Floating con `bg/surface` (#1C1C1C) en los dos temas. foundations §1.3/§1.4/§3.4, ds-navigation-feedback y settings al día.
 
@@ -697,6 +700,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
+- F15.43: el seed local no tiene ranking de Crosshit · Sumatorio (falta `cleanAndJerk` y procesar el oficial de crossfit en
+  `../hitbosss-api/scripts/local-db.js`): un usuario nuevo contra el Docker local abre el Ranking en esa página y la ve vacía.
 - F15.41: el tema elegido en Ajustes llega a lo nativo (barra de copiar/pegar, autocompletar, splash) solo en API 31+ (`UiModeManager.setApplicationNightMode`); en API 26–30 lo nativo sigue al sistema (haría falta AppCompat). En API 31+ elegir un tema distinto recrea la actividad una vez (ViewModels y back stack se conservan; sin bucle, comprobado en el emulador). El teclado sigue al teléfono.
 - F15.fix-1 (menores): tras la muerte del proceso con la ficha por enlace ya cargada, la barra parpadea una vez al restaurar; el Apéndice C de `copy-review.md` mezcla borradas de la 3.x y de la 4.0 (las de F15.4 no están listadas).
 
@@ -1771,3 +1776,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-01 | F15.40 done. Revisión APROBADA (1 menor: KDoc largo). 3505/3505. Fondo detrás de vídeo/foto = `bgMedia` del tema en todas las pantallas; obturador de ExoPlayer transparente (todos los contenedores pintan `bgMedia`). |
 | 2026-12-01 | F15.41 done (2 vueltas: campo Ejercicio de Fuerza a Body/M y padding 16/12 del .fig; guarda en prefs del modo noche quitada al integrar porque Auto Backup la desincronizaba: se llama a `setApplicationNightMode` en cada arranque). 3513/3513. Líneas guía de HbLineChart pasan a F15.42. |
 | 2026-12-01 | F15.42 done (2 vueltas: texto «Progreso» de músculo a `contentBrand` por contraste AA en oscuro). 3527/3527. Tendencias según objetivo (`TrendRule`), músculo en rojo de marca, guías/ejes/rombo de HbLineChart como el .fig. Pendiente menor: trazo de serie 2,5 en el .fig frente a 2. |
+| 2026-12-01 | F15.43 done (2 vueltas: 1.6-tutoriales va a Sentadilla tras el tutorial del Ranking). 3534/3534. Ranking recuerda la última página (prefs `hitbosss_ranking`); primera vez Crosshit · Sumatorio. Aparte (9978c79): app solo en vertical. |

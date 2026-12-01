@@ -254,7 +254,10 @@ class RankingScreenTest {
     fun `las franjas de nivel solo salen con un genero elegido`() {
         val levels = (1..50).map { row(it, if (it <= 3) Level.Elite else Level.Advanced) }
         var state by mutableStateOf(
-            RankingUiState(content = RankingContent.Rows(RankingWindow(levels, 0, 50, 130, 50, null))),
+            RankingUiState(
+                query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat),
+                content = RankingContent.Rows(RankingWindow(levels, 0, 50, 130, 50, null)),
+            ),
         )
         compose.setContent { HbTheme { RankingScreen(state, onAction = {}) } }
         compose.onNodeWithText("ÉLITE").assertDoesNotExist()
@@ -594,7 +597,11 @@ class RankingScreenTest {
         compose.setContent {
             HbTheme {
                 RankingScreen(
-                    RankingUiState(content = RankingContent.Rows(window), photo = shown),
+                    RankingUiState(
+                        query = RankingQuery(Sport.Powerlifting, ExerciseId.Squat),
+                        content = RankingContent.Rows(window),
+                        photo = shown,
+                    ),
                     onAction = { actions += it },
                 )
             }

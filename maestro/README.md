@@ -190,7 +190,8 @@ maestro/
 ├── config.yaml                 # qué recorridos hay (flows/**) y que siga aunque uno falle
 ├── common/                     # subflujos
 │   ├── launch.yaml             # abrir sin borrar datos ni conceder permisos y entrar si hace falta
-│   ├── open-app.yaml           # launch.yaml + quitar Novedades y tutoriales: deja el Ranking a la vista
+│   ├── open-app.yaml           # launch.yaml + quitar Novedades y tutoriales: deja el Ranking a la vista, en Sentadilla
+│   ├── ranking-squat.yaml      # llevar el carrusel a Sentadilla (la app abre en la última página vista)
 │   ├── login.yaml              # entrar: correo y contraseña, o Google (solo en móvil)
 │   ├── login-email.yaml · login-google.yaml
 │   ├── skip-intro.yaml         # cerrar Novedades («Aceptar») y tutoriales («Saltar», «Entendido»)

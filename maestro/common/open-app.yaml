@@ -1,5 +1,5 @@
-# Abre la app (sin borrar sus datos), entra si hace falta y deja la pestaña Ranking a la vista, sin Novedades ni
-# tutoriales encima. Lo usan todos los recorridos que necesitan sesión.
+# Abre la app (sin borrar sus datos), entra si hace falta y deja la pestaña Ranking a la vista en Sentadilla, sin
+# Novedades ni tutoriales encima. Lo usan todos los recorridos que necesitan sesión.
 appId: com.hitbosss
 ---
 - runFlow: launch.yaml
@@ -9,3 +9,4 @@ appId: com.hitbosss
       text: "(?i)perfil"
     timeout: 30000
 - runFlow: skip-intro.yaml
+- runFlow: ranking-squat.yaml
