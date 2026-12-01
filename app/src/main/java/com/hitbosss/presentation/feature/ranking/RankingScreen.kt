@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +90,7 @@ import com.hitbosss.presentation.designsystem.components.HbFabSize
 import com.hitbosss.presentation.designsystem.components.HbFlag
 import com.hitbosss.presentation.designsystem.components.HbPhotoViewerOrigin
 import com.hitbosss.presentation.designsystem.components.HbProfilePhotoViewer
+import com.hitbosss.presentation.designsystem.components.HbPullToRefreshBox
 import com.hitbosss.presentation.designsystem.components.HbRankingCard
 import com.hitbosss.presentation.designsystem.components.HbRankingCardType
 import com.hitbosss.presentation.designsystem.components.HbSectionHeader
@@ -374,10 +374,9 @@ private fun RankingFilterChip.iconRes(): Int = when (this) {
     RankingFilterChip.Place -> HbIcons.LocationOnFill
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RankingRefreshable(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+    HbPullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         content()
     }
 }

@@ -7,13 +7,9 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +41,6 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  *
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HbSwitch(
     checked: Boolean,
@@ -57,24 +52,22 @@ fun HbSwitch(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val c = HbTheme.colors
-    CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = HbRippleAlpha)) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            // El nodo del Switch es la zona táctil (52 × 48); el anillo sigue la pista centrada en ella.
-            modifier = modifier.hbFocusRing(focused, SwitchTrackShape),
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.contentOnBrand,
-                checkedTrackColor = c.bgBrand,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = c.contentSecondary,
-                uncheckedTrackColor = c.bgMuted,
-                uncheckedBorderColor = c.borderStrong,
-            ),
-            interactionSource = source,
-        )
-    }
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        // El nodo del Switch es la zona táctil (52 × 48); el anillo sigue la pista centrada en ella.
+        modifier = modifier.hbFocusRing(focused, SwitchTrackShape),
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = c.contentOnBrand,
+            checkedTrackColor = c.bgBrand,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = c.contentSecondary,
+            uncheckedTrackColor = c.bgMuted,
+            uncheckedBorderColor = c.borderStrong,
+        ),
+        interactionSource = source,
+    )
 }
 
 /** La pista del Switch de M3 (52 × 32, cápsula) centrada en el nodo, para el anillo de foco. */

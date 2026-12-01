@@ -367,7 +367,7 @@ private fun WeightBlock(
         enabled = enabled,
         singleLine = true,
         textStyle = textStyle,
-        cursorBrush = remember(colors.borderBrand) { caretBrush(colors.borderBrand) },
+        cursorBrush = remember(colors.contentBrand) { caretBrush(colors.contentBrand) },
         visualTransformation = remember(separator, colors.contentTertiary) {
             WeightInputTransformation(separator, colors.contentTertiary)
         },

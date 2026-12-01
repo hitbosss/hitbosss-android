@@ -849,7 +849,7 @@ fun HbTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () 
 | tertiaryContainer | bgInfoSubtle | | scrim | bgOverlay |
 | onTertiaryContainer | contentInfo | | surfaceContainerLowest | bgCanvas |
 | error | contentError (texto de error legible en Dark) | | surfaceContainerLow / surfaceContainer | bgSurface |
-| onError | contentInverse | | surfaceContainerHigh | bgSubtle |
+| onError | contentInverse | | surfaceContainerHigh | bgSurface (F15.41: diálogos y selectores Material como las superficies elevadas) |
 | errorContainer | bgErrorSubtle | | surfaceContainerHighest | bgMuted |
 | onErrorContainer | contentError | | surfaceBright / surfaceDim | bgSubtle / bgCanvas |
 

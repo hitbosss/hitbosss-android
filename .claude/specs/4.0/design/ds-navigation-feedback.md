@@ -850,6 +850,7 @@ Fondos: `bg/surface` (#FFFFFF / #1C1C1C).
 **Shimmer**: banda de 120 dp de ancho con degradado horizontal blanco #FFFFFF de 0 % → **35 %** (centro) → 0 %, igual en
 claro y oscuro; recorre el componente de izquierda a derecha, en bucle, lineal. Duración: no definida (propuesta
 1200 ms).
+**App (F15.41)**: en oscuro el centro baja al 10 % (al 35 % sobre `bg/muted` #4D4D4D deslumbra); en «Para diseño».
 
 ### Tipos (medidas)
 - **Fila ranking** (358 × 64, fondo `bg/surface`, divisor inferior `border/default`): bloque de posición 16 × 14 (radio 4)

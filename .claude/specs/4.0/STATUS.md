@@ -145,7 +145,7 @@
 | F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | done | Revisiones de F15.37. `tasks/F15.md` |
 | F15.39 | Oscuro: fondos y tarjetas como resuelven las variables del Figma | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
-| F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
+| F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | todo | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -252,6 +252,7 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F15.41 (sin dibujo): Skeleton en oscuro con el brillo al 10 % (la ficha lo deja al 35 % en los dos temas, que sobre `bg/muted` #4D4D4D deslumbra). Checkbox marcada y deshabilitada (la ficha no tiene Disabled, ds-forms Preguntas 7): como el Radio deshabilitado, casilla `bg/surface` con borde `border/default` y el check en `content/disabled` (antes, check blanco sobre #CCCCCC, casi invisible). Switch deshabilitado: sigue el de M3 con los colores del tema (la ficha tampoco lo define). Selector de fecha (LOG-06.10/SET-01.1) y tirar para recargar: componentes de Material con los tokens (contenedor `bg/surface`, elegido/arco en rojo de marca), sin ficha.
 - F15.25 (sin dibujo, A26): Ajustes › Cuenta › «Apariencia» (bajo Sistema de medida; icono `contrast` relleno; valor Sistema/Claro/Oscuro) abre la hoja «Elige la apariencia», copia de SET-04.1 (Option Row): «Sistema» con la nota «Sigue el modo claro u oscuro del teléfono», «Claro» y «Oscuro». Tocar una opción cierra la hoja y aplica el tema al momento, sin diálogo de confirmación (es local). ¿Nombre («Apariencia» o «Tema»), sitio, icono y textos?
 - F15.14 (D9, sin dibujo; como iOS): mantener pulsada una foto de progreso (Individual, las dos de Comparado o una miniatura) abre un menú con la tarjeta de «Menú · Hit» (C10) anclado a la foto (36 por debajo de su borde superior, tapa parte de la foto): «Reemplazar foto» (icono de imagen) y «Eliminar foto» (rojo). Mientras se sube otra foto solo sale «Eliminar foto» (iOS la deshabilita; el List Item del DS no tiene estado deshabilitado). «Reemplazar foto» abre la hoja de «Añadir foto de progreso» con título «Reemplazar foto» y texto «Haz una foto o elige una de tu galería. Mantendrá la fecha, el peso, la grasa y el músculo de la foto que sustituye.»; «Eliminar foto» → Dialog Destructive «¿Eliminar esta foto?» · «Se eliminará la foto del {fecha}. No se puede deshacer.». Toasts «Foto reemplazada» / «Foto eliminada»; error al borrar con «Reintentar». Textos de iOS; TalkBack: acción «Opciones de la foto».
 - F3.2 (sin dibujo): «Entrando…» (LOG-02.A) solo cambia el botón, como en el dibujo; los campos, enlaces y Google conservan su aspecto pero no responden hasta que acaba (la propuesta de login.md era deshabilitarlos, lo que los pintaría en gris). Google usa el mismo estado mientras el selector de cuentas está abierto (LOG-04, propuesta).
@@ -482,6 +483,7 @@ Notas que venían de las tareas (siguen valiendo):
 - F15.25: `settings_theme*` (Appearance, System, Light, Dark, Choose appearance, Follows your phone's light or dark mode).
 ## Contradicciones del Figma resueltas
 
+- F15.41: Fuerza (MTS-15.1), campo «Ejercicio»: el .fig es una instancia del Text Field (fondo `input/default/background` = `bg/surface`, flecha `content/secondary`), como el de Nuevo registro (MTS-20.1); la app lo pintaba sin fondo, con flecha `content/tertiary`, valor en Body/L y padding 16/16. Ahora como el .fig: `bg/surface`, `content/secondary`, Body/M 15/20 y padding 16 izquierda / 12 derecha. No es el `HbExerciseSelector` (Display sin borde, Subir Hit).
 - F15.39: oscuro de fondos y tarjetas según las variables del .fig (José, 2026-12-01), no la prosa de foundations («en Dark la elevación sube a `bg/subtle`»): pantallas de tarjetas (Ajustes y subpáginas, Métricas Físico/Fuerza y Evolución, Hits pendientes) sobre `bg/subtle` también en oscuro (#2B2B2B, sin pasar al lienzo) y Raised/Floating con `bg/surface` (#1C1C1C) en los dos temas. foundations §1.3/§1.4/§3.4, ds-navigation-feedback y settings al día.
 
 - F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
@@ -692,6 +694,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
+- F15.41: el tema elegido en Ajustes llega a lo nativo (barra de copiar/pegar, autocompletar, splash) solo en API 31+ (`UiModeManager.setApplicationNightMode`); en API 26–30 lo nativo sigue al sistema (haría falta AppCompat). En API 31+ elegir un tema distinto recrea la actividad una vez (ViewModels y back stack se conservan; sin bucle, comprobado en el emulador). El teclado sigue al teléfono.
 - F15.fix-1 (menores): tras la muerte del proceso con la ficha por enlace ya cargada, la barra parpadea una vez al restaurar; el Apéndice C de `copy-review.md` mezcla borradas de la 3.x y de la 4.0 (las de F15.4 no están listadas).
 
 - F15.14 (menores): el menú flotante de C10 está duplicado entre Hit propio y fotos de progreso (extraer `HbFloatingMenu` al DS); `result.exceptionOrNull()!!` en ProgressViewModel; `forgetImage` sin test; mientras se sube otra foto Android oculta «Reemplazar» e iOS la deshabilita (diseño); la imagen sintética de los tests deja un filo rojo en las capturas de Individual.
@@ -1763,3 +1766,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.38 done (2 vueltas: al 100 % un nombre largo bajaba «Ver perfil»; intrínsecas de HbSectionHeader). 3505/3505. |
 | 2026-12-01 | F15.39 done. Revisión APROBADA. 3505/3505; 147 capturas oscuras regrabadas. En oscuro `border/default` (#2B2B2B) no se ve sobre `bg/subtle` (rayas de sección de Métricas, bordes Flat): como el .fig. |
 | 2026-12-01 | F15.40 done. Revisión APROBADA (1 menor: KDoc largo). 3505/3505. Fondo detrás de vídeo/foto = `bgMedia` del tema en todas las pantallas; obturador de ExoPlayer transparente (todos los contenedores pintan `bgMedia`). |
+| 2026-12-01 | F15.41 done (2 vueltas: campo Ejercicio de Fuerza a Body/M y padding 16/12 del .fig; guarda en prefs del modo noche quitada al integrar porque Auto Backup la desincronizaba: se llama a `setApplicationNightMode` en cada arranque). 3513/3513. Líneas guía de HbLineChart pasan a F15.42. |

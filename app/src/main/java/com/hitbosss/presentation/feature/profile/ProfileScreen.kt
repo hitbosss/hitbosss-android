@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -73,6 +72,7 @@ import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbPhotoViewerOrigin
 import com.hitbosss.presentation.designsystem.components.HbProfilePhotoViewer
+import com.hitbosss.presentation.designsystem.components.HbPullToRefreshBox
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSegmentedType
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
@@ -468,7 +468,7 @@ private fun LoadedProfile(
                 currentOnAction(if (listState.isScrollInProgress) ProfileAction.RetryMoreHits else ProfileAction.LoadMoreHits)
             }
     }
-    PullToRefreshBox(
+    HbPullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = { onAction(ProfileAction.Refresh) },
         modifier = Modifier.fillMaxSize(),

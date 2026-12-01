@@ -2,7 +2,6 @@ package com.hitbosss.presentation.designsystem.components
 
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material.ripple.createRippleModifierNode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -26,6 +25,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import com.hitbosss.presentation.designsystem.theme.HbBorder
+import com.hitbosss.presentation.designsystem.theme.HbRippleAlpha
 import com.hitbosss.presentation.designsystem.theme.LocalHbColors
 
 /**
@@ -126,11 +126,3 @@ private data class HbRippleFactory(val color: Color) : IndicationNodeFactory {
         rippleAlpha = { HbRippleAlpha },
     )
 }
-
-/** Opacidades del ripple del DS (las de M3 sin velo de foco); también para los M3 que se usan tal cual (Switch). */
-internal val HbRippleAlpha = RippleAlpha(
-    draggedAlpha = 0.16f,
-    focusedAlpha = 0f,
-    hoveredAlpha = 0.08f,
-    pressedAlpha = 0.10f,
-)

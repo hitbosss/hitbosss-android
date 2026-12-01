@@ -23,11 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -280,44 +277,42 @@ internal fun HbWeightTile(
             Box(Modifier.fillMaxWidth().height(VALUE_BOX), contentAlignment = Alignment.TopCenter) {
                 // La base de la cifra a 113 del borde del tile (el campo mide más que la línea: la fuente es alta).
                 Row(Modifier.baselineAt(VALUE_BASELINE), verticalAlignment = Alignment.Bottom) {
-                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(c.contentBrand, c.bgBrandSubtle)) {
-                        BasicTextField(
-                            value = field,
-                            onValueChange = { value ->
-                                field = value
-                                if (value.text != text) onTextChange(value.text)
-                            },
-                            modifier = Modifier
-                                .width(IntrinsicSize.Min)
-                                .alignByBaseline()
-                                .focusRequester(focusRequester)
-                                .onFocusChanged { state ->
-                                    if (state.isFocused != focused) {
-                                        focused = state.isFocused
-                                        // Al entrar, todo seleccionado: la primera tecla sustituye el valor (UPL-10.1).
-                                        if (state.isFocused) field = field.copy(selection = TextRange(0, field.text.length))
-                                        onFocusChange(state.isFocused)
-                                    }
+                    BasicTextField(
+                        value = field,
+                        onValueChange = { value ->
+                            field = value
+                            if (value.text != text) onTextChange(value.text)
+                        },
+                        modifier = Modifier
+                            .width(IntrinsicSize.Min)
+                            .alignByBaseline()
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { state ->
+                                if (state.isFocused != focused) {
+                                    focused = state.isFocused
+                                    // Al entrar, todo seleccionado: la primera tecla sustituye el valor (UPL-10.1).
+                                    if (state.isFocused) field = field.copy(selection = TextRange(0, field.text.length))
+                                    onFocusChange(state.isFocused)
                                 }
-                                .semantics {
-                                    contentDescription = label
-                                    // La cifra la lee TalkBack del texto; la unidad, de aquí («172,5 kilos»).
-                                    stateDescription = valueDescription
-                                    if (errorMessage != null) error(errorMessage)
-                                },
-                            textStyle = figure.copy(color = c.contentPrimary),
-                            singleLine = true,
-                            cursorBrush = SolidColor(c.contentBrand),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
-                            keyboardActions = KeyboardActions(onNext = { onImeAction() }, onDone = { onImeAction() }),
-                            decorationBox = { inner ->
-                                Box {
-                                    if (field.text.isEmpty()) HbText(formatWeightValue(0.0, hbResourceLocale()), HbTheme.type.figureXlExtraBold, color = c.contentTertiary)
-                                    inner()
-                                }
+                            }
+                            .semantics {
+                                contentDescription = label
+                                // La cifra la lee TalkBack del texto; la unidad, de aquí («172,5 kilos»).
+                                stateDescription = valueDescription
+                                if (errorMessage != null) error(errorMessage)
                             },
-                        )
-                    }
+                        textStyle = figure.copy(color = c.contentPrimary),
+                        singleLine = true,
+                        cursorBrush = SolidColor(c.contentBrand),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+                        keyboardActions = KeyboardActions(onNext = { onImeAction() }, onDone = { onImeAction() }),
+                        decorationBox = { inner ->
+                            Box {
+                                if (field.text.isEmpty()) HbText(formatWeightValue(0.0, hbResourceLocale()), HbTheme.type.figureXlExtraBold, color = c.contentTertiary)
+                                inner()
+                            }
+                        },
+                    )
                     Spacer(Modifier.width(HbSpacing.xs2))
                     HbText(
                         unit,

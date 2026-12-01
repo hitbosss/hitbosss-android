@@ -2,8 +2,13 @@ package com.hitbosss.presentation.designsystem.theme
 
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -20,8 +25,10 @@ import org.robolectric.annotation.Config
 
 /**
  * `HbTheme` sigue al sistema (A5), se puede forzar a oscuro (B9) y deriva el `MaterialTheme` de los tokens. El tema
- * de la ventana pinta `bg/canvas` del modo antes del primer frame (sin destello blanco en oscuro).
+ * de la ventana pinta `bg/canvas` del modo antes del primer frame (sin destello blanco en oscuro). Selección de
+ * texto y ripple por defecto con los de la app (F15.41).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
 class HbThemeTest {
@@ -96,5 +103,36 @@ class HbThemeTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun `la ventana en oscuro tiene el fondo del canvas oscuro`() {
         assertEquals(DarkHbColors.bgCanvas.toArgb(), windowBackground())
+    }
+
+    private fun defaults(darkTheme: Boolean): Pair<TextSelectionColors, RippleConfiguration?> {
+        var seen: Pair<TextSelectionColors, RippleConfiguration?>? = null
+        compose.setContent {
+            HbTheme(darkTheme = darkTheme) {
+                seen = LocalTextSelectionColors.current to LocalRippleConfiguration.current
+            }
+        }
+        compose.waitForIdle()
+        return checkNotNull(seen)
+    }
+
+    @Test
+    fun `la seleccion de texto va en content brand sobre bg brand subtle`() {
+        val (selection, _) = defaults(darkTheme = false)
+        assertEquals(TextSelectionColors(LightHbColors.contentBrand, LightHbColors.bgBrandSubtle), selection)
+    }
+
+    @Test
+    fun `la seleccion de texto en oscuro va con los tokens oscuros`() {
+        val (selection, _) = defaults(darkTheme = true)
+        assertEquals(TextSelectionColors(DarkHbColors.contentBrand, DarkHbColors.bgBrandSubtle), selection)
+    }
+
+    @Test
+    fun `el ripple por defecto es el de la app, sin velo de foco`() {
+        val (_, ripple) = defaults(darkTheme = false)
+
+        assertEquals(HbRippleAlpha, checkNotNull(ripple).rippleAlpha)
+        assertEquals(Color.Unspecified, ripple.color)
     }
 }

@@ -45,8 +45,9 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  * etiqueta (ficha, Preguntas 5).
  *
  * Zona táctil (Preguntas 6): no reserva 48 en el layout para conservar el paso de 32 de Crear cuenta; la amplía Compose
- * a 48 al tocar. Deshabilitado (sin diseño, Preguntas 7): borde `border/default`, casilla marcada en `content/disabled`
- * y etiqueta `content/disabled`, como el Radio.
+ * a 48 al tocar. Deshabilitado (la ficha no lo dibuja, Preguntas 7; F15.41): como el Radio deshabilitado, casilla
+ * `bg/surface` con borde `border/default`, el check (si está marcada) en `content/disabled` y la etiqueta en
+ * `content/disabled`.
  *
  * @param label texto de la opción («Acepto la Política de privacidad»), en frase.
  * @param interactionSource para observar o simular el foco (capturas); si es `null`, uno propio.
@@ -105,30 +106,32 @@ fun HbCheckbox(
     }
 }
 
-/** La casilla: 20 × 20, radio 4, borde 1,5 por dentro sin marcar; relleno con el check marcada. */
+/**
+ * La casilla: 20 × 20, radio 4. Activa: sin marcar, `bg/surface` con borde 1,5 por dentro; marcada, rellena de
+ * `bg/inverse` con el check. Deshabilitada: siempre `bg/surface` con borde `border/default` y el check en
+ * `content/disabled` (rellena de gris, el check blanco casi no se veía).
+ */
 @Composable
 private fun CheckboxBox(checked: Boolean, enabled: Boolean) {
     val c = HbTheme.colors
     val shape = RoundedCornerShape(HbRadius.xs2)
-    if (checked) {
-        Box(
-            modifier = Modifier.size(BOX_SIZE).background(if (enabled) c.bgInverse else c.contentDisabled, shape),
-            contentAlignment = Alignment.Center,
-        ) {
+    val filled = checked && enabled
+    val border = if (enabled) c.borderStrong else c.borderDefault
+    Box(
+        modifier = Modifier
+            .size(BOX_SIZE)
+            .background(if (filled) c.bgInverse else c.bgSurface, shape)
+            .then(if (filled) Modifier else Modifier.border(BOX_BORDER, border, shape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
             Icon(
                 painter = painterResource(HbIcons.Check),
                 contentDescription = null,
                 modifier = Modifier.size(CHECK_SIZE),
-                tint = c.contentInverse,
+                tint = if (enabled) c.contentInverse else c.contentDisabled,
             )
         }
-    } else {
-        Box(
-            Modifier
-                .size(BOX_SIZE)
-                .background(c.bgSurface, shape)
-                .border(BOX_BORDER, if (enabled) c.borderStrong else c.borderDefault, shape),
-        )
     }
 }
 

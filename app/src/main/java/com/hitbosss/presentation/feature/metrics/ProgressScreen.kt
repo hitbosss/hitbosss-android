@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +35,7 @@ import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
+import com.hitbosss.presentation.designsystem.components.HbPullToRefreshBox
 import com.hitbosss.presentation.designsystem.components.HbSegmentedControl
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
@@ -218,7 +218,7 @@ private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Un
             ProgressTabs(state.tab, onAction)
             HbErrorState(content.error, onRetry = { onAction(ProgressAction.Retry) }, modifier = Modifier.weight(1f))
         }
-        is PhysicalContent.Loaded -> PullToRefreshBox(
+        is PhysicalContent.Loaded -> HbPullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = { onAction(ProgressAction.Refresh) },
             modifier = Modifier.fillMaxSize(),

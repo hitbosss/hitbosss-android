@@ -784,6 +784,8 @@ colores, Barlow, Saira e iconos SF de HitBosss. Siempre oscura.»
    (Login/Flujo 05 r0c1). ¿48 con más separación, o 32?
 7. **Estados no dibujados**: Checkbox y Switch sin Disabled; Radio Disabled solo en claro; Checkbox sin error (¿cómo
    se marca «hay que aceptar la Política» en Crear cuenta?); Search Field sin Focused con texto.
+   **App (F15.41)**: Checkbox Disabled como el Radio Disabled (casilla `bg/surface`, borde `border/default`, check y
+   etiqueta `content/disabled`); Switch Disabled, el de M3 con los colores del tema.
 8. **Stepper**: sin paso, mínimo, máximo, comportamiento en el límite ni pulsación larga. Y ninguna pantalla leída lo
    usa: Subir Hit (Ranking/Flujo 09) escribe discos y barra «con el teclado», y Configurar perfil (Login/Flujo 06) usa
    ruedas. ¿Dónde se usa?

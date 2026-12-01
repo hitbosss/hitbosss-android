@@ -139,7 +139,7 @@ class HbColorsTest {
             assertEquals(colors.bgCanvas, scheme.surfaceContainerLowest)
             assertEquals(colors.bgSurface, scheme.surfaceContainerLow)
             assertEquals(colors.bgSurface, scheme.surfaceContainer)
-            assertEquals(colors.bgSubtle, scheme.surfaceContainerHigh)
+            assertEquals(colors.bgSurface, scheme.surfaceContainerHigh)
             assertEquals(colors.bgMuted, scheme.surfaceContainerHighest)
             assertEquals(Color.Transparent, scheme.surfaceTint)
         }

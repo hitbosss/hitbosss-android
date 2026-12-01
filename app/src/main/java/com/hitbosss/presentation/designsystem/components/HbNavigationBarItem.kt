@@ -7,15 +7,11 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -54,7 +50,6 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
  * @param modifier va al nodo que se toca (la pestaña entera, del alto de la barra).
  * @param interactionSource para observar o simular pulsado y foco (capturas); si es `null`, uno propio.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RowScope.HbNavigationBarItem(
     selected: Boolean,
@@ -67,33 +62,31 @@ fun RowScope.HbNavigationBarItem(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val c = HbTheme.colors
-    CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = HbRippleAlpha)) {
-        NavigationBarItem(
-            selected = selected,
-            onClick = onClick,
-            icon = { Icon(painter = icon, contentDescription = null, modifier = Modifier.size(ICON_SIZE)) },
-            modifier = modifier.hbFocusRing(focused, ItemBoxShape),
-            label = {
-                HbText(
-                    text = label,
-                    style = if (selected) HbTheme.type.labelSBold else HbTheme.type.labelSSemiBold,
-                    // El color animado que da M3 (100 ms) a la etiqueta.
-                    color = LocalContentColor.current,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                )
-            },
-            alwaysShowLabel = true,
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = c.contentBrand,
-                selectedTextColor = c.contentPrimary,
-                indicatorColor = c.bgBrandSubtle,
-                unselectedIconColor = c.contentSecondary,
-                unselectedTextColor = c.contentSecondary,
-            ),
-            interactionSource = source,
-        )
-    }
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { Icon(painter = icon, contentDescription = null, modifier = Modifier.size(ICON_SIZE)) },
+        modifier = modifier.hbFocusRing(focused, ItemBoxShape),
+        label = {
+            HbText(
+                text = label,
+                style = if (selected) HbTheme.type.labelSBold else HbTheme.type.labelSSemiBold,
+                // El color animado que da M3 (100 ms) a la etiqueta.
+                color = LocalContentColor.current,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+            )
+        },
+        alwaysShowLabel = true,
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = c.contentBrand,
+            selectedTextColor = c.contentPrimary,
+            indicatorColor = c.bgBrandSubtle,
+            unselectedIconColor = c.contentSecondary,
+            unselectedTextColor = c.contentSecondary,
+        ),
+        interactionSource = source,
+    )
 }
 
 /** La caja de 64 × 64 de la pestaña (arriba y centrada en el nodo, que mide el ancho de la pestaña × 80): el anillo de foco la rodea. */

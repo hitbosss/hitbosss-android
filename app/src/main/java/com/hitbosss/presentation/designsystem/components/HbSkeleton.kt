@@ -102,8 +102,10 @@ fun HbSkeletonBlock(
 }
 
 /**
- * Brillo del Skeleton: banda de 120 dp con degradado horizontal blanco 0 % → 35 % → 0 % (igual en claro y oscuro) que
- * cruza el elemento de izquierda a derecha en 1,2 s, en bucle y lineal (la ficha no da duración: propuesta de la spec).
+ * Brillo del Skeleton: banda de 120 dp con degradado horizontal blanco 0 % → 35 % → 0 % que cruza el elemento de
+ * izquierda a derecha en 1,2 s, en bucle y lineal (la ficha no da duración: propuesta de la spec). En oscuro el centro
+ * baja al 10 % (F15.41): la ficha lo deja igual, pero el 35 % sobre `bg/muted` #4D4D4D deslumbra (queda en «Para
+ * diseño»).
  * Solo ilumina lo que el elemento pinta (bloques y fondo), no los huecos transparentes ni lo que haya debajo.
  *
  * «Quitar animaciones» (la ficha pide «los bloques sin brillo»): con la escala a 0 la transición infinita de Compose
@@ -126,7 +128,8 @@ fun Modifier.hbShimmer(enabled: Boolean = true): Modifier = if (!enabled) {
             label = "hbShimmerTravel",
         )
         val layerPaint = remember { Paint() }
-        drawWithShimmer(layerPaint) { travel.value }
+        val color = if (HbTheme.colors.isDark) SHIMMER_COLOR_DARK else SHIMMER_COLOR
+        drawWithShimmer(layerPaint, color) { travel.value }
     }
 }
 
@@ -135,7 +138,7 @@ fun Modifier.hbShimmer(enabled: Boolean = true): Modifier = if (!enabled) {
  * El contenido va en una capa propia (`saveLayer`) para que la banda, con `SrcAtop`, solo ilumine lo que pinta el
  * elemento. Es una capa explícita y no `CompositingStrategy.Offscreen`, que Compose ignora al pintar sin aceleración.
  */
-private fun Modifier.drawWithShimmer(layerPaint: Paint, travel: () -> Float): Modifier = drawWithContent {
+private fun Modifier.drawWithShimmer(layerPaint: Paint, color: Color, travel: () -> Float): Modifier = drawWithContent {
     val bounds = Rect(Offset.Zero, size)
     drawIntoCanvas { it.saveLayer(bounds, layerPaint) }
     drawContent()
@@ -144,7 +147,7 @@ private fun Modifier.drawWithShimmer(layerPaint: Paint, travel: () -> Float): Mo
     drawRect(
         brush = Brush.horizontalGradient(
             0f to Color.Transparent,
-            0.5f to SHIMMER_COLOR,
+            0.5f to color,
             1f to Color.Transparent,
             startX = left,
             endX = left + band,
@@ -297,6 +300,7 @@ private val SLANT_SKEW = 8.dp
 private val SHIMMER_BAND = 120.dp
 private const val SHIMMER_DURATION_MS = 1200
 private val SHIMMER_COLOR = HbPalette.White.copy(alpha = 0.35f)
+private val SHIMMER_COLOR_DARK = HbPalette.White.copy(alpha = 0.10f)
 
 @Preview(name = "Claro", widthDp = 390)
 @Preview(name = "Oscuro", widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)

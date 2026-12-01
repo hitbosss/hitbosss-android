@@ -22,9 +22,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerColors
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -535,10 +538,11 @@ private fun DateField(value: String?, label: String, modifier: Modifier = Modifi
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
- * Selector de fecha del sistema (Material 3, calendario o escribiéndola), con los colores del tema. Solo deja días hasta
- * [today] (UTC) y años de hace 100 hasta este; sin fecha ([selected] `null`), se abre en el mes de hace 25 años (el valor
- * inicial de la 3.x). Las fechas del selector son medianoches UTC, como las pide el API. Lo usan la ficha (LOG-06.10) y
- * Editar perfil (SET-01.1).
+ * Selector de fecha del sistema (Material 3, calendario o escribiéndola), con los colores de la app
+ * ([hbDatePickerColors]: contenedor `bg/surface` como `HbDialog`, día y año elegidos en `bg/brand`). Solo deja días
+ * hasta [today] (UTC) y años de hace 100 hasta este; sin fecha ([selected] `null`), se abre en el mes de hace 25 años
+ * (el valor inicial de la 3.x). Las fechas del selector son medianoches UTC, como las pide el API. Lo usan la ficha
+ * (LOG-06.10) y Editar perfil (SET-01.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -560,6 +564,7 @@ internal fun BirthDatePickerDialog(
             }
         },
     )
+    val colors = hbDatePickerColors()
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -582,9 +587,67 @@ internal fun BirthDatePickerDialog(
                 size = HbButtonSize.M,
             )
         },
+        colors = colors,
     ) {
-        DatePicker(state = pickerState)
+        DatePicker(state = pickerState, colors = colors)
     }
+}
+
+/**
+ * Colores del selector de fecha con los tokens (sin ficha en el DS): fondo `bg/surface` (el de `HbDialog`, también
+ * en oscuro), textos `content/primary`/`secondary`, hoy en `content/brand` con aro `border/brand`, lo elegido en
+ * `bg/brand` con `content/on-brand`, lo que no se puede elegir en `content/disabled` y, al escribirla, el campo como
+ * `HbTextField` (borde `border/strong`, `border/inverse` con foco).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun hbDatePickerColors(): DatePickerColors {
+    val c = HbTheme.colors
+    return DatePickerDefaults.colors(
+        containerColor = c.bgSurface,
+        titleContentColor = c.contentSecondary,
+        headlineContentColor = c.contentPrimary,
+        weekdayContentColor = c.contentSecondary,
+        subheadContentColor = c.contentSecondary,
+        navigationContentColor = c.contentPrimary,
+        yearContentColor = c.contentPrimary,
+        disabledYearContentColor = c.contentDisabled,
+        currentYearContentColor = c.contentBrand,
+        selectedYearContentColor = c.contentOnBrand,
+        disabledSelectedYearContentColor = c.contentDisabled,
+        selectedYearContainerColor = c.bgBrand,
+        disabledSelectedYearContainerColor = c.bgDisabled,
+        dayContentColor = c.contentPrimary,
+        disabledDayContentColor = c.contentDisabled,
+        selectedDayContentColor = c.contentOnBrand,
+        disabledSelectedDayContentColor = c.contentDisabled,
+        selectedDayContainerColor = c.bgBrand,
+        disabledSelectedDayContainerColor = c.bgDisabled,
+        todayContentColor = c.contentBrand,
+        todayDateBorderColor = c.borderBrand,
+        dayInSelectionRangeContentColor = c.contentPrimary,
+        dayInSelectionRangeContainerColor = c.bgBrandSubtle,
+        dividerColor = c.borderDefault,
+        dateTextFieldColors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = c.contentPrimary,
+            unfocusedTextColor = c.contentPrimary,
+            focusedContainerColor = c.bgSurface,
+            unfocusedContainerColor = c.bgSurface,
+            errorContainerColor = c.bgSurface,
+            cursorColor = c.contentBrand,
+            focusedBorderColor = c.borderInverse,
+            unfocusedBorderColor = c.borderStrong,
+            errorBorderColor = c.borderError,
+            focusedLabelColor = c.contentSecondary,
+            unfocusedLabelColor = c.contentSecondary,
+            errorLabelColor = c.contentError,
+            focusedPlaceholderColor = c.contentTertiary,
+            unfocusedPlaceholderColor = c.contentTertiary,
+            focusedSupportingTextColor = c.contentSecondary,
+            unfocusedSupportingTextColor = c.contentSecondary,
+            errorSupportingTextColor = c.contentError,
+        ),
+    )
 }
 
 private fun LocalDate.toUtcMillis(): Long = toEpochDay() * MILLIS_PER_DAY

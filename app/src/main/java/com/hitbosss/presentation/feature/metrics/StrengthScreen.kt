@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import com.hitbosss.presentation.designsystem.components.HbEmptyState
 import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbGhostContent
+import com.hitbosss.presentation.designsystem.components.HbPullToRefreshBox
 import com.hitbosss.presentation.designsystem.components.HbSkeleton
 import com.hitbosss.presentation.designsystem.components.HbSkeletonBlock
 import com.hitbosss.presentation.designsystem.components.HbSkeletonType
@@ -148,7 +148,7 @@ fun StrengthScreen(
             top()
             HbErrorState(content.error, onRetry = { onAction(StrengthAction.Retry) }, modifier = Modifier.weight(1f))
         }
-        is StrengthContent.Loaded -> PullToRefreshBox(
+        is StrengthContent.Loaded -> HbPullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = { onAction(StrengthAction.Refresh) },
             modifier = modifier.fillMaxSize(),
@@ -232,8 +232,10 @@ private fun StrengthTop(tabs: @Composable () -> Unit, exerciseName: String, onAc
 }
 
 /**
- * Selector de ejercicio de Fuerza (MTS-15.1, P22): campo con borde `border/strong` (radio 12, 48 de alto), el ejercicio
- * en Body/L y la flecha abajo en `content/tertiary`. Abre «Elige el ejercicio».
+ * Selector de ejercicio de Fuerza (MTS-15.1, P22): una instancia del Text Field del DS, como el campo «Ejercicio» de
+ * Nuevo registro (MTS-20.1): fondo `bg/surface` (`input/default/background`), borde `border/strong` (radio 12, 48 de
+ * alto, `[16] valor … flecha [12]`), el ejercicio en Body/M y la flecha abajo en `content/secondary`. Abre «Elige el ejercicio». No es el
+ * `HbExerciseSelector` (título en Display sin borde, el de Subir Hit).
  */
 @Composable
 private fun StrengthExerciseField(exerciseName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -244,16 +246,17 @@ private fun StrengthExerciseField(exerciseName: String, onClick: () -> Unit, mod
             .fillMaxWidth()
             .heightIn(min = FIELD_HEIGHT)
             .clip(shape)
+            .background(HbTheme.colors.bgSurface)
             .border(HbBorder.thin, HbTheme.colors.borderStrong, shape)
             .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
-            .padding(horizontal = HbSpacing.md),
+            .padding(start = HbSpacing.md, end = HbSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HbText(exerciseName, HbTheme.type.bodyL, Modifier.weight(1f), maxLines = 1)
+        HbText(exerciseName, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
         Icon(
             painter = painterResource(HbIcons.KeyboardArrowDown),
             contentDescription = null,
-            tint = HbTheme.colors.contentTertiary,
+            tint = HbTheme.colors.contentSecondary,
             modifier = Modifier.size(FIELD_ICON),
         )
     }
