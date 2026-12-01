@@ -143,6 +143,9 @@
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | done | Revisiones de F15.37. `tasks/F15.md` |
+| F15.39 | Oscuro: fondos y tarjetas como resuelven las variables del Figma | — | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
+| F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
+| F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
