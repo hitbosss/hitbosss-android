@@ -147,6 +147,7 @@
 | F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | done | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
+| F15.43 | Ranking: recordar la última página del carrusel (primera vez, Crosshit) | — | todo | José (2026-12-01). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
