@@ -137,7 +137,9 @@ Total: 27 pantallas/estados del Figma de 2026-11-17 + 1 propuesta (superada) + l
 
 - **Header**: DS `Header` tipo **Nav** (flecha atrás + título en mayúsculas, fuente display condensada), fondo
   `surface` blanco en claro; fijo arriba, el contenido hace scroll por debajo (F12/F13 r0c0 lo dibujan con scroll).
-- **Fondo de pantalla**: gris claro (`background` del DS), con tarjetas blancas.
+- **Fondo de pantalla**: `bg/subtle` (gris claro; #2B2B2B en oscuro) con tarjetas `bg/surface` (blancas; #1C1C1C en
+  oscuro), en los dos temas (F15.39: lo que resuelven las variables del .fig; el oscuro no pasa al lienzo). La tarjeta
+  de lista y sus filas (`List Item`) son del mismo `bg/surface`.
 - **Tarjeta de lista** (Ajustes, Privacidad, Reglas, Guía, hojas de Soporte/Feedback): esquinas ≈16 pt, borde 1 pt
   sutil + sombra suave (elevación baja), margen lateral 16 pt. Dentro, DS `List Item`: alto 56 pt (≈70 pt con nota),
   icono 24 pt a 16 pt del borde, texto a 48 pt del borde, valor a la derecha (gris) y `chevron_forward` 20 pt con

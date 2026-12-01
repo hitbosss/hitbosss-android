@@ -188,12 +188,9 @@ internal fun SettingsSubpage(
     }
 }
 
-/** Fondo de Ajustes: gris de «zonas sutiles» con tarjetas `bg/surface`; en oscuro, el lienzo (la superficie ya destaca). */
+/** Fondo de Ajustes: `bg/subtle` («zonas sutiles») con tarjetas `bg/surface`, en los dos temas (F15.39). */
 @Composable
 @ReadOnlyComposable
-internal fun settingsBackground(): Color {
-    val colors = HbTheme.colors
-    return if (colors.isDark) colors.bgCanvas else colors.bgSubtle
-}
+internal fun settingsBackground(): Color = HbTheme.colors.bgSubtle
 
 private val SETTINGS_CARD_RADIUS = HbRadius.sm

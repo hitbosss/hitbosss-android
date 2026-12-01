@@ -131,13 +131,11 @@ fun PendingHitsScreen(
         { file, start -> rememberPendingHitPlayer(file, start) },
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
-    // El Figma pinta la lista sobre gris (`bg/subtle`, «zonas sutiles») con tarjetas `bg/surface`; en oscuro la
-    // superficie ya es más clara que `bg/canvas` (foundations: la elevación sube de gris), así que va sobre el lienzo.
-    val colors = HbTheme.colors
+    // El Figma pinta la lista sobre `bg/subtle` («zonas sutiles») con tarjetas `bg/surface`, en los dos temas (F15.39).
     Column(
         modifier
             .fillMaxSize()
-            .background(if (colors.isDark) colors.bgCanvas else colors.bgSubtle),
+            .background(HbTheme.colors.bgSubtle),
     ) {
         HbHeader(title = stringResource(R.string.upload_pending_title), type = HbHeaderType.Nav, onBack = onBack)
         when {

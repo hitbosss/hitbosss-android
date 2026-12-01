@@ -202,9 +202,9 @@ private fun ProgressTabs(tab: ProgressTab, onAction: (ProgressAction) -> Unit) {
     )
 }
 
-/** Fondo de Físico: gris en claro; en oscuro, el lienzo (las tarjetas `bg/surface` ya son más claras). */
+/** Fondo de Físico y Fuerza: `bg/subtle` con tarjetas `bg/surface`, en los dos temas (F15.39). */
 @Composable
-internal fun physicalBackground() = if (HbTheme.colors.isDark) HbTheme.colors.bgCanvas else HbTheme.colors.bgSubtle
+internal fun physicalBackground() = HbTheme.colors.bgSubtle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

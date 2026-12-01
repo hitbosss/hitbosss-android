@@ -130,7 +130,8 @@ Nombres del Figma (Foundations/02 · Colour). En Compose se acceden por el tema 
 Radios: `radius/2xs` 4 · `radius/xs` 8 · `radius/sm` 12 · `radius/md` 16 · `radius/xl` 24 · `radius/full`.
 Espacios: escala de 4 (`space/2xs` 4 · `xs` 8 · `sm` 12 · `md` 16 · `lg` 20 · `xl` 24 · `2xl` 32).
 Sombras: `Shadow/Raised` (sticky bars, cards destacadas) y `Shadow/Floating` (FAB, bottom sheet, tab bar flotante);
-«en Dark la elevación se expresa con superficies más claras (Grey 800 → 700), la sombra apenas se percibe».
+«en Dark la elevación se expresa con superficies más claras (Grey 800 → 700), la sombra apenas se percibe». Resuelto en F15.39: la superficie elevada es `bg/surface` también en Dark (lo que resuelven
+las variables; `foundations.md` §1.4 y §3.4).
 
 Tipografía (Foundations/03): **Title/L** Saira Condensed Bold 24/28 MAYÚS · **Title/M** Saira Condensed Bold 20/24
 MAYÚS · **Body/M/Regular** Barlow 15/20 · **Body/M/SemiBold** Barlow SemiBold 15/20 · **Body/S/Regular** Barlow 13/16 ·

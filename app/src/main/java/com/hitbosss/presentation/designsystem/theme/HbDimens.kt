@@ -68,8 +68,8 @@ object HbBorder {
 data class HbShadow(val offsetY: Dp, val blur: Dp, val alpha: Float)
 
 /**
- * Los tres niveles de 05 · Elevation. En claro la superficie es `bg/surface`; en oscuro la elevación se expresa con
- * una superficie más clara (`bg/subtle`) y la sombra apenas se percibe.
+ * Los tres niveles de 05 · Elevation. La superficie es `bg/surface` en los dos temas (lo que resuelven las variables del
+ * .fig; la prosa de foundations decía `bg/subtle` en oscuro, F15.39); en oscuro la sombra apenas se percibe.
  */
 enum class HbElevation(val shadow: HbShadow?) {
     /** Cards en listas: sin sombra, con borde `border/default`. */
@@ -84,7 +84,7 @@ enum class HbElevation(val shadow: HbShadow?) {
 
 /**
  * Elevación de 05 · Elevation con su superficie: Flat = `bg/surface` con borde fino `border/default`; Raised y
- * Floating = sombra y `bg/surface` (claro) o `bg/subtle` (oscuro).
+ * Floating = sombra y `bg/surface` (en los dos temas, F15.39).
  *
  * El BOM actual (Compose UI 1.7) no trae sombras con desenfoque y desplazamiento (`dropShadow`, UI 1.9): se aproxima
  * con la sombra de Android (luz ambiente + foco) con #111111 y la elevación ajustada contra las capturas del Figma.
@@ -100,7 +100,7 @@ fun Modifier.hbElevation(level: HbElevation, shape: Shape): Modifier = composed(
     when (level) {
         HbElevation.Flat -> background(colors.bgSurface, shape).border(HbBorder.thin, colors.borderDefault, shape)
         HbElevation.Raised, HbElevation.Floating ->
-            hbShadow(level, shape).background(if (colors.isDark) colors.bgSubtle else colors.bgSurface, shape)
+            hbShadow(level, shape).background(colors.bgSurface, shape)
     }
 }
 

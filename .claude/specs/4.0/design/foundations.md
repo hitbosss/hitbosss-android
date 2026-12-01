@@ -106,7 +106,7 @@ uso sale solo del nombre del token. ⚠ = el rótulo de alias y el color real de
 |---|---|---|---|
 | bg/canvas | base/white #FFFFFF | base/black #111111 | fondo de pantalla («canvas») |
 | bg/surface | base/white #FFFFFF | grey/800 #1C1C1C | superficie sobre el canvas: cards, sheets, modales («fondo background/interface/surface» en Hit publicado) |
-| bg/subtle | grey/100 #F4F4F4 | grey/700 #2B2B2B | «zonas sutiles»; campo de texto relleno («Campo relleno, sin borde», Text Field); superficie elevada en Dark (Elevation) |
+| bg/subtle | grey/100 #F4F4F4 | grey/700 #2B2B2B | «zonas sutiles»; campo de texto relleno («Campo relleno, sin borde», Text Field); fondo de las pantallas de tarjetas (Ajustes, Métricas, Hits pendientes) en los dos modos (F15.39) |
 | bg/muted | grey/200 #E6E6E6 | grey/600 #4D4D4D | pista de Progress Bar y bloques de Skeleton («background/interface/muted»); Switch Off en Android («muted con borde») |
 | bg/inverse | base/black #111111 | grey/100 #F4F4F4 | lo que se destaca en negro: Chip y Option Row seleccionados («negro, claro en Dark»), Snackbar Android («fondo invertido») |
 | bg/inverse-pressed | grey/700 #2B2B2B | grey/300 #CCCCCC | bg/inverse pulsado † |
@@ -170,7 +170,11 @@ Del Figma:
 - Iconos: color siempre `content/*`.
 - Seleccionado = negro en Light, claro en Dark → `bg/inverse` + `content/inverse` (Chip, Option Row).
 - Cards en listas: planas con borde `border/default`; destacadas y barras fijas, `Shadow/Raised` (§3.4).
-- En Dark la elevación se expresa con superficies más claras (Grey 800 → 700): `bg/surface` → `bg/subtle`.
+- ~~En Dark la elevación se expresa con superficies más claras (Grey 800 → 700): `bg/surface` → `bg/subtle`.~~
+  **Resuelto (José, 2026-12-01, F15.39)**: manda lo que resuelven las variables del .fig, no esta prosa. Las
+  superficies elevadas (Raised/Floating) son `bg/surface` en los dos modos (#FFFFFF / #1C1C1C); las pantallas de
+  tarjetas (Ajustes SET-05.x…, Métricas MTF/MTS, Hits pendientes UPL-14.2) van sobre `bg/subtle` (#F4F4F4 /
+  #2B2B2B) también en Dark, sin pasar al lienzo.
 - Marca: el isotipo y `bg/brand` son #E00038 en los dos modos; lo que cambia es `content/brand` (red/400 en Dark).
 - Algunas piezas fijan el modo Dark aunque la app esté en claro (§6).
 
@@ -339,20 +343,21 @@ No hay `radius/lg` (P4; **superado**: la LIBRARY del 2026-11-28 sí tiene `radiu
 ### 3.4 Elevación (05 · Elevation)
 
 «Dos sombras, nada más. En Dark la elevación se expresa con superficies más claras (Grey 800 → 700), la sombra apenas
-se percibe.» Los parámetros de sombra **no están rotulados**: medidos en la máscara de las sombras del PDF
+se percibe.» **Resuelto (F15.39)**: las fichas y las pantallas del .fig rellenan Raised/Floating con la variable
+`bg/surface` (#1C1C1C en Dark), y eso es lo que se implementa; la frase no se aplica. Los parámetros de sombra **no están rotulados**: medidos en la máscara de las sombras del PDF
 (extensión de la imagen, centro del degradado y opacidad de la meseta).
 
 | Nivel | Sombra (medida) | Superficie Light / Dark | Uso (literal) | Kotlin |
 |---|---|---|---|---|
 | Flat · sin sombra | ninguna; borde `border/thin` en `border/default` | bg/surface / bg/surface | «Cards en listas: borde border/default» | `HbElevation.Flat` |
-| Shadow/Raised | x 0, y 2, blur 8, spread 0, #111111 al 8 % (= alpha-black/200) | bg/surface / **bg/subtle** | «Cards destacadas, sticky bars» | `HbElevation.Raised` |
-| Shadow/Floating | x 0, y 8, blur 24, spread 0, #111111 al 16 % (= alpha-black/300) | bg/surface / **bg/subtle** | «FAB, bottom sheet, tab bar flotante» | `HbElevation.Floating` |
+| Shadow/Raised | x 0, y 2, blur 8, spread 0, #111111 al 8 % (= alpha-black/200) | bg/surface / bg/surface | «Cards destacadas, sticky bars» | `HbElevation.Raised` |
+| Shadow/Floating | x 0, y 8, blur 24, spread 0, #111111 al 16 % (= alpha-black/300) | bg/surface / bg/surface | «FAB, bottom sheet, tab bar flotante» | `HbElevation.Floating` |
 
 Implementación: `Modifier.shadow(elevation)` de Compose usa el modelo de luz de Android (sombra ambiente + foco) y no
 equivale a un desenfoque gaussiano. Para igualar al Figma, la API de sombras con desenfoque y desplazamiento de
 Compose UI 1.9+ (`Modifier.dropShadow(…)`: radio = blur del Figma, desplazamiento y color con alfa; el BOM actual
 `2024.12.01` no la trae → subir el BOM y comprobar la firma). Si no se sube, aproximar con `Modifier.shadow(…, ambientColor/spotColor con alfa)` y ajustar contra la captura del Figma
-(Roborazzi). En Dark se mantiene la sombra pero la superficie pasa a `bg/subtle`.
+(Roborazzi). En Dark se mantiene la sombra y la superficie sigue en `bg/surface` (F15.39).
 
 ### 3.5 Rejilla y márgenes de pantalla
 
@@ -800,7 +805,7 @@ object HbBorder { val thin = 1.dp; val thick = 2.dp }
 enum class HbElevation(val shadow: HbShadow?) {
     Flat(null), Raised(HbShadow(2.dp, 8.dp, 0.08f)), Floating(HbShadow(8.dp, 24.dp, 0.16f)) }
 // Modifier.hbElevation(level, shape): Flat → border(HbBorder.thin, colors.borderDefault, shape);
-// Raised/Floating → sombra #111111 con alpha (dropShadow si Compose UI ≥ 1.9) y fondo bgSurface (Light) / bgSubtle (Dark).
+// Raised/Floating → sombra #111111 con alpha (dropShadow si Compose UI ≥ 1.9) y fondo bgSurface (Light y Dark, F15.39).
 object HbMotion { const val durationFastMs = 220; const val durationSpinnerMs = 800 }
 
 // HbTheme.kt

@@ -143,7 +143,7 @@
 | F15.36 | Hero del Ranking: el título parte en líneas como el Figma | — | done | José (2026-11-30). `tasks/F15.md` |
 | F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | done | Revisiones de F15.37. `tasks/F15.md` |
-| F15.39 | Oscuro: fondos y tarjetas como resuelven las variables del Figma | — | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
+| F15.39 | Oscuro: fondos y tarjetas como resuelven las variables del Figma | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | todo | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
@@ -480,6 +480,8 @@ Notas que venían de las tareas (siguen valiendo):
 - F15.34: `upload_notif_retrying` «Reintentando…» → «Retrying…» (sin Figma).
 - F15.25: `settings_theme*` (Appearance, System, Light, Dark, Choose appearance, Follows your phone's light or dark mode).
 ## Contradicciones del Figma resueltas
+
+- F15.39: oscuro de fondos y tarjetas según las variables del .fig (José, 2026-12-01), no la prosa de foundations («en Dark la elevación sube a `bg/subtle`»): pantallas de tarjetas (Ajustes y subpáginas, Métricas Físico/Fuerza y Evolución, Hits pendientes) sobre `bg/subtle` también en oscuro (#2B2B2B, sin pasar al lienzo) y Raised/Floating con `bg/surface` (#1C1C1C) en los dos temas. foundations §1.3/§1.4/§3.4, ds-navigation-feedback y settings al día.
 
 - F15.13d: «Ver» del Toast «Enlace copiado» (17.2) descartado: no hay nada que abrir (el enlace es el del Hit que ya se está viendo). «Ver» de 16.7 sí: abre el archivo guardado. Los Toast de 16.6/16.7/17.2 van abajo dentro de la hoja (B31) aunque el Figma los pinta arriba. Barra de 16.2 con la ficha del DS (4 de alto, `bg/muted`) frente a 6 y `#E6E6E6` del marco (A20(2)). Stories sin App ID: `ACTION_SEND` a Instagram como el cromo (B26), no la hoja del sistema.
 - F15.13b: Limpio A lleva logo (nota 15.3 «solo el logo y el cierre», A20(3)) aunque la imagen de referencia no lo tiene; mismo sitio y tamaño que la cabecera de Épico/Limpio B.
@@ -1758,3 +1760,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | José: la lista de Progreso del Perfil se queda como está (el rediseño del Figma con objetivo por ejercicio, para después de la 4.0 o si diseño lo confirma); Perfil y vídeo de compartir sin pasar a 2 decimales fijos. |
 | 2026-11-30 | F15.37 done (2 vueltas: el encogido de cifras de Ver Hit cortaba la etiqueta). 3491/3491. Nueva F15.38 (Ver Hit al 200 %). |
 | 2026-11-30 | F15.38 done (2 vueltas: al 100 % un nombre largo bajaba «Ver perfil»; intrínsecas de HbSectionHeader). 3505/3505. |
+| 2026-12-01 | F15.39 done. Revisión APROBADA. 3505/3505; 147 capturas oscuras regrabadas. En oscuro `border/default` (#2B2B2B) no se ve sobre `bg/subtle` (rayas de sección de Métricas, bordes Flat): como el .fig. |
