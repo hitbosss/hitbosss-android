@@ -254,17 +254,17 @@ class RankingViewModelTest {
         assertEquals(16, vm.state.value.me?.position)
     }
 
-    // Página al abrir (F15.43)
+    // Página al abrir (F15.43, F15.44)
 
     @Test
-    fun `la primera vez abre en el sumatorio de crosshit`() = runTest(dispatcher) {
+    fun `la primera vez abre en el sumatorio de powerhit`() = runTest(dispatcher) {
         pages.saved = null
         val vm = viewModel()
-        assertEquals(RankingExercise(Sport.Crossfit, ExerciseId.Official), vm.state.value.exercise)
+        assertEquals(RankingExercise(Sport.Powerlifting, ExerciseId.Official), vm.state.value.exercise)
 
         advanceUntilIdle()
 
-        assertEquals(RankingQuery(Sport.Crossfit, ExerciseId.Official), ranking.calls.single().query)
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Official), ranking.calls.single().query)
         assertTrue(pages.saves.isEmpty())
     }
 
@@ -280,12 +280,12 @@ class RankingViewModelTest {
     }
 
     @Test
-    fun `una pagina guardada que no esta en el carrusel abre en el sumatorio de crosshit`() = runTest(dispatcher) {
+    fun `una pagina guardada que no esta en el carrusel abre en el sumatorio de powerhit`() = runTest(dispatcher) {
         pages.saved = Sport.Powerlifting to ExerciseId.Snatch
         val vm = viewModel()
         advanceUntilIdle()
 
-        assertEquals(RankingQuery(Sport.Crossfit, ExerciseId.Official), ranking.calls.single().query)
+        assertEquals(RankingQuery(Sport.Powerlifting, ExerciseId.Official), ranking.calls.single().query)
     }
 
     @Test

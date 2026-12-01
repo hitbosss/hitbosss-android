@@ -15,7 +15,7 @@
 
 ## Resumen
 
-Ranking es la pestaña principal de la app: el ranking global del ejercicio activo (al abrir, el último visto; la primera vez **Crosshit · Sumatorio**, F15.43),
+Ranking es la pestaña principal de la app: el ranking global del ejercicio activo (al abrir, el último visto; la primera vez **Powerhit · Sumatorio**, F15.43 y F15.44),
 con un carrusel de ejercicios en la cabecera, una fila de filtros deslizable, la tarjeta **«Tu posición»** fija bajo
 los filtros, la lista continua de competidores y el botón flotante **Subir Hit** (+). Al hacer scroll la cabecera se
 colapsa en una barra oscura fija; filtros y «Tu posición» quedan anclados debajo.
@@ -308,8 +308,8 @@ Pantallas distintas a construir: Ranking (con sus estados, barra compacta y bús
   Streethit · Sumatorio, Dominada, Muscle-up, Fondo. **En la 4.0 sin StreetHit** (H1): 9 páginas, Powerhit ·
   Sumatorio, 4 de powerlifting, Crosshit · Sumatorio, 3 de crossfit (el Page Indicator del DS admite 9).
 - **Página por defecto al abrir la app**: la última página vista (ejercicio o sumatorio), guardada en local con clave
-  estable `sport/exercise`; la primera vez (o si lo guardado ya no está en el carrusel), **Crosshit · Sumatorio**
-  (José, 2026-12-01, F15.43). El Figma (nota de 02.2) dice Sentadilla. Los filtros no se recuerdan. «Ver mi Hit en
+  estable `sport/exercise`; la primera vez (o si lo guardado ya no está en el carrusel), **Powerhit · Sumatorio**
+  (José, 2026-12-01, F15.43; F15.44 la cambió de Crosshit a Powerhit). El Figma (nota de 02.2) dice Sentadilla. Los filtros no se recuerdan. «Ver mi Hit en
   el ranking» (UPL-09.10) y «Todos los ejercicios» mandan sobre lo guardado y también se guardan.
 - **Textos**:
   - Sumatorio: overline «Sumatorio», título «Powerhit» (o «Crosshit»), datos «{n} competidores · 3 ejercicios»
@@ -1015,7 +1015,7 @@ Colores medidos en el Figma (los tokens con nombre están en `foundations.md`; a
 33. **«Ordenado por niveles»** (nota de Producto de RNK-01.1): el orden es por kilos (o HP); los niveles solo agrupan
     con género. Se entiende así.
 34. **¿Se conservan los filtros** al cambiar de ejercicio y entre sesiones? No dicho. Propuesta: se conservan al cambiar
-    de ejercicio y se reinician al reabrir la app. El ejercicio no: se abre en la última página vista (F15.43).
+    de ejercicio y se reinician al reabrir la app. El ejercicio no: se abre en la última página vista; la primera vez, Powerhit · Sumatorio (F15.43, F15.44).
 35. **«Actual»**: ¿se actualiza la ubicación guardada del perfil cada vez que se elige (el Figma dice «Tu ubicación»)?
     ¿Hay que avisar de que se guarda?
 36. **Textos en inglés**: el Figma solo está en español; no hay fuente para los textos nuevos en inglés.

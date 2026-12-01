@@ -319,7 +319,7 @@ sealed interface RankingEvent {
  *   (Q24: el Figma mantiene la cifra en todos los estados filtrados), al entrar y en cada recarga; una página del
  *   ranking sin filtros ni búsqueda trae la misma cifra y la actualiza.
  * - **Cambiar de ejercicio** (carrusel u hoja): ranking nuevo desde el puesto 1 con los mismos filtros (Q34). La
- *   página se guarda y al abrir la app se vuelve a ella; la primera vez, Crosshit · Sumatorio (F15.43). Los filtros no.
+ *   página se guarda y al abrir la app se vuelve a ella; la primera vez, Powerhit · Sumatorio (F15.43, F15.44). Los filtros no.
  * - **Hojas de filtro** (RNK-04, B49): Orden y Género se cierran al elegir; Nivel y Edad guardan lo marcado en
  *   [RankingUiState.draft] y lo aplican al cerrar la hoja. Todos los filtros van juntos en la misma petición (AND) y
  *   cada cambio es un ranking nuevo desde el puesto 1.

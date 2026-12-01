@@ -2,9 +2,9 @@
 # Perfil y Ver Hit): solo se ven con la app recién instalada o tras `--clean`, y por eso es `partial`. Va el primero de
 # la pasada (checklist-auto.sh ordena por número). Ranking y Ver Hit se pasan con «Siguiente» hasta «Entendido»; el de
 # Perfil se cierra con «Saltar».
-# La captura del tutorial del Ranking es la de un usuario nuevo: la app abre en CrossHIT · Sumatorio (F15.43), que puede
-# estar vacío (en el Docker local lo está). Al cerrarlo se lleva el carrusel a Sentadilla (ranking-squat.yaml) para que
-# haya lista y un Hit que abrir para el tutorial de Ver Hit.
+# La captura del tutorial del Ranking es la de un usuario nuevo: la app abre en PowerHIT · Sumatorio (F15.43, F15.44).
+# Al cerrarlo se lleva el carrusel a Sentadilla (ranking-squat.yaml) para que haya lista de Sentadilla y un Hit que
+# abrir para el tutorial de Ver Hit.
 appId: com.hitbosss
 tags:
   - partial
