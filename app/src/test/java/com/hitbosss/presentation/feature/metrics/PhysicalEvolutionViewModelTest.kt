@@ -108,6 +108,18 @@ class PhysicalEvolutionViewModelTest {
     }
 
     @Test
+    fun `el color de cada delta sigue al objetivo activo`() = runTest(dispatcher) {
+        val metrics = FakeBodyMetrics().apply {
+            history = mapOf("weight" to Result.success(listOf(point(1, today, 70.0), point(2, today, 70.6))))
+            goals = mapOf("weight" to Result.success(MetricGoal("weight", 75.0)))
+        }
+        val vm = viewModel(metrics = metrics)
+        advanceUntilIdle()
+        // Subir 0,6 con objetivo 75 acerca: verde (sin objetivo, subir peso sería gris).
+        assertEquals(listOf(TrendTone.Good, null), vm.loaded.summary.records.map { it.tone })
+    }
+
+    @Test
     fun `la grasa se pinta en por ciento con el ultimo peso`() = runTest(dispatcher) {
         val metrics = FakeBodyMetrics(Result.success(ProgressFixtures.composition(weight = 80.0))).apply {
             history = mapOf("fat" to Result.success(listOf(point(1, today, 16.0))))

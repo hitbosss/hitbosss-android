@@ -235,7 +235,7 @@ class StrengthEvolutionViewModel @Inject constructor(
             system = system,
             marks = marks,
             goal = goal,
-            summary = StrengthEvolution.summary(marks, period, zone),
+            summary = StrengthEvolution.summary(marks, period, zone, TrendRule.strength(goal)),
             canGoBack = marks.any { Instant.ofEpochSecond(it.performedAt).atZone(zone).toLocalDate().isBefore(period.start) },
             canGoForward = period.end.isBefore(today),
         )

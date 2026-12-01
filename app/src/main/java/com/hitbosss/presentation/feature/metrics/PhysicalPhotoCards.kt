@@ -239,7 +239,7 @@ private fun PhotoThumbnail(
         modifier
             .onGloballyPositioned { bounds = it.boundsInWindow().roundToIntRect() }
             .clip(shape)
-            .background(colors.bgSubtle)
+            .background(colors.bgMuted)
             .combinedClickable(
                 role = Role.Button,
                 onLongClickLabel = stringResource(R.string.metrics_photos_options),

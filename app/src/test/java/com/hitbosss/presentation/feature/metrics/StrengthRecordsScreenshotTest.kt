@@ -69,8 +69,11 @@ class StrengthRecordsScreenshotTest {
         )
     }
 
+    /** Objetivo activo de la pantalla (por encima de todas las marcas: subir es verde). */
+    private val GOAL = 185.0
+
     private fun summaryOf(list: List<StrengthMark>, range: EvolutionRange = EvolutionRange.Month, date: LocalDate = today) =
-        StrengthEvolution.summary(list, EvolutionPeriod.containing(range, date), zone)
+        StrengthEvolution.summary(list, EvolutionPeriod.containing(range, date), zone, TrendRule.strength(GOAL))
 
     /** La fila del 30 de junio (180 KG). */
     private val june30: StrengthRecord get() = summaryOf(marks()).records.first()
@@ -92,7 +95,7 @@ class StrengthRecordsScreenshotTest {
             content = StrengthDetailContent.Loaded(
                 system = MeasureSystem.Metric,
                 marks = list,
-                goal = 185.0,
+                goal = GOAL,
                 summary = summary,
                 canGoBack = true,
                 canGoForward = false,

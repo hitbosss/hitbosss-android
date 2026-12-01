@@ -57,8 +57,11 @@ data class EvolutionPeriod(val range: EvolutionRange, val start: LocalDate) {
 /** Un registro del historial en la unidad de la tarjeta (la grasa en %) y su día local. */
 data class EvolutionReading(val id: Long, val value: Double, val measuredAt: Long, val date: LocalDate)
 
-/** Fila de «Registros» (MTF-10.2): el registro y su diferencia con el anterior (`null` en el primero de todos). */
-data class EvolutionRecord(val reading: EvolutionReading, val delta: Double?)
+/**
+ * Fila de «Registros» (MTF-10.2): el registro, su diferencia con el anterior (`null` en el primero de todos) y el color
+ * de esa diferencia ([tone], F15.42; `null` sin diferencia).
+ */
+data class EvolutionRecord(val reading: EvolutionReading, val delta: Double?, val tone: TrendTone? = null)
 
 /** Punto de la gráfica: [x] de 0 a 1 en el ancho del período (ver [Evolution.summary]). */
 data class EvolutionPoint(val x: Float, val value: Double)
@@ -138,13 +141,13 @@ object Evolution {
      * en 6 meses y Año, uno por mes con dato (la media de sus días) en `x` = mes / (meses − 1).
      *
      * Delta de cada fila = su valor − el del registro anterior, aunque sea de otro período (MTF-10.2: 70,2 − 70,6 =
-     * −0,4), con los dos valores redondeados a 1 decimal como se pintan.
+     * −0,4), con los dos valores redondeados a 1 decimal como se pintan; su color, con [rule] (F15.42).
      */
-    fun summary(readings: List<EvolutionReading>, period: EvolutionPeriod): EvolutionSummary {
+    fun summary(readings: List<EvolutionReading>, period: EvolutionPeriod, rule: TrendRule): EvolutionSummary {
         val records = readings.mapIndexedNotNull { index, reading ->
             if (reading.date !in period) return@mapIndexedNotNull null
-            val delta = if (index == 0) null else rounded(reading.value) - rounded(readings[index - 1].value)
-            EvolutionRecord(reading, delta?.let(::rounded))
+            val delta = if (index == 0) null else rounded(rounded(reading.value) - rounded(readings[index - 1].value))
+            EvolutionRecord(reading, delta, delta?.let { rule.tone(it, rounded(reading.value)) })
         }.asReversed()
         val days = records.asReversed().associate { it.reading.date to it.reading.value }
         return EvolutionSummary(
@@ -174,20 +177,24 @@ object Evolution {
         }
     }.sortedBy { it.x }
 
-    private fun rounded(value: Double): Double = BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).toDouble()
+    internal fun rounded(value: Double): Double = BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).toDouble()
 }
 
 /**
  * Tarjeta de evolución (M4) de una métrica: el período de [range] que contiene [today] y el anterior («Semana actual» /
- * «Semana pasada»), y la diferencia entre sus medias (la línea «Has perdido…»).
+ * «Semana pasada»), la diferencia entre sus medias (la línea «Has perdido…») y su color ([trend], con [rule]: F15.42).
  */
-data class EvolutionCardModel(val current: EvolutionSummary, val previous: EvolutionSummary) {
+data class EvolutionCardModel(val current: EvolutionSummary, val previous: EvolutionSummary, val rule: TrendRule) {
     val change: Double? get() = Evolution.change(current.average, previous.average)
 
+    val trend: TrendTone? get() = change?.let { rule.tone(it, Evolution.rounded(current.average!!)) }
+
     companion object {
-        fun of(readings: List<EvolutionReading>, range: EvolutionRange, today: LocalDate): EvolutionCardModel {
+        fun of(readings: List<EvolutionReading>, range: EvolutionRange, today: LocalDate, rule: TrendRule): EvolutionCardModel {
             val period = EvolutionPeriod.containing(range, today)
-            return EvolutionCardModel(Evolution.summary(readings, period), Evolution.summary(readings, period.previous))
+            return EvolutionCardModel(
+                Evolution.summary(readings, period, rule), Evolution.summary(readings, period.previous, rule), rule,
+            )
         }
     }
 }

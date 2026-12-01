@@ -142,8 +142,7 @@ no sale del DS.
 - Izquierda: fecha `{d MMM yyyy}` (`30 jun 2026`) cuerpo 16 regular. Derecha: variación `{±n} KG` [MAYÚS] 12 bold
   verde (success) + peso `{n} KG` Display 18 negro + botón ⋯ (more_vert, 24) → MTS-21.1.
 - Variación = peso de la fila − peso del registro anterior en el tiempo (`+5 KG`, `+2,5 KG`). Negativa: el Figma
-  de Fuerza no la dibuja (la de F17 viene copiada de Físico y es verde); según la ficha Stat del DS, el delta
-  negativo va en color error (ver P27).
+  de Fuerza no la dibuja (la de F17 viene copiada de Físico y es verde). Color de la variación: ver P27.
 
 ---
 
@@ -616,6 +615,10 @@ no sale del DS.
 26. **Imperial**: «la barra viene a 20 KG» y las explicaciones hablan de «kilos». ¿Barra por defecto 45 lbs (o
     20 kg convertidos) y textos con «libras»? (coordinar con `upload.md`).
 27. **Variación negativa** en la lista de registros: color no dibujado en Fuerza (Stat del DS: error).
+    **Resuelto (F15.42, decisión de José)**: sin rojo. Tarjeta «Evolución» y lista con la misma regla que Físico
+    (`TrendRule`): verde si el cambio acerca al objetivo activo del ejercicio, gris (`content/secondary`) si aleja o no
+    cambia; sin objetivo, subir = verde y bajar = gris. La barra de «Tu objetivo» va en `bg/brand` (no `content/brand`,
+    rosa en oscuro).
 28. **Índice**: anuncia el flujo «20 · Invitado y estados» (cargando, sin conexión, error al cargar) que no existe
     como PDF; además numera los flujos de Fuerza 13–20 (los ficheros son 15–23) y no lista 21–23. Error y sin
     conexión de Fuerza quedan sin diseño: se propone el Empty State de error del DS en la zona de módulos (con

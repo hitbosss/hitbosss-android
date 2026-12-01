@@ -76,18 +76,25 @@ data class StrengthChartPoint(val x: Float, val value: Double, val isHit: Boolea
  * «Semana actual» / «Semana pasada» = la mejor marca de cada período (el Figma pinta 125, la mejor de la semana, no la
  * media de las mejores por día de la 3.x: P9); la variación, la diferencia entre las dos (sin una de ellas, `null`).
  */
-data class StrengthEvolutionModel(val current: StrengthPeriodSummary, val previous: StrengthPeriodSummary) {
+data class StrengthEvolutionModel(
+    val current: StrengthPeriodSummary,
+    val previous: StrengthPeriodSummary,
+    val rule: TrendRule,
+) {
     val change: Double? get() {
         val now = current.best ?: return null
         val before = previous.best ?: return null
         return now - before
     }
 
+    /** Color de la variación (F15.42), con [rule]. */
+    val trend: TrendTone? get() = change?.let { rule.tone(it, current.best!!) }
+
     companion object {
-        fun of(marks: List<StrengthMark>, range: StrengthRange, today: LocalDate, zone: ZoneId): StrengthEvolutionModel {
+        fun of(marks: List<StrengthMark>, range: StrengthRange, today: LocalDate, zone: ZoneId, rule: TrendRule): StrengthEvolutionModel {
             val days = bestPerDay(marks, zone)
             val period = EvolutionPeriod.containing(range.evolutionRange, today)
-            return StrengthEvolutionModel(summary(days, period), summary(days, period.previous))
+            return StrengthEvolutionModel(summary(days, period), summary(days, period.previous), rule)
         }
 
         /**

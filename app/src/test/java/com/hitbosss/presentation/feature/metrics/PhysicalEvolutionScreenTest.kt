@@ -34,7 +34,8 @@ class PhysicalEvolutionScreenTest {
             EvolutionRange.Month,
             period,
             EvolutionContent.Loaded(
-                MeasureSystem.Metric, listOf(reading), 75.0, Evolution.summary(listOf(reading), period), canGoBack, canGoForward,
+                MeasureSystem.Metric, listOf(reading), 75.0,
+                Evolution.summary(listOf(reading), period, TrendRule.physical(GoalMetric.Weight, 75.0)), canGoBack, canGoForward,
             ),
         )
         compose.setContent { HbTheme { PhysicalEvolutionScreen(state, onAction = { actions += it }) } }

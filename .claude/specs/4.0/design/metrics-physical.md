@@ -91,6 +91,9 @@ estados» está en el índice pero **no hay PDF** en `Scope` (ver Preguntas). El
 
   Línea de objetivo en gráficas: verde `#016533`, discontinua. Texto «Te faltan…» y deltas negativos: verde
   `#016533`. En «Reparto del peso» la **grasa es ocre y el músculo azul** (no rojo): ver Preguntas.
+  **F15.42 (decisión de José)**: músculo unificado en **rojo de marca**: rellenos (barra del objetivo y reparto del
+  peso) en `bg/brand` (#E00038 también en oscuro); texto («Progreso» del objetivo) y línea de la gráfica en
+  `content/brand` (en oscuro #FF7D7F, rosa, por contraste AA sobre las superficies oscuras). Grasa sigue en ocre. Color de deltas y tendencias: ver Pregunta 11.
 - **Números**: coma decimal; máximo 1 decimal, sin «,0» final («70», «70,1», «16», «22,1») **salvo** en la lista de
   registros del detalle, que siempre lleva 1 decimal («71,0 KG»). Unidad tras espacio y más pequeña («70 KG»,
   «17,8 %»). Signo menos de los deltas: `−` (U+2212). Rangos de fechas con `–` (U+2013) entre espacios.
@@ -672,6 +675,10 @@ Métricas sigue en v1 «igual que hoy» (API·P18); el contrato v2 no toca Físi
     texto de **ganancia** («Has ganado…»), sin cambio y sin semana pasada; color del delta según objetivo (perder peso
     no es bueno si el objetivo es subir); qué explica el botón «i» de «Semana actual/pasada»; interacción al **tocar un
     punto** (tooltip, selección) no dibujada; leyenda y unidades de grasa/músculo (el mock repite «Peso» y KG).
+    **Resuelto (F15.42, decisión de José)**: el color de la tendencia sigue al objetivo, igual en la tarjeta y en la
+    lista de registros: verde (`content/success`) si el cambio deja la cifra más cerca del objetivo activo de esa
+    métrica; gris (`content/secondary`) si la aleja, la deja igual de lejos o no cambia. Sin objetivo: peso y grasa
+    bajar = verde, músculo subir = verde; lo contrario, gris. Nunca rojo. La regla está en `TrendRule` (Trend.kt).
 12. **Etiqueta de semana**: «Semana del 9 al 15 de junio» con L–D; en 2026 el 9 de junio es martes y el API usa semanas
     de lunes a domingo (sería «del 8 al 14»). ¿Formato cuando la semana cruza meses?
 13. **Detalle**: abre en «Mes» aunque la tarjeta estuviera en «Semana» ¿siempre Mes? Eje X y agrupación de «6 meses» y

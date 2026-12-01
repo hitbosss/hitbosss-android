@@ -68,7 +68,7 @@ enum class HbChartColor {
     }
 }
 
-/** Marcador de un punto: registro = anillo; Hit = rombo relleno (metrics-strength.md). */
+/** Marcador de un punto: registro = anillo; Hit = rombo relleno con anillo del fondo (metrics-strength.md). */
 enum class HbChartMarker { Record, Hit }
 
 /**
@@ -177,7 +177,7 @@ fun HbLineChart(
 ) {
     require(xLabelPositions == null || xLabelPositions.size == xLabels.size) { "Una posición por etiqueta X" }
     val colors = HbTheme.colors
-    val labelStyle = HbTheme.type.labelM.style.copy(color = colors.contentTertiary)
+    val labelStyle = HbTheme.type.labelS.style.copy(color = colors.contentTertiary)
     val measurer = rememberTextMeasurer()
     val locale = hbResourceLocale()
     val scale = remember(points, goal, tickCount) { HbChartScale.of(points.map { it.value }, goal, tickCount) }
@@ -200,10 +200,11 @@ fun HbLineChart(
         fun xOf(fraction: Float) = dataLeft + fraction * (dataRight - dataLeft)
         fun yOf(value: Double) = gridBottom - scale.fraction(value) * (gridBottom - gridTop)
 
-        // Rejilla y etiquetas Y (centradas en su línea, a la izquierda).
+        // Rejilla (la base al 100 %, las demás al 55 %) y etiquetas Y (centradas en su línea, a la izquierda).
         scale.ticks.forEachIndexed { i, tick ->
             val y = yOf(tick)
-            drawLine(colors.bgSubtle, Offset(gutter, y), Offset(size.width, y), strokeWidth = GRID.toPx())
+            val guide = if (i == 0) colors.borderDefault else colors.borderDefault.copy(alpha = GUIDE_ALPHA)
+            drawLine(guide, Offset(gutter, y), Offset(size.width, y), strokeWidth = GRID.toPx())
             drawText(yLabels[i], topLeft = Offset(0f, y - yLabels[i].size.height / 2f))
         }
 
@@ -316,7 +317,12 @@ private fun DrawScope.drawMarker(marker: HbChartMarker, center: Offset, color: C
             drawCircle(inner, radius = outer, center = center)
             drawCircle(color, radius = outer - stroke / 2, center = center, style = Stroke(stroke))
         }
-        HbChartMarker.Hit -> drawDiamond(center, (if (large) MARKER_LARGE else DIAMOND).toPx() / 2, color)
+        HbChartMarker.Hit -> {
+            // Rombo con anillo de 2 del fondo de la tarjeta (MTS-15.1/17.1: cuadrado de 11 girado, borde interior 2).
+            val half = (if (large) MARKER_LARGE else DIAMOND).toPx() / 2
+            drawDiamond(center, half + DIAMOND_RING.toPx() * SQRT2, inner)
+            drawDiamond(center, half, color)
+        }
     }
 }
 
@@ -355,6 +361,10 @@ private val MARKER = 10.dp
 private val MARKER_LARGE = 14.dp
 private val MARKER_STROKE = 2.5.dp
 private val DIAMOND = 10.dp
+
+/** Anillo del rombo del Hit (medido en perpendicular al lado: suma 2·√2 a la semidiagonal). */
+private val DIAMOND_RING = HbBorder.thick
+private const val SQRT2 = 1.4142135f
 private val HALO = 28.dp
 private val LEGEND_DIAMOND = 11.dp
 private val LEGEND_DASHES = 23.dp
@@ -362,6 +372,9 @@ private val LEGEND_DASH_GAP = HbSpacing.xs2
 private const val LEGEND_DASH_COUNT = 3
 private const val FILL_ALPHA = 0.12f
 private const val HALO_ALPHA = 0.16f
+
+/** Líneas guía intermedias (opacidad 0.55 del .fig); la base va entera. */
+private const val GUIDE_ALPHA = 0.55f
 
 /** Alto de la gráfica para un alto de rejilla dado (el Figma mide la rejilla: 132 en M4, 165 en el detalle). */
 fun hbLineChartHeight(grid: Dp): Dp = grid + TOP_INSET + BOTTOM_INSET + X_LABEL_GAP + X_LABEL_HEIGHT

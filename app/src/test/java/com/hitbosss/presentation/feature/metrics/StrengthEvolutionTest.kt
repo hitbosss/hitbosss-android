@@ -35,7 +35,7 @@ class StrengthEvolutionTest {
 
     @Test
     fun `mes con las filas de la mas reciente a la mas antigua y la variacion con la anterior aunque sea de otro mes`() {
-        val summary = StrengthEvolution.summary(june.shuffled(), EvolutionPeriod.containing(EvolutionRange.Month, day(6, 30)), zone)
+        val summary = StrengthEvolution.summary(june.shuffled(), EvolutionPeriod.containing(EvolutionRange.Month, day(6, 30)), zone, TrendRule.strength(null))
 
         assertEquals(listOf(180.0, 175.0, 172.5, 170.0, 165.0), summary.records.map { it.mark.weightKg })
         assertEquals(listOf(5.0, 2.5, 2.5, 5.0, 5.0), summary.records.map { it.delta })
@@ -47,7 +47,7 @@ class StrengthEvolutionTest {
     @Test
     fun `la primera marca de todas no tiene variacion y una bajada es negativa`() {
         val marks = listOf(mark(day(6, 1), 100.0, id = 1), mark(day(6, 2), 97.5, id = 2))
-        val summary = StrengthEvolution.summary(marks, EvolutionPeriod.containing(EvolutionRange.Week, day(6, 2)), zone)
+        val summary = StrengthEvolution.summary(marks, EvolutionPeriod.containing(EvolutionRange.Week, day(6, 2)), zone, TrendRule.strength(null))
 
         assertEquals(listOf(-2.5, null), summary.records.map { it.delta })
     }
@@ -59,7 +59,7 @@ class StrengthEvolutionTest {
             mark(day(6, 8), 120.0, hit = 7, hour = 18),
             mark(day(6, 9), 118.0, id = 2),
         )
-        val summary = StrengthEvolution.summary(marks, EvolutionPeriod.containing(EvolutionRange.Week, day(6, 8)), zone)
+        val summary = StrengthEvolution.summary(marks, EvolutionPeriod.containing(EvolutionRange.Week, day(6, 8)), zone, TrendRule.strength(null))
 
         assertEquals(3, summary.count)
         assertEquals(2, summary.points.size)
@@ -72,18 +72,18 @@ class StrengthEvolutionTest {
 
     @Test
     fun `seis meses y año pintan la mejor marca de cada mes`() {
-        val year = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.Year, day(6, 30)), zone)
+        val year = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.Year, day(6, 30)), zone, TrendRule.strength(null))
         assertEquals(listOf(160.0, 180.0), year.points.map { it.value })
         assertEquals(listOf(4f / 11, 5f / 11), year.points.map { it.x })
 
-        val half = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.HalfYear, day(6, 30)), zone)
+        val half = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.HalfYear, day(6, 30)), zone, TrendRule.strength(null))
         assertEquals(listOf(4f / 5, 1f), half.points.map { it.x })
         assertEquals(6, half.count)
     }
 
     @Test
     fun `periodo sin marcas`() {
-        val summary = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.Month, day(3, 1)), zone)
+        val summary = StrengthEvolution.summary(june, EvolutionPeriod.containing(EvolutionRange.Month, day(3, 1)), zone, TrendRule.strength(null))
 
         assertNull(summary.best)
         assertEquals(0, summary.count)

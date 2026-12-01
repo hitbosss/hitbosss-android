@@ -22,6 +22,8 @@ class StrengthDataTest {
     /** Miércoles 10 jun 2026: semana del lunes 8 al domingo 14; la anterior, del 1 al 7. */
     private val today = LocalDate.of(2026, 6, 10)
 
+    private val noGoal = TrendRule.strength(null)
+
     private fun mark(date: LocalDate, weight: Double, hit: Boolean = false, hour: Int = 12) =
         StrengthMark(weight, date.atStartOfDay(zone).toEpochSecond() + hour * 3600L, hit)
 
@@ -119,7 +121,7 @@ class StrengthDataTest {
             mark(monday.minusDays(3), 121.0),
             mark(monday.minusDays(14), 130.0),
         )
-        val model = StrengthEvolutionModel.of(marks, StrengthRange.Week, today, zone)
+        val model = StrengthEvolutionModel.of(marks, StrengthRange.Week, today, zone, noGoal)
         assertEquals(monday, model.current.period.start)
         assertEquals(125.0, model.current.best!!, 1e-9)
         assertEquals(122.5, model.previous.best!!, 1e-9)
@@ -131,13 +133,13 @@ class StrengthDataTest {
     @Test
     fun `variacion negativa`() {
         val monday = LocalDate.of(2026, 6, 8)
-        val model = StrengthEvolutionModel.of(listOf(mark(monday, 120.0), mark(monday.minusDays(2), 125.0)), StrengthRange.Week, today, zone)
+        val model = StrengthEvolutionModel.of(listOf(mark(monday, 120.0), mark(monday.minusDays(2), 125.0)), StrengthRange.Week, today, zone, noGoal)
         assertEquals(-5.0, model.change!!, 1e-9)
     }
 
     @Test
     fun `sin semana pasada no hay variacion`() {
-        val model = StrengthEvolutionModel.of(listOf(mark(today, 120.0)), StrengthRange.Week, today, zone)
+        val model = StrengthEvolutionModel.of(listOf(mark(today, 120.0)), StrengthRange.Week, today, zone, noGoal)
         assertEquals(120.0, model.current.best!!, 1e-9)
         assertNull(model.previous.best)
         assertNull(model.change)
@@ -145,7 +147,7 @@ class StrengthDataTest {
 
     @Test
     fun `sin marcas esta semana no hay variacion`() {
-        val model = StrengthEvolutionModel.of(listOf(mark(today.minusDays(7), 120.0)), StrengthRange.Week, today, zone)
+        val model = StrengthEvolutionModel.of(listOf(mark(today.minusDays(7), 120.0)), StrengthRange.Week, today, zone, noGoal)
         assertNull(model.current.best)
         assertTrue(model.current.points.isEmpty())
         assertNull(model.change)
@@ -154,7 +156,7 @@ class StrengthDataTest {
     @Test
     fun `mes natural y el anterior`() {
         val marks = listOf(mark(LocalDate.of(2026, 6, 1), 120.0), mark(LocalDate.of(2026, 6, 30), 126.0), mark(LocalDate.of(2026, 5, 20), 121.0))
-        val model = StrengthEvolutionModel.of(marks, StrengthRange.Month, today, zone)
+        val model = StrengthEvolutionModel.of(marks, StrengthRange.Month, today, zone, noGoal)
         assertEquals(LocalDate.of(2026, 6, 1), model.current.period.start)
         assertEquals(listOf(0f, 1f), model.current.points.map { it.x })
         assertEquals(126.0, model.current.best!!, 1e-9)

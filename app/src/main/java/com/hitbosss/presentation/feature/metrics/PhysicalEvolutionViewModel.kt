@@ -206,7 +206,7 @@ class PhysicalEvolutionViewModel @Inject constructor(
             system = system,
             readings = readings,
             goal = goal,
-            summary = Evolution.summary(readings, period),
+            summary = Evolution.summary(readings, period, TrendRule.physical(metric, goal)),
             canGoBack = readings.any { it.date.isBefore(period.start) },
             canGoForward = period.end.isBefore(today),
         )

@@ -336,7 +336,7 @@ internal fun Modifier.detailSurface(): Modifier {
 
 /**
  * Fila de «Registros» (MTF-10.2): fecha «30 jun 2026» a la izquierda; a la derecha el delta con el anterior («−0,2 KG»,
- * verde si baja; si sube («+0,2») o no cambia («0», sin signo), no dibujado: `content/secondary`; sin anterior, sin delta),
+ * «+0,2», «0» sin signo; color de [EvolutionRecord.tone], F15.42: verde o `content/secondary`; sin anterior, sin delta),
  * el valor con 1 decimal («70,4 KG») y el ⋮ con su menú (MTF-11.2). TalkBack lee el registro de una vez y el ⋮ aparte.
  */
 @Composable
@@ -368,8 +368,7 @@ private fun RecordRow(record: EvolutionRecord, unit: String, menuOpen: Boolean, 
         ) {
             HbText(dateText, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
             if (delta != null) {
-                val color = if ((record.delta ?: 0.0) < 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
-                HbText(delta, HbTheme.type.labelSSemiBold, color = color, maxLines = 1)
+                HbText(delta, HbTheme.type.labelSSemiBold, color = (record.tone ?: TrendTone.Neutral).color(), maxLines = 1)
                 Spacer(Modifier.width(HbSpacing.sm))
             }
             HbText(value, HbTheme.type.figureSExtraBold, maxLines = 1)

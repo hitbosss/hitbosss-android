@@ -60,7 +60,7 @@ class PhysicalEvolutionScreenshotTest {
             system = MeasureSystem.Metric,
             readings = list,
             goal = goal,
-            summary = Evolution.summary(list, period),
+            summary = Evolution.summary(list, period, TrendRule.physical(metric, goal)),
             canGoBack = list.any { it.date.isBefore(period.start) },
             canGoForward = period.end.isBefore(today),
         ),

@@ -428,7 +428,7 @@ private fun WeightSplitBox(data: PhysicalData) {
             Modifier.fillMaxWidth().height(SPLIT_BAR_HEIGHT).clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs2),
         ) {
-            listOf(split.fat to colors.contentWarning, split.muscle to colors.contentInfo, split.other to colors.borderStrong)
+            listOf(split.fat to colors.contentWarning, split.muscle to colors.bgBrand, split.other to colors.borderStrong)
                 .filter { it.first > 0f }
                 .forEach { (weight, color) ->
                     Box(Modifier.weight(weight).height(SPLIT_BAR_HEIGHT).background(color, CircleShape))
@@ -437,7 +437,7 @@ private fun WeightSplitBox(data: PhysicalData) {
         Spacer(Modifier.height(HbSpacing.xs))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
             LegendItem(colors.contentWarning, stringResource(R.string.metrics_split_fat, fat))
-            LegendItem(colors.contentInfo, stringResource(R.string.metrics_split_muscle, muscle))
+            LegendItem(colors.bgBrand, stringResource(R.string.metrics_split_muscle, muscle))
             LegendItem(colors.borderStrong, stringResource(R.string.metrics_split_other))
         }
     }

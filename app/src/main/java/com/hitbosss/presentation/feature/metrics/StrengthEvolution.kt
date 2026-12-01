@@ -8,10 +8,10 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * Fila de «Registros» del detalle de Fuerza (MTS-17.1): la marca (registro o Hit), su día local y la diferencia con la
- * marca anterior en el tiempo, aunque sea de otro período (`null` en la primera de todas).
+ * Fila de «Registros» del detalle de Fuerza (MTS-17.1): la marca (registro o Hit), su día local, la diferencia con la
+ * marca anterior en el tiempo, aunque sea de otro período (`null` en la primera de todas), y su color ([tone], F15.42).
  */
-data class StrengthRecord(val mark: StrengthMark, val date: LocalDate, val delta: Double?) {
+data class StrengthRecord(val mark: StrengthMark, val date: LocalDate, val delta: Double?, val tone: TrendTone? = null) {
     /** Clave estable de la fila (para el menú ⋯): el id del registro o el del Hit. */
     val key: String get() = mark.key
 }
@@ -45,15 +45,15 @@ object StrengthEvolution {
     /**
      * El período [period] de [marks]. Puntos: en Semana y Mes, uno por día con marca (la mejor del día; en el empate gana
      * el Hit) en `x` = día / (días − 1); en 6 meses y Año, uno por mes con marca (la mejor del mes) en `x` = mes /
-     * (meses − 1). Delta de cada fila = su peso − el de la marca anterior.
+     * (meses − 1). Delta de cada fila = su peso − el de la marca anterior; su color, con [rule] (F15.42).
      */
-    fun summary(marks: List<StrengthMark>, period: EvolutionPeriod, zone: ZoneId): StrengthEvolutionSummary {
+    fun summary(marks: List<StrengthMark>, period: EvolutionPeriod, zone: ZoneId, rule: TrendRule): StrengthEvolutionSummary {
         val ordered = sorted(marks)
         val records = ordered.mapIndexedNotNull { index, mark ->
             val date = mark.date(zone)
             if (date !in period) return@mapIndexedNotNull null
             val delta = if (index == 0) null else UploadWeights.sum(mark.weightKg, -ordered[index - 1].weightKg)
-            StrengthRecord(mark, date, delta)
+            StrengthRecord(mark, date, delta, delta?.let { rule.tone(it, mark.weightKg) })
         }.asReversed()
         val inPeriod = records.map { it.mark }
         return StrengthEvolutionSummary(

@@ -83,11 +83,11 @@ private fun EvolutionCard(
     goal: Double?,
     onAction: (ProgressAction) -> Unit,
 ) {
-    val model = remember(metric, data, stats, range) {
+    val model = remember(metric, data, stats, range, goal) {
         val readings = Evolution.readingsOf(
             metric, stats.history[metric].orEmpty(), stats.history[GoalMetric.Weight].orEmpty(), data.weight, stats.zone,
         )
-        EvolutionCardModel.of(readings, range, stats.today)
+        EvolutionCardModel.of(readings, range, stats.today, TrendRule.physical(metric, goal))
     }
     val locale = hbResourceLocale()
     val unit = metricUnit(metric, data.system)
@@ -125,7 +125,7 @@ private fun EvolutionCard(
             StatBox(stringResource(currentLabel), model.current.average, unit, Modifier.weight(1f), large = true)
             StatBox(stringResource(previousLabel), model.previous.average, unit, Modifier.weight(1f), large = true)
         }
-        model.change?.let { EvolutionTrend(it, range, metricUnit(metric, data.system).uppercase(locale)) }
+        model.change?.let { EvolutionTrend(it, model.trend ?: TrendTone.Neutral, range, metricUnit(metric, data.system).uppercase(locale)) }
         HbButton(
             text = stringResource(R.string.metrics_evolution_add_record),
             onClick = { onAction(ProgressAction.OpenRecord(metric)) },
@@ -136,11 +136,11 @@ private fun EvolutionCard(
 }
 
 /**
- * Línea de tendencia (M4): flecha de 16 y «Has perdido {x} KG esta semana» (Body/S/SemiBold) en verde (lo dibujado); ganancia y sin cambio, no
- * dibujados, en `content/secondary` (subir no es malo con todos los objetivos: Pregunta 11).
+ * Línea de tendencia (M4): flecha de 16 y «Has perdido {x} KG esta semana» (Body/S/SemiBold) en el color de [tone]
+ * (F15.42: verde si acerca al objetivo, o va en el sentido bueno de la métrica sin objetivo; si no, `content/secondary`).
  */
 @Composable
-private fun EvolutionTrend(change: Double, range: EvolutionRange, unit: String) {
+private fun EvolutionTrend(change: Double, tone: TrendTone, range: EvolutionRange, unit: String) {
     val locale = hbResourceLocale()
     val month = range == EvolutionRange.Month
     val amount = formatMetricValue(abs(change), locale)
@@ -153,7 +153,7 @@ private fun EvolutionTrend(change: Double, range: EvolutionRange, unit: String) 
         ) to HbIcons.TrendingUp
         else -> stringResource(if (month) R.string.metrics_evolution_same_month else R.string.metrics_evolution_same_week) to null
     }
-    val color = if (change < 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
+    val color = tone.color()
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(TREND_ICON))

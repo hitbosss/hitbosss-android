@@ -139,7 +139,7 @@ private fun StrengthGoalBox(
                 percent = progress.percent,
                 progress = progress.progress,
                 remaining = progress.remaining?.let { formatWeightValue(it, locale) },
-                barColor = HbTheme.colors.contentBrand,
+                barColor = HbTheme.colors.bgBrand,
             )
         }
         GoalHistoryToggle(expanded = expanded, onClick = { onAction(StrengthAction.ToggleGoalHistory) })
@@ -365,8 +365,8 @@ internal fun StrengthEvolutionCard(
     onAction: (StrengthAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = remember(content.marks, range, content.today, content.zone) {
-        StrengthEvolutionModel.of(content.marks, range, content.today, content.zone)
+    val model = remember(content.marks, range, content.today, content.zone, goal) {
+        StrengthEvolutionModel.of(content.marks, range, content.today, content.zone, TrendRule.strength(goal))
     }
     val unit = weightSymbol(content.system)
     PhysicalCardFrame(
@@ -407,7 +407,7 @@ internal fun StrengthEvolutionCard(
             StatBox(stringResource(currentLabel), model.current.best, unit, Modifier.weight(1f), large = true, format = ::formatWeightValue)
             StatBox(stringResource(previousLabel), model.previous.best, unit, Modifier.weight(1f), large = true, format = ::formatWeightValue)
         }
-        model.change?.let { StrengthTrend(it, range, unit) }
+        model.change?.let { StrengthTrend(it, model.trend ?: TrendTone.Neutral, range, unit) }
         HbButton(
             text = stringResource(R.string.metrics_evolution_add_record),
             onClick = { onAction(StrengthAction.AddRecord) },
@@ -418,11 +418,11 @@ internal fun StrengthEvolutionCard(
 }
 
 /**
- * Variación entre los dos períodos: «Has subido {n} KG respecto a la semana pasada» en verde (lo dibujado); bajada y sin
- * cambio, no dibujados (P9), en `content/secondary`.
+ * Variación entre los dos períodos: «Has subido {n} KG respecto a la semana pasada» en el color de [tone] (F15.42:
+ * verde si acerca al objetivo, o sube sin objetivo; si no, `content/secondary`).
  */
 @Composable
-private fun StrengthTrend(change: Double, range: StrengthRange, unit: String) {
+private fun StrengthTrend(change: Double, tone: TrendTone, range: StrengthRange, unit: String) {
     val locale = hbResourceLocale()
     val month = range == StrengthRange.Month
     val amount = formatWeightValue(abs(change), locale)
@@ -436,7 +436,7 @@ private fun StrengthTrend(change: Double, range: StrengthRange, unit: String) {
         ) to HbIcons.TrendingDown
         else -> stringResource(if (month) R.string.metrics_strength_same_month else R.string.metrics_strength_same_week) to null
     }
-    val color = if (change > 0.0) HbTheme.colors.contentSuccess else HbTheme.colors.contentSecondary
+    val color = tone.color()
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(TREND_ICON))

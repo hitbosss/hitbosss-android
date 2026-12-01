@@ -279,14 +279,13 @@ private fun StrengthDetail(
 
 /**
  * Fila de «Registros» (`HbStrengthRecordRow`, MTS-17.1): fecha «30 jun 2026» a la izquierda; a la derecha la variación
- * con la marca anterior («+5 KG» en verde; bajada, no dibujada en Fuerza: en `content/error`, P27; sin cambio, «0 KG» en
- * `content/secondary`; la primera de todas, sin variación), el peso («180 KG») y el ⋯ con su menú. TalkBack lee la fila
+ * con la marca anterior («+5 KG», «0 KG»; color de [StrengthRecord.tone], F15.42: verde o `content/secondary`, nunca
+ * rojo; la primera de todas, sin variación), el peso («180 KG») y el ⋯ con su menú. TalkBack lee la fila
  * de una vez y el ⋯ aparte.
  */
 @Composable
 private fun StrengthRecordRow(record: StrengthRecord, unit: String, menuOpen: Boolean, onAction: (StrengthEvolutionAction) -> Unit) {
     val locale = hbResourceLocale()
-    val colors = HbTheme.colors
     val dateText = recordDate(record.date)
     val value = stringResource(R.string.metrics_goal_value, formatWeightValue(record.mark.weightKg, locale), unit)
     val delta = record.delta?.let {
@@ -313,13 +312,7 @@ private fun StrengthRecordRow(record: StrengthRecord, unit: String, menuOpen: Bo
         ) {
             HbText(dateText, HbTheme.type.bodyM, Modifier.weight(1f), maxLines = 1)
             if (delta != null) {
-                val change = record.delta ?: 0.0
-                val color = when {
-                    change > 0.0 -> colors.contentSuccess
-                    change < 0.0 -> colors.contentError
-                    else -> colors.contentSecondary
-                }
-                HbText(delta, HbTheme.type.labelSSemiBold, color = color, maxLines = 1)
+                HbText(delta, HbTheme.type.labelSSemiBold, color = (record.tone ?: TrendTone.Neutral).color(), maxLines = 1)
                 Spacer(Modifier.width(HbSpacing.sm))
             }
             HbText(value, HbTheme.type.figureSExtraBold, maxLines = 1)

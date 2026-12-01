@@ -19,6 +19,8 @@ class PhysicalEvolutionTest {
 
     private val madrid = ZoneId.of("Europe/Madrid")
 
+    private val noGoal = TrendRule.physical(GoalMetric.Weight, null)
+
     private fun at(y: Int, m: Int, d: Int, h: Int = 12, zone: ZoneId = madrid) =
         LocalDateTime.of(y, m, d, h, 0).atZone(zone).toEpochSecond()
 
@@ -99,7 +101,7 @@ class PhysicalEvolutionTest {
         val list = readings(late to 70.0)
         assertEquals(LocalDate.of(2026, 6, 15), list.single().date)
         val week = EvolutionPeriod.containing(EvolutionRange.Week, LocalDate.of(2026, 6, 9))
-        assertEquals(0, Evolution.summary(list, week).count)
+        assertEquals(0, Evolution.summary(list, week, noGoal).count)
     }
 
     @Test
@@ -128,7 +130,7 @@ class PhysicalEvolutionTest {
             at(2026, 6, 11) to 70.6, // jueves
             at(2026, 6, 12) to 71.0, // viernes
         )
-        val week = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Week, LocalDate.of(2026, 6, 12)))
+        val week = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Week, LocalDate.of(2026, 6, 12)), noGoal)
         assertEquals(5, week.count)
         // Media de 72,6 · 70,6 · 70,6 · 71,0 (sin la primera del martes).
         assertEquals((72.6 + 70.6 + 70.6 + 71.0) / 4, week.average!!, 1e-9)
@@ -139,7 +141,7 @@ class PhysicalEvolutionTest {
     @Test
     fun `semana sin datos`() {
         val list = readings(at(2026, 6, 1) to 72.0)
-        val week = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Week, LocalDate.of(2026, 6, 9)))
+        val week = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Week, LocalDate.of(2026, 6, 9)), noGoal)
         assertNull(week.average)
         assertEquals(0, week.count)
         assertTrue(week.records.isEmpty())
@@ -148,14 +150,14 @@ class PhysicalEvolutionTest {
 
     @Test
     fun `sin ningun registro`() {
-        val month = Evolution.summary(emptyList(), EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 9)))
+        val month = Evolution.summary(emptyList(), EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 9)), noGoal)
         assertEquals(EvolutionSummary(month.period, null, 0, emptyList(), emptyList()), month)
     }
 
     @Test
     fun `un solo dato`() {
         val list = readings(at(2026, 6, 30) to 70.4)
-        val month = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 30)))
+        val month = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 30)), noGoal)
         assertEquals(70.4, month.average!!, 1e-9)
         assertEquals(1, month.count)
         assertNull(month.records.single().delta)
@@ -175,7 +177,7 @@ class PhysicalEvolutionTest {
             at(2026, 6, 30) to 70.4,
             at(2026, 7, 2) to 70.0, // fuera del mes
         )
-        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)))
+        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)), noGoal)
         assertEquals(5, june.count)
         assertEquals(listOf(30, 25, 20, 15, 10), june.records.map { it.reading.date.dayOfMonth })
         assertEquals(listOf(-0.2, -0.2, -0.2, -0.4, -0.7), june.records.map { it.delta })
@@ -188,14 +190,14 @@ class PhysicalEvolutionTest {
     fun `el delta se calcula con las cifras que se pintan`() {
         // 70,24 se pinta 70,2 y 70,56 se pinta 70,6: −0,4 (MTF-11.4), no −0,32.
         val list = readings(at(2026, 6, 10) to 70.56, at(2026, 6, 12) to 70.24)
-        val records = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1))).records
+        val records = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)), noGoal).records
         assertEquals(-0.4, records.first().delta!!, 1e-9)
     }
 
     @Test
     fun `dos registros el mismo dia cuentan los dos pero la media usa el ultimo`() {
         val list = readings(at(2026, 6, 10, 8) to 71.0, at(2026, 6, 10, 21) to 70.0)
-        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)))
+        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)), noGoal)
         assertEquals(2, june.count)
         assertEquals(70.0, june.average!!, 1e-9)
         assertEquals(-1.0, june.records.first().delta!!, 1e-9)
@@ -212,7 +214,7 @@ class PhysicalEvolutionTest {
             at(2026, 3, 10) to 72.0,
             at(2026, 6, 30) to 70.4,
         )
-        val half = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.HalfYear, LocalDate.of(2026, 6, 30)))
+        val half = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.HalfYear, LocalDate.of(2026, 6, 30)), noGoal)
         assertEquals(4, half.count)
         assertEquals(listOf(0f, 2 / 5f, 1f), half.points.map { it.x })
         assertEquals(listOf(73.5, 72.0, 70.4), half.points.map { it.value })
@@ -222,7 +224,7 @@ class PhysicalEvolutionTest {
     @Test
     fun `año con un punto por mes`() {
         val list = readings(at(2025, 12, 31) to 75.0, at(2026, 1, 15) to 74.0, at(2026, 12, 1) to 70.0)
-        val year = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Year, LocalDate.of(2026, 6, 9)))
+        val year = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Year, LocalDate.of(2026, 6, 9)), noGoal)
         assertEquals(2, year.count)
         assertEquals(listOf(0f, 1f), year.points.map { it.x })
         assertEquals(-1.0, year.records.last().delta!!, 1e-9)
@@ -248,7 +250,7 @@ class PhysicalEvolutionTest {
         )
         val list = Evolution.fatReadings(fat, weights, currentWeight = 70.0, zone = madrid)
         list.forEach { assertEquals(20.0, it.value, 1e-9) }
-        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)))
+        val june = Evolution.summary(list, EvolutionPeriod.containing(EvolutionRange.Month, LocalDate.of(2026, 6, 1)), noGoal)
         assertEquals(20.0, june.average!!, 1e-9)
         assertEquals(listOf(0.0, 0.0, 0.0, 0.0), june.records.map { it.delta })
         june.points.forEach { assertEquals(20.0, it.value, 1e-9) }
@@ -280,7 +282,7 @@ class PhysicalEvolutionTest {
             at(2026, 6, 8) to 70.4,
             at(2026, 6, 9) to 69.6,
         )
-        val card = EvolutionCardModel.of(list, EvolutionRange.Week, LocalDate.of(2026, 6, 10))
+        val card = EvolutionCardModel.of(list, EvolutionRange.Week, LocalDate.of(2026, 6, 10), noGoal)
         assertEquals(70.0, card.current.average!!, 1e-9)
         assertEquals(70.1, card.previous.average!!, 1e-9)
         assertEquals(-0.1, card.change!!, 1e-9)
@@ -288,7 +290,7 @@ class PhysicalEvolutionTest {
 
     @Test
     fun `tarjeta sin semana pasada no da cambio`() {
-        val card = EvolutionCardModel.of(readings(at(2026, 6, 9) to 70.0), EvolutionRange.Week, LocalDate.of(2026, 6, 10))
+        val card = EvolutionCardModel.of(readings(at(2026, 6, 9) to 70.0), EvolutionRange.Week, LocalDate.of(2026, 6, 10), noGoal)
         assertNull(card.previous.average)
         assertNull(card.change)
     }
@@ -296,7 +298,7 @@ class PhysicalEvolutionTest {
     @Test
     fun `tarjeta del mes compara con el mes anterior`() {
         val list = readings(at(2026, 5, 20) to 71.0, at(2026, 6, 3) to 71.5)
-        val card = EvolutionCardModel.of(list, EvolutionRange.Month, LocalDate.of(2026, 6, 10))
+        val card = EvolutionCardModel.of(list, EvolutionRange.Month, LocalDate.of(2026, 6, 10), noGoal)
         assertEquals(0.5, card.change!!, 1e-9)
         assertEquals(LocalDate.of(2026, 5, 1), card.previous.period.start)
     }

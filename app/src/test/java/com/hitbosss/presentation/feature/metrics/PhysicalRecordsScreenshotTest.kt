@@ -77,7 +77,7 @@ class PhysicalRecordsScreenshotTest {
                 system = MeasureSystem.Metric,
                 readings = list,
                 goal = 75.0,
-                summary = Evolution.summary(list, period),
+                summary = Evolution.summary(list, period, TrendRule.physical(metric, 75.0)),
                 canGoBack = true,
                 canGoForward = false,
             ),

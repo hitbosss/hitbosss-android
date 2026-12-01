@@ -120,6 +120,7 @@ private fun GoalProgressBox(metric: GoalMetric, system: MeasureSystem, progress:
         progress = progress.progress,
         remaining = progress.remaining?.let { formatMetricValue(it, locale) },
         barColor = goalColor(metric),
+        // Texto en content/brand (contraste AA en oscuro); la barra, en bg/brand.
         progressLabelColor = if (metric == GoalMetric.Muscle) HbTheme.colors.contentBrand else HbTheme.colors.contentPrimary,
     )
 }
@@ -226,7 +227,7 @@ internal fun GoalHistoryToggle(expanded: Boolean, onClick: () -> Unit) {
         Icon(
             painter = painterResource(if (expanded) HbIcons.KeyboardArrowUp else HbIcons.KeyboardArrowDown),
             contentDescription = null,
-            tint = HbTheme.colors.contentPrimary,
+            tint = HbTheme.colors.contentSecondary,
             modifier = Modifier.size(TOGGLE_ICON),
         )
     }
@@ -347,12 +348,15 @@ private fun goalUnit(metric: GoalMetric, system: MeasureSystem, locale: Locale):
     GoalMetric.Weight, GoalMetric.Muscle -> weightSymbol(system).uppercase(locale)
 }
 
-/** Color de la barra del objetivo («Convenciones del área»): azul, ocre y rojo ladrillo. */
+/**
+ * Color de la barra del objetivo («Convenciones del área»): azul, ocre y rojo de marca (músculo unificado en
+ * `bg/brand`, F15.42: `content/brand` en oscuro es rosa).
+ */
 @Composable
 private fun goalColor(metric: GoalMetric): Color = when (metric) {
     GoalMetric.Weight -> HbTheme.colors.contentInfo
     GoalMetric.Fat -> HbTheme.colors.contentWarning
-    GoalMetric.Muscle -> HbTheme.colors.contentError
+    GoalMetric.Muscle -> HbTheme.colors.bgBrand
 }
 
 /** Medidas del marco MTF-03.1 / 06.2 (en dp). */

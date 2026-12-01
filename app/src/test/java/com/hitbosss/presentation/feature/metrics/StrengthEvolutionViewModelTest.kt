@@ -111,6 +111,16 @@ class StrengthEvolutionViewModelTest {
     }
 
     @Test
+    fun `el color de cada variacion sigue al objetivo activo`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { evolution = { Result.success(marks()) } }
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info(system = "imperial"))))
+        advanceUntilIdle()
+        // 172,5 → 175 → 180 con objetivo 135: subir aleja, gris (sin objetivo serían verdes).
+        assertEquals(listOf(180.0, 175.0, 172.5), vm.loaded.summary.records.map { it.mark.weightKg })
+        assertEquals(listOf(TrendTone.Neutral, TrendTone.Neutral, null), vm.loaded.summary.records.map { it.tone })
+    }
+
+    @Test
     fun `si falla el objetivo no hay linea y si falla la evolucion falla la pantalla`() = runTest(dispatcher) {
         val metrics = FakeStrengthMetrics().apply {
             evolution = { Result.success(marks()) }
