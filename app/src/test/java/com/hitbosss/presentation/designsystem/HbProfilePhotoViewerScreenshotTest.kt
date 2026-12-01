@@ -50,8 +50,11 @@ class HbProfilePhotoViewerScreenshotTest {
     private fun capture(insets: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             // La pantalla de debajo (clara u oscura según el tema), tapada entera por el visor.
-            HbTheme { Box(Modifier.fillMaxSize().background(HbTheme.colors.bgCanvas)) }
-            content()
+            // El visor, dentro del tema de la app (su fondo `bg/media` sale del tema claro u oscuro).
+            HbTheme {
+                Box(Modifier.fillMaxSize().background(HbTheme.colors.bgCanvas))
+                content()
+            }
         }
         compose.waitForIdle()
         if (insets) {

@@ -121,6 +121,7 @@ internal fun CheckWeightSheet(
 
 @Composable
 private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitVideo) {
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val label = stringResource(if (video.isPlaying) R.string.hit_detail_pause else R.string.hit_detail_play)
@@ -129,7 +130,7 @@ private fun WeighInVideo(weighIn: ClosedFloatingPointRange<Double>?, video: HitV
             Modifier
                 .size(VIDEO_WIDTH, VIDEO_HEIGHT)
                 .clip(shape)
-                .background(colors.bgMedia)
+                .background(media)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

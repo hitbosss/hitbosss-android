@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -72,6 +73,8 @@ fun HbTrimTimeline(
     onLiftStartChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Fondo de la tira y agarre de las asas: `bg/media` del tema de la app (F15.40); el resto, siempre oscuro.
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val start by rememberUpdatedState(trimStart)
@@ -82,7 +85,7 @@ fun HbTrimTimeline(
             modifier
                 .fillMaxWidth()
                 .height(HEIGHT)
-                .background(colors.bgMedia, RoundedCornerShape(HbRadius.sm))
+                .background(media, RoundedCornerShape(HbRadius.sm))
                 .padding(INSET)
                 .testTag("trim_timeline"),
         ) {
@@ -98,7 +101,7 @@ fun HbTrimTimeline(
             val innerShape = RoundedCornerShape(HbRadius.xs)
 
             // Miniaturas.
-            Box(Modifier.fillMaxSize().clip(innerShape).background(if (frames.isEmpty()) colors.bgMuted else colors.bgMedia)) {
+            Box(Modifier.fillMaxSize().clip(innerShape).background(if (frames.isEmpty()) colors.bgMuted else media)) {
                 if (frames.isNotEmpty()) {
                     // Fotogramas separados por 2 (.fig): entre ellos se ve el fondo de la tira.
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs3)) {
@@ -125,6 +128,7 @@ fun HbTrimTimeline(
             Handle(
                 x = startX,
                 leading = true,
+                grip = media,
                 label = startLabel,
                 tag = "trim_start",
                 onDrag = { onTrimStartChange(start + seconds(it)) },
@@ -133,6 +137,7 @@ fun HbTrimTimeline(
             Handle(
                 x = endX - handlePx,
                 leading = false,
+                grip = media,
                 label = endLabel,
                 tag = "trim_end",
                 onDrag = { onTrimEndChange(end + seconds(it)) },
@@ -152,6 +157,7 @@ fun HbTrimTimeline(
 private fun Handle(
     x: Float,
     leading: Boolean,
+    grip: Color,
     label: String,
     tag: String,
     onDrag: (Float) -> Unit,
@@ -195,7 +201,7 @@ private fun Handle(
                 .background(colors.contentPrimary, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(GRIP_WIDTH, GRIP_HEIGHT).background(colors.bgMedia, CircleShape))
+            Box(Modifier.size(GRIP_WIDTH, GRIP_HEIGHT).background(grip, CircleShape))
         }
     }
 }

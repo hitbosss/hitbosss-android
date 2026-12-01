@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -81,8 +82,8 @@ enum class HbPhotoViewerOrigin { Ranking, Profile }
 
 /**
  * Foto de perfil a pantalla completa (ds-content.md 7.06), en su propia ventana (`Dialog` a sangre): tapa la barra
- * de pestañas, el fondo `bg/canvas` (#111111) llega detrás de las barras del sistema, que pasan a iconos claros, y
- * siempre en oscuro (B9: `HbTheme(darkTheme = true)`). Ábrelo solo si hay foto (sin foto, tocar las iniciales no abre
+ * de pestañas, el fondo `bg/media` del tema de la app (F15.40) llega detrás de las barras del sistema, que pasan a
+ * iconos claros, y siempre en oscuro (B9: `HbTheme(darkTheme = true)`). Ábrelo solo si hay foto (sin foto, tocar las iniciales no abre
  * nada: B8).
  *
  * - **Ranking**: foto circular de 296 con 10 de separación y el anillo de 2 del puesto ([ring], el del Avatar: Ø 320),
@@ -124,8 +125,9 @@ fun HbProfilePhotoViewer(
         ),
     ) {
         ViewerWindow()
+        val media = HbTheme.colors.bgMedia
         HbTheme(darkTheme = true) {
-            ViewerContent(photoUrl, origin, onClose, modifier, username, detail, ring, onViewProfile)
+            ViewerContent(photoUrl, origin, onClose, modifier, username, detail, ring, onViewProfile, media)
         }
     }
 }
@@ -158,6 +160,7 @@ private fun ViewerContent(
     detail: String?,
     ring: HbAvatarRing,
     onViewProfile: (() -> Unit)?,
+    background: Color,
 ) {
     val colors = HbTheme.colors
     val opening = remember { Animatable(0f) }
@@ -175,7 +178,7 @@ private fun ViewerContent(
             Modifier
                 .matchParentSize()
                 .graphicsLayer { alpha = opening.value * backdropAlpha(offset.floatValue, heightPx) }
-                .background(colors.bgCanvas),
+                .background(background),
         )
         Column(
             Modifier
@@ -396,9 +399,12 @@ private const val EXIT_MS = 150
 @Preview(name = "Ranking · oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun HbProfilePhotoViewerRankingPreview() {
-    HbTheme(darkTheme = true) {
-        val detail = "ES · #1 · ${stringResource(R.string.exercise_squat)}"
-        ViewerContent("", HbPhotoViewerOrigin.Ranking, {}, Modifier, "tomas_rey", detail, HbAvatarRing.Gold) {}
+    HbTheme {
+        val media = HbTheme.colors.bgMedia
+        HbTheme(darkTheme = true) {
+            val detail = "ES · #1 · ${stringResource(R.string.exercise_squat)}"
+            ViewerContent("", HbPhotoViewerOrigin.Ranking, {}, Modifier, "tomas_rey", detail, HbAvatarRing.Gold, {}, media)
+        }
     }
 }
 
@@ -406,7 +412,10 @@ private fun HbProfilePhotoViewerRankingPreview() {
 @Preview(name = "Perfil · oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun HbProfilePhotoViewerProfilePreview() {
-    HbTheme(darkTheme = true) {
-        ViewerContent("", HbPhotoViewerOrigin.Profile, {}, Modifier, "tomas_rey", null, HbAvatarRing.None, null)
+    HbTheme {
+        val media = HbTheme.colors.bgMedia
+        HbTheme(darkTheme = true) {
+            ViewerContent("", HbPhotoViewerOrigin.Profile, {}, Modifier, "tomas_rey", null, HbAvatarRing.None, null, media)
+        }
     }
 }

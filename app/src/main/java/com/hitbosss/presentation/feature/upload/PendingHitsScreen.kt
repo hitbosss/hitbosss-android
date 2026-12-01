@@ -266,6 +266,7 @@ private fun EmptyPending() {
  */
 @Composable
 private fun PendingHitPlayer(row: PendingHitRow, video: HitVideo, onClose: () -> Unit) {
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         HbSystemBars(style = HbStatusBarStyle.Light, navigationBarStyle = HbStatusBarStyle.Light)
         val colors = HbTheme.colors
@@ -273,7 +274,7 @@ private fun PendingHitPlayer(row: PendingHitRow, video: HitVideo, onClose: () ->
         Box(
             Modifier
                 .fillMaxSize()
-                .background(colors.bgCanvas)
+                .background(media)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

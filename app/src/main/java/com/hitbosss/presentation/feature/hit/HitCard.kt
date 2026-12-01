@@ -162,9 +162,7 @@ private fun Modifier.resultBorder(): Modifier {
 @Composable
 internal fun HitCardEmpty(modifier: Modifier = Modifier, width: Dp = HIT_CARD_WIDTH) {
     Column(modifier.width(width).clip(RoundedCornerShape(HbRadius.md))) {
-        HbTheme(darkTheme = true) {
-            Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT).background(HbTheme.colors.bgCanvas))
-        }
+        Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_ASPECT).background(HbTheme.colors.bgMedia))
         Column(Modifier.resultBorder()) {
             Box(Modifier.fillMaxWidth().height(FIGURES_HEIGHT).background(HbTheme.colors.bgSurface))
             Box(Modifier.fillMaxWidth().height(FOOTER_HEIGHT).background(HbTheme.colors.bgSubtle))
@@ -172,9 +170,10 @@ internal fun HitCardEmpty(modifier: Modifier = Modifier, width: Dp = HIT_CARD_WI
     }
 }
 
-/** El vídeo con lo que lleva encima, siempre en oscuro. */
+/** El vídeo con lo que lleva encima, siempre en oscuro; el fondo, `bg/media` del tema de la app. */
 @Composable
 private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> Unit, onShare: () -> Unit, onReport: () -> Unit) {
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val playLabel = stringResource(if (video?.isPlaying == true) R.string.hit_detail_pause else R.string.hit_detail_play)
@@ -182,7 +181,7 @@ private fun HitVideoArea(hit: HitDetail, video: HitVideo?, onCheckWeight: () -> 
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .background(colors.bgCanvas)
+                .background(media)
                 .then(
                     if (video != null && !video.isLoading && !video.failed) {
                         Modifier.clickable(

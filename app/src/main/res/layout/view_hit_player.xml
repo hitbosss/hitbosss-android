@@ -3,6 +3,7 @@
   PlayerView con TextureView (no SurfaceView) para que el vídeo:
   - se componga en la jerarquía de vistas (permite el crossfade con alpha, igual que iOS)
   - respete las esquinas redondeadas del contenedor
+  Obturador transparente: antes del primer fotograma se ve el fondo `bg/media` del contenedor (sigue al tema).
 -->
 <androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -13,5 +14,5 @@
     app:auto_show="false"
     app:hide_on_touch="true"
     app:resize_mode="fit"
-    app:shutter_background_color="@android:color/black"
+    app:shutter_background_color="@android:color/transparent"
     app:show_buffering="never" />

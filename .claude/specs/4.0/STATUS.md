@@ -144,7 +144,7 @@
 | F15.37 | HitPoints con 2 decimales en toda la app y «Press de banca» | F15.35 | done | José (2026-11-30). `tasks/F15.md` |
 | F15.38 | Ver Hit con letra muy grande (200 %) | F15.37 | done | Revisiones de F15.37. `tasks/F15.md` |
 | F15.39 | Oscuro: fondos y tarjetas como resuelven las variables del Figma | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
-| F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
+| F15.40 | Fondo de vídeo y foto: un solo token (`bgMedia`) | — | done | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.41 | Colores menores: Material que se cuela e incoherencias | F15.39 | todo | José (2026-12-01), auditoría de colores. `tasks/F15.md` |
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | todo | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -441,6 +441,7 @@ punto 10).
 - F15.32 (Perfil, .fig): lista de Progreso rediseñada en 02.2/08.2 (tarjeta por ejercicio, mejora en rojo, objetivo por ejercicio que el API no trae — H9/Q12; pendiente de José); flecha atrás del perfil de otro a 16 vs 8; enlace de solo lectura en `content/tertiary`; franja de pestañas `bg/surface` en oscuro. Tabla en `tasks/F15.md`.
 - F15.33 (Ajustes, .fig): icono de la nota de la calculadora (nodo 16, PDF 20); Toast a 40/24 del borde (09.4/17.4); frase «No hace falta elegir ejercicio» (la app tiene selector, D5); icono del fantasma Fotos en oscuro más fuerte que los bordes. Los PDF de Scope/Ajustes son anteriores al .fig.
 - F15.38: Ver Hit con letra > 130 %: «Ver perfil» y ⋯ bajan a una segunda fila de la barra; HbSectionHeader pone la meta bajo el título si no caben (sin Figma).
+- F15.40: el marco claro de Revisar Hit (14412:480746) resuelve `bg/media` a #2B2B2B (modo oscuro forzado en el marco; el «Vídeo» usa `grey/700` directo). Por decisión de José (2026-12-01) la app usa `bgMedia` del tema: #111111 en claro, #2B2B2B en oscuro.
 ## Inglés por revisar (GA-COPY)
 
 Lista completa (F9.3, 2026-11-25; al día con F15 en F15.fix-1, 2026-11-29): **[`copy-review.md`](copy-review.md)**.
@@ -1761,3 +1762,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-11-30 | F15.37 done (2 vueltas: el encogido de cifras de Ver Hit cortaba la etiqueta). 3491/3491. Nueva F15.38 (Ver Hit al 200 %). |
 | 2026-11-30 | F15.38 done (2 vueltas: al 100 % un nombre largo bajaba «Ver perfil»; intrínsecas de HbSectionHeader). 3505/3505. |
 | 2026-12-01 | F15.39 done. Revisión APROBADA. 3505/3505; 147 capturas oscuras regrabadas. En oscuro `border/default` (#2B2B2B) no se ve sobre `bg/subtle` (rayas de sección de Métricas, bordes Flat): como el .fig. |
+| 2026-12-01 | F15.40 done. Revisión APROBADA (1 menor: KDoc largo). 3505/3505. Fondo detrás de vídeo/foto = `bgMedia` del tema en todas las pantallas; obturador de ExoPlayer transparente (todos los contenedores pintan `bgMedia`). |

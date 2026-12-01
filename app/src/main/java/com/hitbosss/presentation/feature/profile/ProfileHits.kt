@@ -321,6 +321,7 @@ fun HbHitThumbnail(
             .semantics { contentDescription = description },
     ) {
         Column(Modifier.clearAndSetSemantics { }) {
+            val media = HbTheme.colors.bgMedia
             HbTheme(darkTheme = false) {
                 val shape = RoundedCornerShape(HbRadius.xs)
                 Box(
@@ -328,7 +329,7 @@ fun HbHitThumbnail(
                         .fillMaxWidth()
                         .aspectRatio(THUMBNAIL_RATIO)
                         .clip(shape)
-                        .background(HbTheme.colors.bgInverse),
+                        .background(media),
                 ) {
                     if (videoUrl != null) HbHitVideoFrame(videoUrl, Modifier.fillMaxSize())
                     Box(Modifier.fillMaxSize().background(ThumbnailScrim))
@@ -340,7 +341,7 @@ fun HbHitThumbnail(
                     HbText(
                         text = weight,
                         style = HbTheme.type.figureSExtraBold,
-                        color = HbTheme.colors.contentInverse,
+                        color = HbTheme.colors.contentOnMedia,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.BottomStart).padding(HbSpacing.xs),

@@ -240,7 +240,7 @@ fun ReviewHitScreen(
     }
 }
 
-/** La previsualización con la capa del visor de Hits, siempre oscura (B9). */
+/** La previsualización con la capa del visor de Hits, siempre oscura (B9); el fondo, `bg/media` del tema de la app. */
 @Composable
 private fun ReviewPreview(
     state: ReviewHitUiState,
@@ -249,13 +249,14 @@ private fun ReviewPreview(
     onCheckWeight: () -> Unit,
     modifier: Modifier,
 ) {
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         val colors = HbTheme.colors
         val playLabel = stringResource(if (video?.isPlaying == true) R.string.hit_detail_pause else R.string.hit_detail_play)
         Box(
             modifier
                 .clip(RoundedCornerShape(HbRadius.md))
-                .background(colors.bgMedia)
+                .background(media)
                 .then(
                     if (video != null && !video.isLoading && !video.failed) {
                         Modifier.clickable(

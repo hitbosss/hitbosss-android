@@ -147,23 +147,22 @@ private fun Intro(sport: Sport, exerciseName: String, @StringRes description: In
 }
 
 /**
- * Tarjeta del vídeo tutorial: 16:9 a todo el ancho, radio 12, siempre oscura (negra en claro; `bg/surface` oscuro sobre
- * el lienzo negro del modo oscuro, para que se vea su borde), con el botón ▷ del DS (Primary L, círculo de 48) y
- * «Vídeo tutorial» 8 por debajo, centrados. Toda la tarjeta es el botón; sin miniatura, como el Figma (Pregunta 15).
+ * Tarjeta del vídeo tutorial: 16:9 a todo el ancho, radio 12, fondo `bg/media` del tema de la app (F15.40), con el
+ * botón ▷ del DS (Primary L, círculo de 48) y «Vídeo tutorial» 8 por debajo, centrados. Toda la tarjeta es el botón;
+ * sin miniatura, como el Figma (Pregunta 15).
  */
 @Composable
 private fun VideoCard(onClick: () -> Unit) {
-    val outerDark = HbTheme.colors.isDark
+    val media = HbTheme.colors.bgMedia
     val label = stringResource(R.string.settings_guide_video)
     HbTheme(darkTheme = true) {
-        val colors = HbTheme.colors
         val shape = RoundedCornerShape(HbRadius.sm)
         Column(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
                 .clip(shape)
-                .background(if (outerDark) colors.bgSurface else colors.bgCanvas, shape)
+                .background(media, shape)
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .testTag(EXERCISE_GUIDE_VIDEO_TAG),
             verticalArrangement = Arrangement.Center,
@@ -295,17 +294,18 @@ private fun ThresholdLevel.labelRes(): Int = when (this) {
 }
 
 /**
- * El vídeo tutorial a pantalla completa, siempre oscuro (B9): el reproductor de la 3.x (controles de Media3 al tocar,
+ * El vídeo tutorial a pantalla completa, siempre oscuro (B9) sobre `bg/media` del tema de la app: el reproductor de la 3.x (controles de Media3 al tocar,
  * Spinner hasta el primer fotograma) y el botón de cerrar arriba a la izquierda, como el visor de Hits pendientes.
  */
 @Composable
 private fun TutorialPlayer(url: String, onClose: () -> Unit) {
+    val media = HbTheme.colors.bgMedia
     HbTheme(darkTheme = true) {
         HbSystemBars(style = HbStatusBarStyle.Light, navigationBarStyle = HbStatusBarStyle.Light)
         Box(
             Modifier
                 .fillMaxSize()
-                .background(HbTheme.colors.bgCanvas)
+                .background(media)
                 .testTag(EXERCISE_GUIDE_PLAYER_TAG),
         ) {
             VideoPlayer(url = url)

@@ -426,33 +426,31 @@ private fun GenderCard(gender: Gender, selected: Boolean, onClick: () -> Unit, m
             contentScale = ContentScale.Crop,
             colorFilter = if (selected) null else grayscale,
         )
-        // Sobre la foto (oscura en los dos temas): letra blanca, como las piezas siempre oscuras (B9).
-        HbTheme(darkTheme = true) {
-            HbText(
-                stringResource(gender.labelRes),
-                HbTheme.type.displayM,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(GENDER_LABEL_INSET),
-                color = HbTheme.colors.contentPrimary,
-                maxLines = 1,
-            )
-            if (selected) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(HbSpacing.sm)
-                        .size(GENDER_BADGE)
-                        .background(HbTheme.colors.bgBrand, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(HbIcons.Check),
-                        contentDescription = null,
-                        modifier = Modifier.size(GENDER_BADGE_ICON),
-                        tint = HbTheme.colors.contentOnBrand,
-                    )
-                }
+        // Sobre la foto (oscura en los dos temas): letra blanca (`content/on-media`).
+        HbText(
+            stringResource(gender.labelRes),
+            HbTheme.type.displayM,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(GENDER_LABEL_INSET),
+            color = HbTheme.colors.contentOnMedia,
+            maxLines = 1,
+        )
+        if (selected) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(HbSpacing.sm)
+                    .size(GENDER_BADGE)
+                    .background(HbTheme.colors.bgBrand, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(HbIcons.Check),
+                    contentDescription = null,
+                    modifier = Modifier.size(GENDER_BADGE_ICON),
+                    tint = HbTheme.colors.contentOnBrand,
+                )
             }
         }
     }
