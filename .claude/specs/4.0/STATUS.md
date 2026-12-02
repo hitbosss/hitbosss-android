@@ -151,6 +151,11 @@
 | F15.44 | Ranking: la primera vez, Powerhit · Sumatorio (no Crosshit) | F15.43 | done | José (2026-12-01). `tasks/F15.md` |
 | F15.45 | Perfil: puesto Official por deporte desde `officialPositions` (API F6.20) | — | done | RK de disciplina de Mejores marcas desde `UserSummary.officialPositions`; quitado `getOwnOfficialPosition` (B34: una sola llamada). Sin la clave → «—». En el perfil ajeno se carga pero no se pinta (sin tabla en PRF-06.1). Revisión APROBADA |
 | F15.46 | Perfil › Progreso: objetivo de fuerza por ejercicio (API F6.21) | F15.45 | todo | `tasks/F15.md` |
+| F15.47 | Convertir registro en Hit manda `trainingId` | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.48 | Fuerza: Ver/Editar registro con desglose | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.49 | Actualización obligatoria al volver y pantalla del Figma | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.50 | Fotos de progreso: cámara denegada → Ajustes | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -703,6 +708,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
+- Auditoría del .fig (2026-12-02), menores sin tarea: Calculadora y Guía por ejercicio toman el sistema de medida de `getPersonalInfo` y no de `MeasureSystemStore` (sin red, imperial sale en KG: `CalculatorViewModel.kt:37`, `ExerciseGuideViewModel.kt:66`); cromo del perfil a Stories sin la rama `ADD_TO_STORY` de Compartir Hit (latente hasta B26: `ProfileCardSheet.kt:245`); enlace a Hit: solo `HIT_NOT_FOUND` lleva a «Hit no disponible» (SHR-18.2 dice «sin indicar el motivo»; confirmar); B55/Q19 con el texto antiguo de Comprobar peso (código: 0:00→`liftStart`, F15.22). Tareas: F15.47–F15.51.
 - F15.45: el RK de disciplina de «Mejores marcas» sale de `officialPositions` (API F6.20, ya en PRE con develop
   84c0fb1; contrato igual al de `feature/4.0-api`, fixtures de e8d513b). Probar contra PRE que la fila POWERHIT/CROSSHIT
   enseña el puesto (y «—» sin total completo). Sin la clave (API viejo o Docker local sin reconstruir) todo sale «—».
