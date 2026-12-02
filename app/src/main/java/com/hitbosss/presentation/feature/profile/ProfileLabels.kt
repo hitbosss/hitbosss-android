@@ -200,19 +200,17 @@ fun hitDate(epochSeconds: Long, locale: Locale, zone: ZoneId = ZoneId.systemDefa
 fun hitWeightLabel(weight: Weight, locale: Locale): String = formatWeight(weight, locale).uppercase(locale)
 
 /**
- * Pestaña Progreso (C6) ya calculada (marcos Android 02.2 y 08.2 del Figma del 2026-11-28).
+ * Pestaña Progreso (C6) ya calculada (marcos Android 02.2 del Figma del 2026-11-28 y 08.2 del 2026-12-02). La columna
+ * Objetivo va siempre, en mi perfil y en el de otro («-» sin objetivo).
  *
  * @param totalImprovement «414» = suma de las mejoras (`current − first`) de todos los ejercicios, sin signo.
  * @param unit la de las marcas (la de la petición).
  * @param sections una por disciplina con marcas (PowerHIT, CrossHIT), cada una con sus ejercicios en orden de catálogo.
- * @param showGoals leyenda «Objetivo» y columna Objetivo en cada tarjeta («-» sin objetivo). Siempre en mi perfil (02.2);
- *   en el de otro, solo si tiene algún objetivo (08.2 lo dibuja sin ellos).
  */
 data class ProgressUi(
     val totalImprovement: String,
     val unit: WeightUnit,
     val sections: List<ProgressSectionUi>,
-    val showGoals: Boolean,
 ) {
     val rows: List<ProgressRowUi> get() = sections.flatMap { it.rows }
 }
@@ -245,7 +243,7 @@ data class ProgressRowUi(
  * Figma todas usan la misma, ≈297 kg = la mayor marca × 1,1; Q12): la mayor marca actual × 1,1 redondeada hacia arriba
  * a la decena, o el mayor objetivo redondeado igual si queda más allá, para que su marca no se salga de la barra.
  */
-fun progressUi(items: List<ExerciseProgress>, locale: Locale, own: Boolean = true): ProgressUi {
+fun progressUi(items: List<ExerciseProgress>, locale: Locale): ProgressUi {
     val sorted = items.sortedBy { it.exercise.ordinal }
     val unit = sorted.firstOrNull()?.current?.total?.unit ?: WeightUnit.Kg
     val maxCurrent = sorted.maxOfOrNull { it.current.total.value } ?: 0.0
@@ -270,8 +268,7 @@ fun progressUi(items: List<ExerciseProgress>, locale: Locale, own: Boolean = tru
     val sections = Sport.entries.mapNotNull { sport ->
         rows.filter { it.first.sport == sport }.map { it.second }.takeIf { it.isNotEmpty() }?.let { ProgressSectionUi(sport, it) }
     }
-    val showGoals = own || sorted.any { it.goal != null }
-    return ProgressUi(formatWeightValue(round2(improvements.sum()), locale), unit, sections, showGoals)
+    return ProgressUi(formatWeightValue(round2(improvements.sum()), locale), unit, sections)
 }
 
 private fun roundUpToStep(value: Double): Double = ceil(value / PROGRESS_SCALE_STEP) * PROGRESS_SCALE_STEP

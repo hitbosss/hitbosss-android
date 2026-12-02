@@ -136,6 +136,6 @@ internal object ProfileFixtures {
         progress(ExerciseId.CleanAndJerk, 95.0, 115.0, goal = 130.0),
     )
 
-    /** El mismo progreso sin objetivos (08.2, el de otro competidor tal como lo dibuja el Figma). */
+    /** El mismo progreso sin ningún objetivo (columna Objetivo con «-» en todas las tarjetas). */
     val progressItemsWithoutGoals = progressItems.map { it.copy(goal = null) }
 }

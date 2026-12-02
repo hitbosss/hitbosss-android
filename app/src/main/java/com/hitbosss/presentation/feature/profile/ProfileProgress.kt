@@ -63,8 +63,8 @@ import com.hitbosss.presentation.designsystem.theme.hbShadow
 import java.util.Locale
 
 /**
- * Pestaña Progreso del perfil (profile.md PRF-02.1 / PRF-07.1, C6; marcos Android 02.2 y 08.2 del Figma del
- * 2026-11-28): 24 bajo las pestañas, la tarjeta de mejora total ([HbImprovementCard]), 24, la leyenda, 24 y la lista:
+ * Pestaña Progreso del perfil (profile.md PRF-02.1 / PRF-07.1, C6; marcos Android 02.2 del Figma del 2026-11-28 y
+ * 08.2 del 2026-12-02): 24 bajo las pestañas, la tarjeta de mejora total ([HbImprovementCard]), 24, la leyenda, 24 y la lista:
  * un rótulo por disciplina y una [HbProgressCard] por ejercicio con marca (orden de catálogo), a 12. Cifras de
  * `progressUi` (escala común de las barras, Q12; objetivo por ejercicio del API, H9).
  *
@@ -73,7 +73,7 @@ import java.util.Locale
  * registros.
  *
  * En la de otro (PRF-07.1), en tercera persona: «Mejora total desde su primer Hit», «Su mejora» y, sin marcas, «Todavía
- * sin Hits». Sin objetivos, como el 08.2: sin «Objetivo» en la leyenda ni columna Objetivo (`ProgressUi.showGoals`).
+ * sin Hits». La leyenda «Objetivo» y la columna Objetivo van siempre, también en la de otro («-» sin objetivo, 08.2).
  */
 internal fun LazyListScope.progressTab(
     state: ProfileUiState,
@@ -114,7 +114,7 @@ internal fun LazyListScope.progressTab(
             }
         } else {
             item(key = "progress") {
-                ProgressContentBlock(progressUi(progress.items, hbResourceLocale(), own = state.isOwn), state.isOwn)
+                ProgressContentBlock(progressUi(progress.items, hbResourceLocale()), state.isOwn)
             }
         }
     }
@@ -131,7 +131,7 @@ private fun ProgressContentBlock(ui: ProgressUi, own: Boolean) {
             caption = stringResource(R.string.profile_progress_total_unit, unit),
         )
         Spacer(Modifier.height(HbSpacing.xl))
-        ProgressLegend(own, ui.showGoals)
+        ProgressLegend(own)
         Spacer(Modifier.height(HbSpacing.xl))
         Column(verticalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
             ui.sections.forEachIndexed { index, section ->
@@ -143,21 +143,21 @@ private fun ProgressContentBlock(ui: ProgressUi, own: Boolean) {
                         .semantics { heading() },
                     color = HbTheme.colors.contentSecondary,
                 )
-                section.rows.forEach { row -> ProgressCard(row, ui.showGoals, locale) }
+                section.rows.forEach { row -> ProgressCard(row, locale) }
             }
         }
     }
 }
 
 @Composable
-private fun ProgressCard(row: ProgressRowUi, showGoals: Boolean, locale: Locale) {
+private fun ProgressCard(row: ProgressRowUi, locale: Locale) {
     val name = stringResource(row.exercise.exerciseName())
     val start = hitWeightLabel(row.start, locale)
     val current = hitWeightLabel(row.today, locale)
     val goal = row.goal?.let { hitWeightLabel(it, locale) }
     val improvement = formatWeight(row.improvement, locale)
     val description = when {
-        goal == null || !showGoals -> stringResource(
+        goal == null -> stringResource(
             R.string.profile_progress_row_description,
             name, formatWeight(row.start, locale), formatWeight(row.today, locale), improvement,
         )
@@ -171,10 +171,10 @@ private fun ProgressCard(row: ProgressRowUi, showGoals: Boolean, locale: Locale)
         improvement = stringResource(R.string.profile_progress_plus, hitWeightLabel(row.improvement, locale)),
         start = start,
         current = current,
-        goal = if (showGoals) HbProgressGoal(goal, row.goalReached) else null,
+        goal = HbProgressGoal(goal, row.goalReached),
         startFraction = row.startFraction,
         currentFraction = row.currentFraction,
-        goalFraction = row.goalFraction.takeIf { showGoals },
+        goalFraction = row.goalFraction,
         description = description,
     )
 }
@@ -214,11 +214,11 @@ fun HbImprovementCard(title: String, value: String, caption: String, modifier: M
 }
 
 /**
- * Leyenda de las barras (gap 16): cuadro de 10 (radio 4) `bg/inverse` «Al empezar», rojo de marca «Tu mejora» y, con
- * objetivos, la raya de 2 × 10 `content/primary` «Objetivo» (Label/S/SemiBold `content/secondary`, a 8).
+ * Leyenda de las barras (gap 16): cuadro de 10 (radio 4) `bg/inverse` «Al empezar», rojo de marca «Tu mejora» y la raya
+ * de 2 × 10 `content/primary` «Objetivo» (Label/S/SemiBold `content/secondary`, a 8).
  */
 @Composable
-private fun ProgressLegend(own: Boolean, showGoal: Boolean) {
+private fun ProgressLegend(own: Boolean) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(HbSpacing.md),
@@ -230,7 +230,7 @@ private fun ProgressLegend(own: Boolean, showGoal: Boolean) {
             LEGEND_DOT,
             stringResource(if (own) R.string.profile_progress_legend_improvement else R.string.profile_progress_legend_improvement_other),
         )
-        if (showGoal) LegendItem(HbTheme.colors.contentPrimary, GOAL_MARK_WIDTH, stringResource(R.string.profile_progress_goal))
+        LegendItem(HbTheme.colors.contentPrimary, GOAL_MARK_WIDTH, stringResource(R.string.profile_progress_goal))
     }
 }
 
@@ -255,7 +255,7 @@ data class HbProgressGoal(val value: String?, val reached: Boolean)
  * contenido a 1 + 16. Fila con el ejercicio (Body/M/SemiBold) y la mejora «+77,5 KG» (Saira Bold 20, rojo de marca);
  * 14; la barra de 8 (radio 4: negro de 0 a [startFraction], rojo de marca hasta [currentFraction], `bg/muted` hasta el
  * final, y la marca del objetivo de 2 × 16 `content/primary` centrada en [goalFraction]); 14; la caja de valores
- * (borde `border/strong` al 60 %, radio 10): Inicio · Actual · Objetivo ([goal] `null` = sin columna, 08.2), cada
+ * (borde `border/strong` al 60 %, radio 10): Inicio · Actual · Objetivo (siempre; «-» sin objetivo, 08.2), cada
  * columna con padding 8/4, la etiqueta en Label/S y el valor en Label/S/SemiBold (Actual en Body/M/SemiBold).
  * TalkBack la lee de una vez con [description].
  */
@@ -265,7 +265,7 @@ fun HbProgressCard(
     improvement: String,
     start: String,
     current: String,
-    goal: HbProgressGoal?,
+    goal: HbProgressGoal,
     startFraction: Float,
     currentFraction: Float,
     goalFraction: Float?,
@@ -307,10 +307,8 @@ fun HbProgressCard(
             ValueColumn(stringResource(R.string.profile_progress_column_current)) {
                 HbText(current, HbTheme.type.bodyMSemiBold, maxLines = 1)
             }
-            if (goal != null) {
-                ValueDivider()
-                GoalColumn(goal)
-            }
+            ValueDivider()
+            GoalColumn(goal)
         }
     }
 }

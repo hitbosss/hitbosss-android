@@ -265,12 +265,13 @@ Datos (`HitSummary` de `GET /v2/users/{id}/hits`): `videoUrl` (fotograma), `stat
 ### C6 — Progreso (`HbImprovementCard` + `HbProgressCard`)
 
 > **Construida en F15.46** con el Figma del 2026-11-28 (marcos Android 02.2 y 08.2) y `goal` del API (F6.21). Lo de
-> la 3.x/F6.2b (una tarjeta con filas, mejora en verde, «… al empezar» / «… hoy») queda sustituido.
+> la 3.x/F6.2b (una tarjeta con filas, mejora en verde, «… al empezar» / «… hoy») queda sustituido. **F15.53** (.fig del
+> 2026-12-02, 08.2): el ajeno igual que el propio, con «Objetivo» en la leyenda y la columna Objetivo siempre.
 
 - Tarjeta «MEJORA TOTAL DESDE TU PRIMER HIT» (ajeno: «… SU PRIMER HIT»): «+414» (Figure/XL/ExtraBold, rojo de marca) +
   «kg entre todos los ejercicios» (Body/M, `content/secondary`).
 - Leyenda (gap 16): cuadro negro «AL EMPEZAR» · cuadro rojo «TU MEJORA» (ajeno: «SU MEJORA») · raya 2 × 10
-  `content/primary` «OBJETIVO». En el ajeno sin ningún objetivo, sin «Objetivo» (08.2).
+  `content/primary` «OBJETIVO», siempre (también en el ajeno sin ningún objetivo, 08.2).
 - Lista (gap 12): rótulo de disciplina (Label/S/SemiBold `content/secondary`; 12 más por encima desde la segunda) y una
   tarjeta por ejercicio (`bg/surface`, borde `border/strong`, radio 16, sombra Raised, padding 16, gap 14):
   - Nombre (Body/M/SemiBold) y a la derecha la mejora «+77,5 KG» (Saira Bold 20, **rojo de marca**).
@@ -278,8 +279,8 @@ Datos (`HitSummary` de `GET /v2/users/{id}/hits`): `videoUrl` (fotograma), `stat
     **marca del objetivo** (2 × 16, `content/primary`, sobresale 4) en el objetivo. Sin objetivo, sin marca.
   - Caja (borde `border/strong` al 60 %, radio 10) Inicio · Actual · Objetivo: etiqueta Label/S `content/secondary`,
     valor Label/S/SemiBold (Actual en Body/M/SemiBold). Sin objetivo: «-» en `content/secondary`. **Cumplido**
-    (`current ≥ target`): etiqueta y valor en `content/success` con `check_circle` 16. En el ajeno sin objetivos, solo
-    Inicio · Actual (08.2).
+    (`current ≥ target`): etiqueta y valor en `content/success` con `check_circle` 16. Las tres columnas siempre, también
+    en el ajeno sin objetivos (08.2 del .fig del 2026-12-02).
 - Escala de la barra común a todas las tarjetas (Q12): la mayor marca actual × 1,1 a la decena (el .fig: ≈297 kg), o el
   mayor objetivo a la decena si queda más allá.
 - Orden: por disciplina y, dentro, catálogo; solo ejercicios con marca (Muscle-up no sale). StreetHIT no existe (B3).

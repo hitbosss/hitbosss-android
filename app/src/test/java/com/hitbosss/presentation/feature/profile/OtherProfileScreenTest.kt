@@ -168,9 +168,12 @@ class OtherProfileScreenTest {
     }
 
     @Test
-    fun `Progreso de otro sin objetivos no tiene Objetivo, como el Figma`() {
+    @Config(qualifiers = "es-rES-w390dp-h2400dp-xxhdpi")
+    fun `Progreso de otro sin objetivos tiene leyenda y columna Objetivo con guion, como el Figma`() {
         show(other.copy(tab = ProfileTab.Progress, progress = ProgressContent.Loaded(ProfileFixtures.progressItemsWithoutGoals)))
-        compose.onAllNodesWithText("OBJETIVO").assertCountEquals(0)
+        // 08.2 (.fig del 2026-12-02): Inicio · Actual · Objetivo siempre; sin objetivo, «-».
+        compose.onAllNodesWithText("OBJETIVO", useUnmergedTree = true).assertCountEquals(1 + ProfileFixtures.progressItemsWithoutGoals.size)
+        compose.onAllNodesWithText("-", useUnmergedTree = true).assertCountEquals(ProfileFixtures.progressItemsWithoutGoals.size)
         compose.onNodeWithContentDescription("Sentadilla: inicio 150 kg, actual 227,5 kg, mejora de 77,5 kg").assertExists()
     }
 

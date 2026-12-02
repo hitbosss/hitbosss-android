@@ -170,7 +170,6 @@ class ProfileLabelsTest {
             listOf(ExerciseId.Squat, ExerciseId.BenchPress, ExerciseId.Deadlift, ExerciseId.SumoDeadlift),
             ui.sections.first().rows.map { it.exercise },
         )
-        assertTrue(ui.showGoals)
         val squat = ui.rows.first { it.exercise == ExerciseId.Squat }
         assertEquals(Weight(260.0, WeightUnit.Kg), squat.goal)
         assertEquals(260f / 300f, squat.goalFraction!!, 0.001f)
@@ -219,10 +218,16 @@ class ProfileLabelsTest {
     }
 
     @Test
-    fun `en el perfil de otro sin objetivos no hay columna Objetivo, y con alguno si`() {
-        assertFalse(progressUi(ProfileFixtures.progressItemsWithoutGoals, es, own = false).showGoals)
-        assertTrue(progressUi(ProfileFixtures.progressItems, es, own = false).showGoals)
-        assertTrue(progressUi(ProfileFixtures.progressItemsWithoutGoals, es, own = true).showGoals)
+    fun `sin ningun objetivo cada tarjeta sigue teniendo su fila, sin marca ni cumplido`() {
+        // 08.2 del .fig del 2026-12-02: la columna Objetivo va siempre, también en el perfil de otro («-» sin objetivo).
+        val ui = progressUi(ProfileFixtures.progressItemsWithoutGoals, es)
+
+        assertEquals(ProfileFixtures.progressItemsWithoutGoals.size, ui.rows.size)
+        ui.rows.forEach {
+            assertNull(it.goal)
+            assertNull(it.goalFraction)
+            assertFalse(it.goalReached)
+        }
     }
 
     @Test
