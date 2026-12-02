@@ -1008,7 +1008,7 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 - **Resaltado**: recorte del elemento con un **margen blanco** (≈ 6–8 pt, el elemento se ve «sobre» una tarjeta
   blanca) y **borde rojo** `border/brand` 2 pt, radio según el elemento (≈ 16 en tarjetas; **círculo** para el
   FAB y el icono de compartir). Puede haber **dos** resaltados a la vez (TUT-02.4).
-- **Tarjeta de ayuda**: blanca, radio ≈ 20, ancho ≈ 300 pt (TUT-03: ancho de la tarjeta del Hit), sombra suave;
+- **Tarjeta de ayuda**: blanca, radio `radius/md` (16, .fig), ancho 300 (TUT-03: la tarjeta del Hit menos 3 a cada lado), sombra suave;
   colocada encima o debajo del elemento según el hueco (sin flecha):
   - Título en Saira Condensed ExtraBold mayúsculas (≈ 20).
   - Texto Barlow 14 gris oscuro, hasta 3 líneas.

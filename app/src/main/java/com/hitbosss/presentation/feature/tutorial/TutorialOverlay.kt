@@ -54,7 +54,7 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
-import com.hitbosss.presentation.feature.upload.rememberAnimationsRemoved
+import com.hitbosss.presentation.designsystem.theme.rememberAnimationsRemoved
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 

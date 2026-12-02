@@ -160,7 +160,7 @@
 | F15.55 | Adoptar el SCOPE.fig del 2026-12-02 | — | done | `assets-4.0/HITBOSSS SCOPE.fig` = 2026-12-02 (viejo como `… 2026-11-28.fig`, ignorados por git); `fig selftest` 8/8 con 3 comprobaciones nuevas; `design/figma-2026-12-02.md` (cambios, ids de componente: 1941 de 2282 conservan id). selftest/aliases/ds-check no respetan `--file` (documentado). 2 vueltas |
 | F15.53 | Perfil ajeno › Progreso: columna Objetivo siempre | F15.55 | done | Leyenda «Objetivo» y caja Inicio · Actual · Objetivo siempre («-» sin objetivo), propio sin cambios; fuera `showGoals`. Revisión APROBADA |
 | F15.54 | Calculadora sin selector ni nivel | F15.55 | done | .fig 2026-12-02, petición 13; José: manda el Figma (D5 deja de valer). `tasks/F15.md` |
-| F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | todo | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
+| F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | done | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -719,6 +719,8 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
+
+- F15.56: `SplashScreen.kt:374` mantiene una copia privada de `Context.animationsRemoved()` idéntica a la de `designsystem/theme/HbReducedMotion.kt`; unificar haciendo `internal` la extensión del DS.
 
 - Perfil ajeno sin tabla «Mejores marcas» (José, 2026-12-02): si el Figma no la tiene, la app tampoco; esperar al .fig nuevo por si diseño la añade. El dato ya llega (`UserSummary.officialPositions`, F15.45).
 - F15.48 (B20/G10): con F6.7 del API, Progreso › Fuerza › Evolución lee el desglose de cada registro de `GET
@@ -1831,3 +1833,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-02 | F15.55 done (2.ª vuelta). Revisión APROBADA. Sin código de la app. La app pasa a usar el SCOPE.fig del 2026-12-02. |
 | 2026-12-02 | F15.53 done. Revisión APROBADA. 3601/3601, 6 capturas (Figma OK por `fig dump` del .fig 2026-12-02). |
 | 2026-12-02 | F15.54 done. Revisión APROBADA. 3595/3595, 10 capturas (Figma OK por `fig dump` 12.3/12.4 del .fig 2026-12-02). D5 superada, B29 vuelve (Android ≠ iOS 3.x en la calculadora; iOS 4.0 tendrá que quitar selector y nivel si sigue el .fig). |
+| 2026-12-02 | F15.56 done. Revisión APROBADA. 3595/3595, 25 capturas de tutoriales regrabadas (Figma OK por `fig dump`). `rememberAnimationsRemoved` pasa a `designsystem/theme/HbReducedMotion.kt`. |

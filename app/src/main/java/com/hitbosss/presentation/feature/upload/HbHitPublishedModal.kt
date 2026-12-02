@@ -2,7 +2,6 @@ package com.hitbosss.presentation.feature.upload
 
 import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
@@ -102,6 +101,7 @@ import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTextStyle
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.designsystem.theme.rememberAnimationsRemoved
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
 import com.hitbosss.presentation.feature.ranking.nameRes
 import java.util.Locale
@@ -725,18 +725,8 @@ private fun Modifier.fadeUp(alpha: Float, offsetY: Float): Modifier = graphicsLa
     translationY = offsetY.dp.toPx()
 }
 
-/** «Quitar animaciones» (Ajustes › Accesibilidad) = escala de animaciones 0 (ANI-HP §9). */
-@Composable
-fun rememberAnimationsRemoved(): Boolean {
-    val context = LocalContext.current
-    return remember(context) { context.animationsRemoved() }
-}
-
 private fun Context.touchExplorationEnabled(): Boolean =
     getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
-
-private fun Context.animationsRemoved(): Boolean =
-    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /** Cifra del peso: Display/2XL (.fig), con cifras tabulares. */
 private val FigureStyle: HbTextStyle

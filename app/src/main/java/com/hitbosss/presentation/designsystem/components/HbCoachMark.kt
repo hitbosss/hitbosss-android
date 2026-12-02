@@ -388,7 +388,7 @@ private fun DrawScope.drawBorder(spot: HbCoachMarkSpot, screenWidth: Float, colo
 }
 
 /**
- * Tarjeta de ayuda de un paso (login.md TUT): `bg/surface` con radio 20 y sombra suave, padding 16; título en
+ * Tarjeta de ayuda de un paso (login.md TUT): `bg/surface` con radio `radius/md` (16) y sombra suave, padding 16; título en
  * mayúsculas (Title/M en ExtraBold, el peso que pinta el Figma), 8, texto (Body/M, `content/secondary`) y, 12 debajo,
  * la fila «Saltar» (texto, izquierda) · los puntos del paso (centro; el activo `border/brand`, los otros
  * `border/default` y, en oscuro, `content/tertiary`, que se ve sobre la tarjeta) · Button S Primary «Siguiente» o, en
@@ -571,9 +571,9 @@ private val BORDER = 2.dp
 private val TOOLTIP_WIDTH = 300.dp
 private val TOOLTIP_EDGE = 16.dp
 private val TOOLTIP_GAP = 8.dp
-private val INSIDE_MARGIN = 4.dp
+private val INSIDE_MARGIN = 3.dp
 private val INSIDE_BOTTOM = 16.dp
-private val TOOLTIP_SHAPE = RoundedCornerShape(20.dp)
+private val TOOLTIP_SHAPE = RoundedCornerShape(HbRadius.md)
 private val TOUCH = 48.dp
 private val DOT = 6.dp
 private val DOT_GAP = 8.dp
