@@ -120,3 +120,15 @@ Se quedan como estaban (el Figma trae la misma imagen, igual o peor):
 - Insignias de las tiendas: el marco del cierre del vídeo las dibuja (negras, «Disponible en»), pero no como fichero aparte. Siguen las blancas en inglés: hacen falta las oficiales en español.
 - Compartir (vídeos, tarjetas, Minimal, sticker): son vistas previas de los formatos de F15.13, no recursos.
 - Avatares, miniaturas de Hits, fotos de progreso y de competidor: datos de ejemplo del Figma.
+
+## Ficheros .fig (F15.55, 2026-12-02)
+
+| Fichero | Exportado | Uso |
+|---|---|---|
+| `HITBOSSS SCOPE.fig` | 2026-12-02 | Pantallas: el que lee `.claude/tools/fig` |
+| `HITBOSSS LIBRARY.fig` | 2026-11-28 | Design System (no cambia el 2026-12-02) |
+| `HITBOSSS SCOPE 2026-11-28.fig` | 2026-11-28 | El SCOPE anterior, solo para comparar |
+
+Ignorados por git como el resto de la carpeta. Qué cambia de uno a otro: `.claude/specs/4.0/design/figma-2026-12-02.md`.
+El SCOPE nuevo no cambia ningún asset de la app: añade 10 imágenes para la web («10 · Imágenes web») y la página «Los 12
+ejercicios» (marketing, con StreetHit, fuera de la 4.0).
