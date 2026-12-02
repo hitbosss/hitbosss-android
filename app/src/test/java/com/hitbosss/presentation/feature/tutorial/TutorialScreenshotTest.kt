@@ -26,6 +26,7 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
 import com.hitbosss.presentation.feature.hit.HitDetailScreen
 import com.hitbosss.presentation.feature.hit.StillHitVideo
+import com.hitbosss.presentation.feature.hit.carousel
 import com.hitbosss.presentation.feature.hit.loaded
 import com.hitbosss.presentation.feature.profile.ProfileCardSheet
 import com.hitbosss.presentation.feature.profile.ProfileCardUiState
@@ -50,8 +51,8 @@ import org.robolectric.shadows.ShadowDialog
  * Los tutoriales (Tutoriales/Tutorial 01–03, marcos de 390 × 844 desde x520 cada 510) sobre sus pantallas de la 4.0 en
  * el shell, con los insets del Figma Android (barra de estado de 40 y zona de gestos de 16), en claro y en oscuro, con
  * los datos de ejemplo de cada pantalla: TUT-01.1–01.5 sobre el Ranking del Figma; TUT-02.1, 02.2 y 02.4 (03 aquí: sin
- * «Ranking global», B4) sobre tu ficha, el último con la hoja «Compartir perfil» abierta; TUT-03.3 y 03.4 (01 y 02 aquí:
- * sin deslizar, B4) sobre Ver Hit con un fotograma fijo.
+ * «Ranking global», B4) sobre tu ficha, el último con la hoja «Compartir perfil» abierta; TUT-03.1 «Desliza entre Hits»
+ * sobre el carrusel de Ver Hit y TUT-03.3 y 03.4 (sin cambiar de usuario, B4) con un solo Hit, con un fotograma fijo.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -66,7 +67,7 @@ class TutorialScreenshotTest {
     @After
     fun resetCoil() = Coil.reset()
 
-    private fun capture(tutorial: Tutorial, step: Int) {
+    private fun capture(tutorial: Tutorial, step: Int, carousel: Boolean = false) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
         compose.setContent {
             CompositionLocalProvider(LocalHbCoachMarkTargets provides remember { HbCoachMarkTargets() }) {
@@ -74,12 +75,12 @@ class TutorialScreenshotTest {
                     HbWindow {
                         when (tutorial) {
                             Tutorial.Ranking -> RankingBehind()
-                            Tutorial.Profile -> ProfileBehind(withCard = tutorial.steps[step].let {
+                            Tutorial.Profile -> ProfileBehind(withCard = tutorial.steps()[step].let {
                                 it is TutorialStep.CoachMark && it.showsProfileCard
                             })
-                            Tutorial.Hit -> HitBehind()
+                            Tutorial.Hit -> HitBehind(carousel)
                         }
-                        TutorialOverlay(TutorialUiState(tutorial, step), visible = true, onNext = {}, onSkip = {})
+                        TutorialOverlay(TutorialUiState(tutorial, step, carousel), visible = true, onNext = {}, onSkip = {})
                     }
                 }
             }
@@ -142,9 +143,9 @@ class TutorialScreenshotTest {
     }
 
     @Composable
-    private fun HitBehind() = Shell(tab = null, fab = false) {
+    private fun HitBehind(withCarousel: Boolean) = Shell(tab = null, fab = false) {
         HitDetailScreen(
-            state = loaded(),
+            state = if (withCarousel) carousel() else loaded(),
             onAction = {},
             onBack = {},
             video = { _, start, _ -> remember(start) { StillHitVideo(progress = 0.33f) } },
@@ -214,6 +215,16 @@ class TutorialScreenshotTest {
     fun profile3ShareDark() = capture(Tutorial.Profile, 2)
 
     // TUT-03 · Comprobar hit
+
+    @Test @Config(qualifiers = LIGHT)
+    fun hit0SwipeLight() = capture(Tutorial.Hit, 0, carousel = true)
+
+    @Test @Config(qualifiers = DARK)
+    fun hit0SwipeDark() = capture(Tutorial.Hit, 0, carousel = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", fontScale = 1.3f)
+    fun hit0Swipe130() = capture(Tutorial.Hit, 0, carousel = true)
 
     @Test @Config(qualifiers = LIGHT)
     fun hit1WeightLight() = capture(Tutorial.Hit, 0)

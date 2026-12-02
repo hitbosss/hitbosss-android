@@ -155,11 +155,12 @@
 | F15.48 | Fuerza: Ver/Editar registro con desglose | — | done | Evolución pide `GET …/trainings` (con `load`) y lo une por `trainingId`; Ver registro con discos/barra/total; Editar (MTS-22.3) con discos + barra, PATCH con `load`; desglose desconocido → reintenta y si falla Toast sin abrir; solo se redondea lo editado; Editar admite solo barra. Ejercicio desactivado (B20/P17). Editar del registro recién guardado sigue con total (B20). Probar en PRE que `trainings` trae `id`/`load`. 2 vueltas |
 | F15.49 | Actualización obligatoria al volver y pantalla del Figma | — | done | `MaintenanceViewModel.forceUpdate`: cada `/config` (sondeo, Reintentar, vuelta del segundo plano: 1 GET) compara `minimumVersion`; fallo de red no bloquea; grabando espera. `BlockingScreen` común (Mantenimiento sin cambios); texto e isotipo de LOG-10.1. Cada onStart de la Activity hace un GET /config (barato; intervalo mínimo si molesta). Revisión APROBADA |
 | F15.50 | Fotos de progreso: cámara denegada → Ajustes | — | done | Aviso «Necesitamos tu cámara» bajo el selector (MTF-13.6 con cámara, B23) con cualquier negativa; «Dar permiso» pregunta o abre Ajustes; al volver con permiso abre la cámara (también Reemplazar). `share/CameraPermission.kt` compartido con Editar perfil. Revisión APROBADA |
-| F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | done | TUT-03.1 primero en Ver Hit solo con carrusel (>1 Hit; con uno, 2 pasos como antes); `HbCoachMarkGesture` horizontal (dedo ±8 en bucle, quieto con Quitar animaciones). Menores: al 130 % la flecha → toca «PESO»; `rememberAnimationsRemoved` importado de upload. Revisión APROBADA, Figma OK con PDF |
 | F15.52 | Editar el registro recién guardado con discos y barra | F15.48 | todo | José (2026-12-02). `tasks/F15.md` |
 | F15.55 | Adoptar el SCOPE.fig del 2026-12-02 | — | todo | Va antes que F15.53/F15.54. `tasks/F15.md` |
 | F15.53 | Perfil ajeno › Progreso: columna Objetivo siempre | F15.55 | todo | .fig 2026-12-02, petición 12. `tasks/F15.md` |
 | F15.54 | Calculadora sin selector ni nivel | F15.55 | todo | .fig 2026-12-02, petición 13; José: manda el Figma (D5 deja de valer). `tasks/F15.md` |
+| F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | todo | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1825,3 +1826,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-02 | F15.48 done (2.ª vuelta). Revisión APROBADA. 3569/3569, 5 capturas cambiadas + 1 nueva (Figma OK por `fig dump`; PDF sin permiso de macOS). |
 | 2026-12-02 | F15.49 done. Revisión APROBADA. 3577/3577, 3 capturas (Figma OK por `fig dump`). Inglés nuevo: `launch_update_message`. |
 | 2026-12-02 | F15.50 done. Revisión APROBADA. 3587/3587, 2 capturas (Figma OK por `fig dump`). paneTitle añadido por el orquestador. |
+| 2026-12-02 | F15.51 done. Revisión APROBADA. 3595/3595, 3 capturas nuevas + lámina de iconos (Figma OK con PDF). Inglés nuevo: `tutorial_hit_swipe_title/text`. |

@@ -3,6 +3,7 @@ package com.hitbosss.presentation.feature.tutorial
 import androidx.annotation.StringRes
 import com.hitbosss.R
 import com.hitbosss.domain.model.Tutorial
+import com.hitbosss.presentation.designsystem.components.HbCoachMarkGesture
 import com.hitbosss.presentation.designsystem.components.HbCoachMarkPlacement
 import com.hitbosss.presentation.designsystem.components.HbCoachMarkShape
 import com.hitbosss.presentation.designsystem.theme.HbRadius
@@ -37,7 +38,7 @@ enum class TutorialTarget {
     /** Perfil: el cromo dentro de la hoja «Compartir perfil». */
     ProfileCard,
 
-    /** Ver Hit: la tarjeta del Hit (ancla de la tarjeta de ayuda). */
+    /** Ver Hit: la tarjeta del Hit (ancla de la tarjeta de ayuda; resaltada entera en TUT-03.1). */
     HitCard,
 
     /** Ver Hit: la acción «Peso». */
@@ -63,7 +64,8 @@ sealed interface TutorialStep {
      * Un coach-mark: [highlights] recortados y la tarjeta de ayuda con [title] y [text] según [placement] respecto a
      * [anchor] (o al primer resaltado). [text] es un `string`; con [textArg] (el número que lleva el texto) es un
      * `plurals` de ese número. Con [showsProfileCard] el paso enseña la hoja «Compartir perfil», que el tutorial abre
-     * (TUT-02.4).
+     * (TUT-02.4). Con [gesture], el gesto animado sobre el ancla (TUT-03.1). Con [needsCarousel], el paso solo está si
+     * Ver Hit tiene más de un Hit para deslizar ([steps]).
      */
     data class CoachMark(
         @StringRes val title: Int,
@@ -73,23 +75,29 @@ sealed interface TutorialStep {
         val anchor: TutorialTarget? = null,
         val textArg: Int? = null,
         val showsProfileCard: Boolean = false,
+        val gesture: HbCoachMarkGesture? = null,
+        val needsCarousel: Boolean = false,
     ) : TutorialStep
 }
 
 /**
  * Los pasos de cada recorrido (login.md TUT-01–03), sin lo que no está en la 4.0.0 (B3, B4): en TUT-01.2 el texto no
- * nombra StreetHIT y cuenta los rankings del carrusel; TUT-02.3 «Ranking global» y TUT-03.1–03.2 (deslizar entre Hits y
- * entre usuarios) se quitan.
+ * nombra StreetHIT y cuenta los rankings del carrusel; TUT-02.3 «Ranking global» y TUT-03.2 (cambiar de usuario) se
+ * quitan. TUT-03.1 «Desliza entre Hits» (F15.51) solo sale con [carousel] (Ver Hit con más de un Hit): con uno solo no
+ * hay nada que deslizar y el Figma no dibuja ese caso.
  */
-val Tutorial.steps: List<TutorialStep>
-    get() = when (this) {
+fun Tutorial.steps(carousel: Boolean = false): List<TutorialStep> {
+    val all = when (this) {
         Tutorial.Ranking -> RankingSteps
         Tutorial.Profile -> ProfileSteps
         Tutorial.Hit -> HitSteps
     }
+    return if (carousel) all else all.filterNot { it is TutorialStep.CoachMark && it.needsCarousel }
+}
 
 /** Los pasos con tarjeta de ayuda (los que cuentan en los puntos). */
-val Tutorial.coachMarks: List<TutorialStep.CoachMark> get() = steps.filterIsInstance<TutorialStep.CoachMark>()
+fun Tutorial.coachMarks(carousel: Boolean = false): List<TutorialStep.CoachMark> =
+    steps(carousel).filterIsInstance<TutorialStep.CoachMark>()
 
 private val RankingSteps = listOf(
     TutorialStep.Welcome,
@@ -149,6 +157,15 @@ private val ProfileSteps = listOf(
 private val HIT_ACTION_RADIUS = HbRadius.sm
 
 private val HitSteps = listOf(
+    // TUT-03.1: la tarjeta entera (anillo de radio 24 con el margen blanco) y ← mano → encima.
+    TutorialStep.CoachMark(
+        title = R.string.tutorial_hit_swipe_title,
+        text = R.string.tutorial_hit_swipe_text,
+        highlights = listOf(TutorialHighlight(TutorialTarget.HitCard, HbCoachMarkShape.Rounded(HbRadius.xl))),
+        placement = HbCoachMarkPlacement.InsideBottom,
+        gesture = HbCoachMarkGesture.Horizontal,
+        needsCarousel = true,
+    ),
     TutorialStep.CoachMark(
         title = R.string.tutorial_hit_weight_title,
         text = R.string.tutorial_hit_weight_text,

@@ -1,8 +1,14 @@
 package com.hitbosss.presentation.designsystem.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -34,6 +41,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -46,6 +54,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -56,6 +65,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +81,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.hitbosss.R
 import com.hitbosss.core.dev.devTestTagsAsResourceId
+import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbElevation
+import com.hitbosss.presentation.designsystem.theme.HbMotion
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
@@ -116,6 +128,16 @@ enum class HbCoachMarkPlacement {
 
     /** Dentro del ancla, abajo y con su ancho (TUT-03: sobre la tarjeta del Hit). */
     InsideBottom,
+}
+
+/**
+ * Gesto animado sobre el ancla (login.md TUT «Gestos animados»; componente «Tutorial · Gesto» del Figma): el «dedo»
+ * (círculo `bg/brand` con la mano) entre dos flechas. Solo se dibuja el horizontal (TUT-03.1); el vertical es de
+ * TUT-03.2, que no está en la 4.0 (B4).
+ */
+enum class HbCoachMarkGesture {
+    /** ← mano →: deslizar a los lados. */
+    Horizontal,
 }
 
 /**
@@ -185,6 +207,9 @@ private fun LayoutCoordinates.screenBounds(): Rect {
  * [onBack] («Saltar», propuesta). Sin animación de entrada (la spec no la define).
  *
  * @param spots en coordenadas de la pantalla; vacía = velo entero (la tarjeta de bienvenida de TUT-01).
+ * @param gesture gesto animado ([HbCoachMarkGestureHint]) centrado en el ancla, a [GESTURE_TOP] de su alto (el sitio
+ *   del Figma en TUT-03.1) y nunca encima de la tarjeta de ayuda.
+ * @param gestureMotion el gesto se mueve; `false` con las animaciones del sistema quitadas (quieto).
  * @param tooltip la tarjeta, que se mide con el ancho que le toca; con [spots] vacía, ocupa toda la ventana y se coloca
  *   ella (con los insets del sistema por su cuenta).
  */
@@ -195,6 +220,8 @@ fun HbCoachMarkOverlay(
     modifier: Modifier = Modifier,
     placement: HbCoachMarkPlacement = HbCoachMarkPlacement.Below,
     anchor: Rect? = null,
+    gesture: HbCoachMarkGesture? = null,
+    gestureMotion: Boolean = true,
     tooltip: @Composable () -> Unit,
 ) {
     Dialog(
@@ -208,7 +235,7 @@ fun HbCoachMarkOverlay(
     ) {
         HbEdgeToEdgeDialogWindow()
         HbSystemBars()
-        HbCoachMarkLayer(spots, placement, anchor, modifier.devTestTagsAsResourceId(), tooltip)
+        HbCoachMarkLayer(spots, placement, anchor, modifier.devTestTagsAsResourceId(), gesture, gestureMotion, tooltip)
     }
 }
 
@@ -219,6 +246,8 @@ internal fun HbCoachMarkLayer(
     placement: HbCoachMarkPlacement,
     anchor: Rect?,
     modifier: Modifier = Modifier,
+    gesture: HbCoachMarkGesture? = null,
+    gestureMotion: Boolean = true,
     tooltip: @Composable () -> Unit,
 ) {
     var origin by remember { mutableStateOf<Offset?>(null) }
@@ -253,7 +282,10 @@ internal fun HbCoachMarkLayer(
             tooltip()
             return@Box
         }
-        Layout(content = tooltip, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+        Layout(
+            contents = listOf(tooltip, { if (gesture != null) HbCoachMarkGestureHint(gesture, motion = gestureMotion) }),
+            modifier = Modifier.fillMaxSize(),
+        ) { (tooltipMeasurables, gestureMeasurables), constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val cutoutsRects = local.map { cutoutRect(it, width.toFloat()) }
@@ -266,9 +298,10 @@ internal fun HbCoachMarkLayer(
                 HbCoachMarkPlacement.InsideBottom -> (anchorRect.width - 2 * INSIDE_MARGIN.toPx()).toInt()
                 else -> minOf(TOOLTIP_WIDTH.roundToPx(), width - 2 * edge)
             }.coerceAtLeast(0)
-            val placeable = measurables.firstOrNull()?.measure(
+            val placeable = tooltipMeasurables.firstOrNull()?.measure(
                 Constraints(minWidth = tooltipWidth, maxWidth = tooltipWidth, maxHeight = height),
             )
+            val gesturePlaceable = gestureMeasurables.firstOrNull()?.measure(Constraints(maxWidth = width, maxHeight = height))
             layout(width, height) {
                 placeable ?: return@layout
                 val x: Int
@@ -291,6 +324,11 @@ internal fun HbCoachMarkLayer(
                     }.coerceIn(top, (bottom - placeable.height).coerceAtLeast(top))
                 }
                 placeable.place(x, y)
+                gesturePlaceable?.let { g ->
+                    val gestureY = (anchorRect.top + anchorRect.height * GESTURE_TOP).toInt()
+                        .coerceAtMost(y - gap - g.height)
+                    g.place((anchorRect.center.x - g.width / 2f).toInt(), gestureY)
+                }
             }
         }
     }
@@ -407,6 +445,56 @@ fun HbCoachMarkTooltip(
 }
 
 /**
+ * «Tutorial · Gesto» (Dirección=Horizontal): flecha atrás, el dedo y flecha adelante, a 8 entre ellos; las flechas de
+ * 40 y el dedo, un círculo de 72 `bg/brand` con borde blanco de 2 (`content/on-media`), resplandor rojo y la mano
+ * (`pan_tool_alt`, 44) en blanco. Con [motion], el dedo va y viene hacia las flechas en bucle suave (propuesta de la
+ * spec); sin él, quieto. Decorativo: lo explica el texto de la tarjeta.
+ */
+@Composable
+fun HbCoachMarkGestureHint(gesture: HbCoachMarkGesture, modifier: Modifier = Modifier, motion: Boolean = true) {
+    val colors = HbTheme.colors
+    val swing = if (!motion) {
+        0f
+    } else {
+        rememberInfiniteTransition(label = "hbCoachMarkGesture").animateFloat(
+            initialValue = 0f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                keyframes {
+                    durationMillis = HbMotion.durationLoopMs
+                    0f at 0 using FastOutSlowInEasing
+                    1f at HbMotion.durationLoopMs / 4 using FastOutSlowInEasing
+                    0f at HbMotion.durationLoopMs / 2 using FastOutSlowInEasing
+                    -1f at HbMotion.durationLoopMs * 3 / 4 using FastOutSlowInEasing
+                },
+            ),
+            label = "swing",
+        ).value
+    }
+    when (gesture) {
+        HbCoachMarkGesture.Horizontal -> Row(
+            modifier,
+            horizontalArrangement = Arrangement.spacedBy(HbSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(HbIcons.ArrowBack24), contentDescription = null, tint = colors.contentOnMedia, modifier = Modifier.size(GESTURE_ARROW))
+            Box(
+                Modifier
+                    .graphicsLayer { translationX = swing * GESTURE_SWING.toPx() }
+                    .size(GESTURE_FINGER)
+                    .shadow(GESTURE_GLOW, CircleShape, clip = false, ambientColor = colors.bgBrand, spotColor = colors.bgBrand)
+                    .background(colors.bgBrand, CircleShape)
+                    .border(BORDER, colors.contentOnMedia, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(HbIcons.PanToolAlt), contentDescription = null, tint = colors.contentOnMedia, modifier = Modifier.size(GESTURE_HAND))
+            }
+            Icon(painterResource(HbIcons.ArrowForward24), contentDescription = null, tint = colors.contentOnMedia, modifier = Modifier.size(GESTURE_ARROW))
+        }
+    }
+}
+
+/**
  * La fila de abajo de [HbCoachMarkTooltip]: «Saltar» al principio y el botón al final, con el alto del Button S (crece
  * si «Saltar» o los puntos piden más con letra grande); la zona táctil de 48 de «Saltar» y del botón sobresale sin
  * empujar nada. Los puntos van al centro de la tarjeta (Figma) y, si ahí pisan a sus vecinos, se corren dentro del hueco
@@ -489,6 +577,14 @@ private val TOOLTIP_SHAPE = RoundedCornerShape(20.dp)
 private val TOUCH = 48.dp
 private val DOT = 6.dp
 private val DOT_GAP = 8.dp
+
+/** «Tutorial · Gesto» y su sitio en TUT-03.1 (arriba a 344 de los 669 de la tarjeta del Hit). */
+private val GESTURE_ARROW = 40.dp
+private val GESTURE_FINGER = 72.dp
+private val GESTURE_HAND = 44.dp
+private val GESTURE_GLOW = 8.dp
+private val GESTURE_SWING = 8.dp
+private const val GESTURE_TOP = 344f / 669f
 
 @Preview(name = "Claro", widthDp = 390, heightDp = 844)
 @Preview(name = "Oscuro", widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)

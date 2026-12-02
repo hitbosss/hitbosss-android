@@ -1180,8 +1180,8 @@ Textos comunes: «Saltar», «Siguiente», «Entendido».
 24. Tutoriales: el índice (Área · Tutoriales) solo nombra el de Ranking; hay tres. Ninguno dice cuándo sale ni si
     se puede repetir. La tab bar dibujada tiene 4 pestañas con «Comunidad», pero P2/`sources.md`: Comunidad sale y
     la barra queda en 3. TUT-01.2 habla de «12 rankings» y «STREETHIT» (StreetHit es «Después»; el API v2 solo
-    tiene powerlifting y crossfit). TUT-02.3 «Ranking global» y TUT-03.1 «Desliza entre Hits» son de la 4.1
-    según `sources.md`. ¿Se quitan esos pasos en la 4.0? ¿Qué enseña TUT-02 a un usuario sin Hits?
+    tiene powerlifting y crossfit). TUT-02.3 «Ranking global» y TUT-03.1 «Desliza entre Hits» eran de la 4.1
+    según `sources.md` (TUT-03.1 hecho en F15.51: solo con más de un Hit en el carrusel). ¿Se quitan esos pasos en la 4.0? ¿Qué enseña TUT-02 a un usuario sin Hits?
 25. Modo oscuro: Login, Ficha, Recuperar y tutoriales solo están en claro. ¿Se aplican los tokens Dark sin más?
 26. Nota legal de Acceso («Al continuar aceptas…») y casillas obligatorias en Crear cuenta: ¿se mantienen las
     dos? ¿La nota lleva enlaces?

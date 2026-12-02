@@ -20,6 +20,8 @@
     <string name="tutorial_profile_star_text">The exercise in which you have lifted the most weight.</string>
     <string name="tutorial_profile_share_title">Share your profile</string>
     <string name="tutorial_profile_share_text">Tap Share to see your card. Save it or post it on your social networks so more people see your profile.</string>
+    <string name="tutorial_hit_swipe_title">Swipe between Hits</string>
+    <string name="tutorial_hit_swipe_text">Swipe sideways to see this user\'s other Hits.</string>
     <string name="tutorial_hit_weight_title">Check the weight</string>
     <string name="tutorial_hit_weight_text">Tap Weight to see the check: how much the plates and the bar weigh.</string>
     <string name="tutorial_hit_share_title">Share your Hit</string>

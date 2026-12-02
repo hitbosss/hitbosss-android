@@ -172,11 +172,12 @@ fun HitDetailRoute(
     // «No existe» lo dice el Dialog de Ver Hit al recargar: sin Toast.
     OwnHitActionsHost(ownActions, onEditStart = onEditStart, onDeleted = { currentOnBack() }, notFoundToast = false)
     ShareHitHost(share)
-    // TUT-03: la primera vez que se ve un Hit publicado (con Peso y Compartir), sin hojas ni menús abiertos.
+    // TUT-03: la primera vez que se ve un Hit publicado (con Peso y Compartir), sin hojas ni menús abiertos. Las páginas
+    // del carrusel llegan con el Hit abierto: al estar listo ya se sabe si hay más de uno («Desliza entre Hits»).
     val ownMenu by ownActions.state.collectAsStateWithLifecycle()
     val published = (state.content as? HitDetailContent.Loaded)?.hit?.videoUrl != null
     val ready = published && state.sheet == null && !state.notFound && ownMenu.menu == null
-    LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Hit) }
+    LaunchedEffect(ready) { if (ready) tutorial.start(Tutorial.Hit, carousel = state.isCarousel) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     TutorialOverlay(
         state = tour,

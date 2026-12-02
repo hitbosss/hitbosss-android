@@ -23,7 +23,9 @@
     <string name="tutorial_profile_star_text">El ejercicio en el que más peso has levantado.</string>
     <string name="tutorial_profile_share_title">Comparte tu perfil</string>
     <string name="tutorial_profile_share_text">Pulsa Compartir y verás tu cromo. Guárdalo o publícalo en tus redes para que más gente vea tu perfil.</string>
-    <!-- TUT-03 · Comprobar hit (sin deslizar entre Hits ni entre usuarios, B4). -->
+    <!-- TUT-03 · Comprobar hit (sin cambiar de usuario, B4; «Desliza entre Hits» solo con carrusel, F15.51). -->
+    <string name="tutorial_hit_swipe_title">Desliza entre Hits</string>
+    <string name="tutorial_hit_swipe_text">Desliza hacia los lados para ver los demás Hits de este usuario.</string>
     <string name="tutorial_hit_weight_title">Comprueba el peso</string>
     <string name="tutorial_hit_weight_text">Toca Peso para ver la comprobación: cuánto pesan los discos y la barra.</string>
     <string name="tutorial_hit_share_title">Comparte tu Hit</string>

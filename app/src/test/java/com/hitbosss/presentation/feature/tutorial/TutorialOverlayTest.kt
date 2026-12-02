@@ -112,4 +112,15 @@ class TutorialOverlayTest {
 
         compose.onAllNodesWithText("COMPRUEBA EL PESO").assertCountEquals(0)
     }
+
+    @Test
+    fun `desliza entre hits sale sobre la tarjeta con su texto`() {
+        show(TutorialUiState(Tutorial.Hit, 0, carousel = true))
+
+        compose.onNodeWithText("DESLIZA ENTRE HITS").assertExists()
+        compose.onNodeWithText("Desliza hacia los lados para ver los demás Hits de este usuario.").assertExists()
+        compose.onNodeWithText("SIGUIENTE").performClick()
+
+        assertEquals(1, next)
+    }
 }

@@ -21,6 +21,12 @@ object HbIcons {
     @DrawableRes val ArrowForward = R.drawable.ic_ms_arrow_forward_o48
     @DrawableRes val ArrowDownward = R.drawable.ic_ms_arrow_downward
     @DrawableRes val ArrowUpward = R.drawable.ic_ms_arrow_upward
+
+    /** El gesto de los tutoriales («Tutorial · Gesto»): mano y flechas con el dibujo de 24 (trazo grueso, como el Figma). */
+    @DrawableRes val PanToolAlt = R.drawable.ic_ms_pan_tool_alt
+    @DrawableRes val ArrowBack24 = R.drawable.ic_ms_arrow_back
+    @DrawableRes val ArrowForward24 = R.drawable.ic_ms_arrow_forward
+
     @DrawableRes val KeyboardArrowDown = R.drawable.ic_ms_keyboard_arrow_down_o48
     @DrawableRes val KeyboardArrowUp = R.drawable.ic_ms_keyboard_arrow_up_o48
     @DrawableRes val NotificationsFill = R.drawable.ic_ms_notifications_fill

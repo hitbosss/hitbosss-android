@@ -10,14 +10,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
-/** El recorrido que se enseña y en qué paso va. */
-data class TutorialUiState(val tutorial: Tutorial, val step: Int) {
-    val current: TutorialStep get() = tutorial.steps[step]
+/**
+ * El recorrido que se enseña y en qué paso va. [carousel]: Ver Hit tiene más de un Hit para deslizar (TUT-03.1 entra en
+ * el recorrido; [steps]).
+ */
+data class TutorialUiState(val tutorial: Tutorial, val step: Int, val carousel: Boolean = false) {
+    val steps: List<TutorialStep> get() = tutorial.steps(carousel)
+
+    val current: TutorialStep get() = steps[step]
 
     /** Punto activo entre los pasos con tarjeta; `null` en la bienvenida. */
-    val dot: Int? get() = (current as? TutorialStep.CoachMark)?.let { tutorial.coachMarks.indexOf(it) }
+    val dot: Int? get() = (current as? TutorialStep.CoachMark)?.let { tutorial.coachMarks(carousel).indexOf(it) }
 
-    val dotCount: Int get() = tutorial.coachMarks.size
+    val dotCount: Int get() = tutorial.coachMarks(carousel).size
 }
 
 /**
@@ -35,16 +40,19 @@ class TutorialViewModel @Inject constructor(
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<TutorialUiState?> = _state.asStateFlow()
 
-    /** La pantalla está lista para enseñarlo (datos y elementos en su sitio). Si ya está empezado, sigue donde iba. */
-    fun start(tutorial: Tutorial) {
+    /**
+     * La pantalla está lista para enseñarlo (datos y elementos en su sitio). Si ya está empezado, sigue donde iba (con
+     * los pasos con los que empezó). [carousel]: Ver Hit con más de un Hit (añade «Desliza entre Hits»).
+     */
+    fun start(tutorial: Tutorial, carousel: Boolean = false) {
         if (_state.value != null || repository.hasSeen(tutorial)) return
-        set(TutorialUiState(tutorial, 0))
+        set(TutorialUiState(tutorial, 0, carousel))
     }
 
     /** «Siguiente» (o «Empezar» en la bienvenida); en el último paso, «Entendido». */
     fun next() {
         val state = _state.value ?: return
-        if (state.step >= state.tutorial.steps.lastIndex) finish(state) else set(state.copy(step = state.step + 1))
+        if (state.step >= state.steps.lastIndex) finish(state) else set(state.copy(step = state.step + 1))
     }
 
     /** «Saltar» o atrás: cierra todo el recorrido. */
@@ -60,18 +68,21 @@ class TutorialViewModel @Inject constructor(
     private fun set(state: TutorialUiState?) {
         savedState[KEY_TUTORIAL] = state?.tutorial?.name
         savedState[KEY_STEP] = state?.step
+        savedState[KEY_CAROUSEL] = state?.carousel
         _state.value = state
     }
 
     private fun restore(): TutorialUiState? {
         val tutorial = savedState.get<String>(KEY_TUTORIAL)?.let { name -> Tutorial.entries.firstOrNull { it.name == name } }
         val step = savedState.get<Int>(KEY_STEP)
-        if (tutorial == null || step == null || step !in tutorial.steps.indices) return null
-        return TutorialUiState(tutorial, step)
+        val carousel = savedState.get<Boolean>(KEY_CAROUSEL) == true
+        if (tutorial == null || step == null || step !in tutorial.steps(carousel).indices) return null
+        return TutorialUiState(tutorial, step, carousel)
     }
 
     private companion object {
         const val KEY_TUTORIAL = "tutorial"
         const val KEY_STEP = "tutorialStep"
+        const val KEY_CAROUSEL = "tutorialCarousel"
     }
 }

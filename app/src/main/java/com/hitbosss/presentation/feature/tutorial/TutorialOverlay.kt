@@ -54,6 +54,7 @@ import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
+import com.hitbosss.presentation.feature.upload.rememberAnimationsRemoved
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -86,7 +87,14 @@ fun TutorialOverlay(state: TutorialUiState?, visible: Boolean, onNext: () -> Uni
             // La hoja que abre el paso entra deslizándose: el velo sale cuando se ha quedado quieta (y su ventana, encima).
             if (step.showsProfileCard && !rememberSettled(spots)) return
             key(step.showsProfileCard) {
-                HbCoachMarkOverlay(spots = spots, onBack = onSkip, placement = step.placement, anchor = anchor) {
+                HbCoachMarkOverlay(
+                    spots = spots,
+                    onBack = onSkip,
+                    placement = step.placement,
+                    anchor = anchor,
+                    gesture = step.gesture,
+                    gestureMotion = !rememberAnimationsRemoved(),
+                ) {
                     HbCoachMarkTooltip(
                         title = stringResource(step.title),
                         text = step.textArg?.let { pluralStringResource(step.text, it, it) } ?: stringResource(step.text),

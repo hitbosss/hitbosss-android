@@ -1,10 +1,14 @@
 package com.hitbosss.presentation.feature.tutorial
 
 import androidx.lifecycle.SavedStateHandle
+import com.hitbosss.R
 import com.hitbosss.domain.model.Tutorial
 import com.hitbosss.domain.repository.TutorialRepository
+import com.hitbosss.presentation.designsystem.components.HbCoachMarkGesture
+import com.hitbosss.presentation.designsystem.components.HbCoachMarkPlacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -67,8 +71,8 @@ class TutorialViewModelTest {
         val vm = viewModel()
         vm.start(Tutorial.Ranking)
 
-        repeat(Tutorial.Ranking.steps.size - 1) { vm.next() }
-        assertEquals(Tutorial.Ranking.steps.last(), vm.state.value?.current)
+        repeat(Tutorial.Ranking.steps().size - 1) { vm.next() }
+        assertEquals(Tutorial.Ranking.steps().last(), vm.state.value?.current)
 
         vm.next()
         assertNull(vm.state.value)
@@ -139,10 +143,63 @@ class TutorialViewModelTest {
 
     @Test
     fun `recorridos de la 4_0 sin lo que no entra`() {
-        // TUT-01: bienvenida + 4 (B3: sin StreetHIT); TUT-02: sin «Ranking global» (B4); TUT-03: sin deslizar (B4).
-        assertEquals(5, Tutorial.Ranking.steps.size)
-        assertEquals(3, Tutorial.Profile.steps.size)
-        assertEquals(2, Tutorial.Hit.steps.size)
-        assertEquals(listOf(true), Tutorial.Profile.coachMarks.map { it.showsProfileCard }.filter { it })
+        // TUT-01: bienvenida + 4 (B3: sin StreetHIT); TUT-02: sin «Ranking global» (B4); TUT-03 con un solo Hit: sin
+        // deslizar (ni cambiar de usuario, B4).
+        assertEquals(5, Tutorial.Ranking.steps().size)
+        assertEquals(3, Tutorial.Profile.steps().size)
+        assertEquals(2, Tutorial.Hit.steps().size)
+        assertEquals(listOf(true), Tutorial.Profile.coachMarks().map { it.showsProfileCard }.filter { it })
+    }
+
+    @Test
+    fun `ver hit con carrusel empieza por desliza entre hits con el gesto horizontal`() {
+        val steps = Tutorial.Hit.steps(carousel = true)
+
+        assertEquals(3, steps.size)
+        val swipe = steps.first() as TutorialStep.CoachMark
+        assertEquals(R.string.tutorial_hit_swipe_title, swipe.title)
+        assertEquals(R.string.tutorial_hit_swipe_text, swipe.text)
+        assertEquals(listOf(TutorialTarget.HitCard), swipe.highlights.map { it.target })
+        assertEquals(HbCoachMarkGesture.Horizontal, swipe.gesture)
+        assertEquals(HbCoachMarkPlacement.InsideBottom, swipe.placement)
+        // Peso y Compartir siguen igual detrás.
+        assertEquals(Tutorial.Hit.steps(), steps.drop(1))
+    }
+
+    @Test
+    fun `ver hit sin carrusel no ensena a deslizar`() {
+        val steps = Tutorial.Hit.coachMarks(carousel = false)
+
+        assertEquals(listOf(R.string.tutorial_hit_weight_title, R.string.tutorial_hit_share_title), steps.map { it.title })
+        assertTrue(steps.none { it.gesture != null })
+    }
+
+    @Test
+    fun `con carrusel recorre los tres pasos con tres puntos`() {
+        val vm = viewModel()
+        vm.start(Tutorial.Hit, carousel = true)
+
+        assertEquals(TutorialUiState(Tutorial.Hit, step = 0, carousel = true), vm.state.value)
+        assertEquals(0, vm.state.value?.dot)
+        assertEquals(3, vm.state.value?.dotCount)
+        vm.next()
+        vm.next()
+        assertEquals(R.string.tutorial_hit_share_title, (vm.state.value?.current as TutorialStep.CoachMark).title)
+        assertEquals(2, vm.state.value?.dot)
+
+        vm.next()
+        assertNull(vm.state.value)
+        assertEquals(setOf(Tutorial.Hit), repository.seen)
+    }
+
+    @Test
+    fun `el carrusel se conserva al recrear el ViewModel`() {
+        val vm = viewModel()
+        vm.start(Tutorial.Hit, carousel = true)
+        vm.next()
+        vm.next()
+
+        val recreated = viewModel()
+        assertEquals(TutorialUiState(Tutorial.Hit, step = 2, carousel = true), recreated.state.value)
     }
 }
