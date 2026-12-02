@@ -1,6 +1,9 @@
 package com.hitbosss.presentation.feature.metrics
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,6 +51,14 @@ import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.upload.SavedRecord
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.hitbosss.presentation.feature.share.CameraPermissionState
+import com.hitbosss.presentation.feature.share.hasCameraPermission
+import com.hitbosss.presentation.feature.share.openAppSettings
 import kotlinx.coroutines.launch
 
 /**
@@ -68,6 +79,19 @@ fun ProgressRoute(
     val errors = rememberHbErrorToasts()
     val scope = rememberCoroutineScope()
     val photoSources = rememberPhotoSources(viewModel::onAction)
+    val context = LocalContext.current
+    // Al volver al frente (de los ajustes del sistema) con el permiso dado: el ViewModel abre la cámara solo si
+    // «Necesitamos tu cámara» sigue a la vista.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && context.hasCameraPermission()) {
+                viewModel.onAction(ProgressAction.ResumedWithCameraPermission)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val toasts = LocalHbToastHostState.current
     val replacedMessage = stringResource(R.string.metrics_photos_replaced)
     val deletedMessage = stringResource(R.string.metrics_photos_deleted)
@@ -94,6 +118,8 @@ fun ProgressRoute(
                 }
                 is ProgressEvent.OpenCamera -> photoSources.openCamera(event.target, event.replacing)
                 is ProgressEvent.OpenGallery -> photoSources.openGallery(event.replacing)
+                ProgressEvent.RequestCameraPermission -> photoSources.requestCameraPermission()
+                ProgressEvent.OpenAppSettings -> context.openAppSettings()
                 is ProgressEvent.PhotoFailed -> scope.launch {
                     val retry = event.retryPath?.let { path ->
                         { viewModel.onAction(ProgressAction.RetryPhotoUpload(path, event.replacing)) }
@@ -142,6 +168,7 @@ fun ProgressScreen(
     strength: @Composable (tabs: @Composable () -> Unit) -> Unit = { it() },
 ) {
     HbSystemBars(style = HbStatusBarStyle.Default)
+    BackHandler(enabled = state.cameraPermission) { onAction(ProgressAction.DismissCameraPermission) }
     Column(
         modifier
             .fillMaxSize()
@@ -209,6 +236,10 @@ internal fun physicalBackground() = HbTheme.colors.bgSubtle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PhysicalTab(state: ProgressUiState, onAction: (ProgressAction) -> Unit) {
+    if (state.cameraPermission) {
+        PhotoCameraPermission(state.tab, onAction)
+        return
+    }
     when (val content = state.physical) {
         PhysicalContent.Loading -> Column(Modifier.fillMaxSize()) {
             ProgressTabs(state.tab, onAction)
@@ -354,6 +385,40 @@ private fun EmptyPhysical(tab: ProgressTab, onAction: (ProgressAction) -> Unit) 
                     primaryAction = HbEmptyAction(stringResource(R.string.metrics_empty_action)) {
                         onAction(ProgressAction.OpenMeasures)
                     },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * MTF-13.6 con la cámara (B23: la galería no pide permiso): bajo el selector, «Necesitamos tu cámara» centrado sobre
+ * `bg/canvas` con 16 de margen, el mismo aviso que Editar perfil. «Dar permiso» vuelve a preguntar o abre los ajustes
+ * de la app; «Ahora no», a Físico.
+ */
+@Composable
+private fun PhotoCameraPermission(tab: ProgressTab, onAction: (ProgressAction) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight),
+        ) {
+            ProgressTabs(tab, onAction)
+            val pane = stringResource(R.string.upload_camera_permission_title)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .semantics { paneTitle = pane }
+                    .padding(HbSpacing.md),
+                contentAlignment = Alignment.Center,
+            ) {
+                CameraPermissionState(
+                    onGrant = { onAction(ProgressAction.GrantCameraPermission) },
+                    onDismiss = { onAction(ProgressAction.DismissCameraPermission) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -1,14 +1,7 @@
 package com.hitbosss.presentation.feature.settings
 
 import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -65,7 +58,6 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -85,9 +77,6 @@ import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbDialog
 import com.hitbosss.presentation.designsystem.components.HbDialogType
-import com.hitbosss.presentation.designsystem.components.HbEmptyAction
-import com.hitbosss.presentation.designsystem.components.HbEmptyState
-import com.hitbosss.presentation.designsystem.components.HbEmptyStateType
 import com.hitbosss.presentation.designsystem.components.HbErrorState
 import com.hitbosss.presentation.designsystem.components.HbHeader
 import com.hitbosss.presentation.designsystem.components.HbHeaderType
@@ -108,6 +97,10 @@ import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.auth.BirthDatePickerDialog
 import com.hitbosss.presentation.feature.auth.UsernameStatus
 import com.hitbosss.presentation.feature.auth.launchOrElse
+import com.hitbosss.presentation.feature.share.CameraPermissionState
+import com.hitbosss.presentation.feature.share.canAskCamera
+import com.hitbosss.presentation.feature.share.hasCameraPermission
+import com.hitbosss.presentation.feature.share.openAppSettings
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
@@ -152,7 +145,7 @@ fun EditProfileRoute(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && context.hasCamera()) {
+            if (event == Lifecycle.Event.ON_RESUME && context.hasCameraPermission()) {
                 viewModel.onAction(EditProfileAction.ResumedWithCameraPermission)
             }
         }
@@ -169,7 +162,7 @@ fun EditProfileRoute(
                 when (event) {
                     EditProfileEvent.Leave -> back()
                     EditProfileEvent.Saved -> saved()
-                    is EditProfileEvent.OpenCamera -> if (context.hasCamera()) {
+                    is EditProfileEvent.OpenCamera -> if (context.hasCameraPermission()) {
                         takePicture.launchOrElse(event.target.toUri(), noCamera)
                     } else {
                         cameraPermission.launchOrElse(Manifest.permission.CAMERA, noCamera)
@@ -193,28 +186,6 @@ fun EditProfileRoute(
         }
     }
     EditProfileScreen(state = state, onAction = viewModel::onAction)
-}
-
-private fun Context.hasCamera() =
-    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-
-/** El sistema aún puede preguntar por la cámara (si no, «Dar permiso» lleva a los ajustes de la app). */
-private fun Context.canAskCamera(): Boolean =
-    findActivity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-private fun Context.openAppSettings() {
-    runCatching {
-        startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
 }
 
 /**
@@ -316,16 +287,9 @@ private fun CameraPermission(onAction: (EditProfileAction) -> Unit) {
             .testTag(EDIT_PROFILE_CAMERA_PERMISSION_TAG),
         contentAlignment = Alignment.Center,
     ) {
-        HbEmptyState(
-            type = HbEmptyStateType.Permission,
-            title = title,
-            message = stringResource(R.string.settings_edit_camera_message),
-            primaryAction = HbEmptyAction(stringResource(R.string.upload_camera_permission_grant)) {
-                onAction(EditProfileAction.GrantCameraPermission)
-            },
-            secondaryAction = HbEmptyAction(stringResource(R.string.upload_camera_permission_not_now)) {
-                onAction(EditProfileAction.DismissCameraPermission)
-            },
+        CameraPermissionState(
+            onGrant = { onAction(EditProfileAction.GrantCameraPermission) },
+            onDismiss = { onAction(EditProfileAction.DismissCameraPermission) },
         )
     }
 }

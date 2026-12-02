@@ -175,14 +175,87 @@ class ProgressPhotosViewModelTest {
         assertEquals(listOf(99L), vm.photos.map { it.id })
     }
 
+    // Permiso de cámara (MTF-13.6 con la cámara, como Editar perfil)
+
     @Test
-    fun `camara sin permiso o sin app avisa sin subir nada`() = runTest(dispatcher) {
+    fun `camara negada abre Necesitamos tu camara y Dar permiso vuelve a preguntar`() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
 
         vm.events.test {
-            vm.onAction(ProgressAction.CameraDenied)
-            assertEquals(context.getString(R.string.auth_profile_photo_camera_denied), (awaitItem() as ProgressEvent.PhotoFailed).error.message)
+            vm.onAction(ProgressAction.CameraDenied(canAskAgain = true))
+            assertTrue(vm.state.value.cameraPermission)
+            vm.onAction(ProgressAction.GrantCameraPermission)
+            assertEquals(ProgressEvent.RequestCameraPermission, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `camara denegada para siempre Dar permiso abre los ajustes de la app`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(ProgressAction.CameraDenied(canAskAgain = false))
+            assertTrue(vm.state.value.cameraPermission)
+            vm.onAction(ProgressAction.GrantCameraPermission)
+            assertEquals(ProgressEvent.OpenAppSettings, awaitItem())
+            // Sin permiso todavía, volver a la app no abre la cámara (lo filtra la Route) y el aviso sigue a la vista.
+            expectNoEvents()
+            assertTrue(vm.state.value.cameraPermission)
+        }
+    }
+
+    @Test
+    fun `al volver de Ajustes con permiso se abre la camara para la foto que se cambiaba`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(ProgressAction.CameraDenied(canAskAgain = false, replacing = 2))
+            vm.onAction(ProgressAction.ResumedWithCameraPermission)
+            assertEquals(ProgressEvent.OpenCamera(FakeProgressPhotos.CAMERA, replacing = 2), awaitItem())
+            assertFalse(vm.state.value.cameraPermission)
+            // Sin el aviso a la vista, volver a la app no abre nada.
+            vm.onAction(ProgressAction.ResumedWithCameraPermission)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `el permiso concedido quita el aviso y abre la camara`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(ProgressAction.CameraDenied(canAskAgain = true))
+            vm.onAction(ProgressAction.CameraPermissionGranted(replacing = 3))
+            assertEquals(ProgressEvent.OpenCamera(FakeProgressPhotos.CAMERA, replacing = 3), awaitItem())
+            assertFalse(vm.state.value.cameraPermission)
+        }
+    }
+
+    @Test
+    fun `Ahora no o cambiar de pestana vuelven sin el aviso`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(ProgressAction.CameraDenied(canAskAgain = true))
+        vm.onAction(ProgressAction.DismissCameraPermission)
+        assertFalse(vm.state.value.cameraPermission)
+
+        vm.onAction(ProgressAction.CameraDenied(canAskAgain = true))
+        vm.onAction(ProgressAction.SelectTab(ProgressTab.Strength))
+        assertFalse(vm.state.value.cameraPermission)
+    }
+
+    @Test
+    fun `camara o selector sin app avisan sin subir nada`() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
             vm.onAction(ProgressAction.PhotoAppMissing(camera = true))
             assertEquals(context.getString(R.string.auth_profile_photo_no_camera), (awaitItem() as ProgressEvent.PhotoFailed).error.message)
             vm.onAction(ProgressAction.PhotoAppMissing(camera = false))

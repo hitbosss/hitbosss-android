@@ -153,6 +153,11 @@ data class ProgressUiState(
     val photoMenu: PhotoMenu? = null,
     /** Diálogo «¿Eliminar esta foto?» abierto para esa foto (D9). */
     val photoDeletion: ProgressPhoto? = null,
+    /**
+     * «Necesitamos tu cámara» (MTF-13.6 con la cámara, como Editar perfil) bajo el selector, en lugar de Físico: se negó
+     * la cámara al ir a hacer una foto.
+     */
+    val cameraPermission: Boolean = false,
 )
 
 sealed interface ProgressAction {
@@ -235,8 +240,23 @@ sealed interface ProgressAction {
     /** El selector de fotos devolvió [uri] (para una foto nueva o para cambiar la de [replacing]). */
     data class PhotoPicked(val uri: String, val replacing: Long? = null) : ProgressAction
 
-    /** Se negó el permiso de cámara. */
-    data object CameraDenied : ProgressAction
+    /**
+     * El sistema negó la cámara al ir a hacer una foto (para una nueva o para cambiar la de [replacing]); [canAskAgain]:
+     * aún puede volver a preguntar (si no, «Dar permiso» abre los ajustes de la app).
+     */
+    data class CameraDenied(val canAskAgain: Boolean, val replacing: Long? = null) : ProgressAction
+
+    /** El sistema concedió la cámara: se abre para la foto ([replacing], como en [CameraDenied]). */
+    data class CameraPermissionGranted(val replacing: Long? = null) : ProgressAction
+
+    /** «Dar permiso» en «Necesitamos tu cámara». */
+    data object GrantCameraPermission : ProgressAction
+
+    /** «Ahora no» (o atrás): vuelve a Físico. */
+    data object DismissCameraPermission : ProgressAction
+
+    /** La app vuelve al frente (de los ajustes del sistema) con la cámara concedida. */
+    data object ResumedWithCameraPermission : ProgressAction
 
     /** Ninguna app del móvil atiende la cámara ([camera]) o el selector de fotos. */
     data class PhotoAppMissing(val camera: Boolean) : ProgressAction
@@ -293,6 +313,12 @@ sealed interface ProgressEvent {
     /** Abre el selector de fotos del sistema (solo imágenes); [replacing], como en [OpenCamera]. */
     data class OpenGallery(val replacing: Long? = null) : ProgressEvent
 
+    /** «Dar permiso» con el sistema aún dispuesto a preguntar: vuelve a pedir la cámara. */
+    data object RequestCameraPermission : ProgressEvent
+
+    /** «Dar permiso» con la cámara denegada para siempre: los ajustes de la app en el sistema. */
+    data object OpenAppSettings : ProgressEvent
+
     /**
      * Toast de error de una foto de progreso (no dibujado, H5: B6): el del API o el de la cámara/selector. Con
      * [retryPath], «Reintentar» vuelve a subir ese fichero (fallo pasajero: sin conexión, 408, 429, 5xx).
@@ -339,7 +365,9 @@ sealed interface ProgressEvent {
  *
  * Evolución visual (M5, MTF-13.x, 14.x): las fotos llegan con la carga (`GET metrics/progress-photos`) y se ordenan de la
  * más antigua a la más reciente. «+» abre la hoja «Añadir foto de progreso»; sus filas abren la cámara o el selector de
- * fotos del sistema (B23: sin pantalla de permiso de galería ni hoja «Galería» propia). La foto se prepara en local
+ * fotos del sistema (B23: sin pantalla de permiso de galería ni hoja «Galería» propia); negada la cámara, «Necesitamos
+ * tu cámara» (MTF-13.6, como Editar perfil: «Dar permiso» vuelve a preguntar o, denegada para siempre, abre los ajustes
+ * de la app; al volver con permiso, se abre la cámara). La foto se prepara en local
  * (EXIF, ≤ 2048 px, JPEG ≤ 5 MB) y se sube (`POST metrics/progress-photos`); la nueva entra en la tarjeta en Individual
  * (MTF-13.4). Sin conexión o con un fallo pasajero, el aviso trae «Reintentar» (sube el mismo fichero); los 409
  * (`MET_METRICS_REQUIRED`: sin medida de hoy; `MET_PHOTO_LIMIT_REACHED`: 10 al día) avisan con su texto y sin él. Una
@@ -396,6 +424,12 @@ class ProgressViewModel @Inject constructor(
     /** Borrados de fotos en vuelo (por `id`): un «Reintentar» no manda otro mientras dura. */
     private val photoDeletesInFlight = mutableSetOf<Long>()
 
+    /** Lo último que dijo el sistema al negar la cámara: si aún pregunta o hay que ir a Ajustes. */
+    private var canAskCameraAgain = true
+
+    /** La foto que se iba a cambiar cuando se negó la cámara (`null` = una nueva): al volver de Ajustes con permiso. */
+    private var cameraReplacing: Long? = null
+
     private val photosRetry = sectionRetry({ it.photos }, { loaded, section -> loaded.copy(photos = section) }) { photosSection(it) }
 
     /** Idioma de los textos (separador decimal de los campos). */
@@ -412,7 +446,7 @@ class ProgressViewModel @Inject constructor(
 
     fun onAction(action: ProgressAction) {
         when (action) {
-            is ProgressAction.SelectTab -> _state.update { it.copy(tab = action.tab) }
+            is ProgressAction.SelectTab -> _state.update { it.copy(tab = action.tab, cameraPermission = false) }
             ProgressAction.Appear -> if (System.currentTimeMillis() - lastLoadedAt > STALE_MS) load(Reload.Silent)
             ProgressAction.Refresh -> load(Reload.Pull)
             ProgressAction.Retry -> load(Reload.Full)
@@ -438,7 +472,18 @@ class ProgressViewModel @Inject constructor(
             ProgressAction.ChoosePhoto -> choosePhotoSource { ProgressEvent.OpenGallery(it) }
             is ProgressAction.CameraResult -> if (action.saved) uploadPhoto(photoRepository.cameraTarget(), action.replacing)
             is ProgressAction.PhotoPicked -> uploadPhoto(action.uri, action.replacing)
-            ProgressAction.CameraDenied -> photoFailed(R.string.auth_profile_photo_camera_denied)
+            is ProgressAction.CameraDenied -> {
+                canAskCameraAgain = action.canAskAgain
+                cameraReplacing = action.replacing
+                _state.update { it.copy(cameraPermission = true) }
+            }
+            is ProgressAction.CameraPermissionGranted -> openCameraWithPermission(action.replacing)
+            ProgressAction.GrantCameraPermission -> _events.trySend(
+                if (canAskCameraAgain) ProgressEvent.RequestCameraPermission else ProgressEvent.OpenAppSettings,
+            )
+            ProgressAction.DismissCameraPermission -> _state.update { it.copy(cameraPermission = false) }
+            ProgressAction.ResumedWithCameraPermission ->
+                if (_state.value.cameraPermission) openCameraWithPermission(cameraReplacing)
             is ProgressAction.PhotoAppMissing ->
                 photoFailed(if (action.camera) R.string.auth_profile_photo_no_camera else R.string.auth_profile_photo_no_gallery)
             is ProgressAction.RetryPhotoUpload -> retryPhoto(action.path, action.replacing)
@@ -905,6 +950,12 @@ class ProgressViewModel @Inject constructor(
         }
         _state.update { it.copy(sheet = null) }
         _events.trySend(event(replacing))
+    }
+
+    /** Cámara concedida: se quita «Necesitamos tu cámara» y se abre la cámara para la foto. */
+    private fun openCameraWithPermission(replacing: Long?) {
+        _state.update { it.copy(cameraPermission = false) }
+        _events.trySend(ProgressEvent.OpenCamera(photoRepository.cameraTarget(), replacing))
     }
 
     /**

@@ -44,7 +44,7 @@ import java.time.ZoneOffset
  * Progreso › Físico › Evolución visual (Metricas/Fisico/Flujos 13 y 14, marcos de 390 de ancho) en el shell, con la
  * página desplazada como en el Figma, en claro y en oscuro: 13.1/14.1 (Individual), 13.2 (hoja «Añadir foto de
  * progreso»), 13.4 (la foto nueva del 15 jun 2026), 13.5 (sin fotos, dentro de la tarjeta), 14.2 (Comparado: primera y
- * última) y 14.3 (con la miniatura del 14 dic 2025). 13.3 (hoja «Galería») no se hace: es el selector del sistema (B23).
+ * última), 14.3 (con la miniatura del 14 dic 2025) y 13.6 con la cámara («Necesitamos tu cámara»). 13.3 (hoja «Galería») no se hace: es el selector del sistema (B23).
  * Sin dibujo (B6): subiendo, una sola foto (sin «Individual | Comparado»), sección cargando, sin conexión y con error.
  * Las fotos son la imagen sintética de los tests (sin red). Sin Figma (D9, como iOS): el menú de una foto (Individual,
  * subiendo y Comparado), el diálogo «¿Eliminar esta foto?» y la hoja «Reemplazar foto».
@@ -95,11 +95,11 @@ class ProgressPhotosScreenshotTest {
 
     /**
      * [titleTop]: dónde queda el texto «EVOLUCIÓN VISUAL» desde arriba del marco (188 en el Flujo 13 y en 14.1; 206 en
-     * 14.2 y 14.3, que están menos desplazados).
+     * 14.2 y 14.3, que están menos desplazados); `null`, sin desplazar (13.6, que no tiene la sección).
      */
     private fun capture(
         state: ProgressUiState,
-        titleTop: Int = FLOW_13_TITLE_TOP,
+        titleTop: Int? = FLOW_13_TITLE_TOP,
         screen: Boolean = false,
         menuOn: String? = null,
     ) {
@@ -130,7 +130,7 @@ class ProgressPhotosScreenshotTest {
             ViewCompat.dispatchApplyWindowInsets(decor, insets)
         }
         compose.mainClock.advanceTimeBy(2_000)
-        scrollToVisual(titleTop)
+        titleTop?.let { scrollToVisual(it) }
         // El menú se ancla a la foto ya desplazada (sus límites en la ventana, como al mantenerla pulsada).
         val target = menuOn?.let { description ->
             val bounds = compose.onAllNodesWithContentDescription(description)[0].fetchSemanticsNode().boundsInWindow
@@ -184,6 +184,15 @@ class ProgressPhotosScreenshotTest {
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun sinFotosOscuro() = capture(state(PhysicalSection.Ready(PhysicalPhotos())))
+
+    /** 13.6 con la cámara (B23: la galería no pide permiso): «Necesitamos tu cámara» bajo el selector. */
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun permisoCamara() = capture(state().copy(cameraPermission = true), titleTop = null)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun permisoCamaraOscuro() = capture(state().copy(cameraPermission = true), titleTop = null)
 
     // Flujo 14 · Comparar una foto con otra
 

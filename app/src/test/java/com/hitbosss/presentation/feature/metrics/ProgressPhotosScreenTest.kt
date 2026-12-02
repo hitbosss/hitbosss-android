@@ -9,7 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -32,14 +33,15 @@ import org.robolectric.annotation.Config
 /**
  * Lo que la tarjeta de fotos y su hoja mandan al tocar (M5): «+», «Individual | Comparado», una miniatura y las dos filas
  * de «Añadir foto de progreso»; con una sola foto no hay selector de modo. Y la pulsación larga de una foto, su menú, el
- * diálogo de borrar y la hoja de reemplazar (D9).
+ * diálogo de borrar y la hoja de reemplazar (D9). Con la cámara negada, «Necesitamos tu cámara» (MTF-13.6) en lugar de
+ * Físico: «Dar permiso», «Ahora no» y atrás.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
 class ProgressPhotosScreenTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<ProgressAction>()
 
@@ -52,6 +54,7 @@ class ProgressPhotosScreenTest {
         menu: PhotoMenu? = null,
         deletion: ProgressPhoto? = null,
         uploading: Boolean = false,
+        cameraPermission: Boolean = false,
     ) {
         val state = ProgressUiState(
             physical = PhysicalContent.Loaded(ProgressFixtures.composition, photos = PhysicalSection.Ready(photos)),
@@ -60,6 +63,7 @@ class ProgressPhotosScreenTest {
             photoMenu = menu,
             photoDeletion = deletion,
             uploadingPhoto = uploading,
+            cameraPermission = cameraPermission,
         )
         compose.setContent { HbTheme { ProgressScreen(state = state, onAction = { actions += it }) } }
         compose.mainClock.advanceTimeBy(1_000)
@@ -161,5 +165,36 @@ class ProgressPhotosScreenTest {
         compose.onNode(hasText("Hacer una foto") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNode(hasText("Elegir de la galería") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(ProgressAction.TakePhoto, ProgressAction.ChoosePhoto), actions)
+    }
+
+    // Permiso de cámara (MTF-13.6 con la cámara)
+
+    @Test
+    fun `con la camara negada Necesitamos tu camara sustituye a Fisico y sus botones mandan lo suyo`() {
+        show(cameraPermission = true)
+        compose.onNodeWithText("Necesitamos tu cámara", ignoreCase = true).assertExists()
+        compose.onNodeWithText(
+            "Para hacerte la foto, HitBosss necesita acceso a la cámara. Puedes cambiarlo en Ajustes.",
+        ).assertExists()
+        compose.onNodeWithText("Evolución visual", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("Físico", ignoreCase = true).assertExists()
+        compose.onNodeWithText("Dar permiso", ignoreCase = true).performClick()
+        compose.onNodeWithText("Ahora no", ignoreCase = true).performClick()
+        assertEquals(listOf(ProgressAction.GrantCameraPermission, ProgressAction.DismissCameraPermission), actions)
+    }
+
+    @Test
+    fun `atras con el aviso de la camara vuelve a Fisico`() {
+        show(cameraPermission = true)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(listOf(ProgressAction.DismissCameraPermission), actions)
+    }
+
+    @Test
+    fun `sin el aviso de la camara atras no se intercepta`() {
+        show()
+        var enabled = true
+        compose.runOnUiThread { enabled = compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() }
+        assertEquals(false, enabled)
     }
 }
