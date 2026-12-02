@@ -22,7 +22,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** `getUser` y `getLastLoad`: DTOs + mapper contra los ejemplos del OpenAPI, con el `Json` de la app. */
+/**
+ * `getUser`, `getUserByUsername` y `getLastLoad`: DTOs + mapper contra los ejemplos del OpenAPI, con el `Json` de la app.
+ */
 class UserV2ContractTest {
 
     private val json = NetworkModule.provideJson()
@@ -54,9 +56,43 @@ class UserV2ContractTest {
                 isOwn = false,
                 height = Height(180, HeightUnit.Cm),
                 socialNetworks = listOf(SocialNetwork(name = "instagram", url = "https://www.instagram.com/laser", username = "laser")),
+                // Total completo de PowerHIT (squat, benchpress, deadlift); CrossHIT no viene (F15.45).
+                officialPositions = mapOf(Sport.Powerlifting to 12),
             ),
             user(OpenApiFixtures.read("getUser.200.laser.json")),
         )
+        assertEquals(
+            user(OpenApiFixtures.read("getUser.200.laser.json")),
+            user(OpenApiFixtures.read("getUserByUsername.200.laser.json")),
+        )
+    }
+
+    @Test
+    fun `officialPositions con los dos deportes, vacio, sin la clave y con un deporte que la app no conoce`() {
+        val base = OpenApiFixtures.read("getUser.200.laser.json")
+        val positions = Regex(""""officialPositions": \[[^\]]*\]""")
+        check(positions.containsMatchIn(base))
+
+        val both = base.replace(
+            positions,
+            "\"officialPositions\": [{\"sport\": \"powerlifting\", \"position\": 12}, {\"sport\": \"crossfit\", \"position\": 4}]",
+        )
+        assertEquals(mapOf(Sport.Powerlifting to 12, Sport.Crossfit to 4), user(both).officialPositions)
+
+        assertEquals(emptyMap<Sport, Int>(), user(base.replace(positions, "\"officialPositions\": []")).officialPositions)
+
+        // El API de antes de F6.20 (PRE hoy) no trae la clave: la ficha se lee igual, sin RK de disciplina.
+        val withoutKey = base.replace(Regex(",\\s*${positions.pattern}"), "")
+        check(!withoutKey.contains("officialPositions"))
+        val legacy = user(withoutKey)
+        assertEquals(emptyMap<Sport, Int>(), legacy.officialPositions)
+        assertEquals(user(base).copy(officialPositions = emptyMap()), legacy)
+
+        val odd = base.replace(
+            positions,
+            "\"officialPositions\": [{\"sport\": \"streetlifting\", \"position\": 2}, {\"sport\": \"crossfit\", \"position\": 0}]",
+        )
+        assertEquals(emptyMap<Sport, Int>(), user(odd).officialPositions)
     }
 
     @Test

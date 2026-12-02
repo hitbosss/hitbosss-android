@@ -63,7 +63,7 @@ class OtherProfileScreenTest {
         ownRoute = false,
         origin = ProfileOrigin.Ranking,
         preview = jorgeRef,
-        content = ProfileContent.Loaded(ProfileFixtures.data(jorge, emptyMap())),
+        content = ProfileContent.Loaded(ProfileFixtures.data(jorge)),
     )
 
     @Test
@@ -136,7 +136,7 @@ class OtherProfileScreenTest {
 
     @Test
     fun `sin marcas el Resumen dice Todavia sin Hits con su usuario`() {
-        show(other.copy(content = ProfileContent.Loaded(ProfileFixtures.data(jorge.copy(bests = emptyList()), emptyMap()))))
+        show(other.copy(content = ProfileContent.Loaded(ProfileFixtures.data(jorge.copy(bests = emptyList(), officialPositions = emptyMap())))))
 
         compose.onNodeWithText("TODAVÍA SIN HITS").assertExists()
         compose.onNodeWithText("Cuando Jorge_Ruiz suba su primer Hit lo verás aquí.").assertExists()

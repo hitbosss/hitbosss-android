@@ -241,7 +241,9 @@ Section Header «MEJORES MARCAS» + línea. Tarjeta (radio ≈12, borde gris) co
 - La tabla es igual en modo KG y HP (el segmento solo cambia C3). Filas sin chevron; tocar una fila no está dibujado.
 
 Datos: KG = `bests[].total`, HP = `bests[].hitPoints`, RK = `bests[].position` (puesto «sin filtros», D4: `order=kg`,
-`gender=all`, `place=world`). Subtotales y RK de disciplina: ver Q10 y H3.
+`gender=all`, `place=world`). Subtotales: ver Q10. RK de disciplina (F15.45, API F6.20): `officialPositions[]` de
+`UserProfile` (`{ sport, position }`, puesto en el `official` sin filtros), propio y ajeno; un deporte sin el total
+completo no viene → «—» (y sin la clave, API anterior, todo «—»). Ya no se pide `GET /v2/ranking/{sport}/official`.
 
 ### C5 — Miniatura de Hit (`HbHitThumbnail`)
 
@@ -296,7 +298,8 @@ ocultos.
 - Pie: «La comparativa usa la mejor marca registrada de cada persona.» (Body S gris).
 
 Datos: `bests` de los dos perfiles (`GET /v2/users/{otro}` + `GET /v2/users/{yo}`). Ganas/Empate/Pierdes = comparación
-por ejercicio (la app). Totales HP = suma de `hitPoints` (la app). Puestos «#3/#4»: no hay dato (Q2/Q3). Ejercicio
+por ejercicio (la app). Totales HP = suma de `hitPoints` (la app). Puestos «#3/#4»: no hay dato (Q2/Q3); `officialPositions` (F15.45) es el
+puesto por deporte, no un puesto del total de HP de la tarjeta: no encaja sin ambigüedad (C7 sigue sin construir, B4). Ejercicio
 con marca de solo uno de los dos: no dibujado (Q13). Nombre «JORGE»: el API no da nombre (P10) (Q14).
 
 ### C8 — Cromo (`HbProfileCard`), imagen de compartir el perfil propio
@@ -1049,7 +1052,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 |---|---|---|
 | H1 | **StreetHIT** (Dominada, Muscle-up, Fondo) en reparto, tabla, filtro, cromo y progreso; v2 no tiene ese deporte | No pintar StreetHIT en la 4.0.0 (2 disciplinas) hasta que exista; ver Q1 |
 | H2 | **Ranking global** «#7 de 18.492» (celda C3, PRF-05, cara a cara «#3/#4»): no hay endpoint ni campo | Backend: `globalPosition`/`globalTotal` (kg y hp) en `UserProfile` + `GET /v2/ranking/global` si entra; si no, ocultar la celda (Q2) |
-| H3 | **RK de disciplina** (fila «POWERHIT … #3») y subtotales: `bests` solo trae ejercicios | Propio: `GET /v2/ranking/{sport}/official` → `me.position`. Ajeno: no hay forma limpia (`q=<username>` devuelve su fila con el puesto, pero es un rodeo). Mejor: `officialBests` por deporte en `UserProfile` |
+| H3 | **RK de disciplina** (fila «POWERHIT … #3») y subtotales: `bests` solo trae ejercicios | **Resuelto (F15.45, API F6.20)**: `officialPositions` en `UserProfile`, propio y ajeno |
 | H4 | **Fotograma de la miniatura**: `HitSummary` no trae `segments` y en v2 `performedAt` es una **fecha** (D5); el código de hoy usa `performedAt` como segundo del vídeo | Backend: añadir `segments` (o `liftStart`) a `HitSummary`. Si no, fotograma fijo (p. ej. 1 s) |
 | H5 | **Ocultos dentro de `/users/{id}/hits`**: el dueño los recibe mezclados (`isHidden: true`, `status: beaten`), así que «SUPERADOS · N HITS» y los totales los cuentan | Backend: parámetro `includeHidden` (por defecto `false`) o excluirlos y dejarlos solo en `/hits/hidden`. Si no, filtrar en cliente y aceptar contadores desajustados |
 | H6 | **Contadores por disciplina** de la hoja de filtro («8 Hits») | Dos peticiones `sport=…&limit=1` (leer `total`), o que backend devuelva contadores por deporte/estado |

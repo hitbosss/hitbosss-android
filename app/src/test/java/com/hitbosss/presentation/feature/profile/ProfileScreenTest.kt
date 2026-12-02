@@ -136,7 +136,7 @@ class ProfileScreenTest {
     fun `el perfil de otro lleva volver y no tiene acciones propias ni Mejores marcas`() {
         val other = ProfileUiState(
             ownRoute = false,
-            content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false), emptyMap())),
+            content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false))),
         )
         show(other)
 
@@ -202,7 +202,7 @@ class ProfileScreenTest {
     fun `en el perfil de otro las miniaturas no tienen pulsacion larga`() {
         val other = hits.copy(
             ownRoute = false,
-            content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false), emptyMap())),
+            content = ProfileContent.Loaded(ProfileFixtures.data(ProfileFixtures.user(isOwn = false))),
         )
         show(other)
         compose.onNodeWithContentDescription("Sentadilla, 215 KG, 28 jul 2026, En ranking")
@@ -318,7 +318,6 @@ class ProfileScreenTest {
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> =
             Result.success(ProfileFixtures.user())
 
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = Result.success(null)
         override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> =
             Result.success(emptyList())
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")

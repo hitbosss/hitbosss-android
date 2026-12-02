@@ -10,6 +10,8 @@ package com.hitbosss.domain.model
  * @param bests el HIT que cuenta en cada ejercicio con HITs.
  * @param height `null` si no la tiene; en `in` llega como pulgadas totales ([HeightUnit.Ft]).
  * @param socialNetworks redes del usuario en el orden del servidor ([SocialNetwork.name] en crudo: `instagram`, `tiktok`…).
+ * @param officialPositions RK de disciplina (B34): puesto en el ranking `official` sin filtros de cada deporte en el que
+ *   tiene el total completo; un deporte sin él no está (se pinta «—»).
  */
 data class UserSummary(
     val ref: UserRef,
@@ -20,6 +22,7 @@ data class UserSummary(
     val isOwn: Boolean,
     val height: Height? = null,
     val socialNetworks: List<SocialNetwork> = emptyList(),
+    val officialPositions: Map<Sport, Int> = emptyMap(),
 ) {
     /** El HIT que cuenta en [exercise], o `null` si no tiene ninguno (su récord en ese ejercicio). */
     fun bestIn(exercise: ExerciseId): UserBest? = bests.firstOrNull { it.exercise == exercise }

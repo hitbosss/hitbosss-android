@@ -35,6 +35,10 @@ fun UserProfileDto.toDomain(): UserSummary = UserSummary(
     isOwn = isOwn,
     height = height?.toDomain(),
     socialNetworks = socialNetworks.map { SocialNetwork(name = it.name, url = it.url, username = it.username) },
+    // Un deporte que la app no conoce o un puesto que no vale (< 1) no se pinta: «—».
+    officialPositions = officialPositions
+        .mapNotNull { dto -> Sport.fromApi(dto.sport)?.takeIf { dto.position >= 1 }?.let { it to dto.position } }
+        .toMap(),
 )
 
 /** `cm` → centímetros; `in` → pulgadas totales ([HeightUnit.Ft]); otra unidad → `null` (no se pinta). */

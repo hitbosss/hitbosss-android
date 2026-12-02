@@ -176,7 +176,6 @@ class ProfileRouteTabBarTest {
         override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> =
             Result.success(emptyList())
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = Result.success(null)
         override suspend fun listHiddenHits(offset: Int, limit: Int, unit: MeasureSystem?): Result<Page<HitSummary>> =
             Result.success(Page(emptyList(), 0, offset, limit))
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")

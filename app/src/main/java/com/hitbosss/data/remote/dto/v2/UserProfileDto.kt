@@ -19,8 +19,14 @@ data class UserProfileDto(
     val age: Int? = null,
     val socialNetworks: List<SocialNetworkDto> = emptyList(),
     val bests: List<BestDto> = emptyList(),
+    /** Puesto en el `official` sin filtros de cada deporte con el total completo (API F6.20); el API de antes no lo trae. */
+    val officialPositions: List<OfficialPositionDto> = emptyList(),
     val isOwn: Boolean = false,
 )
+
+/** `OfficialPosition`: puesto del usuario en el ranking `official` sin filtros de [sport]. */
+@Serializable
+data class OfficialPositionDto(val sport: String, val position: Int)
 
 /** `Best`: el HIT que cuenta del usuario en un ejercicio, con su puesto en el ranking sin filtros. */
 @Serializable

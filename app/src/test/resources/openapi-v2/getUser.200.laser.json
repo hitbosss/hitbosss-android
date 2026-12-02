@@ -61,5 +61,11 @@
       "levelHitPoints": "elite"
     }
   ],
+  "officialPositions": [
+    {
+      "sport": "powerlifting",
+      "position": 12
+    }
+  ],
   "isOwn": false
 }

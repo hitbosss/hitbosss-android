@@ -71,7 +71,7 @@ class OtherProfileScreenshotTest {
         ownRoute = false,
         origin = ProfileOrigin.Ranking,
         preview = jorgeRef,
-        content = ProfileContent.Loaded(ProfileFixtures.data(jorge, positions = emptyMap())),
+        content = ProfileContent.Loaded(ProfileFixtures.data(jorge)),
     )
 
     private fun capture(state: ProfileUiState, screen: Boolean = false, toast: String? = null) {
@@ -126,7 +126,7 @@ class OtherProfileScreenshotTest {
 
     // 06.3
 
-    private val noHits = other.copy(content = ProfileContent.Loaded(ProfileFixtures.data(jorge.copy(bests = emptyList()), emptyMap())))
+    private val noHits = other.copy(content = ProfileContent.Loaded(ProfileFixtures.data(jorge.copy(bests = emptyList(), officialPositions = emptyMap()))))
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")

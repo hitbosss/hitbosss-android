@@ -6,14 +6,12 @@ import com.hitbosss.data.remote.dto.v2.EditHitRequestDto
 import com.hitbosss.data.remote.dto.v2.ReportRequestV2Dto
 import com.hitbosss.data.remote.dto.v2.SegmentsDto
 import com.hitbosss.data.remote.dto.v2.VisibilityRequestDto
-import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.ExerciseProgress
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatusFilter
 import com.hitbosss.domain.model.HitSummary
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Page
-import com.hitbosss.domain.model.RankingOrder
 import com.hitbosss.domain.model.ReportReason
 import com.hitbosss.domain.model.Segments
 import com.hitbosss.domain.model.Sport
@@ -74,21 +72,4 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun listHiddenHits(offset: Int, limit: Int, unit: MeasureSystem?): Result<Page<HitSummary>> =
         runCatching { api.listHiddenHits(offset, limit, unit?.apiName).toDomain { it.toDomain() } }
-
-    override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = runCatching {
-        // Sin filtros = los valores por defecto del ranking (no se mandan); con una fila basta, solo interesa `me`.
-        api.getRanking(
-            sport = sport.apiName,
-            exercise = ExerciseId.Official.apiName,
-            order = RankingOrder.Kg.apiName,
-            gender = null,
-            levels = null,
-            ages = null,
-            place = null,
-            q = null,
-            offset = 0,
-            limit = 1,
-            unit = null,
-        ).me?.position?.takeIf { it >= 1 }
-    }
 }

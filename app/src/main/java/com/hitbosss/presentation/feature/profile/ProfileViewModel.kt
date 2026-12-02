@@ -30,7 +30,6 @@ import com.hitbosss.presentation.feature.report.ReportFormState
 import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -68,13 +67,12 @@ enum class ProfileOrigin { Ranking, Hit }
 enum class ProfileSheet { Options, Share, Report }
 
 /**
- * Lo cargado de una ficha: el perfil, sus totales (`ProfileStats`, B34) y el RK de cada disciplina (solo el propio;
- * `null` = sin puesto o no se pudo leer, se pinta «—»).
+ * Lo cargado de una ficha: el perfil (con el RK de cada disciplina, `UserSummary.officialPositions`, B34) y sus totales
+ * (`ProfileStats`).
  */
 data class ProfileData(
     val user: UserSummary,
     val totals: ProfileTotals,
-    val positions: Map<Sport, Int?>,
 )
 
 sealed interface ProfileContent {
@@ -316,13 +314,12 @@ sealed interface ProfileEvent {
 
 /**
  * Mi ficha (profile.md PRF-01.1, 01.2) y la de otro competidor (PRF-06, 07, 08, 09; `Routes.UserProfile` por `userId`).
- * Carga `GET /v2/users/{id}` (unidad del usuario, la decide el servidor) y, en la propia, a la vez el RK de cada
- * disciplina (`ProfileRepository.getOwnOfficialPosition`, B34). Recarga al reintentar, al tirar, al volver a la pestaña
- * si han pasado [STALE_MS] y, solo la propia, cuando [RefreshCoordinator] invalida el perfil, según el motivo (F12.1):
- * Hits → todo (ficha, RK y pestañas abiertas); sistema de medida → la ficha y las pestañas abiertas (el RK no depende
- * de la unidad); peso, altura o datos de la ficha → solo la ficha; entrenamientos → solo la pestaña Progreso. Un motivo
- * que llega con la ficha cargándose no se pierde: al acabar se recarga con el más amplio de los que llegaron (Hits >
- * unidad > ficha). La ficha sale de la caché corta del repositorio (F12.2), que la señal ya ha vaciado; tirar la salta.
+ * Carga `GET /v2/users/{id}` (unidad del usuario, la decide el servidor), que trae el RK de cada disciplina
+ * (`officialPositions`, B34, propio y ajeno). Recarga al reintentar, al tirar, al volver a la pestaña si han pasado
+ * [STALE_MS] y, solo la propia, cuando [RefreshCoordinator] invalida el perfil, según el motivo (F12.1): Hits o sistema
+ * de medida → la ficha y las pestañas abiertas; peso, altura o datos de la ficha → solo la ficha; entrenamientos → solo
+ * la pestaña Progreso. Un motivo que llega con la ficha cargándose no se pierde: al acabar se recarga con el más amplio
+ * de los que llegaron (Hits/unidad > ficha). La ficha sale de la caché corta del repositorio (F12.2), que la señal ya ha vaciado; tirar la salta.
  *
  * Las pestañas Hits (PRF-01.3–01.9) y Progreso (PRF-02.1) se cargan la primera vez que se abren y se recargan con la
  * ficha (tirar, al publicar, datos viejos) si ya estaban cargadas. Hits: «En ranking» (una página) y «Superados»
@@ -529,7 +526,7 @@ class ProfileViewModel @Inject constructor(
 
     private enum class Reload { Full, Pull, Silent }
 
-    /** Solo lo que depende del [reason]: los RK, de los Hits; las pestañas, de los Hits o de la unidad. */
+    /** Según el [reason]: las pestañas, con los Hits o la unidad; la ficha, con todo menos los entrenamientos. */
     private fun onInvalidated(reason: RefreshReason) {
         if (reason == RefreshReason.Trainings) {
             // Solo cambian las marcas de la pestaña Progreso (si está abierta); se reinicia aunque vaya una carga.
@@ -540,11 +537,9 @@ class ProfileViewModel @Inject constructor(
             pendingReason = widest(pendingReason, reason)
             return
         }
-        val positions = (_state.value.content as? ProfileContent.Loaded)?.data?.positions
         when (reason) {
-            RefreshReason.Hits -> load(Reload.Silent)
-            RefreshReason.Units -> load(Reload.Silent, knownPositions = positions)
-            RefreshReason.Info, RefreshReason.Body -> load(Reload.Silent, tabs = false, knownPositions = positions)
+            RefreshReason.Hits, RefreshReason.Units -> load(Reload.Silent)
+            RefreshReason.Info, RefreshReason.Body -> load(Reload.Silent, tabs = false)
             RefreshReason.Trainings -> Unit
         }
     }
@@ -557,11 +552,8 @@ class ProfileViewModel @Inject constructor(
         else -> reason
     }
 
-    /**
-     * Carga la ficha y, con [tabs], recarga las pestañas ya abiertas. Con [knownPositions] (los RK de la ficha a la
-     * vista) no se vuelven a pedir.
-     */
-    private fun load(reload: Reload, tabs: Boolean = true, knownPositions: Map<Sport, Int?>? = null) {
+    /** Carga la ficha y, con [tabs], recarga las pestañas ya abiertas. */
+    private fun load(reload: Reload, tabs: Boolean = true) {
         if (loadJob?.isActive == true) {
             if (reload != Reload.Full) return
             loadJob?.cancel()
@@ -574,7 +566,7 @@ class ProfileViewModel @Inject constructor(
         }
         lastLoadedAt = System.currentTimeMillis()
         // Una carga de todo que empieza ahora ya incluye cualquier motivo pendiente.
-        if (tabs && knownPositions == null) pendingReason = null
+        if (tabs) pendingReason = null
         // Las pestañas ya abiertas se recargan con la ficha (en silencio: sus fallos no tapan lo que se ve).
         val tabReload = if (reload == Reload.Full) Reload.Full else Reload.Silent
         if (tabs && _state.value.hits != null) loadHits(tabReload)
@@ -585,7 +577,7 @@ class ProfileViewModel @Inject constructor(
             Reload.Silent -> Unit
         }
         loadJob = viewModelScope.launch {
-            val result = fetch(uid, knownPositions)
+            val result = fetch(uid)
             ensureActive()
             result.onSuccess { data ->
                 _state.update { it.copy(content = ProfileContent.Loaded(data), refreshing = false) }
@@ -604,23 +596,9 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Perfil de [uid] y, en la propia, los RK a la vez ([knownPositions] si ya se saben); un RK que falla queda `null`
-     * (no tumba la ficha).
-     */
-    private suspend fun fetch(uid: String, knownPositions: Map<Sport, Int?>?): Result<ProfileData> = coroutineScope {
-        val early = if (!profileRoute && knownPositions == null) positionsAsync() else null
-        profileRepository.getUser(uid).map { user ->
-            val positions = when {
-                !user.isOwn -> emptyMap()
-                knownPositions != null -> knownPositions
-                early != null -> early.mapValues { it.value.await() }
-                // Mi ficha abierta desde una ruta de perfil (ranking, enlace): el servidor dice que es mía.
-                else -> positionsAsync().mapValues { it.value.await() }
-            }
-            ProfileData(user, ProfileStats.totals(user.bests, user.weightUnit()), positions)
-        }.onFailure { early?.values?.forEach { it.cancel() } }
-    }
+    /** Perfil de [uid] con sus totales. */
+    private suspend fun fetch(uid: String): Result<ProfileData> =
+        profileRepository.getUser(uid).map { user -> ProfileData(user, ProfileStats.totals(user.bests, user.weightUnit())) }
 
     /**
      * Carga completa de la pestaña Hits: contadores por disciplina y las dos secciones con el filtro aplicado.
@@ -762,11 +740,6 @@ class ProfileViewModel @Inject constructor(
                 }
         }
     }
-
-    private fun kotlinx.coroutines.CoroutineScope.positionsAsync(): Map<Sport, Deferred<Int?>> =
-        Sport.entries.associateWith { sport ->
-            async { profileRepository.getOwnOfficialPosition(sport).getOrNull() }
-        }
 
     companion object {
         private const val USER_NOT_FOUND = "USER_NOT_FOUND"

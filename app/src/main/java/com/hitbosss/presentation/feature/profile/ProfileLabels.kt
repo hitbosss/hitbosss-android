@@ -92,7 +92,8 @@ data class BestMarkRowUi(
 /**
  * Las filas de la tabla: por disciplina (orden de [Sport], sin StreetHIT, B3) su fila y todos sus ejercicios en orden de
  * catálogo, tengan marca o no. Subtotales de `ProfileStats` (regla de Official, B34; una disciplina incompleta suma lo
- * que tiene) y RK de disciplina = `me.position` del official (B34, H3). La tabla es igual en KG y en HP.
+ * que tiene) y RK de disciplina = `officialPositions` del perfil (B34, F15.45; sin total completo, «—»). La tabla es
+ * igual en KG y en HP.
  */
 fun bestMarkRows(data: ProfileData, locale: Locale): List<BestMarkRowUi> = Sport.entries.flatMap { sport ->
     val discipline = data.totals.disciplines.firstOrNull { it.sport == sport }
@@ -102,7 +103,7 @@ fun bestMarkRows(data: ProfileData, locale: Locale): List<BestMarkRowUi> = Sport
         exercise = null,
         weight = discipline?.takeIf { hasMarks }?.let { formatWeightValue(it.weight.value, locale) },
         hitPoints = discipline?.takeIf { hasMarks }?.let { formatHitPointsTrimmed(it.hitPoints, locale) },
-        position = data.positions[sport]?.let { formatCount(it, locale) },
+        position = data.user.officialPositions[sport]?.let { formatCount(it, locale) },
     )
     val exerciseRows = ExerciseId.forSport(sport).map { exercise ->
         val best = data.user.bestIn(exercise)

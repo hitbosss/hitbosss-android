@@ -16,6 +16,12 @@
           "unit": "kg"
         },
         "date": 1700000000
+      },
+      "goal": {
+        "target": {
+          "value": 160,
+          "unit": "kg"
+        }
       }
     },
     {
@@ -34,7 +40,8 @@
           "unit": "kg"
         },
         "date": 1699100250
-      }
+      },
+      "goal": null
     },
     {
       "exercise": "deadlift",
@@ -52,6 +59,12 @@
           "unit": "kg"
         },
         "date": 1699500350
+      },
+      "goal": {
+        "target": {
+          "value": 180,
+          "unit": "kg"
+        }
       }
     }
   ]

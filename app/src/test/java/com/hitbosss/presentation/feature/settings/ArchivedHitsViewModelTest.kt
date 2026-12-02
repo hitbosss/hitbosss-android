@@ -285,7 +285,6 @@ class ArchivedHitsViewModelTest {
             error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> =
             error("no usado")
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = error("no usado")
     }
 
     private companion object {

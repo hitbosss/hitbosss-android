@@ -79,7 +79,6 @@ class OtherProfileViewModelTest {
         val hitsUserIds = mutableListOf<String>()
         val progressUserIds = mutableListOf<String>()
         val reports = mutableListOf<Triple<String, ReportReason, String?>>()
-        val positionCalls = mutableListOf<Sport>()
         var reportGate: CompletableDeferred<Unit>? = null
 
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
@@ -111,11 +110,6 @@ class OtherProfileViewModelTest {
             reports += Triple(userId, reason, comment)
             reportGate?.await()
             return report
-        }
-
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> {
-            positionCalls += sport
-            return Result.success(3)
         }
 
         override suspend fun listHiddenHits(offset: Int, limit: Int, unit: MeasureSystem?): Result<Page<HitSummary>> =
@@ -182,7 +176,6 @@ class OtherProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("uid-jorge"), profiles.userCalls)
-        assertTrue(profiles.positionCalls.isEmpty())
         assertEquals(jorge, vm.loadedUser())
         assertEquals("http://10.0.2.2:3001/api/deeplink/profile/uid-jorge", vm.state.value.profileLink)
     }
@@ -195,7 +188,7 @@ class OtherProfileViewModelTest {
 
         assertTrue(vm.state.value.isOwn)
         assertFalse(vm.state.value.canOpenOptions)
-        assertEquals(Sport.entries.toSet(), profiles.positionCalls.toSet())
+        assertEquals(ProfileFixtures.positions, vm.loadedUser().officialPositions)
     }
 
     @Test

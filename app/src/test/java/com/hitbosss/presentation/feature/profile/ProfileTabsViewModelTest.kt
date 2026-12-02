@@ -124,7 +124,6 @@ class ProfileTabsViewModelTest {
         }
 
         var userCalls = 0
-        val positionCalls = mutableListOf<Sport>()
 
         /** Retiene la respuesta de la ficha hasta completarla (una carga en vuelo). */
         var userGate: CompletableDeferred<Unit>? = null
@@ -140,10 +139,6 @@ class ProfileTabsViewModelTest {
             return Result.success(ProfileFixtures.user(isOwn = userId == "uid-marcos", id = userId))
         }
 
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> {
-            positionCalls += sport
-            return Result.success(null)
-        }
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
@@ -452,9 +447,9 @@ class ProfileTabsViewModelTest {
         return vm
     }
 
-    private data class Calls(val user: Int, val positions: Int, val hits: Int, val counts: Int, val progress: Int)
+    private data class Calls(val user: Int, val hits: Int, val counts: Int, val progress: Int)
 
-    private val FakeProfiles.calls get() = Calls(userCalls, positionCalls.size, hitsCalls.size, countCalls.size, progressCalls)
+    private val FakeProfiles.calls get() = Calls(userCalls, hitsCalls.size, countCalls.size, progressCalls)
 
     @Test
     fun `el peso, la altura o los datos de la ficha recargan solo la ficha`() = runTest(dispatcher) {
@@ -472,7 +467,7 @@ class ProfileTabsViewModelTest {
     }
 
     @Test
-    fun `el sistema de medida recarga la ficha y las pestanas abiertas pero no los RK`() = runTest(dispatcher) {
+    fun `el sistema de medida recarga la ficha y las pestanas abiertas`() = runTest(dispatcher) {
         val profiles = FakeProfiles()
         openBothTabs(profiles)
         val before = profiles.calls
@@ -487,7 +482,7 @@ class ProfileTabsViewModelTest {
     }
 
     @Test
-    fun `un Hit nuevo recarga la ficha, los RK y las pestanas abiertas`() = runTest(dispatcher) {
+    fun `un Hit nuevo recarga la ficha y las pestanas abiertas`() = runTest(dispatcher) {
         val profiles = FakeProfiles()
         openBothTabs(profiles)
         val before = profiles.calls
@@ -496,7 +491,7 @@ class ProfileTabsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            Calls(before.user + 1, before.positions + 2, before.hits + 2, before.counts + 2, before.progress + 1),
+            Calls(before.user + 1, before.hits + 2, before.counts + 2, before.progress + 1),
             profiles.calls,
         )
     }
@@ -521,7 +516,7 @@ class ProfileTabsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            Calls(before.user + 2, before.positions + 2, before.hits + 2, before.counts + 2, before.progress + 1),
+            Calls(before.user + 2, before.hits + 2, before.counts + 2, before.progress + 1),
             profiles.calls,
         )
     }

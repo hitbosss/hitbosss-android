@@ -41,10 +41,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import java.util.Locale
 
 /**
- * Mi ficha (PRF-01.1, 01.2, B6, B34): carga del perfil propio con el RK de cada disciplina, KG/HP, sin `bests`, errores
- * (primera carga, refresco con datos, sin sesión), recargas (reintentar, tirar, al publicar) y el perfil de otro (sin RK).
+ * Mi ficha (PRF-01.1, 01.2, B6, B34): carga del perfil propio con el RK de cada disciplina (`officialPositions`, F15.45),
+ * KG/HP, sin `bests`, errores (primera carga, refresco con datos, sin sesión), recargas (reintentar, tirar, al publicar) y
+ * el perfil de otro (también con su RK).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -62,21 +64,14 @@ class ProfileViewModelTest {
 
     private class FakeProfiles(
         var user: Result<UserSummary> = Result.success(ProfileFixtures.user()),
-        var positions: Map<Sport, Result<Int?>> = ProfileFixtures.positions.mapValues { Result.success(it.value) },
     ) : ProfileRepository {
         val userCalls = mutableListOf<String>()
-        val positionCalls = mutableListOf<Sport>()
         var userGate: CompletableDeferred<Unit>? = null
 
         override suspend fun getUser(userId: String, unit: MeasureSystem?): Result<UserSummary> {
             userCalls += userId
             userGate?.await()
             return user
-        }
-
-        override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> {
-            positionCalls += sport
-            return positions.getValue(sport)
         }
 
         override suspend fun listUserHits(
@@ -121,6 +116,10 @@ class ProfileViewModelTest {
 
     private fun ProfileUiState.loaded(): ProfileData = (content as ProfileContent.Loaded).data
 
+    /** RK de cada fila de disciplina de «Mejores marcas» (`null` = «—»). */
+    private fun ProfileData.disciplineRanks(): Map<Sport, String?> =
+        bestMarkRows(this, Locale.forLanguageTag("es-ES")).filter { it.exercise == null }.associate { it.sport to it.position }
+
     @Test
     fun `carga mi ficha con los totales de la regla Official y el RK de cada disciplina`() = runTest(dispatcher) {
         val profiles = FakeProfiles()
@@ -132,9 +131,9 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         val data = vm.state.value.loaded()
+        // Solo `GET /v2/users/{id}`: el RK viene en `officialPositions` (ya no se pide el ranking official).
         assertEquals(listOf("uid-marcos"), profiles.userCalls)
-        assertEquals(Sport.entries.toSet(), profiles.positionCalls.toSet())
-        assertEquals(ProfileFixtures.positions, data.positions)
+        assertEquals(mapOf(Sport.Powerlifting to "3", Sport.Crossfit to "31"), data.disciplineRanks())
         // B34: en PowerHIT solo suma el peso muerto de más kilos (625), también en HP.
         assertEquals(Weight(952.5, WeightUnit.Kg), data.totals.weight)
         assertEquals(7630.0, data.totals.hitPoints, 0.0)
@@ -174,8 +173,7 @@ class ProfileViewModelTest {
     @Test
     fun `sin bests la ficha queda a cero y sin ejercicio estrella`() = runTest(dispatcher) {
         val profiles = FakeProfiles(
-            user = Result.success(ProfileFixtures.user(bests = emptyList())),
-            positions = Sport.entries.associateWith { Result.success(null) },
+            user = Result.success(ProfileFixtures.user(bests = emptyList(), officialPositions = emptyMap())),
         )
         val vm = viewModel(profiles)
         advanceUntilIdle()
@@ -186,7 +184,7 @@ class ProfileViewModelTest {
         assertEquals(0, data.totals.exerciseCount)
         assertNull(data.totals.starByWeight)
         assertNull(data.totals.starByHitPoints)
-        assertTrue(data.positions.values.all { it == null })
+        assertTrue(data.disciplineRanks().values.all { it == null })
         // La unidad, la del peso del usuario.
         assertEquals(WeightUnit.Kg, data.totals.weight.unit)
     }
@@ -201,14 +199,22 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `si falla el RK de una disciplina la ficha carga con ese RK vacío`() = runTest(dispatcher) {
-        val profiles = FakeProfiles(
-            positions = mapOf(Sport.Powerlifting to Result.success(3), Sport.Crossfit to Result.failure(IOException("red"))),
-        )
+    fun `un deporte sin total completo no viene en officialPositions y su RK es un guion`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(user = Result.success(ProfileFixtures.user(officialPositions = mapOf(Sport.Powerlifting to 3))))
         val vm = viewModel(profiles)
         advanceUntilIdle()
 
-        assertEquals(mapOf(Sport.Powerlifting to 3, Sport.Crossfit to null), vm.state.value.loaded().positions)
+        assertEquals(mapOf(Sport.Powerlifting to "3", Sport.Crossfit to null), vm.state.value.loaded().disciplineRanks())
+    }
+
+    @Test
+    fun `con el API sin officialPositions la ficha carga y los RK de disciplina van con guion`() = runTest(dispatcher) {
+        val profiles = FakeProfiles(user = Result.success(ProfileFixtures.user(officialPositions = emptyMap())))
+        val vm = viewModel(profiles)
+        advanceUntilIdle()
+
+        assertEquals(7, vm.state.value.loaded().totals.exerciseCount)
+        assertTrue(vm.state.value.loaded().disciplineRanks().values.all { it == null })
     }
 
     @Test
@@ -324,15 +330,16 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `el perfil de otro no pide RK y no escucha las recargas del propio`() = runTest(dispatcher) {
-        val profiles = FakeProfiles(user = Result.success(ProfileFixtures.user(isOwn = false, id = "uid-jorge")))
+    fun `el perfil de otro trae su RK y no escucha las recargas del propio`() = runTest(dispatcher) {
+        val jorge = ProfileFixtures.user(isOwn = false, id = "uid-jorge", officialPositions = mapOf(Sport.Crossfit to 12))
+        val profiles = FakeProfiles(user = Result.success(jorge))
         val vm = viewModel(profiles, routeUserId = "uid-jorge")
         assertFalse(vm.state.value.isOwn)
         advanceUntilIdle()
 
         assertEquals(listOf("uid-jorge"), profiles.userCalls)
-        assertTrue(profiles.positionCalls.isEmpty())
-        assertTrue(vm.state.value.loaded().positions.isEmpty())
+        // PowerHIT sin total completo: «—».
+        assertEquals(mapOf(Sport.Powerlifting to null, Sport.Crossfit to "12"), vm.state.value.loaded().disciplineRanks())
         assertFalse(vm.state.value.isOwn)
 
         refresh.onHitUploaded()
@@ -341,13 +348,13 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `mi ficha abierta desde una ruta de perfil pide el RK cuando el servidor dice que es mía`() = runTest(dispatcher) {
+    fun `mi ficha abierta desde una ruta de perfil lleva su RK cuando el servidor dice que es mía`() = runTest(dispatcher) {
         val profiles = FakeProfiles()
         val vm = viewModel(profiles, routeUserId = "uid-marcos")
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isOwn)
-        assertEquals(ProfileFixtures.positions, vm.state.value.loaded().positions)
+        assertEquals(mapOf(Sport.Powerlifting to "3", Sport.Crossfit to "31"), vm.state.value.loaded().disciplineRanks())
     }
 
     @Test

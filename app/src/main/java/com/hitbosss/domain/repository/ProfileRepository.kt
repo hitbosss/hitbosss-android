@@ -72,12 +72,6 @@ interface ProfileRepository {
         unit: MeasureSystem? = null,
     ): Result<Page<HitSummary>>
 
-    /**
-     * RK propio de la disciplina (B34, H3): `me.position` del ranking `official` de [sport] sin filtros (por kilos,
-     * Ambos, todos los niveles y edades, Global). `null` si no compite (le falta algún levantamiento del total).
-     */
-    suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?>
-
     companion object {
         /** Filas por página (A21). */
         const val PAGE_LIMIT = 50

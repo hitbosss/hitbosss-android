@@ -69,8 +69,12 @@ class ProfileLabelsTest {
 
     @Test
     fun `mejores marcas lista el catálogo por disciplina con subtotales, RK y guiones`() {
-        val user = ProfileFixtures.user(bests = ProfileFixtures.bests.filterNot { it.exercise == ExerciseId.Clean })
-        val data = ProfileFixtures.data(user, positions = mapOf(Sport.Powerlifting to 3, Sport.Crossfit to null))
+        // CrossHIT sin total completo: el API no la trae en `officialPositions`.
+        val user = ProfileFixtures.user(
+            bests = ProfileFixtures.bests.filterNot { it.exercise == ExerciseId.Clean },
+            officialPositions = mapOf(Sport.Powerlifting to 3),
+        )
+        val data = ProfileFixtures.data(user)
 
         val rows = bestMarkRows(data, es)
 
@@ -93,8 +97,8 @@ class ProfileLabelsTest {
 
     @Test
     fun `una disciplina sin marcas va con guiones`() {
-        val user = ProfileFixtures.user(bests = emptyList())
-        val rows = bestMarkRows(ProfileFixtures.data(user, positions = emptyMap()), es)
+        val user = ProfileFixtures.user(bests = emptyList(), officialPositions = emptyMap())
+        val rows = bestMarkRows(ProfileFixtures.data(user), es)
 
         assertEquals(9, rows.size)
         rows.forEach { row ->

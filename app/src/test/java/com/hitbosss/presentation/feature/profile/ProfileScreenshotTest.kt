@@ -235,10 +235,10 @@ class ProfileScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
     fun sinConexion() = capture(ProfileUiState(content = ProfileContent.Error(error.copy(offline = true))))
 
-    private val newUser = ProfileFixtures.user(bests = emptyList()).let {
+    private val newUser = ProfileFixtures.user(bests = emptyList(), officialPositions = emptyMap()).let {
         it.copy(ref = it.ref.copy(countryCode = null), height = null, socialNetworks = emptyList())
     }
-    private val empty = ProfileUiState(content = ProfileContent.Loaded(ProfileFixtures.data(newUser, positions = emptyMap())))
+    private val empty = ProfileUiState(content = ProfileContent.Loaded(ProfileFixtures.data(newUser)))
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h1600dp-xxhdpi")

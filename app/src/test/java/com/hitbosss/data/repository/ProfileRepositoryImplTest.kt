@@ -29,8 +29,6 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -331,35 +329,5 @@ class ProfileRepositoryImplTest {
             "listHiddenHits.429.RATE_LIMITED.json" to 429,
         )
         assertEquals(listOf("VALIDATION_ERROR", "UNIT_INVALID", "RATE_LIMITED"), codes(errors) { listHiddenHits() })
-    }
-
-    // RK propio: GET ranking/{sport}/official
-
-    @Test
-    fun `el RK propio es me position del official sin filtros`() = runBlocking {
-        enqueue("getRanking.200.official.json")
-        val official = OpenApiFixtures.read("getRanking.200.official.json")
-        val expected = Json.parseToJsonElement(official).jsonObject.getValue("me").jsonObject
-            .getValue("position").let { (it as JsonPrimitive).content.toInt() }
-
-        assertEquals(expected, repository().getOwnOfficialPosition(Sport.Powerlifting).getOrThrow())
-
-        server.takeRequest().assertCall("GET", "/api/v2/ranking/powerlifting/official?order=kg&offset=0&limit=1")
-    }
-
-    @Test
-    fun `sin me no hay RK y un error llega con su errorCode`() = runBlocking {
-        val noMe = OpenApiFixtures.read("getRanking.200.official.json")
-            .let { Json.parseToJsonElement(it).jsonObject }
-            .let { JsonObject(it + ("me" to kotlinx.serialization.json.JsonNull)) }
-        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(noMe.toString()))
-        enqueue("getRanking.429.RATE_LIMITED.json", 429)
-
-        assertNull(repository().getOwnOfficialPosition(Sport.Crossfit).getOrThrow())
-        val failure = repository().getOwnOfficialPosition(Sport.Crossfit)
-        assertFalse(failure.isSuccess)
-        assertEquals("RATE_LIMITED", failure.exceptionOrNull()?.toApiError()?.errorCode)
-
-        server.takeRequest().assertCall("GET", "/api/v2/ranking/crossfit/official?order=kg&offset=0&limit=1")
     }
 }

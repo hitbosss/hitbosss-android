@@ -68,7 +68,6 @@ internal class FakeOwnHits : ProfileRepository {
     override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
     override suspend fun listHiddenHits(offset: Int, limit: Int, unit: MeasureSystem?): Result<Page<HitSummary>> =
         error("no usado")
-    override suspend fun getOwnOfficialPosition(sport: Sport): Result<Int?> = error("no usado")
 }
 
 /** Lo que avisa el [RefreshCoordinator]: HITs cambiados y cuántas veces se invalidan ranking y perfil. */

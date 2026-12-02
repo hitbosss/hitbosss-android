@@ -149,6 +149,8 @@
 | F15.42 | Progreso: colores de gráficas, objetivos y tendencias | F15.39 | done | José (2026-12-01), auditoría de Progreso. `tasks/F15.md` |
 | F15.43 | Ranking: recordar la última página del carrusel (primera vez, Crosshit) | — | done | José (2026-12-01). `tasks/F15.md` |
 | F15.44 | Ranking: la primera vez, Powerhit · Sumatorio (no Crosshit) | F15.43 | done | José (2026-12-01). `tasks/F15.md` |
+| F15.45 | Perfil: puesto Official por deporte desde `officialPositions` (API F6.20) | — | done | RK de disciplina de Mejores marcas desde `UserSummary.officialPositions`; quitado `getOwnOfficialPosition` (B34: una sola llamada). Sin la clave → «—». En el perfil ajeno se carga pero no se pinta (sin tabla en PRF-06.1). Revisión APROBADA |
+| F15.46 | Perfil › Progreso: objetivo de fuerza por ejercicio (API F6.21) | F15.45 | todo | `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -700,6 +702,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
+
+- F15.45: el RK de disciplina de «Mejores marcas» sale de `officialPositions` (API F6.20, ya en PRE con develop
+  84c0fb1; contrato igual al de `feature/4.0-api`, fixtures de e8d513b). Probar contra PRE que la fila POWERHIT/CROSSHIT
+  enseña el puesto (y «—» sin total completo). Sin la clave (API viejo o Docker local sin reconstruir) todo sale «—».
+  El perfil ajeno no tiene tabla (PRF-06.1, B4): el dato está en `ProfileData` pero no se pinta. B34 («en el perfil ajeno,
+  sin RK») queda superada por F15.45 en cuanto a datos.
 
 - F15.43: el seed local no tiene ranking de Crosshit · Sumatorio (falta `cleanAndJerk` y procesar el oficial de crossfit en
   `../hitbosss-api/scripts/local-db.js`): esa página se ve vacía contra el Docker local. Desde F15.44 ya no es la de la
@@ -1780,3 +1788,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-01 | F15.42 done (2 vueltas: texto «Progreso» de músculo a `contentBrand` por contraste AA en oscuro). 3527/3527. Tendencias según objetivo (`TrendRule`), músculo en rojo de marca, guías/ejes/rombo de HbLineChart como el .fig. Pendiente menor: trazo de serie 2,5 en el .fig frente a 2. |
 | 2026-12-01 | F15.43 done (2 vueltas: 1.6-tutoriales va a Sentadilla tras el tutorial del Ranking). 3534/3534. Ranking recuerda la última página (prefs `hitbosss_ranking`); primera vez Crosshit · Sumatorio. Aparte (9978c79): app solo en vertical. |
 | 2026-12-01 | F15.44 done. Revisión APROBADA. 3534/3534. Primera apertura del Ranking en Powerhit · Sumatorio. |
+| 2026-12-02 | F15.45 done. Revisión APROBADA. 3534/3534, 0 capturas. API F6.20 en PRE (develop 84c0fb1); B34 de 00-decisions pendiente de actualizar (perfil ajeno ya tiene el dato). |

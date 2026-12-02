@@ -59,6 +59,7 @@ internal object ProfileFixtures {
         bests: List<UserBest> = ProfileFixtures.bests,
         isOwn: Boolean = true,
         id: String = "uid-marcos",
+        officialPositions: Map<Sport, Int> = positions,
     ) = UserSummary(
         ref = UserRef(id, "marcos_vidal", profilePic = null, countryCode = "ES"),
         gender = Gender.Male,
@@ -68,13 +69,13 @@ internal object ProfileFixtures {
         isOwn = isOwn,
         height = Height(183, HeightUnit.Cm),
         socialNetworks = socials,
+        officialPositions = officialPositions,
     )
 
-    /** RK de disciplina del Figma: PowerHIT #3, CrossHIT #31. */
+    /** RK de disciplina del Figma (`officialPositions`): PowerHIT #3, CrossHIT #31. */
     val positions = mapOf(Sport.Powerlifting to 3, Sport.Crossfit to 31)
 
-    fun data(user: UserSummary = user(), positions: Map<Sport, Int?> = ProfileFixtures.positions) =
-        ProfileData(user, ProfileStats.totals(user.bests, WeightUnit.Kg), positions)
+    fun data(user: UserSummary = user()) = ProfileData(user, ProfileStats.totals(user.bests, WeightUnit.Kg))
 
     fun hit(
         id: Int,
