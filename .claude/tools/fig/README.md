@@ -1,7 +1,7 @@
 # fig — medidas, colores y tipografías desde los .fig de la 4.0
 
-Lee `assets-4.0/HITBOSSS SCOPE.fig` (pantallas) y `assets-4.0/HITBOSSS LIBRARY.fig` (Design System), los dos
-ignorados por git, y saca por marco el árbol **resuelto** (instancias con master, overrides, cambios de variante,
+Lee `assets-4.0/HITBOSSS SCOPE.fig` (pantallas, exportado el 2026-12-02) y `assets-4.0/HITBOSSS LIBRARY.fig` (Design
+System, del 2026-11-28), los dos ignorados por git, y saca por marco el árbol **resuelto** (instancias con master, overrides, cambios de variante,
 propiedades de texto y visibilidad, y las medidas que el Figma recalcula tras el auto-layout) con:
 
 - tamaño y posición de cada nodo, en **dp** (1 px del Figma = 1 dp: los marcos de pantalla miden 390 de ancho);
@@ -77,7 +77,14 @@ nodo.
   variable no se puede resolver, sale el hex guardado marcado «(…, hex guardado)»: no corrijas colores con ese valor
   sin mirar el PDF. El oscuro de una pantalla dibujada en claro, con `fig tokens`.
 - Las medidas son las del Figma: el `HbText` de la app ya iguala la caja de texto (`lineHeight × líneas`).
-- `selftest` comprueba nodos concretos de los .fig del 2026-11-28; con un .fig nuevo puede que haya que actualizarlo.
+- `selftest` comprueba nodos concretos del SCOPE del 2026-12-02 y la LIBRARY del 2026-11-28; con un .fig nuevo puede
+  que haya que actualizarlo. Al cambiar de .fig, los ids de **marco** de los flujos se han mantenido; los de
+  **componente** (y sus capas) a veces cambian (en el del 2026-12-02, 341 de 2282, sobre todo `Pantalla / …`, `Hoja / …`
+  y `Button`): comprueba el id con `fig dump` y, si no aparece, búscalo con `fig find`
+  (`.claude/specs/4.0/design/figma-2026-12-02.md` §3).
+- `selftest`, `aliases` y `ds-check` **no respetan `--file`** (ni `--lib`/`--scope`): leen siempre
+  `assets-4.0/HITBOSSS SCOPE.fig` y `HITBOSSS LIBRARY.fig`. Para pasarlos por otro .fig, llama al módulo desde
+  `node` (`require('./selftest')({ scope, lib }, repo)`, o `scopeAliases` de `ds-check.js`).
 
 ## Ficheros
 

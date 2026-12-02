@@ -156,8 +156,8 @@ no sale del DS.
   2. Segmented Control del DS «Físico | Fuerza», 358 × 36, a 16 de margen; Fuerza seleccionado (negro).
   3. Selector de ejercicio: **campo con borde** gris (no el Exercise Selector del DS en Display, ver P22),
      358 × 48, radio ≈12, texto `{ejercicio}` Body/M/Regular 15/20, chevron abajo 20 `content/secondary` a la derecha; fondo `bg/surface`,
-     padding 16 izquierda / 12 derecha (instancia del Text Field, como MTS-20.1; `fig dump` 14526:23556, F15.41). El bloque
-     blanco termina ≈44 por debajo del selector; el resto de la pantalla va sobre fondo gris claro.
+     padding 16 izquierda / 12 derecha (instancia del Text Field, como MTS-20.1; `fig dump` 14854:135413 en el
+     .fig del 2026-12-02, antes 14526:23556; F15.41). El bloque blanco termina ≈44 por debajo del selector; el resto de la pantalla va sobre fondo gris claro.
   4. Section Header «Objetivos» [MAYÚS] (texto bold 14 + línea fina hasta el margen derecho) + carrusel con
      `HbStrengthGoalCard`.
   5. Section Header «Datos competitivos» + rejilla 2 × 2 de `HbStrengthStatTile` (Mejora acumulada, Ritmo de

@@ -87,6 +87,10 @@ Los `fig dump` de pantallas enseñan la variable del SCOPE. Las que no son igual
 | `border/interface/strong` | `borderStrong` |
 | `border/interface/focus` | `borderFocus` |
 
+Con el SCOPE del 2026-12-02 (F15.55) solo quedan `background/brand/default`, `content/interface/primary`,
+`content/interface/secondary` y `content/brand/on-brand`: las demás filas ya salen con el nombre de la LIBRARY
+(`figma-2026-12-02.md` §4).
+
 El resto (`bg/*`, `content/*`, `border/*`, `metal/*`) tiene el mismo nombre que en la LIBRARY: `bg/surface` →
 `bgSurface`, `metal/gold-surface` → `gold.surface`. Las variables de componente (`button/tertiary/default/border`,
 `input/default/background`…) resuelven a un semántico: `fig --lib tokens` da la cadena.

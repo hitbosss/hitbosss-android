@@ -50,6 +50,12 @@ Dynamic Island) tiene su equivalente Android en el propio Figma: se usa ese.
 | `settings.md` | Ajustes (13 flujos; 17 en el Figma del 2026-11-28) | Ajustes |
 | `adaptive.md` | Pantallas especiales: plegables y tablets (window size classes) | Pantallas Especiales (00–04, también 02 · Ver Hit) |
 | `figma-2026-11-28.md` | Qué cambia en el Figma del 2026-11-28 frente al de 2026-11-17 (Novedades, Sharering, Imágenes, LIBRARY) | `.fig` exportados el 2026-11-28 (sin PDF) |
+| `figma-2026-12-02.md` | Qué cambia en el SCOPE del 2026-12-02 frente al del 2026-11-28 (08.2 con objetivo, Calculadora sin nivel, 341 componentes con id nuevo) | `HITBOSSS SCOPE.fig` exportado el 2026-12-02 (sin PDF) |
+
+- **Versión vigente del .fig** (F15.55): `assets-4.0/HITBOSSS SCOPE.fig` del **2026-12-02** y
+  `assets-4.0/HITBOSSS LIBRARY.fig` del 2026-11-28 (el SCOPE anterior, en `HITBOSSS SCOPE 2026-11-28.fig`). Los ids de
+  marco de los flujos no cambian; los de componente, a veces (`Pantalla / …`, `Hoja / …`, `Button`): comprobar
+  con `fig dump` y, si no aparece, `fig find` (`figma-2026-12-02.md` §3).
 
 ## Ids
 

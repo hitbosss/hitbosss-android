@@ -1,5 +1,5 @@
-// fig selftest: comprobaciones rápidas de la herramienta contra los .fig del 2026-11-28 (si cambian los .fig, puede
-// que haya que actualizar los valores esperados).
+// fig selftest: comprobaciones rápidas de la herramienta contra el SCOPE del 2026-12-02 y la LIBRARY del 2026-11-28
+// (si cambian los .fig, puede que haya que actualizar los valores esperados).
 'use strict';
 const assert = require('assert');
 const { loadFig } = require('./load');
@@ -41,6 +41,27 @@ module.exports = function selftest(files, repo) {
     assert.strictEqual(btn.strokes[0].color, '#2B2B2B');
     assert.strictEqual(btn.children.find(c => c.chars === 'Ver todos').fills[0].color, '#FFFFFF');
     assert.strictEqual(t.fills[0].color, '#FFFFFF', 'el fondo de la pantalla sigue en claro');
+  });
+  ok('SCOPE 2026-12-02: Progreso de otro competidor (08.2) con columna Objetivo y su marca en la barra', () => {
+    const t = resolveTree(S, '14393:195332');
+    const card = find(t, n => n.name === 'Sentadilla' && n.type === 'FRAME' && (n.children || []).some(c => c.name === 'Valores'));
+    assert.ok(card, 'sin tarjeta Sentadilla');
+    const cols = card.children.find(c => c.name === 'Valores').children.map(c => c.name);
+    assert.deepStrictEqual(cols, ['Col · Inicio', 'Col · Actual', 'Col · Objetivo']);
+    assert.ok(find(card, n => n.name === 'Objetivo · marca' && n.w === 2 && n.h === 16), 'sin marca de objetivo');
+    assert.ok(find(t, n => n.type === 'TEXT' && n.chars === 'OBJETIVO'), 'sin «OBJETIVO» en la leyenda');
+  });
+  ok('SCOPE 2026-12-02: Calculadora (12.4) sin etiqueta de nivel, cabecera de 16', () => {
+    const t = resolveTree(S, '14410:378964');
+    const m = find(t, n => n.name === 'Marcador');
+    assert.strictEqual(m.h, 174);
+    const head = m.children.find(c => c.name === 'Cabecera');
+    assert.strictEqual(head.h, 16);
+    assert.ok(!find(head, n => n.name === 'Nivel (estado)'), 'sigue la etiqueta de nivel');
+  });
+  ok('SCOPE 2026-12-02: componente Pantalla / Acceso (Android) con su id nuevo', () => {
+    const t = resolveTree(S, '14853:73746');
+    assert.strictEqual(t.type, 'SYMBOL'); assert.strictEqual(t.w, 390); assert.strictEqual(t.h, 844);
   });
   ok('LIBRARY: botón Primary L = 44 de alto, radio 12, Label/L/Bold', () => {
     const t = resolveTree(L, '3057:1091');
