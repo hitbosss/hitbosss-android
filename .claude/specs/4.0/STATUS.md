@@ -156,6 +156,7 @@
 | F15.49 | Actualización obligatoria al volver y pantalla del Figma | — | done | `MaintenanceViewModel.forceUpdate`: cada `/config` (sondeo, Reintentar, vuelta del segundo plano: 1 GET) compara `minimumVersion`; fallo de red no bloquea; grabando espera. `BlockingScreen` común (Mantenimiento sin cambios); texto e isotipo de LOG-10.1. Cada onStart de la Activity hace un GET /config (barato; intervalo mínimo si molesta). Revisión APROBADA |
 | F15.50 | Fotos de progreso: cámara denegada → Ajustes | — | done | Aviso «Necesitamos tu cámara» bajo el selector (MTF-13.6 con cámara, B23) con cualquier negativa; «Dar permiso» pregunta o abre Ajustes; al volver con permiso abre la cámara (también Reemplazar). `share/CameraPermission.kt` compartido con Editar perfil. Revisión APROBADA |
 | F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.52 | Editar el registro recién guardado con discos y barra | F15.48 | todo | José (2026-12-02). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -715,6 +716,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
+- Perfil ajeno sin tabla «Mejores marcas» (José, 2026-12-02): si el Figma no la tiene, la app tampoco; esperar al .fig nuevo por si diseño la añade. El dato ya llega (`UserSummary.officialPositions`, F15.45).
 - F15.48 (B20/G10): con F6.7 del API, Progreso › Fuerza › Evolución lee el desglose de cada registro de `GET
   …/trainings` (la evolución no lo trae) y «Ver registro»/«Editar registro» enseñan y editan discos y barra; el PATCH
   manda `load` (antes solo `weight`, que devolvía el desglose al de por defecto). **B20 queda superada en Evolución** y
