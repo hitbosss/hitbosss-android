@@ -157,6 +157,9 @@
 | F15.50 | Fotos de progreso: cámara denegada → Ajustes | — | done | Aviso «Necesitamos tu cámara» bajo el selector (MTF-13.6 con cámara, B23) con cualquier negativa; «Dar permiso» pregunta o abre Ajustes; al volver con permiso abre la cámara (también Reemplazar). `share/CameraPermission.kt` compartido con Editar perfil. Revisión APROBADA |
 | F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.52 | Editar el registro recién guardado con discos y barra | F15.48 | todo | José (2026-12-02). `tasks/F15.md` |
+| F15.55 | Adoptar el SCOPE.fig del 2026-12-02 | — | todo | Va antes que F15.53/F15.54. `tasks/F15.md` |
+| F15.53 | Perfil ajeno › Progreso: columna Objetivo siempre | F15.55 | todo | .fig 2026-12-02, petición 12. `tasks/F15.md` |
+| F15.54 | Calculadora sin selector ni nivel | F15.55 | todo | .fig 2026-12-02, petición 13; José: manda el Figma (D5 deja de valer). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
