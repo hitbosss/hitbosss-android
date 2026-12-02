@@ -20,6 +20,7 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.feature.upload.UploadWeights
 import com.hitbosss.presentation.feature.upload.WeightField
 import com.hitbosss.presentation.feature.upload.sumOf
@@ -67,20 +68,24 @@ sealed interface StrengthDetailContent {
 }
 
 /**
- * Hoja «Editar registro» (MTS-22.1/22.3) abierta para [record]: el formulario de «Nuevo registro» ([NewRecordForm]:
- * discos, barra y fecha) con el desglose del registro ([original], el que se precargó como [initialPlates] y
- * [initialBar]); el ejercicio no se cambia (B20, el API lo ignora).
+ * Hoja «Editar registro» con discos y barra (F15.48 y F15.52): la de la lista de registros (MTS-22.1/22.3) y la del
+ * registro recién guardado (Subir Hit UPL-12.1 y Progreso › Fuerza MTS-20.2 → 22.1). Es el formulario de «Nuevo
+ * registro» ([NewRecordForm]: discos, barra y fecha) del registro [trainingId] (fecha [performedAt], segundos Unix) con
+ * su desglose ([original], el que se precargó como [initialPlates] y [initialBar]); el ejercicio no se cambia (B20, el
+ * API lo ignora). [error] = el del último guardado fallido, si quien la usa lo pinta en la hoja.
  *
  * Solo se redondea (como en Subir Hit) el campo que el usuario cambió; el que sigue como se precargó manda el valor
  * original: cambiar solo la fecha no cambia los pesos. Se guarda con total > 0 y discos ≥ 0 (un registro solo de barra
  * vale), sin pasar el tope del Hit.
  */
 data class StrengthRecordEditing(
-    val record: StrengthRecord,
+    val trainingId: Long,
+    val performedAt: Long,
     val form: NewRecordForm,
     val original: RecordBreakdown,
     val initialPlates: String,
     val initialBar: String,
+    val error: String? = null,
 ) {
     private val platesEdited: Boolean get() = form.plates != initialPlates
     private val barEdited: Boolean get() = form.bar != initialBar
@@ -106,14 +111,51 @@ data class StrengthRecordEditing(
     /** «Guardar cambios» activo: total > 0, sin pasar el tope y sin otro guardado en curso. */
     val canSave: Boolean get() = total != null && !overMax && !form.saving
 
+    /**
+     * El `PATCH` de «Guardar cambios»: discos y barra (redondeado solo lo que se cambió), total = su suma, `load` y, si
+     * cambió el día, ese día a la misma hora del registro. `null` si no se puede guardar ([canSave]) o si no cambia nada
+     * (mismo desglose y mismo día: la hoja se cierra sin llamar al API).
+     */
+    fun update(zone: ZoneId = ZoneId.systemDefault()): StrengthRecordUpdate? {
+        if (!canSave) return null
+        val total = total ?: return null
+        val at = Instant.ofEpochSecond(performedAt).atZone(zone)
+        val newAt = form.date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
+        if (plates == original.plates && bar == original.bar && newAt == null) return null
+        val load = listOf(LoadPart(LoadType.Bar, Weight(bar, form.unit)), LoadPart(LoadType.Plates, Weight(plates, form.unit)))
+        return StrengthRecordUpdate(trainingId, total, newAt, load)
+    }
+
     companion object {
-        /** La hoja para [record] con su desglose [breakdown] (en [unit]) y su día. */
-        fun open(record: StrengthRecord, breakdown: RecordBreakdown, exercise: ExerciseId, unit: WeightUnit, locale: Locale):
-            StrengthRecordEditing {
+        /**
+         * La hoja para el registro [trainingId] de la fecha [performedAt] (segundos Unix, su día en [zone]) con su
+         * desglose [breakdown] (en [unit]).
+         */
+        fun open(
+            trainingId: Long,
+            performedAt: Long,
+            breakdown: RecordBreakdown,
+            exercise: ExerciseId,
+            unit: WeightUnit,
+            locale: Locale,
+            date: LocalDate = Instant.ofEpochSecond(performedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
+        ): StrengthRecordEditing {
             val plates = UploadWeights.format(breakdown.plates, locale)
             val bar = UploadWeights.format(breakdown.bar, locale)
-            val form = NewRecordForm(exercise = exercise, unit = unit, plates = plates, bar = bar, date = record.date)
-            return StrengthRecordEditing(record, form, breakdown, plates, bar)
+            val form = NewRecordForm(exercise = exercise, unit = unit, plates = plates, bar = bar, date = date)
+            return StrengthRecordEditing(trainingId, performedAt, form, breakdown, plates, bar)
+        }
+
+        /** La hoja para una fila de la lista de registros (con id) con su desglose [breakdown] y su día. */
+        fun open(record: StrengthRecord, breakdown: RecordBreakdown, exercise: ExerciseId, unit: WeightUnit, locale: Locale):
+            StrengthRecordEditing =
+            open(requireNotNull(record.mark.trainingId), record.mark.performedAt, breakdown, exercise, unit, locale, record.date)
+
+        /** La hoja para el registro recién guardado (Subir Hit y Progreso › Fuerza); `null` sin id (B19: sin «Editar»). */
+        fun open(record: SavedRecord, locale: Locale): StrengthRecordEditing? {
+            val trainingId = record.trainingId ?: return null
+            val breakdown = RecordBreakdown(plates = record.plates.value, bar = record.bar.value)
+            return open(trainingId, record.performedAt, breakdown, record.exercise, record.total.unit, locale)
         }
     }
 }
@@ -415,31 +457,18 @@ class StrengthEvolutionViewModel @Inject constructor(
     }
 
     /**
-     * «Guardar cambios» ([StrengthRecordEditing.canSave]): discos y barra (redondeado solo lo que se cambió) y total = su
+     * «Guardar cambios» ([StrengthRecordEditing.update]): discos y barra (redondeado solo lo que se cambió) y total = su
      * suma. Sin cambios (mismo desglose y mismo día), la hoja se cierra sin llamar al API.
      */
     private fun saveEdit() {
         val editing = _state.value.editing ?: return
         if (!editing.canSave) return
-        val form = editing.form
-        val mark = editing.record.mark
-        val trainingId = mark.trainingId ?: return
-        val total = editing.total ?: return
-        val plates = editing.plates
-        val bar = editing.bar
-        val performedAt = form.performedAt(mark.performedAt)
-        if (plates == editing.original.plates && bar == editing.original.bar && performedAt == null) {
+        val update = editing.update(zone)
+        if (update == null) {
             _state.update { it.copy(editing = null) }
             return
         }
-        val load = listOf(LoadPart(LoadType.Bar, Weight(bar, form.unit)), LoadPart(LoadType.Plates, Weight(plates, form.unit)))
-        sendUpdate(StrengthRecordUpdate(trainingId, total, performedAt, load), fromSheet = true)
-    }
-
-    /** Si el día del formulario no es el del registro ([original], segundos Unix), ese día a la misma hora; si no, `null`. */
-    private fun NewRecordForm.performedAt(original: Long): Long? {
-        val at = Instant.ofEpochSecond(original).atZone(zone)
-        return date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
+        sendUpdate(update, fromSheet = true)
     }
 
     /**

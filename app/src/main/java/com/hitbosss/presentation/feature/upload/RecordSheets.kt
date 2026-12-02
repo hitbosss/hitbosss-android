@@ -1,8 +1,6 @@
 package com.hitbosss.presentation.feature.upload
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -31,29 +28,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hitbosss.R
 import com.hitbosss.core.format.formatWeight
 import com.hitbosss.core.format.formatWeightValue
 import com.hitbosss.core.format.symbol
-import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Sport
-import com.hitbosss.domain.model.Weight
-import com.hitbosss.domain.model.WeightUnit
-import com.hitbosss.presentation.designsystem.components.HbAlert
-import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
 import com.hitbosss.presentation.designsystem.components.HbButtonSize
 import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbTag
 import com.hitbosss.presentation.designsystem.components.HbTagType
-import com.hitbosss.presentation.designsystem.components.HbTextField
 import com.hitbosss.presentation.designsystem.icons.HbIcons
 import com.hitbosss.presentation.designsystem.theme.HbRadius
 import com.hitbosss.presentation.designsystem.theme.HbSpacing
@@ -208,98 +197,6 @@ internal fun RecordSavedSheet(
 }
 
 /**
- * Hoja «Editar registro» (upload.md UPL-12.1) con B20: el API guarda solo el total y no cambia el ejercicio, así que
- * «Ejercicio» se ve desactivado (sin desplegable) y en lugar de Discos y Barra hay un único campo «Peso total (KG)».
- * «Fecha» abre el selector de fecha del sistema (hasta hoy). Recuadro Info «Sigue siendo un registro» y «Guardar
- * cambios» (desactivado sin un total > 0, B45; con spinner mientras guarda). Si falla, el error va en un Alert de la
- * hoja (un Toast quedaría debajo de ella). «Cerrar», el velo y atrás vuelven a la pantalla de debajo sin cambios. La usan
- * Subir Hit (el registro recién guardado) y Progreso › Fuerza (el recién guardado y los de la lista, MTS-22.1).
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun EditRecordSheet(
-    exercise: ExerciseId,
-    unit: WeightUnit,
-    edit: RecordEdit,
-    actions: RecordEditActions,
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-) {
-    val dateText = edit.date.format(FIELD_DATE)
-    val dateLabel = stringResource(R.string.upload_record_edit_date)
-    val overMax = edit.exceedsMax(unit)
-    val locale = hbResourceLocale()
-    HbModalSheet(
-        onDismissRequest = actions.onDismiss,
-        title = stringResource(R.string.upload_record_edit_title),
-        sheetState = sheetState,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.xl)
-                .testTag(UPLOAD_RECORD_EDIT_SHEET_TAG),
-            verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
-        ) {
-            HbTextField(
-                value = stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),
-                onValueChange = {},
-                label = stringResource(R.string.upload_record_edit_exercise),
-                enabled = false,
-            )
-            HbTextField(
-                value = edit.total,
-                onValueChange = actions.onTotalChange,
-                label = stringResource(R.string.upload_record_edit_total, unit.symbol.uppercase(locale)),
-                errorText = if (overMax) {
-                    stringResource(R.string.upload_weight_max, formatWeight(Weight(UploadWeights.maxTotal(unit), unit), locale))
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.testTag(UPLOAD_RECORD_TOTAL_TAG),
-            )
-            // Campo de solo lectura: tocarlo (también la etiqueta) abre el selector.
-            Box {
-                HbTextField(value = dateText, onValueChange = {}, label = dateLabel)
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .clickable(role = Role.Button, onClickLabel = dateLabel, onClick = actions.onOpenDate)
-                        .testTag(UPLOAD_RECORD_DATE_TAG),
-                )
-            }
-            HbAlert(
-                type = HbAlertType.Info,
-                title = stringResource(R.string.upload_record_edit_note_title),
-                message = stringResource(R.string.upload_record_edit_note_text),
-            )
-            edit.error?.let { HbAlert(type = HbAlertType.Error, title = it) }
-            HbButton(
-                text = stringResource(R.string.common_save_changes),
-                onClick = actions.onSave,
-                enabled = edit.totalValue != null && !overMax,
-                loading = edit.saving,
-                modifier = Modifier.fillMaxWidth().testTag(UPLOAD_RECORD_SAVE_EDIT_TAG),
-            )
-        }
-        // Dentro de la hoja: su ventana cuelga de la de la hoja y queda encima.
-        if (edit.datePicker) RecordDatePickerDialog(edit.date, onSelect = actions.onSelectDate, onDismiss = actions.onCloseDate)
-    }
-}
-
-/** Lo que hace cada control de [EditRecordSheet]. */
-internal class RecordEditActions(
-    val onTotalChange: (String) -> Unit,
-    val onOpenDate: () -> Unit,
-    val onCloseDate: () -> Unit,
-    val onSelectDate: (LocalDate) -> Unit,
-    val onSave: () -> Unit,
-    val onDismiss: () -> Unit,
-)
-
-/**
  * Selector de fecha del sistema (Material 3) con los colores del tema: días hasta hoy. Las fechas del selector son
  * medianoches UTC.
  */
@@ -367,10 +264,6 @@ internal const val UPLOAD_RECORD_SAVED_TAG = "upload_record_saved"
 internal const val UPLOAD_RECORD_EDIT_TAG = "upload_record_edit"
 internal const val UPLOAD_RECORD_PROGRESS_TAG = "upload_record_progress"
 internal const val UPLOAD_RECORD_CONVERT_TAG = "upload_record_convert"
-internal const val UPLOAD_RECORD_EDIT_SHEET_TAG = "upload_record_edit_sheet"
-internal const val UPLOAD_RECORD_TOTAL_TAG = "upload_record_total"
-internal const val UPLOAD_RECORD_DATE_TAG = "upload_record_date"
-internal const val UPLOAD_RECORD_SAVE_EDIT_TAG = "upload_record_save_edit"
 
 private const val RECORD_DATE_PATTERN = "d MMM yyyy"
 internal val FIELD_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")

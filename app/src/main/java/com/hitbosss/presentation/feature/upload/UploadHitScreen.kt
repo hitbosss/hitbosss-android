@@ -73,10 +73,12 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
+import com.hitbosss.presentation.feature.metrics.EditRecordFormSheet
+import com.hitbosss.presentation.feature.metrics.RecordFormActions
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
 import com.hitbosss.presentation.feature.ranking.nameRes
-import java.util.Locale
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Subir Hit conectado a su ViewModel. La navegación la pone el grafo: cerrar (×), «Cómo grabar tu Hit», «Hits
@@ -126,7 +128,7 @@ fun UploadHitRoute(
  * desglose ([HbWeightBreakdown]); debajo, el aviso de Hits sin subir si hay alguno (UPL-14.1), «Grabar Hit» (gris con
  * el error de discos, UPL-10.A1, o con el total por encima del tope, F15.17), «Guardar como registro» y el texto de ayuda. Con el teclado abierto el contenido se
  * desplaza para que se vea el campo (UPL-10.1); tocar fuera de los campos cierra el teclado. Hojas: [UploadExerciseSheet]
- * y [WeightHelpSheet], «Registro guardado» ([RecordSavedSheet]) y «Editar registro» ([EditRecordSheet]); aviso de peso
+ * y [WeightHelpSheet], «Registro guardado» ([RecordSavedSheet]) y «Editar registro» con discos y barra ([EditRecordFormSheet]); aviso de peso
  * corporal (B40) con el Dialog del DS.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -242,24 +244,18 @@ fun UploadHitScreen(
                 onDismiss = { onAction(UploadHitAction.CloseSheet) },
             )
         }
-        UploadHitSheet.EditRecord -> {
-            val record = state.savedRecord
-            val edit = state.recordEdit
-            if (record != null && edit != null) {
-                EditRecordSheet(
-                    exercise = record.exercise,
-                    unit = record.total.unit,
-                    edit = edit,
-                    actions = RecordEditActions(
-                        onTotalChange = { onAction(UploadHitAction.ChangeRecordTotal(it)) },
-                        onOpenDate = { onAction(UploadHitAction.OpenRecordDate) },
-                        onCloseDate = { onAction(UploadHitAction.CloseRecordDate) },
-                        onSelectDate = { onAction(UploadHitAction.SelectRecordDate(it)) },
-                        onSave = { onAction(UploadHitAction.SaveRecordEdit) },
-                        onDismiss = { onAction(UploadHitAction.CloseSheet) },
-                    ),
-                )
-            }
+        UploadHitSheet.EditRecord -> state.recordEdit?.let { editing ->
+            EditRecordFormSheet(
+                editing = editing,
+                actions = RecordFormActions(
+                    onWeightChange = { field, text -> onAction(UploadHitAction.ChangeRecordEditWeight(field, text)) },
+                    onOpenDate = { onAction(UploadHitAction.OpenRecordDate) },
+                    onCloseDate = { onAction(UploadHitAction.CloseRecordDate) },
+                    onSelectDate = { onAction(UploadHitAction.SelectRecordDate(it)) },
+                    onSave = { onAction(UploadHitAction.SaveRecordEdit) },
+                    onDismiss = { onAction(UploadHitAction.CloseSheet) },
+                ),
+            )
         }
         null -> Unit
     }

@@ -126,7 +126,6 @@
     <string name="upload_record_convert">Turn into a Hit</string>
     <string name="upload_record_edit_title">Edit record</string>
     <string name="upload_record_edit_exercise">Exercise</string>
-    <string name="upload_record_edit_total">Total weight (%1$s)</string>
     <string name="upload_record_edit_date">Date</string>
     <string name="upload_record_edit_note_title">It\'s still a record</string>
     <string name="upload_record_edit_note_text">If you change the weight, your chart is updated. It doesn\'t affect the ranking.</string>

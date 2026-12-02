@@ -18,7 +18,6 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbMainTab
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
-import com.hitbosss.presentation.feature.upload.RecordEdit
 import com.hitbosss.presentation.feature.upload.RecordMark
 import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.navigation.MainScaffold
@@ -29,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Objetivos y registros de Progreso › Fuerza (Metricas/Fuerza/Flujos 18–20, marcos de 390 × 844) en el shell, en claro y
@@ -62,6 +62,11 @@ class StrengthGoalsScreenshotTest {
         trainingId = 77,
         mark = RecordMark.NewBest(Weight(7.5, WeightUnit.Kg)),
     )
+
+    /** «Editar» del registro guardado (MTS-22.1 desde 20.2, F15.52): discos cambiados a 162,5 (182,5 en total). */
+    private val savedEditing: StrengthRecordEditing
+        get() = StrengthRecordEditing.open(saved, Locale.forLanguageTag("es-ES"))!!
+            .let { it.copy(form = it.form.copy(plates = "162,5")) }
 
     private fun capture(state: StrengthUiState, sheet: Boolean = false) {
         compose.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false) }
@@ -180,5 +185,9 @@ class StrengthGoalsScreenshotTest {
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-    fun hojaEditarGuardado() = capture(bench.copy(sheet = StrengthSheet.Edit(saved, RecordEdit("182,5", june30))), sheet = true)
+    fun hojaEditarGuardado() = capture(bench.copy(sheet = StrengthSheet.Edit(savedEditing)), sheet = true)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
+    fun hojaEditarGuardadoOscuro() = capture(bench.copy(sheet = StrengthSheet.Edit(savedEditing)), sheet = true)
 }

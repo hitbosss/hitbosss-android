@@ -60,8 +60,6 @@ import com.hitbosss.presentation.designsystem.theme.HbSpacing
 import com.hitbosss.presentation.designsystem.theme.HbText
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
-import com.hitbosss.presentation.feature.upload.EditRecordSheet
-import com.hitbosss.presentation.feature.upload.RecordEditActions
 import com.hitbosss.presentation.feature.upload.RecordSavedSheet
 import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
@@ -190,12 +188,10 @@ fun StrengthScreen(
             onConvert = { onAction(StrengthAction.ConvertSavedRecord) },
             onDismiss = { onAction(StrengthAction.CloseSheet) },
         )
-        is StrengthSheet.Edit -> EditRecordSheet(
-            exercise = sheet.record.exercise,
-            unit = sheet.record.total.unit,
-            edit = sheet.edit,
-            actions = RecordEditActions(
-                onTotalChange = { onAction(StrengthAction.ChangeEditTotal(it)) },
+        is StrengthSheet.Edit -> EditRecordFormSheet(
+            editing = sheet.editing,
+            actions = RecordFormActions(
+                onWeightChange = { field, text -> onAction(StrengthAction.ChangeEditWeight(field, text)) },
                 onOpenDate = { onAction(StrengthAction.OpenEditDate) },
                 onCloseDate = { onAction(StrengthAction.CloseEditDate) },
                 onSelectDate = { onAction(StrengthAction.SelectEditDate(it)) },

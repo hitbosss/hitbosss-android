@@ -8,9 +8,6 @@ import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.MetricsRepository
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.abs
 
 /**
@@ -18,8 +15,8 @@ import kotlin.math.abs
  * (el servidor guarda solo el total, D19).
  *
  * @param performedAt fecha del registro en segundos Unix (la de hoy al guardarlo).
- * @param trainingId id para «Editar»: el que devuelve el API (G4) o, mientras no lo dé, el localizado en la evolución
- *   (B19); `null` si no se pudo saber (entonces no hay «Editar»).
+ * @param trainingId id para «Editar» (discos y barra, como en Evolución, F15.52): el que devuelve el API (G4) o,
+ *   mientras no lo dé, el localizado en la evolución (B19); `null` si no se pudo saber (entonces no hay «Editar»).
  * @param mark etiqueta contra la mejor marca previa (Hits y registros); `null` = sin etiqueta (inferior o sin saberla).
  * @param idFromApi [trainingId] es el que devolvió el API al crearlo (no el localizado por B19).
  */
@@ -52,33 +49,6 @@ sealed interface RecordMark {
     data object First : RecordMark
 }
 
-/**
- * Hoja «Editar registro» (UPL-12.1) con B20: solo el total y la fecha (el API guarda solo el total y no cambia el
- * ejercicio).
- *
- * @param total texto del campo, como se escribe.
- * @param error mensaje del último intento fallido de guardar (se pinta en la hoja; un Toast quedaría debajo de ella).
- */
-data class RecordEdit(
-    val total: String,
-    val date: LocalDate,
-    val datePicker: Boolean = false,
-    val saving: Boolean = false,
-    val error: String? = null,
-) {
-    val totalValue: Double? get() = UploadWeights.parse(total)?.takeIf { it > 0.0 }
-
-    /** «Guardar cambios» activo (B45): total > 0 y sin otra petición en curso (el tope se mira con [exceedsMax]). */
-    val canSave: Boolean get() = totalValue != null && !saving
-
-    /**
-     * El total, redondeado como se guardará, pasa del tope del Hit en [unit] (F15.17: 500 kg / 1102 lb; el registro se
-     * puede convertir en Hit): error en el campo y «Guardar cambios» desactivado.
-     */
-    fun exceedsMax(unit: WeightUnit): Boolean =
-        totalValue?.let { UploadWeights.round(it, unit) > UploadWeights.maxTotal(unit) } ?: false
-}
-
 /** Reglas de B19 para el registro recién guardado (puras; las prueba `SavedRecordsTest`). */
 internal object SavedRecords {
 
@@ -101,18 +71,6 @@ internal object SavedRecords {
             diff > 0 -> RecordMark.NewBest(Weight(diff, total.unit))
             else -> null
         }
-    }
-
-    /**
-     * Desglose que acompaña al total en «Editar» (B20): con el total sin cambios, el original; con otro total, la barra
-     * original y los discos = total − barra si quedan discos > 0; si no, `null` (solo el total).
-     */
-    fun editLoad(record: SavedRecord, total: Double): List<LoadPart>? {
-        val unit = record.total.unit
-        val bar = record.bar.value
-        val plates = if (abs(total - record.total.value) < SAME_WEIGHT) record.plates.value else UploadWeights.sum(total, -bar)
-        if (plates <= 0.0) return null
-        return listOf(LoadPart(LoadType.Bar, Weight(bar, unit)), LoadPart(LoadType.Plates, Weight(plates, unit)))
     }
 
     /**
@@ -166,38 +124,6 @@ internal suspend fun MetricsRepository.saveRecord(
             idFromApi = id != null,
         )
     }
-}
-
-/**
- * «Guardar cambios» de «Editar registro» sobre el registro recién guardado (UPL-12.2, MTS-20.2 → 22.1): PATCH con el
- * total redondeado y, si cambió el día, la fecha nueva (a la misma hora del registro), más el desglose que conoce la app
- * ([SavedRecords.editLoad]) para que un API que lo guarda no lo cambie por el de por defecto. `null` si no se puede
- * (sin id, total no válido o ya guardando).
- */
-internal suspend fun MetricsRepository.updateSavedRecord(
-    record: SavedRecord,
-    edit: RecordEdit,
-    zone: ZoneId = ZoneId.systemDefault(),
-): Result<Unit>? {
-    val trainingId = record.trainingId ?: return null
-    val value = edit.totalValue?.takeIf { !edit.saving } ?: return null
-    val rounded = UploadWeights.round(value, record.total.unit).takeIf { it > 0.0 } ?: value
-    return updateTraining(
-        trainingId,
-        rounded,
-        record.total.unit.systemApiName,
-        edit.performedAt(record.performedAt, zone),
-        SavedRecords.editLoad(record, rounded),
-    )
-}
-
-/**
- * La fecha que manda «Guardar cambios»: si el día de [RecordEdit.date] no es el del registro ([original], segundos
- * Unix), ese día a la misma hora; si es el mismo, `null` (no se cambia).
- */
-internal fun RecordEdit.performedAt(original: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
-    val at = Instant.ofEpochSecond(original).atZone(zone)
-    return date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
 }
 
 /** Suma de las entradas del desglose de [type] (0 si no hay ninguna). */

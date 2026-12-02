@@ -47,7 +47,6 @@ import com.hitbosss.domain.model.MetricGoal
 import com.hitbosss.domain.model.Weight
 import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.feature.upload.RecordMark
-import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.feature.upload.WeightField
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -669,16 +668,6 @@ class StrengthViewModelTest {
         assertEquals("160", form.plates)
     }
 
-    private fun savedRecord(exercise: ExerciseId = ExerciseId.Deadlift) = SavedRecord(
-        exercise = exercise,
-        plates = Weight(160.0, WeightUnit.Kg),
-        bar = Weight(20.0, WeightUnit.Kg),
-        total = Weight(180.0, WeightUnit.Kg),
-        performedAt = LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toEpochSecond(),
-        trainingId = 77,
-        mark = null,
-    )
-
     /** Guarda un registro de Peso muerto (160 + 20) y deja abierta «Registro guardado». */
     private fun kotlinx.coroutines.test.TestScope.saveDeadlift(vm: StrengthViewModel) {
         vm.onAction(StrengthAction.AddRecord)
@@ -719,29 +708,72 @@ class StrengthViewModelTest {
         assertNull(vm.state.value.sheet)
     }
 
+    // F15.52 — «Editar» del registro recién guardado con discos y barra (como Evolución, MTS-22.3)
+
+    private fun bar(weight: Double) = LoadPart(LoadType.Bar, Weight(weight, WeightUnit.Kg))
+    private fun plates(weight: Double) = LoadPart(LoadType.Plates, Weight(weight, WeightUnit.Kg))
+
     @Test
-    fun `editar el registro guardado manda el total con su desglose y avisa`() = runTest(dispatcher) {
+    fun `editar el registro guardado abre con discos y barra y manda el desglose y avisa`() = runTest(dispatcher) {
         val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
         val vm = viewModel(metrics)
         advanceUntilIdle()
         saveDeadlift(vm)
 
         vm.onAction(StrengthAction.EditSavedRecord)
-        val edit = vm.state.value.sheet as StrengthSheet.Edit
-        assertEquals("180", edit.edit.total)
-        vm.onAction(StrengthAction.ChangeEditTotal("182,5"))
+        val editing = (vm.state.value.sheet as StrengthSheet.Edit).editing
+        assertEquals("160", editing.form.plates)
+        assertEquals("20", editing.form.bar)
+        assertEquals(ExerciseId.Deadlift, editing.form.exercise)
+        vm.onAction(StrengthAction.ChangeEditWeight(WeightField.Plates, "162,4"))
+        assertEquals(182.4, (vm.state.value.sheet as StrengthSheet.Edit).editing.shownTotal!!, 0.001)
         vm.events.test {
             vm.onAction(StrengthAction.SaveEdit)
             advanceUntilIdle()
             assertEquals(StrengthEvent.RecordUpdated, awaitItem())
+            // Editar no enlaza: no se pide Subir Hit con el registro.
+            expectNoEvents()
         }
         val update = metrics.trainingUpdates.single()
         assertEquals(77L, update.id)
         assertEquals(182.5, update.weight, 0.0)
-        assertEquals(
-            listOf(LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)), LoadPart(LoadType.Plates, Weight(162.5, WeightUnit.Kg))),
-            update.load,
-        )
+        assertEquals("metric", update.unit)
+        assertNull(update.performedAt)
+        assertEquals(listOf(bar(20.0), plates(162.5)), update.load)
+        assertNull(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `editar solo la barra del registro guardado no redondea los discos`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.onAction(StrengthAction.EditSavedRecord)
+        vm.onAction(StrengthAction.ChangeEditWeight(WeightField.Bar, "16,1"))
+        vm.onAction(StrengthAction.SaveEdit)
+        advanceUntilIdle()
+
+        val update = metrics.trainingUpdates.single()
+        assertEquals(175.0, update.weight, 0.0)
+        assertEquals(listOf(bar(15.0), plates(160.0)), update.load)
+    }
+
+    @Test
+    fun `editar el registro guardado sin cambios cierra sin llamar al API`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply { createTrainingResult = { Result.success(77) } }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+        saveDeadlift(vm)
+
+        vm.onAction(StrengthAction.EditSavedRecord)
+        vm.events.test {
+            vm.onAction(StrengthAction.SaveEdit)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertTrue(metrics.trainingUpdates.isEmpty())
         assertNull(vm.state.value.sheet)
     }
 
@@ -756,7 +788,7 @@ class StrengthViewModelTest {
         assertEquals(listOf(RefreshReason.Trainings), reasons)
 
         vm.onAction(StrengthAction.EditSavedRecord)
-        vm.onAction(StrengthAction.ChangeEditTotal("182,5"))
+        vm.onAction(StrengthAction.ChangeEditWeight(WeightField.Plates, "162,5"))
         vm.onAction(StrengthAction.SaveEdit)
         advanceUntilIdle()
 
@@ -774,13 +806,15 @@ class StrengthViewModelTest {
         saveDeadlift(vm)
 
         vm.onAction(StrengthAction.EditSavedRecord)
-        vm.onAction(StrengthAction.ChangeEditTotal("185"))
+        vm.onAction(StrengthAction.ChangeEditWeight(WeightField.Plates, "165"))
         vm.onAction(StrengthAction.SaveEdit)
         advanceUntilIdle()
-        val edit = (vm.state.value.sheet as StrengthSheet.Edit).edit
-        assertEquals(false, edit.saving)
-        assertTrue(edit.error != null)
-        assertEquals(savedRecord().total, (vm.state.value.sheet as StrengthSheet.Edit).record.total)
+        val editing = (vm.state.value.sheet as StrengthSheet.Edit).editing
+        assertEquals(false, editing.form.saving)
+        assertTrue(editing.error != null)
+        assertEquals("165", editing.form.plates)
+        vm.onAction(StrengthAction.ChangeEditWeight(WeightField.Plates, "167,5"))
+        assertNull((vm.state.value.sheet as StrengthSheet.Edit).editing.error)
     }
 
     @Test

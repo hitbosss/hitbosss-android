@@ -928,9 +928,12 @@ publicado, D24).
 - **Interacción**: «Justo después de guardar, el modal muestra arriba a la derecha el enlace «Editar». El usuario lo
   toca para corregir el registro.» Total recalculado al escribir. «Guardar cambios» → UPL-12.2. Selector de fecha:
   no dibujado (date picker del sistema / del DS).
-- **Datos**: `PATCH /api/metrics/strength/trainings/{trainingId}` (v1) `{ weight: total, unit, performedAt }` (el v1
-  solo acepta `weight` y `performedAt`; no `load` ni ejercicio: Huecos H6–H7). «Abre la hoja «Editar registro» con los
-  datos del registro recién creado (record_id).»
+- **Datos**: `PATCH /api/metrics/strength/trainings/{trainingId}` (v1) `{ weight: total, load, unit, performedAt? }`
+  (F6.7 del API: `load` manda sobre `weight`; el ejercicio no se cambia: H7, B20). «Abre la hoja «Editar registro» con
+  los datos del registro recién creado (record_id).» **Android (F15.52)**: la misma hoja y lógica que Evolución
+  (MTS-22.3, `StrengthRecordEditing`): se precarga con los discos, la barra y la fecha guardados; solo se redondea el
+  campo que se cambia; «Guardar cambios» con total > 0 y discos ≥ 0, sin pasar el tope; sin cambios se cierra sin
+  llamar al API. Si falla, el error va en un Alert de la hoja. Editar no enlaza el registro a un Hit (F15.47).
 - **Notas del Figma**: Diseño «Misma hoja que «Nuevo registro» con el botón «Guardar cambios» y un aviso que recuerda
   que sigue siendo un registro.» · Desarrollo «PATCH del registro con los campos modificados. Se recalcula total_kg y
   la comparación con la marca personal.» · Producto «Editar un registro no lo convierte en Hit ni cambia su fecha de

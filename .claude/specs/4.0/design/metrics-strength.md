@@ -452,7 +452,8 @@ no sale del DS.
   Otras etiquetas según Ranking F11 (Diseño): «Etiqueta: Marca personal, Igualada, Inferior (sin etiqueta) o
   Primer registro.» — sus textos exactos los fija `upload.md`.
 - **Interacción**: «Editar» → MTS-22.1 con este registro (Ranking F12: «Abre la hoja «Editar registro» con los
-  datos del registro recién creado (record_id).»). «Ver en mi progreso» → cierra y deja Fuerza en el ejercicio del
+  datos del registro recién creado (record_id).»): discos, barra y fecha, la misma hoja y lógica que MTS-22.3 (F15.52;
+  si falla, el error va en la hoja). «Ver en mi progreso» → cierra y deja Fuerza en el ejercicio del
   registro (P20). «Convertir en Hit» → cierra y abre Subir Hit con ejercicio, discos y barra (Ranking F13).
 - **Datos**: desglose y total = lo enviado. La etiqueta compara el total con la **mejor marca previa** del
   ejercicio (Hits y registros): la app la obtiene antes de guardar con `GET .../{exercise}/evolution?range=all`

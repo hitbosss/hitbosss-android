@@ -57,28 +57,6 @@ class SavedRecordsTest {
     }
 
     @Test
-    fun `el desglose de editar conserva la barra y solo cambia los discos`() {
-        val record = SavedRecord(
-            exercise = com.hitbosss.domain.model.ExerciseId.Squat,
-            plates = Weight(160.0, kg),
-            bar = Weight(20.0, kg),
-            total = Weight(180.0, kg),
-            performedAt = 1_000,
-            trainingId = 1,
-            mark = null,
-        )
-        fun load(bar: Double, plates: Double) = listOf(
-            com.hitbosss.domain.model.LoadPart(com.hitbosss.domain.model.LoadType.Bar, Weight(bar, kg)),
-            com.hitbosss.domain.model.LoadPart(com.hitbosss.domain.model.LoadType.Plates, Weight(plates, kg)),
-        )
-        assertEquals(load(20.0, 160.0), SavedRecords.editLoad(record, 180.0))
-        assertEquals(load(20.0, 162.5), SavedRecords.editLoad(record, 182.5))
-        // Total por debajo de la barra (o igual): sin discos, solo el total.
-        assertNull(SavedRecords.editLoad(record, 20.0))
-        assertNull(SavedRecords.editLoad(record, 15.0))
-    }
-
-    @Test
     fun `sin la lectura previa busca el total con la fecha enviada`() {
         val after = listOf(training(3, 180.0, at = 500), training(8, 180.0, at = 1_010), training(4, 175.0, at = 1_000))
         assertEquals(8L, SavedRecords.locateNew(null, after, 180.0, 1_000))

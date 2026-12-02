@@ -29,6 +29,7 @@ import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
+import com.hitbosss.presentation.feature.metrics.StrengthRecordEditing
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.Rule
 import org.junit.Test
@@ -37,12 +38,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Registros desde Subir Hit (Ranking/Flujos 11–13, marcos de 390 × 844) sobre Subir Hit en el shell sin barra, con los
  * insets del Figma Android, en claro y oscuro, con los datos del Figma (sentadilla 160 + 20 = 180 kg, 30 jun 2026,
  * marca previa 172,5): 11.1 «Registro guardado» (y las otras etiquetas, P30, y sin «Editar» si no hay id, B19), 12.1
- * «Editar registro» (B20: solo el total) y su error, y 12.2 Subir Hit con el Toast «Registro
+ * «Editar registro» (discos y barra, como Evolución, F15.52) y su error, y 12.2 Subir Hit con el Toast «Registro
  * actualizado». 13.1 es Subir Hit tal cual (`UploadHitScreenshotTest.uploadLight`). El selector de fecha no se captura:
  * Robolectric compone su ventana debajo de la de la hoja (se revisa en el emulador).
  */
@@ -123,13 +125,13 @@ class RecordSheetsScreenshotTest {
     @Test @Config(qualifiers = DARK)
     fun editDark() { setScreen(figma(UploadHitSheet.EditRecord)); capture() }
 
-    // F15.17 (sin Figma): total por encima del tope, campo en error y «Guardar cambios» desactivado.
+    // F15.17 (sin Figma): total por encima del tope, Discos en error y «Guardar cambios» desactivado.
 
     @Test @Config(qualifiers = LIGHT)
-    fun editOverMaxLight() { setScreen(figma(UploadHitSheet.EditRecord, editTotal = "5600")); capture() }
+    fun editOverMaxLight() { setScreen(figma(UploadHitSheet.EditRecord, editPlates = "5600")); capture() }
 
     @Test @Config(qualifiers = DARK)
-    fun editOverMaxDark() { setScreen(figma(UploadHitSheet.EditRecord, editTotal = "5600")); capture() }
+    fun editOverMaxDark() { setScreen(figma(UploadHitSheet.EditRecord, editPlates = "5600")); capture() }
 
     @Test @Config(qualifiers = LIGHT)
     fun editErrorLight() {
@@ -158,7 +160,7 @@ class RecordSheetsScreenshotTest {
             mark: RecordMark? = RecordMark.NewBest(Weight(7.5, kg)),
             trainingId: Long? = 31,
             editError: String? = null,
-            editTotal: String = "180",
+            editPlates: String = "160",
         ): UploadHitUiState {
             val record = SavedRecord(
                 exercise = ExerciseId.Squat,
@@ -185,8 +187,9 @@ class RecordSheetsScreenshotTest {
                 pendingCount = 2,
                 sheet = sheet,
                 savedRecord = record.takeIf { sheet != null },
-                recordEdit = RecordEdit(total = editTotal, date = JUNE_30, error = editError)
-                    .takeIf { sheet == UploadHitSheet.EditRecord },
+                recordEdit = StrengthRecordEditing.open(record, Locale.forLanguageTag("es-ES"))
+                    ?.let { it.copy(form = it.form.copy(plates = editPlates), error = editError) }
+                    ?.takeIf { sheet == UploadHitSheet.EditRecord },
             )
         }
     }

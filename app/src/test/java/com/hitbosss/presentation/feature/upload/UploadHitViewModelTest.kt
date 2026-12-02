@@ -624,29 +624,37 @@ class UploadHitViewModelTest {
         assertNull(vm.state.value.sheet)
     }
 
+    // F15.52 — «Editar» del registro recién guardado con discos y barra (como Evolución, MTS-22.3)
+
+    private fun UploadHitViewModel.typeEdit(field: WeightField, text: String) =
+        onAction(UploadHitAction.ChangeRecordEditWeight(field, text))
+
     @Test
-    fun `editar manda solo el total redondeado con el id provisional y la fecha solo si cambia el dia (B20)`() = runTest(dispatcher) {
+    fun `editar abre con los discos, la barra y la fecha del registro y manda el desglose con el id provisional`() = runTest(dispatcher) {
         val metrics = FakeMetricsRepository().apply {
             evolutions += Result.success(emptyList())
             evolutions += Result.success(listOf(training(31, 180.0, at = System.currentTimeMillis() / 1000)))
         }
-        val refresh = RefreshCoordinator()
-        val vm = withFigmaWeights(metrics, refresh)
+        val vm = withFigmaWeights(metrics, RefreshCoordinator())
         vm.onAction(UploadHitAction.SaveAsRecord)
         advanceUntilIdle()
-        val performedAt = vm.state.value.savedRecord!!.performedAt
 
         vm.onAction(UploadHitAction.EditRecord)
         assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
-        assertEquals("180", vm.state.value.recordEdit?.total)
-        vm.onAction(UploadHitAction.ChangeRecordTotal("182,4"))
+        val form = vm.state.value.recordEdit!!.form
+        assertEquals("160", form.plates)
+        assertEquals("20", form.bar)
+        assertEquals(ExerciseId.Squat, form.exercise)
+        // Los discos cambian a 162,4: el total de la caja, sin redondear mientras se escribe.
+        vm.typeEdit(WeightField.Plates, "162,4")
+        assertEquals(182.4, vm.state.value.recordEdit!!.shownTotal!!, 0.001)
         vm.events.test {
             vm.onAction(UploadHitAction.SaveRecordEdit)
             advanceUntilIdle()
             assertEquals(UploadHitEvent.RecordUpdated, awaitItem())
         }
 
-        // Total nuevo: la barra se conserva y los discos son el resto.
+        // Se redondean los discos (162,5) y se manda `load`; el total es la suma.
         assertEquals(
             FakeMetricsRepository.Update(31, 182.5, "metric", null, load(20.0, 162.5).getOrThrow()),
             metrics.updates.single(),
@@ -655,38 +663,92 @@ class UploadHitViewModelTest {
         assertNull(vm.state.value.recordEdit)
         // Subir Hit sigue con lo escrito.
         assertEquals("160", vm.state.value.plates)
+    }
 
-        // Otro registro (esta vez con id del API) y cambio de día: la fecha nueva a la misma hora.
-        metrics.createResult = Result.success(32L)
+    @Test
+    fun `editar solo la barra no redondea los discos y solo la fecha no cambia los pesos`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(32L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        val performedAt = vm.state.value.savedRecord!!.performedAt
+
+        vm.onAction(UploadHitAction.EditRecord)
+        vm.typeEdit(WeightField.Bar, "16,1")
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+        // La barra se redondea (15); los discos mandan su valor original.
+        assertEquals(FakeMetricsRepository.Update(32, 175.0, "metric", null, load(15.0, 160.0).getOrThrow()), metrics.updates.last())
+
+        // Otro registro y solo cambio de día: el total y el desglose originales, la fecha nueva a la misma hora.
         vm.onAction(UploadHitAction.SaveAsRecord)
         advanceUntilIdle()
         vm.onAction(UploadHitAction.EditRecord)
-        val day = vm.state.value.recordEdit!!.date
+        val day = vm.state.value.recordEdit!!.form.date
         vm.onAction(UploadHitAction.SelectRecordDate(day.minusDays(1)))
         vm.onAction(UploadHitAction.SaveRecordEdit)
         advanceUntilIdle()
         assertNull(vm.state.value.savedRecord)
-        assertEquals(32L, metrics.updates.last().trainingId)
-        // Solo la fecha: el total y el desglose originales.
-        assertEquals(180.0, metrics.updates.last().weight, 0.0)
-        assertEquals(load(20.0, 160.0).getOrThrow(), metrics.updates.last().load)
-        val sentAt = metrics.updates.last().performedAt!!
-        assertTrue(kotlin.math.abs(sentAt - (performedAt - 86_400)) <= 3_700)
+        val update = metrics.updates.last()
+        assertEquals(32L, update.trainingId)
+        assertEquals(180.0, update.weight, 0.0)
+        assertEquals(load(20.0, 160.0).getOrThrow(), update.load)
+        assertTrue(kotlin.math.abs(update.performedAt!! - (performedAt - 86_400)) <= 3_700)
     }
 
     @Test
-    fun `editar el total por encima de 500 kg no se guarda (F15-17)`() = runTest(dispatcher) {
+    fun `editar sin cambiar nada cierra la hoja sin llamar al API`() = runTest(dispatcher) {
         val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
         val vm = withFigmaWeights(metrics)
         vm.onAction(UploadHitAction.SaveAsRecord)
         advanceUntilIdle()
         vm.onAction(UploadHitAction.EditRecord)
 
-        vm.onAction(UploadHitAction.ChangeRecordTotal("501"))
-        // 501 se guardaría como 500: vale.
-        assertFalse(vm.state.value.recordEdit!!.exceedsMax(kg))
-        vm.onAction(UploadHitAction.ChangeRecordTotal("5600"))
-        assertTrue(vm.state.value.recordEdit!!.exceedsMax(kg))
+        vm.events.test {
+            vm.onAction(UploadHitAction.SaveRecordEdit)
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertTrue(metrics.updates.isEmpty())
+        assertNull(vm.state.value.sheet)
+        assertNull(vm.state.value.recordEdit)
+    }
+
+    @Test
+    fun `editar admite un registro solo de barra pero no un total a 0`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+
+        vm.typeEdit(WeightField.Plates, "0")
+        vm.typeEdit(WeightField.Bar, "0")
+        assertFalse(vm.state.value.recordEdit!!.canSave)
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+        assertTrue(metrics.updates.isEmpty())
+
+        vm.typeEdit(WeightField.Bar, "20")
+        assertTrue(vm.state.value.recordEdit!!.canSave)
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+        assertEquals(FakeMetricsRepository.Update(42, 20.0, "metric", null, load(20.0, 0.0).getOrThrow()), metrics.updates.single())
+    }
+
+    @Test
+    fun `editar por encima de 500 kg no se guarda (F15-17)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+
+        // 481 + 20 se guardaría como 480 + 20: vale.
+        vm.typeEdit(WeightField.Plates, "481")
+        assertFalse(vm.state.value.recordEdit!!.overMax)
+        vm.typeEdit(WeightField.Plates, "5600")
+        assertTrue(vm.state.value.recordEdit!!.overMax)
         vm.events.test {
             vm.onAction(UploadHitAction.SaveRecordEdit)
             advanceUntilIdle()
@@ -694,11 +756,11 @@ class UploadHitViewModelTest {
         }
         assertTrue(metrics.updates.isEmpty())
         assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
-        assertFalse(vm.state.value.recordEdit!!.saving)
+        assertFalse(vm.state.value.recordEdit!!.form.saving)
     }
 
     @Test
-    fun `si editar falla el error queda en la hoja`() = runTest(dispatcher) {
+    fun `si editar falla el error queda en la hoja y se quita al escribir`() = runTest(dispatcher) {
         val metrics = FakeMetricsRepository().apply {
             createResult = Result.success(42L)
             updateResult = Result.failure(IOException("sin red"))
@@ -707,14 +769,18 @@ class UploadHitViewModelTest {
         vm.onAction(UploadHitAction.SaveAsRecord)
         advanceUntilIdle()
         vm.onAction(UploadHitAction.EditRecord)
+        vm.typeEdit(WeightField.Plates, "162,5")
 
         vm.onAction(UploadHitAction.SaveRecordEdit)
         advanceUntilIdle()
 
         val edit = vm.state.value.recordEdit!!
         assertEquals(UploadHitSheet.EditRecord, vm.state.value.sheet)
-        assertFalse(edit.saving)
+        assertFalse(edit.form.saving)
         assertTrue(edit.error != null)
+        assertEquals("162,5", edit.form.plates)
+        vm.typeEdit(WeightField.Plates, "165")
+        assertNull(vm.state.value.recordEdit!!.error)
     }
 
     @Test
@@ -770,7 +836,7 @@ class UploadHitViewModelTest {
         vm.onAction(UploadHitAction.SaveAsRecord)
         advanceUntilIdle()
         vm.onAction(UploadHitAction.EditRecord)
-        vm.onAction(UploadHitAction.ChangeRecordTotal("185"))
+        vm.typeEdit(WeightField.Plates, "165")
         vm.onAction(UploadHitAction.SaveRecordEdit)
         advanceUntilIdle()
         // Vuelve a Subir Hit (UPL-12.2) sin la hoja.

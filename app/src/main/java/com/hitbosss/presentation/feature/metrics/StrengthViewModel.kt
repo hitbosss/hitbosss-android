@@ -7,8 +7,8 @@ import com.hitbosss.R
 import com.hitbosss.core.MeasureSystemStore
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.UiError
-import com.hitbosss.core.network.toUiError
 import com.hitbosss.core.network.toApiError
+import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.GoalHistoryEntry
 import com.hitbosss.domain.model.LoadPart
@@ -16,11 +16,11 @@ import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.MetricGoal
 import com.hitbosss.domain.model.RankingPaging
-import com.hitbosss.domain.model.Weight
-import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.model.RankingQuery
 import com.hitbosss.domain.model.StrengthMark
 import com.hitbosss.domain.model.StrengthStats
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.RankingRepository
@@ -29,7 +29,7 @@ import com.hitbosss.presentation.feature.upload.SavedRecord
 import com.hitbosss.presentation.feature.upload.UploadWeights
 import com.hitbosss.presentation.feature.upload.WeightField
 import com.hitbosss.presentation.feature.upload.saveRecord
-import com.hitbosss.presentation.feature.upload.updateSavedRecord
+import com.hitbosss.presentation.feature.upload.systemApiName
 import com.hitbosss.presentation.feature.upload.weightUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,13 +45,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
-import com.hitbosss.presentation.feature.upload.RecordEdit as TotalEdit
 
 /** Fuerza: cargando (Skeleton, MTS-15.4), error de la carga (Empty State, B6) o cargado. */
 sealed interface StrengthContent {
@@ -128,8 +126,8 @@ sealed interface StrengthSheet {
     /** «Registro guardado» (MTS-20.2, la de Subir Hit). */
     data class Saved(val record: SavedRecord) : StrengthSheet
 
-    /** «Editar registro» del recién guardado (MTS-22.1 desde 20.2; B20: total y fecha). */
-    data class Edit(val record: SavedRecord, val edit: TotalEdit) : StrengthSheet
+    /** «Editar registro» del recién guardado (MTS-22.1 desde 20.2): discos, barra y fecha, como en Evolución (F15.52). */
+    data class Edit(val editing: StrengthRecordEditing) : StrengthSheet
 }
 
 /** Diálogo «¿Eliminar este objetivo?» (MTS-19.2) abierto para la fila [goalId]; [active] = es el objetivo en curso. */
@@ -209,8 +207,8 @@ sealed interface StrengthAction {
     data object ViewSavedRecordProgress : StrengthAction
     data object ConvertSavedRecord : StrengthAction
 
-    /** «Editar registro» del recién guardado: total, fecha y «Guardar cambios». */
-    data class ChangeEditTotal(val text: String) : StrengthAction
+    /** «Editar registro» del recién guardado: discos, barra, fecha y «Guardar cambios». */
+    data class ChangeEditWeight(val field: WeightField, val text: String) : StrengthAction
     data object OpenEditDate : StrengthAction
     data object CloseEditDate : StrengthAction
     data class SelectEditDate(val date: LocalDate) : StrengthAction
@@ -264,7 +262,8 @@ sealed interface StrengthEvent {
  * Toast con «Reintentar».
  *
  * Registros (MTS-20.x): «Nuevo registro» guarda con el desglose (`POST …/trainings` con `load` en la unidad del usuario,
- * API·P14; B19 para la etiqueta y el id, [saveRecord]) y abre «Registro guardado»: «Editar» (total y fecha, B20),
+ * API·P14; B19 para la etiqueta y el id, [saveRecord]) y abre «Registro guardado»: «Editar» (discos, barra y fecha,
+ * como en Evolución: [StrengthRecordEditing], F15.52),
  * «Ver en mi progreso» (cierra y deja Fuerza en el ejercicio del registro, P20) y «Convertir en Hit» (Subir Hit con el
  * ejercicio y el desglose). Tras guardar o editar se invalidan las métricas y el Progreso del perfil
  * ([RefreshCoordinator.onTrainingsChanged]).
@@ -391,12 +390,12 @@ class StrengthViewModel @Inject constructor(
                 _state.update { it.copy(sheet = null) }
                 _events.trySend(StrengthEvent.ConvertToHit(saved.record))
             }
-            is StrengthAction.ChangeEditTotal -> UploadWeights.sanitize(action.text)?.let { clean ->
-                updateEdit { it.copy(total = clean, error = null) }
+            is StrengthAction.ChangeEditWeight -> UploadWeights.sanitize(action.text)?.let { clean ->
+                updateEdit { if (action.field == WeightField.Plates) it.copy(plates = clean) else it.copy(bar = clean) }
             }
             StrengthAction.OpenEditDate -> updateEdit { it.copy(datePicker = true) }
             StrengthAction.CloseEditDate -> updateEdit { it.copy(datePicker = false) }
-            is StrengthAction.SelectEditDate -> updateEdit { it.copy(date = action.date, datePicker = false, error = null) }
+            is StrengthAction.SelectEditDate -> updateEdit { it.copy(date = action.date, datePicker = false) }
             StrengthAction.SaveEdit -> saveSavedEdit()
         }
     }
@@ -407,7 +406,7 @@ class StrengthViewModel @Inject constructor(
         get() = when (this) {
             is StrengthSheet.Goal -> saving
             is StrengthSheet.NewRecord -> form.saving
-            is StrengthSheet.Edit -> edit.saving
+            is StrengthSheet.Edit -> editing.form.saving
             is StrengthSheet.Saved, null -> false
         }
 
@@ -703,31 +702,49 @@ class StrengthViewModel @Inject constructor(
         }
     }
 
-    /** «Editar» de «Registro guardado»: el total y la fecha del registro (sin id localizado no hay «Editar», B19). */
+    /** «Editar» de «Registro guardado»: los discos, la barra y la fecha del registro (sin id no hay «Editar», B19). */
     private fun openSavedEdit() {
         val record = (_state.value.sheet as? StrengthSheet.Saved)?.record ?: return
-        if (record.trainingId == null) return
-        val date = Instant.ofEpochSecond(record.performedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-        _state.update { it.copy(sheet = StrengthSheet.Edit(record, TotalEdit(UploadWeights.format(record.total.value, locale), date))) }
+        val editing = StrengthRecordEditing.open(record, locale) ?: return
+        _state.update { it.copy(sheet = StrengthSheet.Edit(editing)) }
     }
 
-    private fun updateEdit(change: (TotalEdit) -> TotalEdit) = updateSheet<StrengthSheet.Edit> { sheet ->
-        if (sheet.edit.saving) sheet else sheet.copy(edit = change(sheet.edit))
+    /** Cambia el formulario de «Editar registro» (no mientras guarda) y quita el error del intento anterior. */
+    private fun updateEdit(change: (NewRecordForm) -> NewRecordForm) = updateSheet<StrengthSheet.Edit> { sheet ->
+        val editing = sheet.editing
+        if (editing.form.saving) sheet else StrengthSheet.Edit(editing.copy(form = change(editing.form), error = null))
     }
 
-    /** «Guardar cambios» (como en Subir Hit, [updateSavedRecord]): bien → cierra y Toast; mal → el error en la hoja. */
+    /**
+     * «Guardar cambios» (como en Subir Hit y en Evolución, [StrengthRecordEditing.update]): sin cambios se cierra sin
+     * llamar al API; bien → cierra y Toast; mal → el error en la hoja.
+     */
     private fun saveSavedEdit() {
-        val sheet = _state.value.sheet as? StrengthSheet.Edit ?: return
-        if (!sheet.edit.canSave || sheet.edit.exceedsMax(sheet.record.total.unit) || sheet.record.trainingId == null) return
-        updateEdit { it.copy(saving = true, error = null) }
+        val editing = (_state.value.sheet as? StrengthSheet.Edit)?.editing ?: return
+        if (!editing.canSave) return
+        val update = editing.update()
+        if (update == null) {
+            _state.update { it.copy(sheet = null) }
+            return
+        }
+        _state.update { it.copy(sheet = StrengthSheet.Edit(editing.copy(form = editing.form.copy(saving = true), error = null))) }
         viewModelScope.launch {
-            val result = metricsRepository.updateSavedRecord(sheet.record, sheet.edit) ?: return@launch
+            val result = metricsRepository.updateTraining(
+                update.trainingId,
+                update.weight,
+                editing.form.unit.systemApiName,
+                update.performedAt,
+                update.load,
+            )
             result.onSuccess {
                 _state.update { if (it.sheet is StrengthSheet.Edit) it.copy(sheet = null) else it }
                 _events.trySend(StrengthEvent.RecordUpdated)
                 refreshCoordinator.onTrainingsChanged()
             }.onFailure { failure ->
-                updateSheet<StrengthSheet.Edit> { it.copy(edit = it.edit.copy(saving = false, error = failure.toUiError(context).message)) }
+                val message = failure.toUiError(context).message
+                updateSheet<StrengthSheet.Edit> {
+                    StrengthSheet.Edit(it.editing.copy(form = it.editing.form.copy(saving = false), error = message))
+                }
             }
         }
     }

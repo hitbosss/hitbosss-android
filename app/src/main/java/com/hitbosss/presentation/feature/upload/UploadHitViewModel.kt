@@ -24,6 +24,8 @@ import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.HitRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
+import com.hitbosss.presentation.feature.metrics.NewRecordForm
+import com.hitbosss.presentation.feature.metrics.StrengthRecordEditing
 import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,9 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
 
@@ -65,7 +65,7 @@ enum class UploadHitSheet { Exercise, WeightHelp, RecordSaved, EditRecord }
  * @param bodyWeightRequired aviso de B40: sin peso corporal no se graba.
  * @param savingRecord «Guardar como registro» en curso (el enlace se desactiva hasta que acabe).
  * @param savedRecord el registro recién guardado (hojas UPL-11.1 y UPL-12.1).
- * @param recordEdit lo que se edita en «Editar registro» (UPL-12.1).
+ * @param recordEdit «Editar registro» (UPL-12.1) con discos, barra y fecha, como en Evolución (F15.52).
  */
 data class UploadHitUiState(
     val exercise: ExerciseId,
@@ -79,7 +79,7 @@ data class UploadHitUiState(
     val bodyWeightRequired: Boolean = false,
     val savingRecord: Boolean = false,
     val savedRecord: SavedRecord? = null,
-    val recordEdit: RecordEdit? = null,
+    val recordEdit: StrengthRecordEditing? = null,
 ) {
     val sport: Sport get() = exercise.sport ?: Sport.Powerlifting
 
@@ -152,8 +152,8 @@ sealed interface UploadHitAction {
     data object ViewRecordProgress : UploadHitAction
     data object ConvertRecordToHit : UploadHitAction
 
-    /** «Editar registro» (UPL-12.1): total, fecha y «Guardar cambios». */
-    data class ChangeRecordTotal(val text: String) : UploadHitAction
+    /** «Editar registro» (UPL-12.1): discos, barra, fecha y «Guardar cambios». */
+    data class ChangeRecordEditWeight(val field: WeightField, val text: String) : UploadHitAction
     data object OpenRecordDate : UploadHitAction
     data object CloseRecordDate : UploadHitAction
     data class SelectRecordDate(val date: LocalDate) : UploadHitAction
@@ -275,7 +275,7 @@ class UploadHitViewModel @Inject constructor(
             UploadHitAction.OpenExercises -> _state.update { it.copy(sheet = UploadHitSheet.Exercise) }
             UploadHitAction.OpenWeightHelp -> _state.update { it.copy(sheet = UploadHitSheet.WeightHelp) }
             UploadHitAction.CloseSheet -> _state.update {
-                if (it.recordEdit?.saving == true) it else it.copy(sheet = null, savedRecord = null, recordEdit = null)
+                if (it.recordEdit?.form?.saving == true) it else it.copy(sheet = null, savedRecord = null, recordEdit = null)
             }
             is UploadHitAction.SelectExercise -> selectExercise(action.exercise)
             is UploadHitAction.ChangeWeight -> changeWeight(action.field, action.text)
@@ -293,12 +293,12 @@ class UploadHitViewModel @Inject constructor(
                 _state.value.savedRecord?.let(::link)
                 _state.update { it.copy(sheet = null, savedRecord = null) }
             }
-            is UploadHitAction.ChangeRecordTotal -> UploadWeights.sanitize(action.text)?.let { clean ->
-                updateEdit { it.copy(total = clean, error = null) }
+            is UploadHitAction.ChangeRecordEditWeight -> UploadWeights.sanitize(action.text)?.let { clean ->
+                updateEdit { if (action.field == WeightField.Plates) it.copy(plates = clean) else it.copy(bar = clean) }
             }
             UploadHitAction.OpenRecordDate -> updateEdit { it.copy(datePicker = true) }
             UploadHitAction.CloseRecordDate -> updateEdit { it.copy(datePicker = false) }
-            is UploadHitAction.SelectRecordDate -> updateEdit { it.copy(date = action.date, datePicker = false, error = null) }
+            is UploadHitAction.SelectRecordDate -> updateEdit { it.copy(date = action.date, datePicker = false) }
             UploadHitAction.SaveRecordEdit -> saveRecordEdit()
             UploadHitAction.DismissBodyWeight -> _state.update { it.copy(bodyWeightRequired = false) }
             UploadHitAction.AddBodyWeight -> {
@@ -418,43 +418,53 @@ class UploadHitViewModel @Inject constructor(
         }
     }
 
-    /** «Editar» (UPL-12.1): el total y la fecha del registro recién guardado. */
+    /** «Editar» (UPL-12.1): los discos, la barra y la fecha del registro recién guardado (sin id no hay «Editar», B19). */
     private fun openRecordEdit() {
-        val record = _state.value.savedRecord ?: return
-        if (record.trainingId == null) return
-        val date = Instant.ofEpochSecond(record.performedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-        _state.update {
-            it.copy(sheet = UploadHitSheet.EditRecord, recordEdit = RecordEdit(total = format(record.total.value), date = date))
+        val editing = _state.value.savedRecord?.let { StrengthRecordEditing.open(it, locale) } ?: return
+        _state.update { it.copy(sheet = UploadHitSheet.EditRecord, recordEdit = editing) }
+    }
+
+    /** Cambia el formulario de «Editar registro» (no mientras guarda) y quita el error del intento anterior. */
+    private fun updateEdit(change: (NewRecordForm) -> NewRecordForm) {
+        _state.update { s ->
+            val edit = s.recordEdit ?: return@update s
+            if (edit.form.saving) s else s.copy(recordEdit = edit.copy(form = change(edit.form), error = null))
         }
     }
 
-    private fun updateEdit(change: (RecordEdit) -> RecordEdit) {
-        _state.update { s -> s.recordEdit?.let { s.copy(recordEdit = change(it)) } ?: s }
-    }
-
     /**
-     * «Guardar cambios» (UPL-12.2): PATCH con el total redondeado y, si cambió el día, la fecha nueva (a la misma hora
-     * del registro), más el desglose que conoce la app ([SavedRecords.editLoad]) para que un API que lo guarda no lo
-     * cambie por el de por defecto. Bien → cierra la hoja y Toast «Registro actualizado»; mal → el error en la hoja.
+     * «Guardar cambios» (UPL-12.2), como en Evolución ([StrengthRecordEditing.update]): PATCH con discos y barra
+     * (redondeado solo lo que se cambió), total = su suma, `load` y, si cambió el día, la fecha nueva a la misma hora.
+     * Sin cambios, se cierra sin llamar al API. Bien → cierra la hoja y Toast «Registro actualizado»; mal → el error en
+     * la hoja. Editar no enlaza (solo «Convertir en Hit»): el enlace que hubiera sigue igual.
      */
     private fun saveRecordEdit() {
-        val s = _state.value
-        val record = s.savedRecord ?: return
-        val edit = s.recordEdit ?: return
-        if (edit.saving || edit.totalValue == null || edit.exceedsMax(record.total.unit) || record.trainingId == null) return
-        updateEdit { it.copy(saving = true, error = null) }
+        val edit = _state.value.recordEdit ?: return
+        if (!edit.canSave) return
+        val update = edit.update()
+        if (update == null) {
+            _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
+            return
+        }
+        _state.update { s -> s.copy(recordEdit = edit.copy(form = edit.form.copy(saving = true), error = null)) }
         viewModelScope.launch {
-            val result = metricsRepository.updateSavedRecord(record, edit) ?: return@launch
-            result
-                .onSuccess {
-                    // Editar no enlaza (solo «Convertir en Hit»): el enlace que hubiera sigue igual.
-                    refreshCoordinator.onTrainingsChanged()
-                    _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
-                    _events.trySend(UploadHitEvent.RecordUpdated)
+            metricsRepository.updateTraining(
+                update.trainingId,
+                update.weight,
+                edit.form.unit.systemApiName,
+                update.performedAt,
+                update.load,
+            ).onSuccess {
+                refreshCoordinator.onTrainingsChanged()
+                _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
+                _events.trySend(UploadHitEvent.RecordUpdated)
+            }.onFailure { error ->
+                val message = error.toUiError(context).message
+                _state.update { s ->
+                    val current = s.recordEdit ?: return@update s
+                    s.copy(recordEdit = current.copy(form = current.form.copy(saving = false), error = message))
                 }
-                .onFailure { error ->
-                    updateEdit { it.copy(saving = false, error = error.toUiError(context).message) }
-                }
+            }
         }
     }
 

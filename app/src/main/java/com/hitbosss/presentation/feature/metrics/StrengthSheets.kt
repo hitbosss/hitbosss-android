@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -43,6 +45,8 @@ import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbAlert
 import com.hitbosss.presentation.designsystem.components.HbAlertType
 import com.hitbosss.presentation.designsystem.components.HbButton
+import com.hitbosss.presentation.designsystem.components.HbButtonSize
+import com.hitbosss.presentation.designsystem.components.HbButtonType
 import com.hitbosss.presentation.designsystem.components.HbModalSheet
 import com.hitbosss.presentation.designsystem.components.HbTextField
 import com.hitbosss.presentation.designsystem.icons.HbIcons
@@ -57,6 +61,7 @@ import com.hitbosss.presentation.feature.upload.RecordDatePickerDialog
 import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
 import com.hitbosss.presentation.feature.upload.WeightField
 import com.hitbosss.presentation.feature.upload.WeightValueRow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -132,13 +137,33 @@ internal fun NewRecordSheet(form: NewRecordForm, onAction: (StrengthAction) -> U
 }
 
 /**
- * Hoja «Editar registro» de la lista de registros (MTS-22.1/22.3): la de «Nuevo registro» con los discos, la barra y la
- * fecha del registro, el total recalculado al escribir, el aviso «Sigue siendo un registro» y «Guardar cambios» (activo
- * con total > 0, también sin discos: [StrengthRecordEditing.canSave]). El ejercicio se ve desactivado: no se cambia al
- * editar (B20; el API lo ignora).
+ * Hoja «Editar registro» de la lista de registros (MTS-22.1/22.3): [EditRecordFormSheet] con las acciones de la
+ * evolución (si falla, la hoja se cierra y sale un Toast).
  */
 @Composable
 internal fun EditStrengthRecordSheet(editing: StrengthRecordEditing, onAction: (StrengthEvolutionAction) -> Unit) {
+    EditRecordFormSheet(
+        editing = editing,
+        actions = RecordFormActions(
+            onWeightChange = { field, text -> onAction(StrengthEvolutionAction.ChangeEditWeight(field, text)) },
+            onOpenDate = { onAction(StrengthEvolutionAction.OpenEditDate) },
+            onCloseDate = { onAction(StrengthEvolutionAction.CloseEditDate) },
+            onSelectDate = { onAction(StrengthEvolutionAction.SelectEditDate(it)) },
+            onSave = { onAction(StrengthEvolutionAction.SaveEdit) },
+            onDismiss = { onAction(StrengthEvolutionAction.CloseEdit) },
+        ),
+    )
+}
+
+/**
+ * Hoja «Editar registro» con discos y barra (MTS-22.3; también la del registro recién guardado, UPL-12.1, F15.52): la de
+ * «Nuevo registro» con los discos, la barra y la fecha del registro, el total recalculado al escribir, el aviso «Sigue
+ * siendo un registro» y «Guardar cambios» (activo con total > 0, también sin discos: [StrengthRecordEditing.canSave]). El
+ * ejercicio se ve desactivado: no se cambia al editar (B20; el API lo ignora). Con [StrengthRecordEditing.error], un
+ * Alert de error encima del botón (un Toast quedaría debajo de la hoja).
+ */
+@Composable
+internal fun EditRecordFormSheet(editing: StrengthRecordEditing, actions: RecordFormActions) {
     RecordFormSheet(
         form = editing.form,
         total = editing.shownTotal,
@@ -149,14 +174,8 @@ internal fun EditStrengthRecordSheet(editing: StrengthRecordEditing, onAction: (
         noteText = stringResource(R.string.upload_record_edit_note_text),
         saveText = stringResource(R.string.common_save_changes),
         tag = STRENGTH_EDIT_RECORD_TAG,
-        actions = RecordFormActions(
-            onWeightChange = { field, text -> onAction(StrengthEvolutionAction.ChangeEditWeight(field, text)) },
-            onOpenDate = { onAction(StrengthEvolutionAction.OpenEditDate) },
-            onCloseDate = { onAction(StrengthEvolutionAction.CloseEditDate) },
-            onSelectDate = { onAction(StrengthEvolutionAction.SelectEditDate(it)) },
-            onSave = { onAction(StrengthEvolutionAction.SaveEdit) },
-            onDismiss = { onAction(StrengthEvolutionAction.CloseEdit) },
-        ),
+        actions = actions,
+        error = editing.error,
     )
 }
 
@@ -174,7 +193,9 @@ internal class RecordFormActions(
 /**
  * Formulario de un registro con su desglose (MTS-20.1 y 22.3): «Ejercicio», caja «Peso total» ([total]; «—» sin él),
  * «Discos» (en error si [overMax]) y «Barra», «Fecha», el aviso Info ([noteTitle], [noteText]) y el botón [saveText]
- * (activo si [canSave]). [overlays] = las ventanas que cuelgan de la hoja (además del selector de fecha).
+ * (activo si [canSave]), con [error] en un Alert encima. [overlays] = las ventanas que cuelgan de la hoja (además del
+ * selector de fecha). Bajo el botón, los 8 del `Contenido` del .fig más 8: los 32 de la hoja los pone, casi enteros, el
+ * inset de la barra de navegación (24 con gestos; Robolectric no lo tiene, F5.8).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -189,6 +210,7 @@ private fun RecordFormSheet(
     saveText: String,
     tag: String,
     actions: RecordFormActions,
+    error: String? = null,
     overlays: @Composable () -> Unit = {},
 ) {
     val locale = hbResourceLocale()
@@ -206,7 +228,7 @@ private fun RecordFormSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.xl)
+                .padding(bottom = HbSpacing.md)
                 .testTag(tag),
             verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
         ) {
@@ -250,6 +272,7 @@ private fun RecordFormSheet(
                 onClick = actions.onOpenDate,
             )
             HbAlert(type = HbAlertType.Info, title = noteTitle, message = noteText)
+            error?.let { HbAlert(type = HbAlertType.Error, title = it) }
             HbButton(
                 text = saveText,
                 onClick = actions.onSave,
@@ -316,9 +339,11 @@ private fun RecordTotalBox(total: String?, unit: String) {
 }
 
 /**
- * Hoja «Registro» de solo consulta (MTS-21.2/21.3): «Cerrar» arriba a la derecha, «Registro», `{ejercicio} · {d MMM
- * yyyy}` y el desglose: «Peso discos», «Peso barra» y «Peso total» (en rojo de marca). Sin desglose conocido (un Hit,
- * o si no se pudo leer la lista de registros), solo «Peso total».
+ * Hoja «Registro» de solo consulta (MTS-21.2/21.3): «Cerrar» arriba a la derecha (Link S, a 16 del borde de la hoja, sin
+ * la fila del Sheet Header), «Registro» (Title/L), `{ejercicio} · {d MMM yyyy}` (Body/M) y el desglose: «Peso discos»,
+ * «Peso barra» y «Peso total» (en rojo de marca), a 12 entre bloques (el `Contenido` del .fig). Sin desglose conocido
+ * (un Hit, o si no se pudo leer la lista de registros), solo «Peso total». Debajo, 32: los 24 del `Contenido` más los
+ * 32 de la hoja, de los que el inset de la barra de navegación pone 24 (con gestos; Robolectric no lo tiene, F5.8).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -329,50 +354,68 @@ internal fun StrengthRecordSheet(
     onDismiss: () -> Unit,
 ) {
     val locale = hbResourceLocale()
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     HbModalSheet(
         onDismissRequest = onDismiss,
         title = null,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheetState,
+        showClose = false,
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = HbSpacing.screenHorizontal)
-                .padding(bottom = HbSpacing.xl2)
-                .testTag(STRENGTH_RECORD_VIEW_TAG),
-        ) {
-            HbText(
-                stringResource(R.string.metrics_strength_record_view_title),
-                HbTheme.type.displayM,
-                modifier = Modifier.padding(top = HbSpacing.md).semantics { heading() },
-            )
-            HbText(
-                stringResource(
-                    R.string.upload_record_saved_subtitle,
-                    stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),
-                    recordDate(record.date),
-                ),
-                HbTheme.type.bodyL,
-                color = HbTheme.colors.contentSecondary,
-                modifier = Modifier.padding(top = HbSpacing.xs, bottom = HbSpacing.sm),
-            )
-            record.mark.knownBreakdown?.let { breakdown ->
-                WeightValueRow(
-                    label = stringResource(R.string.upload_record_plates),
-                    value = formatWeightValue(breakdown.plates, locale),
-                    unit = unit.symbol,
+        Box(Modifier.fillMaxWidth().testTag(STRENGTH_RECORD_VIEW_TAG)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = HbSpacing.screenHorizontal)
+                    .padding(top = VIEW_TITLE_TOP, bottom = HbSpacing.xl2),
+                verticalArrangement = Arrangement.spacedBy(HbSpacing.sm),
+            ) {
+                HbText(
+                    stringResource(R.string.metrics_strength_record_view_title),
+                    HbTheme.type.titleL,
+                    modifier = Modifier.semantics { heading() },
                 )
-                WeightValueRow(
-                    label = stringResource(R.string.upload_record_bar),
-                    value = formatWeightValue(breakdown.bar, locale),
-                    unit = unit.symbol,
+                HbText(
+                    stringResource(
+                        R.string.upload_record_saved_subtitle,
+                        stringResource(heroTitleRes(exercise.sport ?: Sport.Powerlifting, exercise)),
+                        recordDate(record.date),
+                    ),
+                    HbTheme.type.bodyM,
+                    color = HbTheme.colors.contentSecondary,
                 )
+                Column {
+                    record.mark.knownBreakdown?.let { breakdown ->
+                        WeightValueRow(
+                            label = stringResource(R.string.upload_record_plates),
+                            value = formatWeightValue(breakdown.plates, locale),
+                            unit = unit.symbol,
+                        )
+                        WeightValueRow(
+                            label = stringResource(R.string.upload_record_bar),
+                            value = formatWeightValue(breakdown.bar, locale),
+                            unit = unit.symbol,
+                        )
+                    }
+                    WeightValueRow(
+                        label = stringResource(R.string.upload_total_weight),
+                        value = formatWeightValue(record.mark.weightKg, locale),
+                        unit = unit.symbol,
+                        valueColor = HbTheme.colors.contentBrand,
+                    )
+                }
             }
-            WeightValueRow(
-                label = stringResource(R.string.upload_total_weight),
-                value = formatWeightValue(record.mark.weightKg, locale),
-                unit = unit.symbol,
-                valueColor = HbTheme.colors.contentBrand,
+            HbButton(
+                text = stringResource(R.string.common_close),
+                onClick = {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismiss() }
+                },
+                type = HbButtonType.Link,
+                size = HbButtonSize.S,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = HbSpacing.screenHorizontal)
+                    .offset(y = VIEW_CLOSE_OFFSET),
             )
         }
     }
@@ -388,3 +431,11 @@ internal const val STRENGTH_RECORD_VIEW_TAG = "strength_record_view"
 
 /** Medidas del marco MTS-20.1 (en dp). */
 private val TOTAL_BOX_HEIGHT = 58.dp
+
+/**
+ * Medidas del marco MTS-21.3 (`fig dump`), desde donde empieza el contenido de la hoja (a 12 del borde, bajo el asa):
+ * «Registro» a 88 del borde (60 del Sheet Header + 28 del `Contenido`) y «Cerrar» (28 de alto, a 16 del borde: centro a
+ * 30) con su zona táctil de 48 centrada (empieza 6 por encima).
+ */
+private val VIEW_TITLE_TOP = 76.dp
+private val VIEW_CLOSE_OFFSET = (-6).dp
