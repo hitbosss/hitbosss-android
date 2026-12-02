@@ -484,8 +484,9 @@ no sale del DS.
 - **Textos**: «Cerrar» · «Registro» · `{ejercicio} · {d MMM yyyy}` · «Peso discos» · «Peso barra» · «Peso total» ·
   `{n} KG`.
 - **Interacción**: «Cerrar» → vuelve a la lista sin cambios.
-- **Datos**: total = `weight.value` de la evolución. **Discos y barra no los da la API** para registros: D19 guarda
-  solo el total (H6). Para una fila Hit, `GET /api/v2/hits/{hitId}` → `load` sí lo tiene.
+- **Datos**: total = `weight.value` de la evolución. Discos y barra: `load` de `GET
+  /api/metrics/strength/{exercise}/trainings?range=all` (F6.7 del API; la evolución no lo trae), unido por `trainingId`
+  (F15.48). Si esa lista falla, el desglose viene vacío o no suma el total, o en una fila Hit, solo «Peso total».
 - **Notas del Figma**: F21 «Desde la lista de registros, el botón ⋯ ofrece «Ver registro». Abre una hoja de
   consulta con el desglose (discos, barra y total). Para modificarlo, se usa «Editar» en el menú ⋯.» QUÉ OCURRE
   «Hoja de solo consulta: desglose de discos, barra y peso total. «Cerrar» arriba a la derecha.» · «Al cerrar se
@@ -505,10 +506,14 @@ no sale del DS.
   al ranking.» · «Guardar cambios» · toast «Registro actualizado».
 - **Interacción**: «Guardar cambios» → cierra, la fila y la gráfica se actualizan (`182,5 KG`, variación `+7,5 KG`)
   y sale el toast. Cambiar el ejercicio: P17.
-- **Datos**: `PATCH /api/metrics/strength/trainings/{trainingId}` body `{weight, unit, performedAt?}` →
-  `{id, weight, performedAt}`. **Hoy no acepta `load`** ni cambio de ejercicio (H7); sin `load` guardado, discos y
-  barra no se pueden precargar (H6). Errores: `MET_WEIGHT_INVALID`, `MET_TRAINING_NOT_FOUND`,
-  `MET_TRAINING_ID_INVALID`.
+- **Datos**: `PATCH /api/metrics/strength/trainings/{trainingId}` body `{weight, load, unit, performedAt?}` (F6.7 del
+  API: `load` manda sobre `weight`; con solo `weight` el API vuelve al desglose por defecto) → `{id, weight, load,
+  performedAt}`. El ejercicio no se cambia (H7, B20). La hoja (F15.48) se precarga con el `load` de la lista de
+  registros; si no se conoce (la lista falló, vacío o no suma el total), «Editar» vuelve a pedir la lista y, si sigue
+  sin saberse, Toast de error y no se abre (nunca se parte del desglose por defecto). Solo se redondea el campo que se
+  cambia; el otro manda su valor original (cambiar solo la fecha no cambia los pesos). «Guardar cambios» con total > 0
+  y discos ≥ 0 (vale un registro solo de barra) y sin pasar el tope del Hit. Errores: `MET_WEIGHT_INVALID`,
+  `MET_TRAINING_NOT_FOUND`, `MET_TRAINING_ID_INVALID`, `RANK_LOAD_INVALID`.
 - **Notas del Figma**: F22 «Desde la lista de registros de Progreso > Fuerza, el botón ⋯ abre el menú con Ver
   registro, Editar y Eliminar. Editar abre la hoja «Editar registro» con discos, barra y total.» QUÉ OCURRE «Hoja
   «Editar registro» con ejercicio, discos, barra, peso total y fecha ya rellenos. El usuario cambia los discos a

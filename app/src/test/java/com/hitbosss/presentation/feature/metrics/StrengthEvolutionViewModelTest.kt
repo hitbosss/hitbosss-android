@@ -10,7 +10,12 @@ import com.hitbosss.core.RefreshCoordinator
 import kotlinx.coroutines.launch
 import com.hitbosss.core.RefreshReason
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.StrengthMark
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
+import com.hitbosss.presentation.feature.upload.WeightField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -37,7 +42,8 @@ import java.time.ZoneId
 
 /**
  * «Evolución · {ejercicio}» de Fuerza (MTS-17.1, 21.x–23.1): carga en la unidad del usuario, período, ⋯ (en un Hit solo
- * «Ver registro»), editar (PATCH solo con el total) y eliminar con sus errores, y recarga al invalidar métricas.
+ * «Ver registro»), desglose de cada registro (lista de registros), editar (PATCH con discos, barra y total) y eliminar
+ * con sus errores, y recarga al invalidar métricas.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -69,6 +75,20 @@ class StrengthEvolutionViewModelTest {
         StrengthMark(175.0, at(today, 10), false, trainingId = 5),
         StrengthMark(180.0, at(today), false, trainingId = 6),
     )
+
+    private fun load(bar: Double, plates: Double, unit: WeightUnit = WeightUnit.Kg) =
+        listOf(LoadPart(LoadType.Bar, Weight(bar, unit)), LoadPart(LoadType.Plates, Weight(plates, unit)))
+
+    /** Lista de registros (`GET …/trainings`) con el desglose de los dos registros: 175 = 25 + 150, 180 = 20 + 160. */
+    private fun trainings() = listOf(
+        StrengthMark(175.0, at(today, 10), false, trainingId = 5, load = load(25.0, 150.0)),
+        StrengthMark(180.0, at(today), false, trainingId = 6, load = load(20.0, 160.0)),
+    )
+
+    private fun metricsWithLoads() = FakeStrengthMetrics().apply {
+        evolution = { Result.success(marks()) }
+        trainings = { Result.success(trainings()) }
+    }
 
     private fun viewModel(
         metrics: FakeStrengthMetrics = FakeStrengthMetrics().apply { evolution = { Result.success(marks()) } },
@@ -155,19 +175,124 @@ class StrengthEvolutionViewModelTest {
     }
 
     @Test
-    fun `editar manda solo el total redondeado y pone la fila al dia con su toast`() = runTest(dispatcher) {
-        val metrics = FakeStrengthMetrics().apply { evolution = { Result.success(marks()) } }
+    fun `cada registro lleva el desglose de la lista de registros y un hit no`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info(system = "imperial"))))
+        advanceUntilIdle()
+
+        assertEquals(listOf(Triple(ExerciseId.BenchPress.apiName, "all", "imperial")), metrics.trainingsCalls)
+        val byId = vm.loaded.marks.associateBy { it.trainingId }
+        assertEquals(load(20.0, 160.0), byId[6L]?.load)
+        assertEquals(RecordBreakdown(plates = 150.0, bar = 25.0), byId[5L]?.knownBreakdown)
+        assertNull(vm.loaded.marks.first { it.isHit }.load)
+
+        vm.onAction(StrengthEvolutionAction.ViewRecord("t6"))
+        assertEquals(RecordBreakdown(plates = 160.0, bar = 20.0), vm.state.value.viewing?.mark?.knownBreakdown)
+    }
+
+    @Test
+    fun `si falla la lista de registros la pantalla carga sin desglose`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(marks()) }
+            trainings = { Result.failure(IOException()) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        assertTrue(vm.loaded.marks.all { it.load == null })
+        vm.onAction(StrengthEvolutionAction.ViewRecord("t6"))
+        assertNull(vm.state.value.viewing?.mark?.knownBreakdown)
+    }
+
+    @Test
+    fun `un desglose vacio o que no suma el total no se conoce`() {
+        assertNull(StrengthMark(180.0, 0, false, trainingId = 1, load = emptyList()).knownBreakdown)
+        assertNull(StrengthMark(180.0, 0, false, trainingId = 1, load = load(20.0, 150.0)).knownBreakdown)
+        // Libras: cada parte convertida con 2 decimales puede no sumar exacto (A19).
+        assertEquals(
+            RecordBreakdown(plates = 155.9, bar = 44.09),
+            StrengthMark(199.98, 0, false, trainingId = 1, load = load(44.09, 155.9, WeightUnit.Lbs)).knownBreakdown,
+        )
+    }
+
+    @Test
+    fun `editar abre con los discos, la barra y la fecha del registro`() = runTest(dispatcher) {
+        val vm = viewModel(metricsWithLoads())
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t5"))
+        val form = vm.state.value.editing!!.form
+        assertEquals("150", form.plates)
+        assertEquals("25", form.bar)
+        assertEquals(175.0, vm.state.value.editing!!.shownTotal)
+        assertEquals(today, form.date)
+        assertEquals(ExerciseId.BenchPress, form.exercise)
+    }
+
+    @Test
+    fun `la lista fallo y editar la vuelve a pedir y abre con el desglose`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(marks()) }
+            trainings = { Result.failure(IOException()) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        metrics.trainings = { Result.success(trainings()) }
+        vm.onAction(StrengthEvolutionAction.EditRecord("t5"))
+        assertNull(vm.state.value.menu)
+        advanceUntilIdle()
+        assertEquals(2, metrics.trainingsCalls.size)
+        assertEquals("150", vm.state.value.editing?.form?.plates)
+        assertEquals(load(25.0, 150.0), vm.loaded.marks.first { it.trainingId == 5L }.load)
+    }
+
+    @Test
+    fun `la lista fallo y editar no manda el desglose por defecto sino un aviso sin hoja`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(marks()) }
+            trainings = { Result.failure(IOException()) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
+            advanceUntilIdle()
+            assertTrue(awaitItem() is StrengthEvolutionEvent.EditUnavailable)
+        }
+        assertNull(vm.state.value.editing)
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertTrue(metrics.trainingUpdates.isEmpty())
+
+        // La lista responde pero sin ese registro: también aviso.
+        metrics.trainings = { Result.success(trainings().filterNot { it.trainingId == 6L }) }
+        vm.events.test {
+            vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
+            advanceUntilIdle()
+            assertTrue(awaitItem() is StrengthEvolutionEvent.EditUnavailable)
+        }
+        assertNull(vm.state.value.editing)
+    }
+
+    @Test
+    fun `editar los discos manda el desglose y el total y pone la fila al dia con su toast`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
         val vm = viewModel(metrics)
         advanceUntilIdle()
 
         vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
-        assertEquals("180", vm.state.value.editing?.edit?.total)
-        vm.onAction(StrengthEvolutionAction.ChangeEditTotal("182,4"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Plates, "162,4"))
+        assertEquals(182.4, vm.state.value.editing!!.shownTotal!!, 0.001)
         // La recarga tras invalidar trae ya el total nuevo.
         metrics.evolution = { Result.success(marks().map { if (it.trainingId == 6L) it.copy(weightKg = 182.5) else it }) }
+        metrics.trainings = {
+            Result.success(trainings().map { if (it.trainingId == 6L) it.copy(weightKg = 182.5, load = load(20.0, 162.5)) else it })
+        }
         vm.events.test {
             vm.onAction(StrengthEvolutionAction.SaveEdit)
-            assertEquals(true, vm.state.value.editing?.edit?.saving)
+            assertEquals(true, vm.state.value.editing?.form?.saving)
             advanceUntilIdle()
             assertEquals(StrengthEvolutionEvent.RecordUpdated, awaitItem())
         }
@@ -176,18 +301,36 @@ class StrengthEvolutionViewModelTest {
         assertEquals(182.5, update.weight, 0.0)
         assertEquals("metric", update.unit)
         assertNull(update.performedAt)
-        assertNull(update.load)
+        assertEquals(load(20.0, 162.5), update.load)
         assertNull(vm.state.value.editing)
-        assertEquals(182.5, vm.loaded.marks.first { it.trainingId == 6L }.weightKg, 0.0)
+        val mark = vm.loaded.marks.first { it.trainingId == 6L }
+        assertEquals(182.5, mark.weightKg, 0.0)
+        assertEquals(load(20.0, 162.5), mark.load)
     }
 
     @Test
-    fun `editar sin cambios cierra la hoja sin llamar al api`() = runTest(dispatcher) {
-        val metrics = FakeStrengthMetrics().apply { evolution = { Result.success(marks()) } }
+    fun `cambiar la barra cambia el desglose y el total`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
         val vm = viewModel(metrics)
         advanceUntilIdle()
 
         vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Bar, "15"))
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+
+        val update = metrics.trainingUpdates.single()
+        assertEquals(175.0, update.weight, 0.0)
+        assertEquals(load(15.0, 160.0), update.load)
+    }
+
+    @Test
+    fun `editar sin cambios cierra la hoja sin llamar al api`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t5"))
         vm.onAction(StrengthEvolutionAction.SaveEdit)
         advanceUntilIdle()
         assertNull(vm.state.value.editing)
@@ -195,34 +338,107 @@ class StrengthEvolutionViewModelTest {
     }
 
     @Test
-    fun `cambiar el dia manda la fecha nueva a la misma hora`() = runTest(dispatcher) {
-        val metrics = FakeStrengthMetrics().apply { evolution = { Result.success(marks()) } }
+    fun `sin discos se guarda si queda barra y sin nada no`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
         val vm = viewModel(metrics)
         advanceUntilIdle()
 
         vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Plates, ""))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Bar, ""))
+        assertEquals(false, vm.state.value.editing!!.canSave)
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertTrue(metrics.trainingUpdates.isEmpty())
+
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Bar, "20"))
+        assertEquals(true, vm.state.value.editing!!.canSave)
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        val update = metrics.trainingUpdates.single()
+        assertEquals(20.0, update.weight, 0.0)
+        assertEquals(load(20.0, 0.0), update.load)
+    }
+
+    @Test
+    fun `cambiar el dia manda la fecha nueva a la misma hora y conserva el desglose`() = runTest(dispatcher) {
+        val metrics = metricsWithLoads()
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t5"))
         vm.onAction(StrengthEvolutionAction.SelectEditDate(today.minusDays(2)))
         vm.onAction(StrengthEvolutionAction.SaveEdit)
         advanceUntilIdle()
-        assertEquals(at(today.minusDays(2)), metrics.trainingUpdates.single().performedAt)
+        val update = metrics.trainingUpdates.single()
+        assertEquals(at(today.minusDays(2), 10), update.performedAt)
+        assertEquals(175.0, update.weight, 0.0)
+        assertEquals(load(25.0, 150.0), update.load)
+    }
+
+    @Test
+    fun `cambiar solo el dia no redondea los pesos fuera de paso en metrico`() = runTest(dispatcher) {
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(listOf(StrengthMark(101.0, at(today), false, trainingId = 7))) }
+            trainings = { Result.success(listOf(StrengthMark(101.0, at(today), false, trainingId = 7, load = load(20.0, 81.0)))) }
+        }
+        val vm = viewModel(metrics)
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t7"))
+        vm.onAction(StrengthEvolutionAction.SelectEditDate(today.minusDays(1)))
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        val update = metrics.trainingUpdates.single()
+        assertEquals(101.0, update.weight, 0.0)
+        assertEquals(load(20.0, 81.0), update.load)
+    }
+
+    @Test
+    fun `en imperial solo se redondea el campo cambiado`() = runTest(dispatcher) {
+        // 90,72 kg guardados = barra 44,09 lb + discos 155,91 lb.
+        val mark = StrengthMark(200.0, at(today), false, trainingId = 8, load = load(44.09, 155.91, WeightUnit.Lbs))
+        val metrics = FakeStrengthMetrics().apply {
+            evolution = { Result.success(listOf(mark.copy(load = null))) }
+            trainings = { Result.success(listOf(mark)) }
+        }
+        val vm = viewModel(metrics, FakePersonalInfo(Result.success(ProgressFixtures.info(system = "imperial"))))
+        advanceUntilIdle()
+
+        vm.onAction(StrengthEvolutionAction.EditRecord("t8"))
+        assertEquals("44.09", vm.state.value.editing!!.form.bar.replace(',', '.'))
+        vm.onAction(StrengthEvolutionAction.SelectEditDate(today.minusDays(1)))
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertEquals(load(44.09, 155.91, WeightUnit.Lbs), metrics.trainingUpdates.last().load)
+        assertEquals(200.0, metrics.trainingUpdates.last().weight, 0.0)
+
+        // Cambiando los discos: los discos al paso de 5 lb, la barra tal cual.
+        vm.onAction(StrengthEvolutionAction.EditRecord("t8"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Plates, "163"))
+        vm.onAction(StrengthEvolutionAction.SaveEdit)
+        advanceUntilIdle()
+        assertEquals(load(44.09, 165.0, WeightUnit.Lbs), metrics.trainingUpdates.last().load)
+        assertEquals(209.09, metrics.trainingUpdates.last().weight, 0.0)
     }
 
     @Test
     fun `si falla editar avisa con reintentar y si ya no existe recarga sin reintentar`() = runTest(dispatcher) {
         val metrics = FakeStrengthMetrics().apply {
             evolution = { Result.success(marks()) }
+            trainings = { Result.success(trainings()) }
             updateTrainingResult = { Result.failure(IOException()) }
         }
         val vm = viewModel(metrics)
         advanceUntilIdle()
 
         vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
-        vm.onAction(StrengthEvolutionAction.ChangeEditTotal("185"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Plates, "165"))
         vm.events.test {
             vm.onAction(StrengthEvolutionAction.SaveEdit)
             advanceUntilIdle()
             val failed = awaitItem() as StrengthEvolutionEvent.UpdateFailed
-            assertEquals(StrengthRecordUpdate(6, 185.0, null), failed.update)
+            assertEquals(StrengthRecordUpdate(6, 185.0, null, load(20.0, 165.0)), failed.update)
             assertEquals(180.0, vm.loaded.marks.first { it.trainingId == 6L }.weightKg, 0.0)
 
             metrics.updateTrainingResult = { Result.failure(trainingNotFound()) }
@@ -239,13 +455,14 @@ class StrengthEvolutionViewModelTest {
         backgroundScope.launch { refresh.profile.collect { reasons += it } }
         val metrics = FakeStrengthMetrics().apply {
             evolution = { Result.success(marks()) }
+            trainings = { Result.success(trainings()) }
             updateTrainingResult = { Result.failure(trainingNotFound()) }
         }
         val vm = viewModel(metrics)
         advanceUntilIdle()
 
         vm.onAction(StrengthEvolutionAction.EditRecord("t6"))
-        vm.onAction(StrengthEvolutionAction.ChangeEditTotal("185"))
+        vm.onAction(StrengthEvolutionAction.ChangeEditWeight(WeightField.Plates, "165"))
         vm.onAction(StrengthEvolutionAction.SaveEdit)
         advanceUntilIdle()
 

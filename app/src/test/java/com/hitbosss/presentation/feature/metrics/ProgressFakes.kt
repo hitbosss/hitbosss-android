@@ -249,6 +249,8 @@ internal class FakeBodyMetrics(
         load: List<LoadPart>?,
     ): Result<Unit> = error("no usado")
     override suspend fun deleteTraining(trainingId: Long): Result<Unit> = error("no usado")
+    override suspend fun getStrengthTrainings(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
+        error("no usado")
     override suspend fun getStrengthEvolution(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
         error("no usado")
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> = error("no usado")

@@ -75,6 +75,8 @@ internal class FakeMetricsRepository : MetricsRepository {
     override suspend fun deleteProgressPhoto(photoId: Long): Result<Unit> = error("no usado")
     override suspend fun getStrengthStats(exercise: String, unit: String): Result<StrengthStats> = error("no usado")
     override suspend fun deleteTraining(trainingId: Long): Result<Unit> = error("no usado")
+    override suspend fun getStrengthTrainings(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
+        error("no usado")
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> = error("no usado")
     override suspend fun createStrengthGoal(exercise: String, target: Double, unit: String): Result<MetricGoal> = error("no usado")
     override suspend fun getStrengthGoalHistory(exercise: String, unit: String): Result<List<GoalHistoryEntry>> = error("no usado")

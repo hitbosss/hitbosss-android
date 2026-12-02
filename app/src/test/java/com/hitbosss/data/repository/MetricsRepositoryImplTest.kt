@@ -128,6 +128,43 @@ class MetricsRepositoryImplTest {
     }
 
     @Test
+    fun `getStrengthTrainings lee el id y el desglose del ejemplo del OpenAPI v1`() = runBlocking {
+        // Ejemplo de `TrainingEntry` (openapi.yaml del API, F6.7) y un registro con una entrada que la app no entiende.
+        enqueue(
+            """[{"id":42,"weight":{"value":117.5,"unit":"kg"},"load":[{"type":"bar","weight":{"value":20,"unit":"kg"}},""" +
+                """{"type":"plates","weight":{"value":97.5,"unit":"kg"}}],"performedAt":1782000000},""" +
+                """{"id":43,"weight":{"value":60,"unit":"kg"},"load":[{"type":"bar","weight":{"value":60,"unit":"st"}}],"performedAt":1782000100},""" +
+                """{"weight":{"value":50,"unit":"kg"},"performedAt":1782000200}]""",
+            code = 200,
+        )
+
+        val trainings = repository().getStrengthTrainings("squat", "all", "metric").getOrThrow()
+
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/metrics/strength/squat/trainings?range=all&unit=metric", request.path)
+        assertEquals(2, trainings.size)
+        val first = trainings[0]
+        assertEquals(42L, first.trainingId)
+        assertEquals(117.5, first.weightKg, 0.0)
+        assertEquals(1_782_000_000L, first.performedAt)
+        assertEquals(false, first.isHit)
+        assertEquals(load(20.0, 97.5, WeightUnit.Kg), first.load)
+        // Unidad desconocida: la entrada se descarta, el registro no.
+        assertEquals(emptyList<LoadPart>(), trainings[1].load)
+    }
+
+    @Test
+    fun `getStrengthTrainings en libras y sin load del API antiguo deja el desglose sin saber`() = runBlocking {
+        enqueue("""[{"id":7,"weight":{"value":275,"unit":"lbs"},"performedAt":1782000000}]""", code = 200)
+
+        val trainings = repository().getStrengthTrainings("benchpress", "all", "imperial").getOrThrow()
+
+        assertEquals("/api/metrics/strength/benchpress/trainings?range=all&unit=imperial", server.takeRequest().path)
+        assertNull(trainings.single().load)
+    }
+
+    @Test
     fun `getGoal sin objetivo activo responde 200 null y es exito sin objetivo`() = runBlocking {
         // Lo que devuelve el API (`res.status(200).json(null)`) cuando la métrica no tiene objetivo.
         enqueue("null", code = 200)

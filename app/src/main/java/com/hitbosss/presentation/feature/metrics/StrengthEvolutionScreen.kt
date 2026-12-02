@@ -61,8 +61,6 @@ import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.hbElevation
 import com.hitbosss.presentation.designsystem.theme.hbResourceLocale
 import com.hitbosss.presentation.feature.ranking.heroTitleRes
-import com.hitbosss.presentation.feature.upload.EditRecordSheet
-import com.hitbosss.presentation.feature.upload.RecordEditActions
 import com.hitbosss.presentation.feature.upload.weightUnit
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -88,6 +86,7 @@ fun StrengthEvolutionRoute(onBack: () -> Unit, viewModel: StrengthEvolutionViewM
                     val retry = event.update?.let { update -> { viewModel.onAction(StrengthEvolutionAction.RetryEdit(update)) } }
                     errors.show(event.error, onRetry = retry)
                 }
+                is StrengthEvolutionEvent.EditUnavailable -> scope.launch { errors.show(event.error) }
                 is StrengthEvolutionEvent.DeleteFailed -> scope.launch {
                     errors.show(event.error, onRetry = { viewModel.onAction(StrengthEvolutionAction.RetryDelete(event.trainingId)) })
                 }
@@ -107,9 +106,9 @@ fun StrengthEvolutionRoute(onBack: () -> Unit, viewModel: StrengthEvolutionViewM
  * período con sus flechas (sin marcas más antiguas o en el período de hoy, desactivadas), «Mejor marca» y «Registros»
  * (P5: todas las marcas del período, también los Hits), la gráfica de fuerza con su leyenda (Registro · Hit · Objetivo,
  * B52) y la lista «Registros» (más reciente arriba, variación con la anterior). Cada fila lleva su ⋯ (MTS-21.1): «Ver
- * registro» y, en los registros, «Editar» y «Eliminar»; hojas «Registro» (MTS-21.2) y «Editar registro» (MTS-22.1) y
- * diálogo «¿Eliminar este registro?» (MTS-23.1). Período sin marcas: Empty State en la lista (no dibujado, B6).
- * Cargando: Skeleton; error: Empty State con «Reintentar».
+ * registro» y, en los registros, «Editar» y «Eliminar»; hojas «Registro» (MTS-21.2, con discos y barra) y «Editar
+ * registro» (MTS-22.1, discos, barra y fecha) y diálogo «¿Eliminar este registro?» (MTS-23.1). Período sin marcas:
+ * Empty State en la lista (no dibujado, B6). Cargando: Skeleton; error: Empty State con «Reintentar».
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,21 +143,7 @@ fun StrengthEvolutionScreen(
     state.viewing?.let { record ->
         StrengthRecordSheet(record, state.exercise, unit, onDismiss = { onAction(StrengthEvolutionAction.CloseView) })
     }
-    state.editing?.let { editing ->
-        EditRecordSheet(
-            exercise = state.exercise,
-            unit = unit,
-            edit = editing.edit,
-            actions = RecordEditActions(
-                onTotalChange = { onAction(StrengthEvolutionAction.ChangeEditTotal(it)) },
-                onOpenDate = { onAction(StrengthEvolutionAction.OpenEditDate) },
-                onCloseDate = { onAction(StrengthEvolutionAction.CloseEditDate) },
-                onSelectDate = { onAction(StrengthEvolutionAction.SelectEditDate(it)) },
-                onSave = { onAction(StrengthEvolutionAction.SaveEdit) },
-                onDismiss = { onAction(StrengthEvolutionAction.CloseEdit) },
-            ),
-        )
-    }
+    state.editing?.let { editing -> EditStrengthRecordSheet(editing, onAction) }
     state.deletion?.let { record ->
         val unitText = weightSymbol(loaded.system).uppercase(hbResourceLocale())
         HbDialog(

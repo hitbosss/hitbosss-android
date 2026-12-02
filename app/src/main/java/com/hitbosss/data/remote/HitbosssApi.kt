@@ -162,6 +162,14 @@ interface HitbosssApi {
         @Body body: CreateTrainingLoadRequestDto,
     ): CreatedTrainingDto
 
+    /** GET /metrics/strength/{exercise}/trainings — registros del ejercicio con su desglose (`load`, F6.7 del API). */
+    @GET("metrics/strength/{exercise}/trainings")
+    suspend fun getStrengthTrainings(
+        @Path("exercise") exercise: String,
+        @Query("range") range: String,
+        @Query("unit") unit: String? = null,
+    ): List<TrainingEntryDto>
+
     /** PATCH /metrics/strength/trainings/{trainingId} — edita un entrenamiento por id. */
     @PATCH("metrics/strength/trainings/{trainingId}")
     suspend fun updateTraining(@Path("trainingId") trainingId: Long, @Body body: UpdateTrainingRequestDto): TrainingEntryDto

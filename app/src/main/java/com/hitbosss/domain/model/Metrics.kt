@@ -68,6 +68,8 @@ data class StrengthMark(
     val wilksScore: Double? = null,    // POINTS del overlay
     val levelWeight: String? = null,   // badge de nivel por peso
     val levelWilks: String? = null,    // badge de nivel por Wilks
+    /** Solo en registros: barra y discos (en la unidad de [weightKg]); `null` = no se conoce (la evolución no lo trae). */
+    val load: List<LoadPart>? = null,
 )
 
 /** Foto de progreso con snapshot de medidas (masa). El % de grasa se deriva. */

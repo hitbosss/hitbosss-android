@@ -152,7 +152,7 @@
 | F15.45 | Perfil: puesto Official por deporte desde `officialPositions` (API F6.20) | — | done | RK de disciplina de Mejores marcas desde `UserSummary.officialPositions`; quitado `getOwnOfficialPosition` (B34: una sola llamada). Sin la clave → «—». En el perfil ajeno se carga pero no se pinta (sin tabla en PRF-06.1). Revisión APROBADA |
 | F15.46 | Perfil › Progreso: objetivo de fuerza por ejercicio (API F6.21) | F15.45 | done | Lista del Figma 02.2/08.2: rótulos de disciplina, `HbProgressCard` (mejora, marca del objetivo, caja Inicio · Actual · Objetivo; «-» sin objetivo, cumplido en verde). Escala común max(actual×1,1, objetivo). Ajeno con objetivos como 02.2 en 3.ª persona (Para diseño). Revisión APROBADA; menores: marca centrada vs borde izq. (1 dp), `ProgressGoalDto.target` no nullable, marca invisible si objetivo ≤ inicio |
 | F15.47 | Convertir registro en Hit manda `trainingId` | — | done | `trainingId` desde Subir Hit y Progreso › Fuerza hasta el pendiente (`meta.json` antiguos → null) y `POST /v2/hits`. José: solo «Convertir en Hit» enlaza (editar no); el id localizado por B19 no enlaza (`SavedRecord.convertibleId`). Enlace en memoria: si Android mata el proceso entre Convertir y Grabar, vuelve el punto doble (sin perder Hit). B19 de 00-decisions pendiente de actualizar. 2 vueltas; menores: falta test de discos tras Convertir |
-| F15.48 | Fuerza: Ver/Editar registro con desglose | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
+| F15.48 | Fuerza: Ver/Editar registro con desglose | — | done | Evolución pide `GET …/trainings` (con `load`) y lo une por `trainingId`; Ver registro con discos/barra/total; Editar (MTS-22.3) con discos + barra, PATCH con `load`; desglose desconocido → reintenta y si falla Toast sin abrir; solo se redondea lo editado; Editar admite solo barra. Ejercicio desactivado (B20/P17). Editar del registro recién guardado sigue con total (B20). Probar en PRE que `trainings` trae `id`/`load`. 2 vueltas |
 | F15.49 | Actualización obligatoria al volver y pantalla del Figma | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.50 | Fotos de progreso: cámara denegada → Ajustes | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.51 | Tutorial 03: paso «Desliza entre Hits» | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
@@ -715,6 +715,13 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
+- F15.48 (B20/G10): con F6.7 del API, Progreso › Fuerza › Evolución lee el desglose de cada registro de `GET
+  …/trainings` (la evolución no lo trae) y «Ver registro»/«Editar registro» enseñan y editan discos y barra; el PATCH
+  manda `load` (antes solo `weight`, que devolvía el desglose al de por defecto). **B20 queda superada en Evolución** y
+  sigue en «Editar» del registro recién guardado (Subir Hit UPL-12.1 y «Registro guardado» de Progreso): un solo campo
+  de total (`00-decisions.md` sin tocar). Sin desglose conocido, «Editar» lo vuelve a pedir y, si no llega, Toast de
+  error (no se parte del de por defecto); solo se redondea el campo cambiado; en Editar vale discos = 0 con total > 0.
+  Ver registro de una fila Hit: solo el total (no se pide `GET /v2/hits/{id}`).
 - Auditoría del .fig (2026-12-02), menores sin tarea: Calculadora y Guía por ejercicio toman el sistema de medida de `getPersonalInfo` y no de `MeasureSystemStore` (sin red, imperial sale en KG: `CalculatorViewModel.kt:37`, `ExerciseGuideViewModel.kt:66`); cromo del perfil a Stories sin la rama `ADD_TO_STORY` de Compartir Hit (latente hasta B26: `ProfileCardSheet.kt:245`); enlace a Hit: solo `HIT_NOT_FOUND` lleva a «Hit no disponible» (SHR-18.2 dice «sin indicar el motivo»; confirmar); B55/Q19 con el texto antiguo de Comprobar peso (código: 0:00→`liftStart`, F15.22). Tareas: F15.47–F15.51.
 - F15.45: el RK de disciplina de «Mejores marcas» sale de `officialPositions` (API F6.20, ya en PRE con develop
   84c0fb1; contrato igual al de `feature/4.0-api`, fixtures de e8d513b). Probar contra PRE que la fila POWERHIT/CROSSHIT
@@ -1810,3 +1817,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-02 | F15.45 done. Revisión APROBADA. 3534/3534, 0 capturas. API F6.20 en PRE (develop 84c0fb1); B34 de 00-decisions pendiente de actualizar (perfil ajeno ya tiene el dato). |
 | 2026-12-02 | F15.46 done. Revisión APROBADA. 3545/3545, 3 capturas nuevas + Progreso regrabadas (Figma OK por árbol del .fig; PDF sin permiso de macOS). Probar contra PRE con objetivos. |
 | 2026-12-02 | F15.47 done (2.ª vuelta). Revisión APROBADA. 3556/3556, sin capturas. Convertir registro en Hit ya no duplica el punto. |
+| 2026-12-02 | F15.48 done (2.ª vuelta). Revisión APROBADA. 3569/3569, 5 capturas cambiadas + 1 nueva (Figma OK por `fig dump`; PDF sin permiso de macOS). |

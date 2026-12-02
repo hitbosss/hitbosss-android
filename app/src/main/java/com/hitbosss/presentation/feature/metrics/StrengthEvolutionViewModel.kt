@@ -11,13 +11,18 @@ import com.hitbosss.core.network.UiError
 import com.hitbosss.core.network.toApiError
 import com.hitbosss.core.network.toUiError
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.StrengthMark
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.MetricsRepository
 import com.hitbosss.domain.repository.UserRepository
 import com.hitbosss.presentation.feature.upload.UploadWeights
-import com.hitbosss.presentation.feature.upload.performedAt
+import com.hitbosss.presentation.feature.upload.WeightField
+import com.hitbosss.presentation.feature.upload.sumOf
 import com.hitbosss.presentation.feature.upload.weightUnit
 import com.hitbosss.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,7 +44,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
-import com.hitbosss.presentation.feature.upload.RecordEdit as TotalEdit
+import kotlin.math.abs
 
 /** Detalle de Fuerza: cargando (Skeleton), error de la carga (Empty State) o cargado. */
 sealed interface StrengthDetailContent {
@@ -61,14 +66,86 @@ sealed interface StrengthDetailContent {
     ) : StrengthDetailContent
 }
 
-/** Hoja «Editar registro» (MTS-22.1, B20: solo el total y la fecha) abierta para [record]. */
-data class StrengthRecordEditing(val record: StrengthRecord, val edit: TotalEdit)
+/**
+ * Hoja «Editar registro» (MTS-22.1/22.3) abierta para [record]: el formulario de «Nuevo registro» ([NewRecordForm]:
+ * discos, barra y fecha) con el desglose del registro ([original], el que se precargó como [initialPlates] y
+ * [initialBar]); el ejercicio no se cambia (B20, el API lo ignora).
+ *
+ * Solo se redondea (como en Subir Hit) el campo que el usuario cambió; el que sigue como se precargó manda el valor
+ * original: cambiar solo la fecha no cambia los pesos. Se guarda con total > 0 y discos ≥ 0 (un registro solo de barra
+ * vale), sin pasar el tope del Hit.
+ */
+data class StrengthRecordEditing(
+    val record: StrengthRecord,
+    val form: NewRecordForm,
+    val original: RecordBreakdown,
+    val initialPlates: String,
+    val initialBar: String,
+) {
+    private val platesEdited: Boolean get() = form.plates != initialPlates
+    private val barEdited: Boolean get() = form.bar != initialBar
+
+    /** Discos que se mandan. */
+    val plates: Double get() = if (platesEdited) UploadWeights.round(form.platesValue, form.unit) else original.plates
+
+    /** Barra que se manda. */
+    val bar: Double get() = if (barEdited) UploadWeights.round(form.barValue, form.unit) else original.bar
+
+    /** Total que se manda (discos + barra); `null` si no es > 0. */
+    val total: Double? get() = UploadWeights.sum(plates, bar).takeIf { it > 0.0 }
+
+    /** Total de la caja mientras se escribe (sin redondear lo escrito); «—» sin total. */
+    val shownTotal: Double?
+        get() = UploadWeights.sum(
+            if (platesEdited) form.platesValue else original.plates,
+            if (barEdited) form.barValue else original.bar,
+        ).takeIf { it > 0.0 }
+
+    val overMax: Boolean get() = (total ?: 0.0) > UploadWeights.maxTotal(form.unit)
+
+    /** «Guardar cambios» activo: total > 0, sin pasar el tope y sin otro guardado en curso. */
+    val canSave: Boolean get() = total != null && !overMax && !form.saving
+
+    companion object {
+        /** La hoja para [record] con su desglose [breakdown] (en [unit]) y su día. */
+        fun open(record: StrengthRecord, breakdown: RecordBreakdown, exercise: ExerciseId, unit: WeightUnit, locale: Locale):
+            StrengthRecordEditing {
+            val plates = UploadWeights.format(breakdown.plates, locale)
+            val bar = UploadWeights.format(breakdown.bar, locale)
+            val form = NewRecordForm(exercise = exercise, unit = unit, plates = plates, bar = bar, date = record.date)
+            return StrengthRecordEditing(record, form, breakdown, plates, bar)
+        }
+    }
+}
 
 /**
- * Un `PATCH metrics/strength/trainings/{id}` con solo el total ([weight], en la unidad del usuario) y, si cambió el día,
- * la fecha nueva ([performedAt], segundos Unix).
+ * Un `PATCH metrics/strength/trainings/{id}`: el total ([weight], en la unidad del usuario), su desglose ([load], misma
+ * unidad; el API lo guarda y manda sobre el total) y, si cambió el día, la fecha nueva ([performedAt], segundos Unix).
  */
-data class StrengthRecordUpdate(val trainingId: Long, val weight: Double, val performedAt: Long?)
+data class StrengthRecordUpdate(
+    val trainingId: Long,
+    val weight: Double,
+    val performedAt: Long?,
+    val load: List<LoadPart>? = null,
+)
+
+/** Discos y barra de un registro, en su unidad. */
+data class RecordBreakdown(val plates: Double, val bar: Double)
+
+/**
+ * Desglose de [StrengthMark.load] (discos y barra); `null` si no se conoce: sin `load`, vacío o con partes que no suman
+ * el total (más allá del redondeo de libras, A19). La hoja «Registro» enseña entonces solo el total y «Editar» vuelve a
+ * pedir la lista de registros.
+ */
+val StrengthMark.knownBreakdown: RecordBreakdown?
+    get() {
+        val parts = load?.takeIf { it.isNotEmpty() } ?: return null
+        val breakdown = RecordBreakdown(plates = parts.sumOf(LoadType.Plates), bar = parts.sumOf(LoadType.Bar))
+        return breakdown.takeIf { abs(UploadWeights.sum(it.plates, it.bar) - weightKg) < LOAD_TOLERANCE }
+    }
+
+/** Diferencia admitida entre la suma del desglose y el total (el API convierte cada parte a libras con 2 decimales). */
+private const val LOAD_TOLERANCE = 0.05
 
 data class StrengthEvolutionUiState(
     val exercise: ExerciseId,
@@ -102,7 +179,7 @@ sealed interface StrengthEvolutionAction {
 
     /** «Editar» (MTS-22.1): solo en registros (un Hit no se edita aquí). */
     data class EditRecord(val key: String) : StrengthEvolutionAction
-    data class ChangeEditTotal(val text: String) : StrengthEvolutionAction
+    data class ChangeEditWeight(val field: WeightField, val text: String) : StrengthEvolutionAction
     data object OpenEditDate : StrengthEvolutionAction
     data object CloseEditDate : StrengthEvolutionAction
     data class SelectEditDate(val date: LocalDate) : StrengthEvolutionAction
@@ -131,6 +208,9 @@ sealed interface StrengthEvolutionEvent {
     /** Toast de error al editar (no dibujado, B6); con «Reintentar» si [update] se puede repetir. */
     data class UpdateFailed(val error: UiError, val update: StrengthRecordUpdate?) : StrengthEvolutionEvent
 
+    /** «Editar» de un registro cuyo desglose no se pudo leer (ni al volver a pedirlo): Toast de error, sin hoja. */
+    data class EditUnavailable(val error: UiError) : StrengthEvolutionEvent
+
     /** Toast de error con «Reintentar» al borrar (no dibujado, B6). */
     data class DeleteFailed(val error: UiError, val trainingId: Long) : StrengthEvolutionEvent
 }
@@ -138,12 +218,15 @@ sealed interface StrengthEvolutionEvent {
 /**
  * «Evolución · {ejercicio}» (metrics-strength.md MTS-17.1, 21.x–23.1) sobre el API v1 de Métricas (API·P18). Con el
  * sistema de medida del usuario (`personal-info`) pide a la vez toda la evolución del ejercicio
- * (`evolution?range=all`, H10: los períodos de calendario se agrupan en la app con [StrengthEvolution]) y su objetivo
- * (`…/goal`; si falla, sin línea). Abre en Mes con el período de hoy. Recarga en silencio cuando otra pantalla invalida
- * las métricas.
+ * (`evolution?range=all`, H10: los períodos de calendario se agrupan en la app con [StrengthEvolution]), su objetivo
+ * (`…/goal`; si falla, sin línea) y sus registros (`…/trainings?range=all`: el desglose de cada uno, que la evolución
+ * no trae; si falla, sin desglose). Abre en Mes con el período de hoy. Recarga en silencio cuando otra pantalla
+ * invalida las métricas.
  *
- * Cada fila lleva su ⋯ (MTS-21.1): «Ver registro» (solo el total, B20) y, en los registros, «Editar» (total y fecha, B20:
- * `PATCH …/trainings/{id}` solo con `weight`, sin desglose: el API no lo guarda) y «Eliminar» (diálogo y `DELETE
+ * Cada fila lleva su ⋯ (MTS-21.1): «Ver registro» (discos, barra y total; sin desglose conocido, solo el total) y, en
+ * los registros, «Editar» (discos, barra y fecha, MTS-22.3: `PATCH …/trainings/{id}` con `weight` y `load`, para que el
+ * API no vuelva al desglose por defecto; sin desglose conocido se vuelve a pedir y, si no llega, Toast de error) y
+ * «Eliminar» (diálogo y `DELETE
  * …/trainings/{id}`; `MET_TRAINING_NOT_FOUND` = ya no estaba: borrado). En un Hit solo «Ver registro»: sus kilos
  * cuentan en el ranking y no se cambian desde aquí (P18). Bien: la fila cambia o sale al momento, Toast de éxito y se
  * invalidan las métricas (recarga este detalle y Fuerza). Mal: Toast con «Reintentar».
@@ -177,6 +260,9 @@ class StrengthEvolutionViewModel @Inject constructor(
     /** Ediciones y borrados en vuelo (por id del registro): un «Reintentar» del mismo no manda otro. */
     private val inFlight = mutableSetOf<Long>()
 
+    /** Registros cuyo desglose se está volviendo a pedir para «Editar». */
+    private val loadsInFlight = mutableSetOf<Long>()
+
     /** Idioma de los textos (separador decimal del campo). */
     private val locale: Locale get() = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
 
@@ -201,15 +287,15 @@ class StrengthEvolutionViewModel @Inject constructor(
             }
             StrengthEvolutionAction.CloseView -> _state.update { it.copy(viewing = null) }
             is StrengthEvolutionAction.EditRecord -> openEdit(action.key)
-            is StrengthEvolutionAction.ChangeEditTotal -> UploadWeights.sanitize(action.text)?.let { clean ->
-                updateEdit { it.copy(total = clean, error = null) }
+            is StrengthEvolutionAction.ChangeEditWeight -> UploadWeights.sanitize(action.text)?.let { clean ->
+                updateEdit { if (action.field == WeightField.Plates) it.copy(plates = clean) else it.copy(bar = clean) }
             }
             StrengthEvolutionAction.OpenEditDate -> updateEdit { it.copy(datePicker = true) }
             StrengthEvolutionAction.CloseEditDate -> updateEdit { it.copy(datePicker = false) }
             is StrengthEvolutionAction.SelectEditDate -> updateEdit { it.copy(date = action.date, datePicker = false) }
             StrengthEvolutionAction.SaveEdit -> saveEdit()
             StrengthEvolutionAction.CloseEdit ->
-                _state.update { if (it.editing?.edit?.saving == true) it else it.copy(editing = null) }
+                _state.update { if (it.editing?.form?.saving == true) it else it.copy(editing = null) }
             is StrengthEvolutionAction.RetryEdit -> sendUpdate(action.update, fromSheet = false)
             is StrengthEvolutionAction.AskDelete -> record(action.key)?.takeIf { it.mark.trainingId != null }?.let { record ->
                 _state.update { it.copy(menu = null, deletion = record) }
@@ -274,41 +360,86 @@ class StrengthEvolutionViewModel @Inject constructor(
         val system = MeasureSystem.fromApi(info.measurementSystem) ?: MeasureSystem.Metric
         val evolution = async { metricsRepository.getStrengthEvolution(exercise.apiName, EVOLUTION_RANGE, system.apiName) }
         val goal = async { metricsRepository.getStrengthGoal(exercise.apiName, system.apiName) }
+        val trainings = async { metricsRepository.getStrengthTrainings(exercise.apiName, EVOLUTION_RANGE, system.apiName) }
         val marks = evolution.await().getOrElse { return@coroutineScope Result.failure(it) }
-        Result.success(Fetched(system, marks, goal.await().getOrNull()?.targetValue))
+        // El desglose de cada registro sale de la lista de registros; si falla, sin desglose (solo el total).
+        val loads = trainings.await().getOrNull()
+            ?.mapNotNull { training -> training.trainingId?.let { id -> training.load?.let { id to it } } }?.toMap().orEmpty()
+        val withLoads = marks.map { mark -> mark.trainingId?.let(loads::get)?.let { mark.copy(load = it) } ?: mark }
+        Result.success(Fetched(system, withLoads, goal.await().getOrNull()?.targetValue))
     }
 
     // Registros
 
     private fun record(key: String): StrengthRecord? = loaded?.summary?.records?.firstOrNull { it.key == key }
 
+    /**
+     * «Editar» con los discos, la barra y la fecha del registro. Sin desglose conocido (falló la lista de registros al
+     * cargar), se vuelve a pedir; si sigue sin saberse, Toast de error y no se abre la hoja (no se parte del desglose
+     * por defecto, que cambiaría el guardado al cambiar solo la fecha).
+     */
     private fun openEdit(key: String) {
-        val record = record(key)?.takeIf { it.mark.trainingId != null } ?: return
-        val edit = TotalEdit(total = UploadWeights.format(record.mark.weightKg, locale), date = record.date)
-        _state.update { it.copy(menu = null, editing = StrengthRecordEditing(record, edit)) }
+        val record = record(key) ?: return
+        val trainingId = record.mark.trainingId ?: return
+        val system = loaded?.system ?: return
+        _state.update { it.copy(menu = null) }
+        record.mark.knownBreakdown?.let { breakdown ->
+            _state.update { it.copy(editing = StrengthRecordEditing.open(record, breakdown, exercise, system.weightUnit, locale)) }
+            return
+        }
+        if (!loadsInFlight.add(trainingId)) return
+        viewModelScope.launch {
+            val result = metricsRepository.getStrengthTrainings(exercise.apiName, EVOLUTION_RANGE, system.apiName)
+            val load = result.getOrNull()?.firstOrNull { it.trainingId == trainingId }?.load
+            if (load != null) replaceMarks { marks -> marks.map { if (it.trainingId == trainingId) it.copy(load = load) else it } }
+            val current = record(key)
+            val breakdown = current?.mark?.knownBreakdown
+            if (current == null || breakdown == null) {
+                val error = result.exceptionOrNull()?.toUiError(context) ?: UiError(
+                    context.getString(R.string.common_unexpected_error),
+                    context.getString(R.string.common_unexpected_error_msg),
+                )
+                _events.trySend(StrengthEvolutionEvent.EditUnavailable(error))
+                return@launch
+            }
+            _state.update { state ->
+                if (state.editing != null || state.viewing != null || state.deletion != null) return@update state
+                state.copy(editing = StrengthRecordEditing.open(current, breakdown, exercise, system.weightUnit, locale))
+            }
+        }.invokeOnCompletion { loadsInFlight -= trainingId }
     }
 
-    private fun updateEdit(change: (TotalEdit) -> TotalEdit) = _state.update { state ->
+    private fun updateEdit(change: (NewRecordForm) -> NewRecordForm) = _state.update { state ->
         val editing = state.editing ?: return@update state
-        if (editing.edit.saving) state else state.copy(editing = editing.copy(edit = change(editing.edit)))
+        if (editing.form.saving) state else state.copy(editing = editing.copy(form = change(editing.form)))
     }
 
-    /** Total redondeado como en Subir Hit; sin cambios (mismo total y mismo día), la hoja se cierra sin llamar al API. */
+    /**
+     * «Guardar cambios» ([StrengthRecordEditing.canSave]): discos y barra (redondeado solo lo que se cambió) y total = su
+     * suma. Sin cambios (mismo desglose y mismo día), la hoja se cierra sin llamar al API.
+     */
     private fun saveEdit() {
         val editing = _state.value.editing ?: return
-        val system = loaded?.system ?: return
-        val edit = editing.edit
-        if (edit.saving) return
-        val value = edit.totalValue ?: return
-        if (edit.exceedsMax(system.weightUnit)) return
-        val trainingId = editing.record.mark.trainingId ?: return
-        val weight = UploadWeights.round(value, system.weightUnit).takeIf { it > 0.0 } ?: value
-        val performedAt = edit.performedAt(editing.record.mark.performedAt, zone)
-        if (weight == editing.record.mark.weightKg && performedAt == null) {
+        if (!editing.canSave) return
+        val form = editing.form
+        val mark = editing.record.mark
+        val trainingId = mark.trainingId ?: return
+        val total = editing.total ?: return
+        val plates = editing.plates
+        val bar = editing.bar
+        val performedAt = form.performedAt(mark.performedAt)
+        if (plates == editing.original.plates && bar == editing.original.bar && performedAt == null) {
             _state.update { it.copy(editing = null) }
             return
         }
-        sendUpdate(StrengthRecordUpdate(trainingId, weight, performedAt), fromSheet = true)
+        val load = listOf(LoadPart(LoadType.Bar, Weight(bar, form.unit)), LoadPart(LoadType.Plates, Weight(plates, form.unit)))
+        sendUpdate(StrengthRecordUpdate(trainingId, total, performedAt, load), fromSheet = true)
+    }
+
+    /** Si el día del formulario no es el del registro ([original], segundos Unix), ese día a la misma hora; si no, `null`. */
+    private fun NewRecordForm.performedAt(original: Long): Long? {
+        val at = Instant.ofEpochSecond(original).atZone(zone)
+        return date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
     }
 
     /**
@@ -321,15 +452,20 @@ class StrengthEvolutionViewModel @Inject constructor(
         val system = loaded?.system ?: return
         if (update.trainingId in inFlight) return
         inFlight += update.trainingId
-        if (fromSheet) _state.update { s -> s.copy(editing = s.editing?.let { it.copy(edit = it.edit.copy(saving = true)) }) }
+        if (fromSheet) _state.update { s -> s.copy(editing = s.editing?.let { it.copy(form = it.form.copy(saving = true)) }) }
         viewModelScope.launch {
-            val result = metricsRepository.updateTraining(update.trainingId, update.weight, system.apiName, update.performedAt)
+            val result =
+                metricsRepository.updateTraining(update.trainingId, update.weight, system.apiName, update.performedAt, update.load)
             if (fromSheet) _state.update { it.copy(editing = null) }
             result.onSuccess {
                 replaceMarks { marks ->
                     marks.map { mark ->
                         if (mark.trainingId != update.trainingId) return@map mark
-                        mark.copy(weightKg = update.weight, performedAt = update.performedAt ?: mark.performedAt)
+                        mark.copy(
+                            weightKg = update.weight,
+                            performedAt = update.performedAt ?: mark.performedAt,
+                            load = update.load ?: mark.load,
+                        )
                     }
                 }
                 _events.trySend(StrengthEvolutionEvent.RecordUpdated)

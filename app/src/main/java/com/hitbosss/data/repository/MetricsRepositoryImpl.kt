@@ -2,6 +2,7 @@ package com.hitbosss.data.repository
 
 import com.hitbosss.data.mapper.toDomain
 import com.hitbosss.data.mapper.toStrengthDomain
+import com.hitbosss.data.mapper.toStrengthMark
 import com.hitbosss.data.remote.HitbosssApi
 import com.hitbosss.data.remote.dto.CreateGoalRequestDto
 import com.hitbosss.data.remote.dto.CreateStrengthGoalRequestDto
@@ -117,6 +118,9 @@ class MetricsRepositoryImpl @Inject constructor(
             )
             api.updateTraining(trainingId, body); Unit
         }
+
+    override suspend fun getStrengthTrainings(exercise: String, range: String, unit: String): Result<List<StrengthMark>> =
+        runCatching { api.getStrengthTrainings(exercise, range, unit).mapNotNull { it.toStrengthMark() } }
 
     override suspend fun deleteTraining(trainingId: Long): Result<Unit> =
         runCatching { api.deleteTraining(trainingId) }

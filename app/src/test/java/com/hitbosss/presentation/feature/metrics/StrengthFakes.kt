@@ -126,6 +126,15 @@ internal class FakeStrengthMetrics : MetricsRepository {
         return result
     }
 
+    /** Registros con su desglose (`GET …/trainings`); por defecto, sin ninguno. */
+    var trainings: (String) -> Result<List<StrengthMark>> = { Result.success(emptyList()) }
+    val trainingsCalls = mutableListOf<Triple<String, String, String>>()
+
+    override suspend fun getStrengthTrainings(exercise: String, range: String, unit: String): Result<List<StrengthMark>> {
+        trainingsCalls += Triple(exercise, range, unit)
+        return trainings(exercise)
+    }
+
     override suspend fun getStrengthGoal(exercise: String, unit: String): Result<MetricGoal?> {
         goalCalls += exercise to unit
         return goal(exercise)

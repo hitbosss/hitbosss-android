@@ -52,8 +52,15 @@ interface MetricsRepository {
     suspend fun createTraining(exercise: ExerciseId, load: List<LoadPart>, performedAt: Long): Result<Long?>
 
     /**
+     * Registros del ejercicio (`GET metrics/strength/{exercise}/trainings`) en [unit], con su desglose
+     * ([StrengthMark.load]): la evolución no lo trae.
+     */
+    suspend fun getStrengthTrainings(exercise: String, range: String, unit: String): Result<List<StrengthMark>>
+
+    /**
      * Edita el total [weight] (y, si se da, la fecha en segundos Unix) de un registro, sin cambiar el ejercicio (B20).
-     * [load], si se conoce, va además del total (en [unit]) para que un API que guarda el desglose no lo pierda.
+     * [load] (en [unit]) va además del total: el API lo guarda y manda sobre [weight]; sin él, el API vuelve al desglose
+     * por defecto (barra hasta 20 kg y discos el resto).
      */
     suspend fun updateTraining(
         trainingId: Long,

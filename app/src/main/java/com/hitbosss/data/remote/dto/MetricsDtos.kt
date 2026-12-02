@@ -1,6 +1,7 @@
 package com.hitbosss.data.remote.dto
 
 import com.hitbosss.data.remote.dto.v2.LoadInputDto
+import com.hitbosss.data.remote.dto.v2.LoadItemDto
 import kotlinx.serialization.Serializable
 
 // Contrato /api/metrics (spec feature-metrics-api). Las masas/longitudes salen como {value, unit}
@@ -65,9 +66,18 @@ data class StrengthStatsDto(
     val rankingPercentage: Double? = null,
 )
 
-/** El ejercicio va en el path → no se repite en cada item. */
+/**
+ * `TrainingEntry` (lista `GET …/{exercise}/trainings` y respuesta del PATCH). El ejercicio va en el path → no se repite
+ * en cada item. [load] (F6.7 del API): barra y discos en la misma unidad que [weight]; los registros antiguos traen el
+ * desglose por defecto.
+ */
 @Serializable
-data class TrainingEntryDto(val weight: MeasurementDto? = null, val performedAt: Long? = null)
+data class TrainingEntryDto(
+    val id: Long? = null,
+    val weight: MeasurementDto? = null,
+    val load: List<LoadItemDto>? = null,
+    val performedAt: Long? = null,
+)
 
 /** Punto de evolución: entreno manual o HIT real, etiquetado por `type` (training|hit). */
 @Serializable

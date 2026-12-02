@@ -200,7 +200,8 @@ internal fun RecordEdit.performedAt(original: Long, zone: ZoneId = ZoneId.system
     return date.takeIf { it != at.toLocalDate() }?.atTime(at.toLocalTime())?.atZone(zone)?.toEpochSecond()
 }
 
-private fun List<LoadPart>.sumOf(type: LoadType): Double =
+/** Suma de las entradas del desglose de [type] (0 si no hay ninguna). */
+internal fun List<LoadPart>.sumOf(type: LoadType): Double =
     UploadWeights.sum(*filter { it.type == type }.map { it.weight.value }.toDoubleArray())
 
 /** Unidad de peso de un sistema de medida. */

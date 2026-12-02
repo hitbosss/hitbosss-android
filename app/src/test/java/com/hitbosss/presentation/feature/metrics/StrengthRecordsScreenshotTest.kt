@@ -19,13 +19,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.LoadPart
+import com.hitbosss.domain.model.LoadType
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.StrengthMark
+import com.hitbosss.domain.model.Weight
+import com.hitbosss.domain.model.WeightUnit
 import com.hitbosss.presentation.designsystem.components.HbToastType
 import com.hitbosss.presentation.designsystem.components.showHbToast
 import com.hitbosss.presentation.designsystem.theme.HbTheme
 import com.hitbosss.presentation.designsystem.theme.HbWindow
-import com.hitbosss.presentation.feature.upload.RecordEdit
 import com.hitbosss.presentation.navigation.MainScaffold
 import org.junit.Rule
 import org.junit.Test
@@ -34,12 +37,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Locale
 
 /**
  * «Evolución · Sentadilla» de Fuerza (Metricas/Fuerza/Flujos 17 y 21–23, marcos de 390 × 844) con los insets del Figma
- * Android, en claro y en oscuro: arriba (17.1), desplazado hasta la lista (21.1), menú ⋯ (21.1), hoja «Registro» (21.2),
- * hoja «Editar registro» (22.1), fila editada con su Toast, diálogo «¿Eliminar este registro?» (23.1) y fila borrada con
- * su Toast. Sin dibujo: menú de un Hit (solo «Ver registro»), Semana, 6 meses, Año y período sin marcas.
+ * Android, en claro y en oscuro: arriba (17.1), desplazado hasta la lista (21.1), menú ⋯ (21.1), hoja «Registro» con
+ * el desglose (21.3), hoja «Editar registro» con discos y barra (22.3), fila editada con su Toast, diálogo «¿Eliminar
+ * este registro?» (23.1) y fila borrada con su Toast. Sin dibujo: menú de un Hit (solo «Ver registro»), hoja «Registro»
+ * sin desglose conocido, Semana, 6 meses, Año y período sin marcas.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -66,6 +71,11 @@ class StrengthRecordsScreenshotTest {
             isHit = hit,
             trainingId = if (hit) null else i + 1L,
             hitId = if (hit) 99 else null,
+            // Registros con barra de 20 y el resto en discos (180 = 160 + 20, como F21).
+            load = if (hit) null else listOf(
+                LoadPart(LoadType.Bar, Weight(20.0, WeightUnit.Kg)),
+                LoadPart(LoadType.Plates, Weight(kg - 20.0, WeightUnit.Kg)),
+            ),
         )
     }
 
@@ -194,13 +204,19 @@ class StrengthRecordsScreenshotTest {
 
     // Flujo 22 · Editar un registro
 
+    /** F22: los discos cambiados a 162,5 y el total recalculado a 182,5. */
+    private val editing: StrengthRecordEditing
+        get() = StrengthRecordEditing
+            .open(june30, RecordBreakdown(plates = 160.0, bar = 20.0), ExerciseId.Squat, WeightUnit.Kg, Locale.forLanguageTag("es-ES"))
+            .let { it.copy(form = it.form.copy(plates = "162,5")) }
+
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
-    fun hojaEditar() = capture(state(editing = StrengthRecordEditing(june30, RecordEdit("182,5", today))), screen = true)
+    fun hojaEditar() = capture(state(editing = editing), screen = true)
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
-    fun hojaEditarOscuro() = capture(state(editing = StrengthRecordEditing(june30, RecordEdit("182,5", today))), screen = true)
+    fun hojaEditarOscuro() = capture(state(editing = editing), screen = true)
 
     @Test
     @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
@@ -229,6 +245,11 @@ class StrengthRecordsScreenshotTest {
     fun registroEliminadoOscuro() = capture(state(marks(last = null)), toast = "Registro eliminado")
 
     // Sin dibujo
+
+    /** Hoja «Registro» sin desglose conocido (un Hit, o la lista de registros falló): solo el total. */
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi")
+    fun hojaRegistroSinDesglose() = capture(state(viewing = june30.copy(mark = june30.mark.copy(load = null))), screen = true)
 
     /** Menú de una fila Hit: solo «Ver registro» (P18). */
     @Test

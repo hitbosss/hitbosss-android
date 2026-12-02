@@ -57,6 +57,7 @@ import com.hitbosss.presentation.feature.upload.RecordDatePickerDialog
 import com.hitbosss.presentation.feature.upload.UploadExerciseSheet
 import com.hitbosss.presentation.feature.upload.WeightField
 import com.hitbosss.presentation.feature.upload.WeightValueRow
+import java.time.LocalDate
 
 /**
  * Hoja «Objetivo · {ejercicio}» (MTS-18.1) con la de Físico ([PhysicalSheetScaffold]): la ayuda, «Objetivo (KG)» con
@@ -100,13 +101,104 @@ internal fun StrengthGoalSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NewRecordSheet(form: NewRecordForm, onAction: (StrengthAction) -> Unit) {
+    RecordFormSheet(
+        form = form,
+        total = form.total,
+        overMax = form.overMax,
+        canSave = form.canSave,
+        title = stringResource(R.string.metrics_strength_record_title),
+        noteTitle = stringResource(R.string.upload_record_note_title),
+        noteText = stringResource(R.string.metrics_strength_record_note),
+        saveText = stringResource(R.string.metrics_record_sheet_save),
+        tag = STRENGTH_NEW_RECORD_TAG,
+        actions = RecordFormActions(
+            onWeightChange = { field, text -> onAction(StrengthAction.ChangeRecordWeight(field, text)) },
+            onOpenDate = { onAction(StrengthAction.OpenRecordDate) },
+            onCloseDate = { onAction(StrengthAction.CloseRecordDate) },
+            onSelectDate = { onAction(StrengthAction.SelectRecordDate(it)) },
+            onSave = { onAction(StrengthAction.SaveRecord) },
+            onDismiss = { onAction(StrengthAction.CloseSheet) },
+            onOpenExercises = { onAction(StrengthAction.OpenRecordExercises) },
+        ),
+    ) {
+        if (form.exercisePicker) {
+            UploadExerciseSheet(
+                selected = form.exercise,
+                onSelect = { onAction(StrengthAction.SelectRecordExercise(it)) },
+                onDismissRequest = { onAction(StrengthAction.CloseRecordExercises) },
+            )
+        }
+    }
+}
+
+/**
+ * Hoja «Editar registro» de la lista de registros (MTS-22.1/22.3): la de «Nuevo registro» con los discos, la barra y la
+ * fecha del registro, el total recalculado al escribir, el aviso «Sigue siendo un registro» y «Guardar cambios» (activo
+ * con total > 0, también sin discos: [StrengthRecordEditing.canSave]). El ejercicio se ve desactivado: no se cambia al
+ * editar (B20; el API lo ignora).
+ */
+@Composable
+internal fun EditStrengthRecordSheet(editing: StrengthRecordEditing, onAction: (StrengthEvolutionAction) -> Unit) {
+    RecordFormSheet(
+        form = editing.form,
+        total = editing.shownTotal,
+        overMax = editing.overMax,
+        canSave = editing.canSave,
+        title = stringResource(R.string.upload_record_edit_title),
+        noteTitle = stringResource(R.string.upload_record_edit_note_title),
+        noteText = stringResource(R.string.upload_record_edit_note_text),
+        saveText = stringResource(R.string.common_save_changes),
+        tag = STRENGTH_EDIT_RECORD_TAG,
+        actions = RecordFormActions(
+            onWeightChange = { field, text -> onAction(StrengthEvolutionAction.ChangeEditWeight(field, text)) },
+            onOpenDate = { onAction(StrengthEvolutionAction.OpenEditDate) },
+            onCloseDate = { onAction(StrengthEvolutionAction.CloseEditDate) },
+            onSelectDate = { onAction(StrengthEvolutionAction.SelectEditDate(it)) },
+            onSave = { onAction(StrengthEvolutionAction.SaveEdit) },
+            onDismiss = { onAction(StrengthEvolutionAction.CloseEdit) },
+        ),
+    )
+}
+
+/** Lo que hace cada control de [RecordFormSheet]; sin [onOpenExercises], el ejercicio no se cambia. */
+internal class RecordFormActions(
+    val onWeightChange: (WeightField, String) -> Unit,
+    val onOpenDate: () -> Unit,
+    val onCloseDate: () -> Unit,
+    val onSelectDate: (LocalDate) -> Unit,
+    val onSave: () -> Unit,
+    val onDismiss: () -> Unit,
+    val onOpenExercises: (() -> Unit)? = null,
+)
+
+/**
+ * Formulario de un registro con su desglose (MTS-20.1 y 22.3): «Ejercicio», caja «Peso total» ([total]; «—» sin él),
+ * «Discos» (en error si [overMax]) y «Barra», «Fecha», el aviso Info ([noteTitle], [noteText]) y el botón [saveText]
+ * (activo si [canSave]). [overlays] = las ventanas que cuelgan de la hoja (además del selector de fecha).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecordFormSheet(
+    form: NewRecordForm,
+    total: Double?,
+    overMax: Boolean,
+    canSave: Boolean,
+    title: String,
+    noteTitle: String,
+    noteText: String,
+    saveText: String,
+    tag: String,
+    actions: RecordFormActions,
+    overlays: @Composable () -> Unit = {},
+) {
     val locale = hbResourceLocale()
     val unit = form.unit.symbol.uppercase(locale)
     val exerciseLabel = stringResource(R.string.upload_record_edit_exercise)
     val dateLabel = stringResource(R.string.upload_record_edit_date)
+    val exerciseName = stringResource(heroTitleRes(form.exercise.sport ?: Sport.Powerlifting, form.exercise))
     HbModalSheet(
-        onDismissRequest = { onAction(StrengthAction.CloseSheet) },
-        title = stringResource(R.string.metrics_strength_record_title),
+        onDismissRequest = actions.onDismiss,
+        title = title,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
@@ -115,71 +207,62 @@ internal fun NewRecordSheet(form: NewRecordForm, onAction: (StrengthAction) -> U
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HbSpacing.screenHorizontal)
                 .padding(bottom = HbSpacing.xl)
-                .testTag(STRENGTH_NEW_RECORD_TAG),
+                .testTag(tag),
             verticalArrangement = Arrangement.spacedBy(HbSpacing.md),
         ) {
-            ClickableField(
-                value = stringResource(heroTitleRes(form.exercise.sport ?: Sport.Powerlifting, form.exercise)),
-                label = exerciseLabel,
-                enabled = !form.saving,
-                trailingArrow = true,
-                onClick = { onAction(StrengthAction.OpenRecordExercises) },
-            )
-            RecordTotalBox(form.total?.let { formatWeightValue(it, locale) }, unit)
+            val onOpenExercises = actions.onOpenExercises
+            if (onOpenExercises != null) {
+                ClickableField(
+                    value = exerciseName,
+                    label = exerciseLabel,
+                    enabled = !form.saving,
+                    trailingArrow = true,
+                    onClick = onOpenExercises,
+                )
+            } else {
+                HbTextField(value = exerciseName, onValueChange = {}, label = exerciseLabel, enabled = false)
+            }
+            RecordTotalBox(total?.let { formatWeightValue(it, locale) }, unit)
             Row(horizontalArrangement = Arrangement.spacedBy(HbSpacing.sm)) {
                 HbTextField(
                     value = form.plates,
-                    onValueChange = { onAction(StrengthAction.ChangeRecordWeight(WeightField.Plates, it)) },
+                    onValueChange = { actions.onWeightChange(WeightField.Plates, it) },
                     label = stringResource(R.string.metrics_strength_record_plates, unit),
                     placeholder = stringResource(R.string.metrics_strength_record_plates_placeholder),
-                    errorText = if (form.overMax) stringResource(R.string.upload_weight_max, formatWeight(form.maxTotal, locale)) else null,
+                    errorText = if (overMax) stringResource(R.string.upload_weight_max, formatWeight(form.maxTotal, locale)) else null,
                     enabled = !form.saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     modifier = Modifier.weight(1f).testTag(STRENGTH_RECORD_PLATES_TAG),
                 )
                 HbTextField(
                     value = form.bar,
-                    onValueChange = { onAction(StrengthAction.ChangeRecordWeight(WeightField.Bar, it)) },
+                    onValueChange = { actions.onWeightChange(WeightField.Bar, it) },
                     label = stringResource(R.string.metrics_strength_record_bar, unit),
                     enabled = !form.saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag(STRENGTH_RECORD_BAR_TAG),
                 )
             }
             ClickableField(
                 value = form.date.format(FIELD_DATE),
                 label = dateLabel,
                 enabled = !form.saving,
-                onClick = { onAction(StrengthAction.OpenRecordDate) },
+                onClick = actions.onOpenDate,
             )
-            HbAlert(
-                type = HbAlertType.Info,
-                title = stringResource(R.string.upload_record_note_title),
-                message = stringResource(R.string.metrics_strength_record_note),
-            )
+            HbAlert(type = HbAlertType.Info, title = noteTitle, message = noteText)
             HbButton(
-                text = stringResource(R.string.metrics_record_sheet_save),
-                onClick = { onAction(StrengthAction.SaveRecord) },
-                enabled = form.canSave,
+                text = saveText,
+                onClick = actions.onSave,
+                enabled = canSave,
                 loading = form.saving,
                 modifier = Modifier.fillMaxWidth().testTag(STRENGTH_RECORD_SAVE_TAG),
             )
         }
         // Dentro de la hoja: sus ventanas cuelgan de la de la hoja y quedan encima.
         if (form.datePicker) {
-            RecordDatePickerDialog(
-                form.date,
-                onSelect = { onAction(StrengthAction.SelectRecordDate(it)) },
-                onDismiss = { onAction(StrengthAction.CloseRecordDate) },
-            )
+            RecordDatePickerDialog(form.date, onSelect = actions.onSelectDate, onDismiss = actions.onCloseDate)
         }
-        if (form.exercisePicker) {
-            UploadExerciseSheet(
-                selected = form.exercise,
-                onSelect = { onAction(StrengthAction.SelectRecordExercise(it)) },
-                onDismissRequest = { onAction(StrengthAction.CloseRecordExercises) },
-            )
-        }
+        overlays()
     }
 }
 
@@ -233,8 +316,9 @@ private fun RecordTotalBox(total: String?, unit: String) {
 }
 
 /**
- * Hoja «Registro» de solo consulta (MTS-21.2): «Cerrar» arriba a la derecha, «Registro», `{ejercicio} · {d MMM yyyy}` y
- * el desglose. Mientras el API guarde solo el total (D19, B20), solo «Peso total» (en rojo de marca).
+ * Hoja «Registro» de solo consulta (MTS-21.2/21.3): «Cerrar» arriba a la derecha, «Registro», `{ejercicio} · {d MMM
+ * yyyy}` y el desglose: «Peso discos», «Peso barra» y «Peso total» (en rojo de marca). Sin desglose conocido (un Hit,
+ * o si no se pudo leer la lista de registros), solo «Peso total».
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -272,6 +356,18 @@ internal fun StrengthRecordSheet(
                 color = HbTheme.colors.contentSecondary,
                 modifier = Modifier.padding(top = HbSpacing.xs, bottom = HbSpacing.sm),
             )
+            record.mark.knownBreakdown?.let { breakdown ->
+                WeightValueRow(
+                    label = stringResource(R.string.upload_record_plates),
+                    value = formatWeightValue(breakdown.plates, locale),
+                    unit = unit.symbol,
+                )
+                WeightValueRow(
+                    label = stringResource(R.string.upload_record_bar),
+                    value = formatWeightValue(breakdown.bar, locale),
+                    unit = unit.symbol,
+                )
+            }
             WeightValueRow(
                 label = stringResource(R.string.upload_total_weight),
                 value = formatWeightValue(record.mark.weightKg, locale),
@@ -284,7 +380,9 @@ internal fun StrengthRecordSheet(
 
 /** Etiquetas de prueba (tests de interacción y `emu.py`). */
 internal const val STRENGTH_NEW_RECORD_TAG = "strength_new_record"
+internal const val STRENGTH_EDIT_RECORD_TAG = "strength_edit_record"
 internal const val STRENGTH_RECORD_PLATES_TAG = "strength_record_plates"
+internal const val STRENGTH_RECORD_BAR_TAG = "strength_record_bar"
 internal const val STRENGTH_RECORD_SAVE_TAG = "strength_record_save"
 internal const val STRENGTH_RECORD_VIEW_TAG = "strength_record_view"
 

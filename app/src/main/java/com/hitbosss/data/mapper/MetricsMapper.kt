@@ -79,6 +79,20 @@ fun EvolutionPointDto.toDomain(): StrengthMark? {
     )
 }
 
+/**
+ * Registro de la lista `GET …/trainings` como marca (sin Hit) con su desglose; `null` sin id, peso o fecha. Una entrada
+ * del desglose que no se entiende se descarta (el total sigue siendo el del servidor).
+ */
+fun TrainingEntryDto.toStrengthMark(): StrengthMark? {
+    val trainingId = id ?: return null
+    val w = weight.value() ?: return null
+    val at = performedAt ?: return null
+    return StrengthMark(
+        weightKg = w, performedAt = at, isHit = false, trainingId = trainingId,
+        load = load?.mapNotNull { it.toDomain() },
+    )
+}
+
 fun ProgressPhotoDto.toDomain(): ProgressPhoto? {
     val url = photoUrl ?: return null
     val at = takenAt ?: return null
