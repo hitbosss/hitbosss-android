@@ -79,7 +79,7 @@ comentarios del código); los flujos que no existían llevan el prefijo `SET-N` 
 | 09 · Hits archivados (09.1–09.5) | SET-N09 (sustituye a SET-14.1) | F15.4 |
 | 10 · Ver las reglas de HitBosss | SET-06.x | — |
 | 11 · Guía para grabar un Hit | SET-07.x | — |
-| 12 · Usar la calculadora de HitPoints | SET-08.1 | F8.3c, F15.11 (D5) |
+| 12 · Usar la calculadora de HitPoints | SET-08.1 | F8.3c, F15.11 (D5), F15.54 |
 | 13 · Soporte y ayuda | SET-09.1 | — |
 | 14 · Feedback y comunidad | SET-10.1 | — |
 | 15 · Invitar amigos | SET-11.1 | F15.2 (logos) |
@@ -680,13 +680,12 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
   Validación x 2560. Zoom: F08 2050,360 390×470 a escala 2,5.
 - **Estructura** (fondo blanco, márgenes 16 pt, sin botón de calcular):
   1. `Header` Nav «Calculadora de HitPoints».
-  2. Tarjeta de resultado 358×≈178 pt, esquinas ≈24 pt, fondo negro con imagen a la derecha (brazo en tensión con luz
-     roja, degradado a negro hacia la izquierda): arriba a la izquierda «Tus HitPoints» (pequeño, mayúsculas, gris
-     claro); debajo el número en display blanco muy grande (≈96 pt); arriba a la derecha, solo con resultado, DS
-     `Tag` oscuro con el nivel («Avanzado»). **D5 → F15.11** (hecho, deja B29): encima de la tarjeta, el selector de
-     ejercicio de Subir Hit (`HbExerciseSelector` + hoja «Elige el ejercicio»), Sentadilla al entrar; el Tag sale de los
-     umbrales de HitPoints de `LevelTable` (ejercicio + género del Segmented), como iOS. El Figma del 2026-11-28 sigue
-     sin ejercicio (sin dibujo: «Para diseño» de STATUS).
+  2. Tarjeta de resultado 358×174 (.fig del 2026-12-02, SET-12.3/12.4), esquinas 24, fondo negro con imagen a la
+     derecha (brazo en tensión con luz roja, degradado a negro hacia la izquierda): arriba a la izquierda «Tus
+     HitPoints» (Label/S SemiBold, gris claro; cabecera de 16); debajo el número en Display/2XL blanco (96). **Sin
+     `Tag` de nivel ni selector de ejercicio (F15.54, B29)**: sin ejercicio no hay tabla de niveles y los HitPoints no
+     dependen de él. Historia: el .fig del 2026-11-28 pintaba «Avanzado» sin ejercicio; F15.11 (D5) puso el selector
+     de Subir Hit y el Tag, como iOS; el .fig del 2026-12-02 quita el Tag y manda (petición 13).
   3. Etiqueta «Género» + `Segmented Control` «Hombre» / «Mujer».
   4. Dos bloques de entrada lado a lado (175×84 pt, esquinas ≈20 pt, fondo gris, 8 pt entre ellos): etiqueta
      «Peso corporal» / «Peso levantado» (mayúsculas, gris) y valor en display grande (≈34 pt) + unidad «KG» pequeña.
@@ -698,15 +697,14 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
      falta elegir ejercicio.»
 - **Textos**: «Calculadora de HitPoints», «Tus HitPoints», «Género», «Hombre», «Mujer», «Peso corporal», «Peso
   levantado», «KG», «Usar mi peso del perfil», «Puntuación justa: tiene en cuenta tu peso corporal y el peso que
-  levantas. No hace falta elegir ejercicio.» (F15.11: sin la última frase, como iOS: «Puntuación justa: tiene en cuenta tu peso corporal y el peso que levantas.»), error «Introduce un peso entre 20 y 500 KG.» (F15.11: también para el peso levantado, como iOS); nivel con los nombres de
-  nivel («Principiante», «Novato», «Intermedio», «Avanzado», «Élite»).
+  levantas. No hace falta elegir ejercicio.» (F15.11 la quitó por el selector; vuelve con F15.54), error «Introduce un peso entre 20 y 500 KG.» (F15.11: también para el peso levantado, como iOS).
 - **Estados**:
   - Inicial (x 1030): resultado «0» («0,00» desde F15.35: 2 decimales fijos, «76,00»), peso del perfil («60,45 KG») cargado y bloqueado, peso levantado «0» en gris.
-  - Escribiendo (x 1540): teclado numérico; el resultado ya se actualiza («412», «Avanzado»).
+  - Escribiendo (x 1540): teclado numérico; el resultado ya se actualiza («412»; el .fig del 2026-11-28 añadía «Avanzado», quitado el 2026-12-02).
   - Resultado (x 2050): teclado cerrado.
   - **Validación** (x 2560): interruptor apagado, peso corporal a mano fuera de rango («1200») → bloque con borde de
     error y, debajo, icono de alerta + «Introduce un peso entre 20 y 500 KG.» (rojo-naranja); el resultado vuelve a
-    «0» («0,00» desde F15.35) sin etiqueta de nivel.
+    «0» («0,00» desde F15.35).
 - **Interacción**: el marcador se recalcula a cada pulsación (sin botón). Apagar el interruptor desbloquea el peso
   corporal para escribirlo a mano; encenderlo vuelve a poner el del perfil. Tocar un bloque abre el teclado numérico.
 - **Datos**:
@@ -718,7 +716,7 @@ pierde: si algo falla queda guardado en Hits pendientes». El modelo local y el 
   - Unidad mostrada: «KG» o «LB» según el sistema de medida.
 - **Notas del Figma**: descripción: «Calcula tus HitPoints con tu peso del perfil (o a mano) y el peso levantado. El
   resultado se actualiza en directo.» r1c1: «Peso del perfil (60,45 KG); falta el peso levantado.» / «El marcador se
-  actualiza al escribir; no hay botón de calcular.» r1c2: «412 HitPoints · nivel Avanzado.» r1c3: «Peso a mano
+  actualiza al escribir; no hay botón de calcular.» r1c2: «412 HitPoints · nivel Avanzado.» (nota del .fig del 2026-11-28; sin nivel desde el 2026-12-02, F15.54) r1c3: «Peso a mano
   (interruptor apagado) fuera de rango: se marca el bloque.»
 - **Android**: el teclado dibujado (1 2 3 −, 4 5 6 espacio, 7 8 9 borrar, «,» 0 «.» y la tecla de acción roja) ya es
   el teclado numérico de Android: `KeyboardType.Decimal`, aceptar «,» y «.». El «412» del Figma es un valor de
@@ -932,7 +930,7 @@ Sustituye a SET-14.1 (**F15.4**). Archivar un Hit se hace desde el perfil (`prof
 | 4 | Regla del nombre «3–20, letras, números y guion bajo» | D14 y la BBDD: 3–16, letras, números, `.` y `_`. El `PATCH` v1 no valida formato. | La app valida con D14 y usa `GET /v2/usernames/{u}/availability`; el texto del error, el de `USERNAME_INVALID` (§1 del contrato) o el que decida diseño. |
 | 5 | Hits ocultos (P18) | El API v2 sí lo tiene (`GET /v2/hits/hidden`, `PATCH …/visibility`); lo que falta es el diseño. | ~~SET-14.1~~ → SET-N09 (F15.4). El Figma quiere que sigan en el ranking: D1 dice que no. |
 | 6 | Enlace de invitación `hitbosss.app/invita/{…}` | No existe ninguna ruta de invitación ni código de referido; `hitbosss.app` solo está previsto para deeplinks (P17, `assetlinks.json`). | Decidir: enlace genérico a la web/tiendas (p. ej. `https://hitbosss.app`) o ruta `/invita/{username}` que redirija a la tienda. Sin backend, compartir el enlace de la tienda como hoy. |
-| 7 | Nivel en la calculadora («Avanzado») sin elegir ejercicio | Los umbrales de nivel son por ejercicio (`TutorialThresholds`, `getLevels` por deporte); no hay tabla «sin ejercicio». | Producto define la tabla; mientras, no mostrar el `Tag` (B29). **D5 → F15.11**: selector de ejercicio, como iOS. |
+| 7 | Nivel en la calculadora («Avanzado») sin elegir ejercicio | Los umbrales de nivel son por ejercicio (`TutorialThresholds`, `getLevels` por deporte); no hay tabla «sin ejercicio». | Producto define la tabla; mientras, no mostrar el `Tag` (B29). D5 → F15.11 (selector, como iOS); **.fig del 2026-12-02 → F15.54: sin selector ni `Tag` (vuelve B29)**. |
 | 8 | Hits pendientes por contexto (Grupos, Eventos) | v2 no tiene contextos (P2). | Solo «Ranking» (ver Preguntas). |
 | 9 | Lista de Hits pendientes | Es local: si se reinstala la app o se cambia de móvil, se pierden (el servidor no lista pendientes y los caduca a los 14 días, P16). | Aceptado por diseño («Se eliminará de tu dispositivo…»). |
 | 10 | Foto de perfil | Límite de 5 MB por imagen y solo `image/*`; hoy Android sube el fichero tal cual. | Redimensionar (p. ej. lado mayor 1080 px) y comprimir JPEG antes de subir. |

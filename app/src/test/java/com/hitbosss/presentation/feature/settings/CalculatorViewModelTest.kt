@@ -1,9 +1,7 @@
 package com.hitbosss.presentation.feature.settings
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.hitbosss.domain.model.ExerciseId
 import com.hitbosss.domain.model.Gender
-import com.hitbosss.domain.model.Level
 import com.hitbosss.domain.model.MeasureSystem
 import com.hitbosss.domain.model.Measurement
 import com.hitbosss.domain.model.PersonalInfo
@@ -275,78 +273,22 @@ class CalculatorViewModelTest {
         assertEquals(60.45, vm.state.value.profileWeight!!, 0.0)
     }
 
-    // F15.11 (D5): ejercicio y nivel, como iOS.
+    // F15.54: sin ejercicio ni nivel (Figma del 2026-12-02, B29); el marcador solo depende de los pesos y del género.
 
     @Test
-    fun `empieza en Sentadilla y con los datos del Figma el nivel es Avanzado`() {
-        val vm = viewModel()
-        users.info.complete(info())
-        assertEquals(ExerciseId.Squat, vm.state.value.exercise)
-        assertNull(vm.state.value.level)
-
-        vm.lift("120")
-
-        // 101,65 HitPoints con los umbrales de HitPoints de Sentadilla hombre (95 < x ≤ 110).
-        assertEquals(Level.Advanced, vm.state.value.level)
-    }
-
-    @Test
-    fun `el nivel sale de los umbrales de HitPoints del ejercicio elegido`() {
+    fun `sin ejercicio el marcador solo depende de los pesos y del genero`() {
         val vm = viewModel()
         users.info.complete(info())
         vm.lift("120")
-
-        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.Deadlift))
-        assertEquals(ExerciseId.Deadlift, vm.state.value.exercise)
-        assertEquals(Level.Intermediate, vm.state.value.level)
-
-        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.Snatch))
-        assertEquals(Level.Elite, vm.state.value.level)
-        // El marcador no depende del ejercicio.
         assertEquals(101.65, vm.state.value.hitPoints!!, 0.0)
+
+        vm.onAction(CalculatorAction.SelectGender(Gender.Female))
+        // 60,45 kg y 120 kg, mujer: otra rama del polinomio, el mismo marcador sin elegir ejercicio.
+        assertNotEquals(101.65, vm.state.value.hitPoints!!, 0.0)
     }
 
     @Test
-    fun `con Mujer usa los umbrales de mujer`() {
-        val vm = viewModel()
-        users.info.complete(info(gender = "female"))
-        vm.lift("80")
-
-        // 88,68 HitPoints: Intermedio en Sentadilla mujer (65 < x ≤ 90); con los de hombre seria Avanzado.
-        assertEquals(88.68, vm.state.value.hitPoints!!, 0.0)
-        assertEquals(Level.Intermediate, vm.state.value.level)
-    }
-
-    @Test
-    fun `sin resultado no hay nivel`() {
-        val vm = viewModel()
-        users.info.complete(info())
-        vm.lift("120")
-        vm.onAction(CalculatorAction.SetUseProfileWeight(false))
-        vm.onAction(CalculatorAction.BodyWeightChanged("1200"))
-
-        assertNull(vm.state.value.hitPoints)
-        assertNull(vm.state.value.level)
-    }
-
-    @Test
-    fun `la hoja de ejercicio se abre, se cierra y al elegir se cierra`() {
-        val vm = viewModel()
-        assertFalse(vm.state.value.exerciseSheet)
-
-        vm.onAction(CalculatorAction.OpenExercises)
-        assertTrue(vm.state.value.exerciseSheet)
-        vm.onAction(CalculatorAction.CloseExercises)
-        assertFalse(vm.state.value.exerciseSheet)
-
-        vm.onAction(CalculatorAction.OpenExercises)
-        vm.onAction(CalculatorAction.SelectExercise(ExerciseId.BenchPress))
-        assertFalse(vm.state.value.exerciseSheet)
-        assertEquals(ExerciseId.BenchPress, vm.state.value.exercise)
-    }
-
-    @Test
-    fun `peso levantado fuera de 20 a 500 kg marca el error y no hay resultado ni nivel, como iOS`() {
+    fun `peso levantado fuera de 20 a 500 kg marca el error y no hay resultado, como iOS`() {
         val vm = viewModel()
         users.info.complete(info())
 
@@ -354,7 +296,6 @@ class CalculatorViewModelTest {
             vm.lift(text)
             assertTrue(text, vm.state.value.liftedWeightError)
             assertNull(text, vm.state.value.hitPoints)
-            assertNull(text, vm.state.value.level)
         }
         listOf("20", "500").forEach { text ->
             vm.lift(text)

@@ -26,8 +26,8 @@ import org.robolectric.annotation.GraphicsMode
  * Calculadora de HitPoints (Ajustes/Flujo 08, SET-08.1) con los datos del Figma (perfil 60,45 kg, levantado 120 kg),
  * en claro y oscuro: inicial (x 1030), escribiendo (x 1540, foco en «Peso levantado»; sin teclado: lo pinta el
  * sistema), resultado (x 2050) y Validación (x 2560, interruptor apagado y 1200 kg con foco). El marcador es el valor
- * real de la fórmula (101,65), no el «412» de ejemplo; con Sentadilla (el ejercicio inicial) es Avanzado, el `Tag` del
- * Figma (F15.11). Arriba, el selector de ejercicio (sin dibujo) y, aparte, su hoja «Elige el ejercicio» encima.
+ * real de la fórmula (101,65), no el «412» de ejemplo; sin selector de ejercicio ni `Tag` de nivel (.fig del 2026-12-02,
+ * F15.54).
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -96,12 +96,6 @@ class CalculatorScreenshotTest {
 
     @Test @Config(qualifiers = DARK)
     fun resultDark() = result()
-
-    @Test @Config(qualifiers = LIGHT)
-    fun exerciseSheetLight() = capture(profile.copy(liftedWeight = "120", exerciseSheet = true))
-
-    @Test @Config(qualifiers = DARK)
-    fun exerciseSheetDark() = capture(profile.copy(liftedWeight = "120", exerciseSheet = true))
 
     @Test @Config(qualifiers = LIGHT)
     fun validationLight() = validation()

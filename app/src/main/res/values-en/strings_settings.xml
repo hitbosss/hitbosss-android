@@ -334,10 +334,9 @@
     <string name="settings_calculator_body_weight">Body weight</string>
     <string name="settings_calculator_lifted_weight">Lifted weight</string>
     <string name="settings_calculator_use_profile">Use my profile weight</string>
-    <string name="settings_calculator_note">Fair score: it takes into account your body weight and the weight you lift.</string>
-    <!-- TalkBack de la tarjeta del resultado: cifra y, con resultado, el nivel. -->
+    <string name="settings_calculator_note">Fair score: it takes into account your body weight and the weight you lift. No need to choose an exercise.</string>
+    <!-- TalkBack de la tarjeta del resultado: cifra. -->
     <string name="settings_calculator_result_description">Your HitPoints %1$s</string>
-    <string name="settings_calculator_result_level_description">Your HitPoints %1$s, %2$s</string>
     <!-- %1$s and %2$s: limits; %3$s: unit in capitals ("KG", "LBS") -->
     <string name="settings_calculator_range_error">Enter a weight between %1$s and %2$s %3$s.</string>
 </resources>

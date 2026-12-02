@@ -1,7 +1,7 @@
 # Checklist 9.7: «Reglas de HitBosss, Guía para grabar un Hit y Calculadora de HitPoints se abren y se leen bien.»
 # Reglas (las 7 normas), la guía de Sentadilla y la calculadora con un peso escrito (se calcula; no se guarda nada).
-# TalkBack lee el resultado (2 decimales fijos, F15.35) con el nivel detrás: «Tus HitPoints 60,39, Novato»; sin
-# resultado, «Tus HitPoints 0,00» (la regex lo rechaza y acepta «100,00»).
+# TalkBack lee el resultado (2 decimales fijos, F15.35), sin nivel ni selector de ejercicio (F15.54): «Tus HitPoints
+# 60,39»; sin resultado, «Tus HitPoints 0,00» (la regex lo rechaza y acepta «100,00»).
 appId: com.hitbosss
 tags:
   - auto
@@ -50,7 +50,10 @@ tags:
 - hideKeyboard
 - extendedWaitUntil:
     visible:
-      text: "Tus HitPoints (?!0([.,]0+)?(, |$))\\d[\\d.]*(,\\d+)?(, .+)?"
+      text: "Tus HitPoints (?!0([.,]0+)?$)\\d[\\d.]*(,\\d+)?"
     timeout: 5000
     label: "Calcula los HitPoints"
+- assertVisible:
+    text: ".*No hace falta elegir ejercicio\\."
+    label: "Nota sin elegir ejercicio"
 - takeScreenshot: 9.7-calculadora

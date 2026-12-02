@@ -124,7 +124,7 @@ Las marcadas **(revisable)** son valores por defecto que José puede cambiar sin
 | B26 | Invitar y compartir sin ruta propia | Enlace de Google Play con el texto del Figma; «Stories»/«WhatsApp» con intent a esa app si está instalada y, si no, la hoja del sistema |
 | B27 | Correo de soporte | El actual de la 3.x hasta que José confirme el del Figma |
 | B28 | Textos legales | Maqueta del Figma con el texto **completo** es/en de iOS (`Legal+Localizable.xcstrings`), sacado con script |
-| B29 | Calculadora de HitPoints | Sin `Tag` de nivel (no hay tabla de niveles sin ejercicio) **Superada (D5, F15.11)**: selector de ejercicio y `Tag` de nivel, como iOS. |
+| B29 | Calculadora de HitPoints | Sin `Tag` de nivel ni selector de ejercicio (no hay tabla de niveles sin ejercicio; los HitPoints no dependen del ejercicio). Estuvo superada por D5/F15.11 (selector y `Tag`, como iOS); **vuelve con el .fig del 2026-12-02 (F15.54)**: manda el Figma nuevo. |
 | B30 | Notificación de subida | Plantilla del sistema (icono y acento), **una** notificación que cambia de estado, canal silencioso visible en bloqueo para el progreso y canal de importancia alta para error/cancelada. **Sin Live Update de Android 16** en la 4.0.0 (`core-ktx` 1.15 no lo trae, A3, y no hay emulador API 36 para probarlo) **Superada (D6, F15.12)**: chip de Live Update en Android 16 con `Notification.Builder` nativo y vuelta a la notificación normal si falla. |
 | B31 | Toast | Snackbar inferior en Android (manda la ficha del DS aunque algún flujo lo pinte arriba); 4 s sin acción, 8 s con acción |
 | B32 | Pantallas ≥ 600 dp en la 4.0.0 | Layout compact centrado con ancho máximo de 480 dp (también hojas y diálogos); `HbWindowLayout` preparado para F11 |
