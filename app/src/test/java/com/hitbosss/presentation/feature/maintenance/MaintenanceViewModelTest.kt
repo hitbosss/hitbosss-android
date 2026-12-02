@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.hitbosss.BuildConfig
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.core.upload.PendingHitStore
@@ -48,7 +49,8 @@ import java.util.TimeZone
  * Pantalla de mantenimiento (Login/Flujo 10.2): visible mientras el monitor lo diga; con la pantalla a la vista consulta
  * `GET /config` cada 60 s («solo mientras la pantalla está abierta»), «Reintentar» consulta ya, y al terminar recarga lo
  * abierto y relanza las subidas que esperaban. El repositorio falso hace lo que el de verdad: enciende o apaga el
- * monitor con cada respuesta.
+ * monitor con cada respuesta. Al volver del segundo plano, esa consulta mira también la versión mínima (Login/Flujo
+ * 10.1, F15.49).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -65,6 +67,7 @@ class MaintenanceViewModelTest {
     /** `/config` de mentira: [until] mientras [on]; [fail] = sin red (no toca el monitor). */
     private inner class FakeConfig : ConfigRepository {
         var calls = 0
+        var minimumVersion = "1.0.0"
         var on = true
         var until: Long? = null
         var fail = false
@@ -72,7 +75,7 @@ class MaintenanceViewModelTest {
             calls++
             if (fail) return Result.failure(IOException("sin red"))
             if (on) monitor.enter(until) else monitor.exit()
-            return Result.success(AppConfig("1.0.0", if (on) Maintenance(until) else null))
+            return Result.success(AppConfig(minimumVersion, if (on) Maintenance(until) else null))
         }
     }
 
@@ -365,6 +368,95 @@ class MaintenanceViewModelTest {
         assertEquals(1, config.calls)
         assertEquals(until, vm.state.value.returnAt)
         assertEquals(ReturnDay.Today, vm.state.value.returnDay)
+    }
+
+    // Versión mínima al volver del segundo plano (10.1, F15.49)
+
+    /** Sin mantenimiento: arranque (lo mira el splash), segundo plano y vuelta; devuelve las consultas de la vuelta. */
+    private suspend fun TestScope.backFromBackground(vm: MaintenanceViewModel): Int {
+        vm.onStart()
+        runCurrent()
+        vm.onStop()
+        advanceTimeBy(10 * 60_000)
+        runCurrent()
+        val before = config.calls
+        vm.onStart()
+        runCurrent()
+        return config.calls - before
+    }
+
+    @Test
+    fun `al volver con una version inferior a la minima pide la actualizacion obligatoria`() = test {
+        config.on = false
+        config.minimumVersion = "999.0.0"
+        val vm = viewModel()
+        vm.onStart()
+        runCurrent()
+        assertFalse(vm.forceUpdate.value)
+        assertEquals(0, config.calls)
+
+        assertEquals(1, backFromBackground(vm))
+        assertTrue(vm.forceUpdate.value)
+        assertFalse(vm.state.value.visible)
+    }
+
+    @Test
+    fun `al volver con la version minima igual a la instalada no pasa nada`() = test {
+        config.on = false
+        config.minimumVersion = BuildConfig.VERSION_NAME
+        val vm = viewModel()
+
+        assertEquals(1, backFromBackground(vm))
+        assertFalse(vm.forceUpdate.value)
+    }
+
+    @Test
+    fun `al volver con una version superior a la minima no pasa nada`() = test {
+        config.on = false
+        config.minimumVersion = "0.0.1"
+        val vm = viewModel()
+
+        assertEquals(1, backFromBackground(vm))
+        assertFalse(vm.forceUpdate.value)
+    }
+
+    @Test
+    fun `al volver sin red no bloquea`() = test {
+        config.on = false
+        config.fail = true
+        config.minimumVersion = "999.0.0"
+        val vm = viewModel()
+
+        assertEquals(1, backFromBackground(vm))
+        assertFalse(vm.forceUpdate.value)
+        assertFalse(vm.state.value.visible)
+    }
+
+    @Test
+    fun `al volver con mantenimiento una sola consulta sirve para las dos cosas`() = test {
+        monitor.enter(until = null)
+        config.minimumVersion = "999.0.0"
+        val vm = viewModel()
+
+        assertEquals(1, backFromBackground(vm))
+        assertTrue(vm.forceUpdate.value)
+        assertTrue(vm.state.value.visible)
+    }
+
+    @Test
+    fun `al volver la respuesta enciende el mantenimiento si el API ha entrado en el`() = test {
+        config.on = false
+        val vm = viewModel()
+        vm.onStart()
+        runCurrent()
+        vm.onStop()
+        config.on = true
+        vm.onStart()
+        runCurrent()
+
+        assertEquals(1, config.calls)
+        assertTrue(vm.state.value.visible)
+        assertFalse(vm.forceUpdate.value)
     }
 
     private companion object {

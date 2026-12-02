@@ -6,9 +6,9 @@
     <string name="launch_slogan_improve">Improve</string>
     <string name="launch_version">Version %1$s</string>
 
-    <!-- Forced update (no Figma design, B6). -->
+    <!-- Forced update (LOG-10.1). -->
     <string name="launch_update_title">Update HitBosss</string>
-    <string name="launch_update_message">You need the latest version to keep competing.</string>
+    <string name="launch_update_message">There\'s a new version and this one no longer works. Update it to keep uploading Hits.</string>
     <string name="launch_update_action">Update</string>
 
     <!-- Maintenance (LOG-10.2). %1$s = expected time back (6:00 PM). -->

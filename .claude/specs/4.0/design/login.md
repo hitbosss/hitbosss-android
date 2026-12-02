@@ -918,7 +918,7 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 > bloquean la app (actualización obligatoria y mantenimiento) y qué ve quien tiene la sesión caducada: en mitad del uso
 > y al volver a abrir la app.» Etapas: 01 Bloqueos · 02 Sesión caducada.
 
-### LOG-10.1 — Actualización obligatoria (pendiente: F15.6)
+### LOG-10.1 — Actualización obligatoria (F15.49)
 
 - **Estructura**: componente nuevo «Pantalla / Bloqueo»: pantalla completa **sin X ni atrás**, isotipo 64 arriba y el
   bloque «Aviso · Actualización» (358 × 232) con título, mensaje y Button Primary.
@@ -927,9 +927,11 @@ No hay indicador de pasos: el progreso se ve en la tarjeta.
 - **Qué ocurre**: «Al abrir la app (o al volver a ella) la versión instalada es menor que la mínima. Pantalla sin X ni
   atrás. «Actualizar» abre la tienda.» **Desarrollo** (petición 01): antes se lanza **In-App Updates IMMEDIATE** de
   Google Play y esta pantalla es el respaldo; se comprueba al abrir **y al volver del segundo plano**.
-- **Android (F15.6)**: `com.google.android.play:app-update-ktx` (dependencia nueva: espera el visto bueno de José, A3
-  y A24); comprobación en el arranque y con `ProcessLifecycleOwner` al volver. Hoy sigue `ForceUpdateScreen` (Empty
-  State con los textos de la 3.x, solo al arrancar; sección histórica de abajo).
+- **Android (F15.49)**: sin In-App Updates (F15.6 descartada). `ForceUpdateScreen` monta «Pantalla / Bloqueo»
+  (`feature/blocking/BlockingScreen`, compartida con Mantenimiento) con los textos del Figma. Se comprueba en el
+  arranque (splash) y al volver del segundo plano con la misma consulta `/config` del monitor de mantenimiento
+  (`MaintenanceViewModel.forceUpdate`, una por vuelta); `ForceUpdateEffect` lleva a la pantalla dejándola sola en la
+  pila, salvo en el splash y grabando (espera). Un fallo de red no bloquea.
 
 ### LOG-10.2 — Mantenimiento (F15.16)
 

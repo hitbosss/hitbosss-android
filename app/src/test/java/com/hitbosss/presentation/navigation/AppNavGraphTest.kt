@@ -21,6 +21,8 @@ import com.hitbosss.presentation.feature.auth.openSignInInsteadOfSignUp
 import com.hitbosss.presentation.feature.auth.openSignUpInsteadOfSignIn
 import com.hitbosss.presentation.feature.auth.openSignUpLeavingApp
 import com.hitbosss.presentation.feature.auth.returnToAppAfterExpiry
+import com.hitbosss.presentation.feature.forceupdate.canOpenForceUpdate
+import com.hitbosss.presentation.feature.forceupdate.openForceUpdate
 import com.hitbosss.presentation.feature.hit.VISIBLE_HIT_ID
 import com.hitbosss.presentation.feature.ranking.RANKING_UPLOAD_EXERCISE
 import com.hitbosss.presentation.feature.upload.openUploadHit
@@ -680,5 +682,31 @@ class AppNavGraphTest {
         nav.navigate(Routes.SignIn())
         nav.signInNavigation(nav.currentBackStackEntry!!).back()
         assertEquals(listOf("Access"), screens())
+    }
+
+    // Actualización obligatoria al volver a la app (Login/Flujo 10.1, F15.49)
+
+    @Test
+    fun `la actualizacion obligatoria al volver deja la pantalla sola en la pila`() {
+        enterApp()
+        nav.navigate(Routes.Settings)
+        assertTrue(nav.currentDestination.canOpenForceUpdate())
+
+        nav.openForceUpdate()
+
+        assertCurrent(Routes.ForceUpdate::class)
+        assertEquals(listOf("ForceUpdate"), screens())
+        assertFalse(nav.currentDestination.canOpenForceUpdate())
+    }
+
+    @Test
+    fun `la actualizacion obligatoria espera en el splash y grabando, y vale en Acceso`() {
+        assertFalse(nav.currentDestination.canOpenForceUpdate())
+        nav.navigate(Routes.Access()) { popUpTo<Routes.Launch> { inclusive = true } }
+        assertTrue(nav.currentDestination.canOpenForceUpdate())
+
+        enterApp()
+        nav.navigate(Routes.RecordHit("squat", "kg", bar = 20.0, plates = 82.5))
+        assertFalse(nav.currentDestination.canOpenForceUpdate())
     }
 }

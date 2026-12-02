@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import com.hitbosss.presentation.designsystem.components.HbCoachMarkTargets
 import com.hitbosss.presentation.designsystem.components.LocalHbCoachMarkTargets
 import com.hitbosss.presentation.feature.auth.authGraph
+import com.hitbosss.presentation.feature.forceupdate.ForceUpdateEffect
 import com.hitbosss.presentation.feature.hit.hitGraph
 import com.hitbosss.presentation.feature.hit.share.ShareHitViewModel
 import com.hitbosss.presentation.feature.launch.launchGraph
@@ -36,7 +37,7 @@ import com.hitbosss.presentation.feature.upload.uploadGraph
  * el destino. Si caduca la sesión, el diálogo «Tu sesión ha caducado» lleva a Iniciar sesión ([SessionExpiryEffect]).
  * Los enlaces (`hitbosss://`) se abren con el usuario en la app ([AppLinksEffect]). La subida en segundo plano se ve
  * encima del shell ([UploadStatusHost]) y, con el API en mantenimiento, la pantalla de mantenimiento encima de todo
- * ([MaintenanceHost]).
+ * ([MaintenanceHost]). Si al volver a la app la versión ya no vale, a la actualización obligatoria ([ForceUpdateEffect]).
  */
 @Composable
 fun AppNavHost(
@@ -52,6 +53,9 @@ fun AppNavHost(
     SessionExpiryEffect(navController, session)
     val uploadState by uploads.state.collectAsStateWithLifecycle()
     val maintenanceShown = maintenanceShown(navController, maintenance)
+    // Versión mínima al volver del segundo plano (Login/Flujo 10.1): la consulta es la del mantenimiento.
+    val forceUpdate by maintenance.forceUpdate.collectAsStateWithLifecycle()
+    ForceUpdateEffect(navController, forceUpdate)
     // Lo que pueden resaltar los tutoriales (TUT): la pantalla, el FAB del shell y las hojas.
     val coachMarkTargets = remember { HbCoachMarkTargets() }
     CompositionLocalProvider(LocalHbCoachMarkTargets provides coachMarkTargets) {

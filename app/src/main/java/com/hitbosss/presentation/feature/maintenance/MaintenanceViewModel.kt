@@ -2,12 +2,14 @@ package com.hitbosss.presentation.feature.maintenance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hitbosss.BuildConfig
 import com.hitbosss.core.RefreshCoordinator
 import com.hitbosss.core.network.MaintenanceMonitor
 import com.hitbosss.core.upload.UploadScheduler
 import com.hitbosss.domain.model.Maintenance
 import com.hitbosss.domain.repository.AuthRepository
 import com.hitbosss.domain.repository.ConfigRepository
+import com.hitbosss.domain.usecase.needsForcedUpdate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -44,6 +46,12 @@ enum class ReturnDay { Today, Tomorrow, Later }
  * solo cada 60 s mientras la pantalla está abierta»); «Reintentar» consulta ya y vuelve a contar. Al volver del segundo
  * plano consulta enseguida. Es `/config` ([ConfigRepository]) quien apaga el monitor.
  *
+ * Esa misma consulta al volver del segundo plano sirve para la versión mínima (Login/Flujo 10.1: «al abrir la app o al
+ * volver a ella», F15.49): sin mantenimiento también se hace (una sola vez por vuelta) y, si la versión instalada es
+ * menor que la mínima, [forceUpdate] pasa a `true` y el shell lleva a la actualización obligatoria. El arranque ya lo
+ * mira el splash (`LaunchViewModel`); un fallo de red no bloquea. De paso, si el API ha entrado en mantenimiento, la
+ * respuesta lo enciende.
+ *
  * Al terminar, la app entra sola: el splash sigue con su decisión (`LaunchViewModel`), lo que quedó abierto recarga
  * ([RefreshCoordinator.onMaintenanceEnded]) y los Hits que esperaban por el mantenimiento se relanzan ya
  * ([UploadScheduler.resumeAfterMaintenance]).
@@ -60,6 +68,11 @@ class MaintenanceViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(monitor.state.value.toUiState())
     val state: StateFlow<MaintenanceUiState> = _state.asStateFlow()
+
+    private val _forceUpdate = MutableStateFlow(false)
+
+    /** `/config` dice que esta versión ya no vale (10.1); no vuelve a `false`: se sale actualizando. */
+    val forceUpdate: StateFlow<Boolean> = _forceUpdate.asStateFlow()
 
     private var started = false
     private var stoppedOnce = false
@@ -83,6 +96,8 @@ class MaintenanceViewModel @Inject constructor(
         started = true
         // Al volver del segundo plano: la última consulta puede ser de hace mucho.
         updatePolling(checkNow = stoppedOnce)
+        // Sin mantenimiento no hay sondeo: una consulta suelta para la versión mínima (10.1).
+        if (stoppedOnce && !monitor.isActive && !checking) viewModelScope.launch { check() }
     }
 
     /** La app pasa a segundo plano: no se consulta. */
@@ -122,11 +137,16 @@ class MaintenanceViewModel @Inject constructor(
         }
     }
 
-    /** `GET /config`: si ya no hay mantenimiento, el repositorio apaga el monitor. Un fallo deja la pantalla. */
+    /**
+     * `GET /config`: si ya no hay mantenimiento, el repositorio apaga el monitor; si la versión instalada es menor que la
+     * mínima, [forceUpdate]. Un fallo no cambia nada (ni bloquea ni quita la pantalla).
+     */
     private suspend fun check() {
         checking = true
         try {
-            config.getConfig()
+            config.getConfig().onSuccess { appConfig ->
+                if (needsForcedUpdate(BuildConfig.VERSION_NAME, appConfig.minimumVersion)) _forceUpdate.value = true
+            }
         } finally {
             checking = false
             // La hora de vuelta que ya ha pasado deja de mostrarse aunque el monitor no cambie.
