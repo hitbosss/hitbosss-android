@@ -85,10 +85,16 @@
     <string name="profile_progress_total_unit">%1$s entre todos los ejercicios</string>
     <string name="profile_progress_legend_start">Al empezar</string>
     <string name="profile_progress_legend_improvement">Tu mejora</string>
-    <string name="profile_progress_start">%1$s al empezar</string>
-    <string name="profile_progress_today">%1$s hoy</string>
-    <!-- Lectura de una fila para TalkBack: «Sentadilla: 150 kg al empezar, 227,5 kg hoy, mejora de 77,5 kg». -->
-    <string name="profile_progress_row_description">%1$s: %2$s, %3$s, mejora de %4$s</string>
+    <!-- Marcos Android 02.2 y 08.2 (Figma del 2026-11-28, F15.46): leyenda y caja Inicio · Actual · Objetivo de cada
+         tarjeta; «-» sin objetivo. -->
+    <string name="profile_progress_goal">Objetivo</string>
+    <string name="profile_progress_column_start">Inicio</string>
+    <string name="profile_progress_column_current">Actual</string>
+    <string name="profile_progress_no_goal" translatable="false">-</string>
+    <!-- Lectura de una tarjeta para TalkBack: «Sentadilla: inicio 150 kg, actual 227,5 kg, mejora de 77,5 kg». -->
+    <string name="profile_progress_row_description">%1$s: inicio %2$s, actual %3$s, mejora de %4$s</string>
+    <string name="profile_progress_row_description_goal">%1$s: inicio %2$s, actual %3$s, mejora de %4$s, objetivo %5$s</string>
+    <string name="profile_progress_row_description_goal_reached">%1$s: inicio %2$s, actual %3$s, mejora de %4$s, objetivo %5$s cumplido</string>
     <!-- Perfil de otro competidor (PRF-06, 07, 08, 09). Origen junto a la flecha (Q22: la pantalla de la que se viene;
          «Hit» = Ver Hit). Textos de Hits y Progreso en tercera persona (Q21). -->
     <string name="profile_origin_ranking">Ranking</string>

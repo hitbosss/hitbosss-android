@@ -163,6 +163,15 @@ class OtherProfileScreenTest {
         show(other.copy(tab = ProfileTab.Progress, progress = ProgressContent.Loaded(ProfileFixtures.progressItems)))
         compose.onNodeWithText("MEJORA TOTAL DESDE SU PRIMER HIT").assertExists()
         compose.onNodeWithText("SU MEJORA").assertExists()
+        // Con objetivos (son públicos), la leyenda los explica.
+        compose.onNodeWithText("OBJETIVO").assertExists()
+    }
+
+    @Test
+    fun `Progreso de otro sin objetivos no tiene Objetivo, como el Figma`() {
+        show(other.copy(tab = ProfileTab.Progress, progress = ProgressContent.Loaded(ProfileFixtures.progressItemsWithoutGoals)))
+        compose.onAllNodesWithText("OBJETIVO").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Sentadilla: inicio 150 kg, actual 227,5 kg, mejora de 77,5 kg").assertExists()
     }
 
     @Test

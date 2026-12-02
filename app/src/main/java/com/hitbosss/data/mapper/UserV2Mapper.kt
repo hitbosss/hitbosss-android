@@ -53,11 +53,14 @@ fun ProgressResponseDto.toDomain(): List<ExerciseProgress> = items.mapNotNull { 
 
 private fun ProgressItemDto.toDomain(): ExerciseProgress? {
     val exercise = ExerciseId.fromApi(exercise)?.takeIf { it != ExerciseId.Official } ?: return null
+    val current = current?.toDomain() ?: return null
     return ExerciseProgress(
         exercise = exercise,
         sport = Sport.fromApi(sport) ?: return null,
         first = first?.toDomain() ?: return null,
-        current = current?.toDomain() ?: return null,
+        current = current,
+        // Un objetivo con una unidad que la app no entiende, o distinta de la de las marcas, no se puede comparar: fuera.
+        goal = goal?.target?.toDomain()?.takeIf { it.unit == current.total.unit },
     )
 }
 

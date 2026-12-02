@@ -150,7 +150,7 @@
 | F15.43 | Ranking: recordar la última página del carrusel (primera vez, Crosshit) | — | done | José (2026-12-01). `tasks/F15.md` |
 | F15.44 | Ranking: la primera vez, Powerhit · Sumatorio (no Crosshit) | F15.43 | done | José (2026-12-01). `tasks/F15.md` |
 | F15.45 | Perfil: puesto Official por deporte desde `officialPositions` (API F6.20) | — | done | RK de disciplina de Mejores marcas desde `UserSummary.officialPositions`; quitado `getOwnOfficialPosition` (B34: una sola llamada). Sin la clave → «—». En el perfil ajeno se carga pero no se pinta (sin tabla en PRF-06.1). Revisión APROBADA |
-| F15.46 | Perfil › Progreso: objetivo de fuerza por ejercicio (API F6.21) | F15.45 | todo | `tasks/F15.md` |
+| F15.46 | Perfil › Progreso: objetivo de fuerza por ejercicio (API F6.21) | F15.45 | done | Lista del Figma 02.2/08.2: rótulos de disciplina, `HbProgressCard` (mejora, marca del objetivo, caja Inicio · Actual · Objetivo; «-» sin objetivo, cumplido en verde). Escala común max(actual×1,1, objetivo). Ajeno con objetivos como 02.2 en 3.ª persona (Para diseño). Revisión APROBADA; menores: marca centrada vs borde izq. (1 dp), `ProgressGoalDto.target` no nullable, marca invisible si objetivo ≤ inicio |
 | F15.47 | Convertir registro en Hit manda `trainingId` | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.48 | Fuerza: Ver/Editar registro con desglose | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
 | F15.49 | Actualización obligatoria al volver y pantalla del Figma | — | todo | Auditoría del .fig (2026-12-02). `tasks/F15.md` |
@@ -261,6 +261,7 @@ punto 10).
 
 ## Para diseño (GA-DESIGN)
 
+- F15.46 (sin dibujo / criterio): Progreso del perfil con objetivos (02.2/08.2). Escala de las barras común: la mayor marca actual × 1,1 a la decena (el .fig da ≈297), o el mayor objetivo a la decena si queda más allá, para que la marca no se salga. Perfil ajeno con objetivos (públicos, API F6.21): el 08.2 no los dibuja; con alguno, se pinta como el 02.2 en tercera persona (leyenda «Objetivo», columna y marca); sin ninguno, como el 08.2 (dos columnas). Las rayas entre columnas de la caja Inicio · Actual · Objetivo van a todo el alto (en el .fig la de Objetivo mide 50 y la caja 54: artefacto).
 - F15.42 (decisión de José): «Músculo» usa tres colores en el .fig (gráfica `content/brand`, barra de objetivo `content/error` rojo ladrillo y reparto del peso `content/info` azul); la app lo unifica en rojo de marca: rellenos (barra, reparto) en `bg/brand`; el texto «Progreso» y la línea de la gráfica de músculo en `content/brand`, que en oscuro es rosa (#FF7D7F), por contraste. Tendencias y deltas de Progreso (Físico y Fuerza, tarjeta y lista) según el objetivo activo: verde si acercan, gris si alejan o no cambian; sin objetivo, peso/grasa bajar y músculo/fuerza subir = verde. Nunca rojo. El .fig pinta siempre verde la bajada (Físico) y la subida (Fuerza).
 
 - F15.41 (sin dibujo): Skeleton en oscuro con el brillo al 10 % (la ficha lo deja al 35 % en los dos temas, que sobre `bg/muted` #4D4D4D deslumbra). Checkbox marcada y deshabilitada (la ficha no tiene Disabled, ds-forms Preguntas 7): como el Radio deshabilitado, casilla `bg/surface` con borde `border/default` y el check en `content/disabled` (antes, check blanco sobre #CCCCCC, casi invisible). Switch deshabilitado: sigue el de M3 con los colores del tema (la ficha tampoco lo define). Selector de fecha (LOG-06.10/SET-01.1) y tirar para recargar: componentes de Material con los tokens (contenedor `bg/surface`, elegido/arco en rojo de marca), sin ficha.
@@ -714,6 +715,12 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
   enseña el puesto (y «—» sin total completo). Sin la clave (API viejo o Docker local sin reconstruir) todo sale «—».
   El perfil ajeno no tiene tabla (PRF-06.1, B4): el dato está en `ProfileData` pero no se pinta. B34 («en el perfil ajeno,
   sin RK») queda superada por F15.45 en cuanto a datos.
+
+- F15.46: `goal` de `/v2/users/{id}/progress` (API F6.21, en PRE con develop 84c0fb1) es opcional en el DTO: sin la clave
+  (Docker local sin reconstruir) no hay objetivos y Mi progreso enseña «-» en la columna Objetivo. Un objetivo en otra
+  unidad que las marcas se descarta. Probar contra PRE con un objetivo de Fuerza activo (cumplido y sin cumplir).
+  Inglés nuevo: `profile_progress_goal`, `profile_progress_column_start`, `profile_progress_column_current`,
+  `profile_progress_row_description(_goal|_goal_reached)` (cambiado); borradas `profile_progress_start`/`_today`.
 
 - F15.43: el seed local no tiene ranking de Crosshit · Sumatorio (falta `cleanAndJerk` y procesar el oficial de crossfit en
   `../hitbosss-api/scripts/local-db.js`): esa página se ve vacía contra el Docker local. Desde F15.44 ya no es la de la
@@ -1795,3 +1802,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-01 | F15.43 done (2 vueltas: 1.6-tutoriales va a Sentadilla tras el tutorial del Ranking). 3534/3534. Ranking recuerda la última página (prefs `hitbosss_ranking`); primera vez Crosshit · Sumatorio. Aparte (9978c79): app solo en vertical. |
 | 2026-12-01 | F15.44 done. Revisión APROBADA. 3534/3534. Primera apertura del Ranking en Powerhit · Sumatorio. |
 | 2026-12-02 | F15.45 done. Revisión APROBADA. 3534/3534, 0 capturas. API F6.20 en PRE (develop 84c0fb1); B34 de 00-decisions pendiente de actualizar (perfil ajeno ya tiene el dato). |
+| 2026-12-02 | F15.46 done. Revisión APROBADA. 3545/3545, 3 capturas nuevas + Progreso regrabadas (Figma OK por árbol del .fig; PDF sin permiso de macOS). Probar contra PRE con objetivos. |

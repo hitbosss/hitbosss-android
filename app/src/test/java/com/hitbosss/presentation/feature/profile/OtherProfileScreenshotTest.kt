@@ -160,6 +160,23 @@ class OtherProfileScreenshotTest {
     @Config(qualifiers = "es-rES-w390dp-h844dp-night-xxhdpi")
     fun progresoOscuro() = capture(progress)
 
+    /** 08.2 tal como lo dibuja el Figma: sin objetivos, sin leyenda ni columna Objetivo (entera). */
+    private val progressWithoutGoals =
+        other.copy(tab = ProfileTab.Progress, progress = ProgressContent.Loaded(ProfileFixtures.progressItemsWithoutGoals))
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1400dp-xxhdpi")
+    fun progresoSinObjetivosEntera() = capture(progressWithoutGoals)
+
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1400dp-night-xxhdpi")
+    fun progresoSinObjetivosEnteraOscuro() = capture(progressWithoutGoals)
+
+    /** Con objetivos (públicos, API F6.21): como 02.2 en tercera persona (entera). */
+    @Test
+    @Config(qualifiers = "es-rES-w390dp-h1400dp-xxhdpi")
+    fun progresoEntera() = capture(progress)
+
     // 08.1
 
     @Test

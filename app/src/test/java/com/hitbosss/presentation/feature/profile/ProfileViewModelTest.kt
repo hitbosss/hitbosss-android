@@ -64,6 +64,7 @@ class ProfileViewModelTest {
 
     private class FakeProfiles(
         var user: Result<UserSummary> = Result.success(ProfileFixtures.user()),
+        var progress: List<ExerciseProgress> = emptyList(),
     ) : ProfileRepository {
         val userCalls = mutableListOf<String>()
         var userGate: CompletableDeferred<Unit>? = null
@@ -84,7 +85,7 @@ class ProfileViewModelTest {
         ): Result<Page<HitSummary>> = error("no usado")
         override suspend fun countUserHits(userId: String, sport: Sport?, status: HitStatusFilter): Result<Int> = error("no usado")
         override suspend fun getUserProgress(userId: String, unit: MeasureSystem?): Result<List<ExerciseProgress>> =
-            Result.success(emptyList())
+            Result.success(progress)
         override suspend fun reportUser(userId: String, reason: ReportReason, comment: String?): Result<Unit> = error("no usado")
         override suspend fun setHitVisibility(hitId: Int, hidden: Boolean): Result<Boolean> = error("no usado")
         override suspend fun editHit(hitId: Int, segments: Segments, unit: MeasureSystem?): Result<HitDetail> = error("no usado")
@@ -168,6 +169,19 @@ class ProfileViewModelTest {
         assertEquals(ProfileTab.Progress, vm.state.value.tab)
         vm.onAction(ProfileAction.SelectTab(ProfileTab.Summary))
         assertEquals(ProfileTab.Summary, vm.state.value.tab)
+    }
+
+    @Test
+    fun `Progreso llega con los objetivos del API`() = runTest(dispatcher) {
+        val vm = viewModel(FakeProfiles(progress = ProfileFixtures.progressItems))
+        advanceUntilIdle()
+
+        vm.onAction(ProfileAction.SelectTab(ProfileTab.Progress))
+        advanceUntilIdle()
+
+        val items = (vm.state.value.progress as ProgressContent.Loaded).items
+        assertEquals(Weight(130.0, WeightUnit.Kg), items.first { it.exercise == ExerciseId.BenchPress }.goal)
+        assertNull(items.first { it.exercise == ExerciseId.SumoDeadlift }.goal)
     }
 
     @Test

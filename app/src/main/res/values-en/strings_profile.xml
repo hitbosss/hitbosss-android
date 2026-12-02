@@ -60,9 +60,12 @@
     <string name="profile_progress_total_unit">%1$s across all exercises</string>
     <string name="profile_progress_legend_start">At the start</string>
     <string name="profile_progress_legend_improvement">Your improvement</string>
-    <string name="profile_progress_start">%1$s at the start</string>
-    <string name="profile_progress_today">%1$s today</string>
-    <string name="profile_progress_row_description">%1$s: %2$s, %3$s, improvement of %4$s</string>
+    <string name="profile_progress_goal">Goal</string>
+    <string name="profile_progress_column_start">Start</string>
+    <string name="profile_progress_column_current">Current</string>
+    <string name="profile_progress_row_description">%1$s: start %2$s, current %3$s, improvement of %4$s</string>
+    <string name="profile_progress_row_description_goal">%1$s: start %2$s, current %3$s, improvement of %4$s, goal %5$s</string>
+    <string name="profile_progress_row_description_goal_reached">%1$s: start %2$s, current %3$s, improvement of %4$s, goal %5$s reached</string>
     <string name="profile_origin_ranking">Ranking</string>
     <string name="profile_origin_hit">Hit</string>
     <string name="profile_hits_section_ranked_description_other">Their best mark in each exercise. These are the ones that score.</string>

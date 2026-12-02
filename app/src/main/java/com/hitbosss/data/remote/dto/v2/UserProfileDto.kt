@@ -63,7 +63,13 @@ data class ProgressItemDto(
     val sport: String? = null,
     val first: ProgressPointDto? = null,
     val current: ProgressPointDto? = null,
+    /** Objetivo de fuerza activo (API F6.21) o `null`; opcional para el API anterior, que no lo manda. */
+    val goal: ProgressGoalDto? = null,
 )
+
+/** `ProgressGoal`: `target` en la unidad de la respuesta. */
+@Serializable
+data class ProgressGoalDto(val target: WeightDto)
 
 /** `ProgressPoint`: total y fecha (segundos Unix). */
 @Serializable

@@ -46,10 +46,13 @@ data class ProgressPoint(val total: Weight, val date: Long)
 /**
  * Progreso en un ejercicio (`GET /v2/users/{id}/progress`): [first] = primera marca y [current] = la **mejor** hasta hoy
  * (API·D13). En el propio incluye entrenamientos sin vídeo y Hits ocultos; en el ajeno, solo Hits publicados visibles.
+ * [goal] = objetivo de fuerza activo en el ejercicio (API F6.21; público, también en el ajeno), en la unidad de las
+ * marcas; `null` sin objetivo. Cumplido = `current ≥ goal` (lo calcula la app).
  */
 data class ExerciseProgress(
     val exercise: ExerciseId,
     val sport: Sport,
     val first: ProgressPoint,
     val current: ProgressPoint,
+    val goal: Weight? = null,
 )

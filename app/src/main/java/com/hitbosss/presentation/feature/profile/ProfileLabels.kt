@@ -200,18 +200,32 @@ fun hitDate(epochSeconds: Long, locale: Locale, zone: ZoneId = ZoneId.systemDefa
 fun hitWeightLabel(weight: Weight, locale: Locale): String = formatWeight(weight, locale).uppercase(locale)
 
 /**
- * Pestaña Progreso (C6) ya calculada.
+ * Pestaña Progreso (C6) ya calculada (marcos Android 02.2 y 08.2 del Figma del 2026-11-28).
  *
  * @param totalImprovement «414» = suma de las mejoras (`current − first`) de todos los ejercicios, sin signo.
  * @param unit la de las marcas (la de la petición).
- * @param rows una por ejercicio con marca, en orden de catálogo.
+ * @param sections una por disciplina con marcas (PowerHIT, CrossHIT), cada una con sus ejercicios en orden de catálogo.
+ * @param showGoals leyenda «Objetivo» y columna Objetivo en cada tarjeta («-» sin objetivo). Siempre en mi perfil (02.2);
+ *   en el de otro, solo si tiene algún objetivo (08.2 lo dibuja sin ellos).
  */
-data class ProgressUi(val totalImprovement: String, val unit: WeightUnit, val rows: List<ProgressRowUi>)
+data class ProgressUi(
+    val totalImprovement: String,
+    val unit: WeightUnit,
+    val sections: List<ProgressSectionUi>,
+    val showGoals: Boolean,
+) {
+    val rows: List<ProgressRowUi> get() = sections.flatMap { it.rows }
+}
+
+/** Rótulo de disciplina y sus tarjetas de ejercicio. */
+data class ProgressSectionUi(val sport: Sport, val rows: List<ProgressRowUi>)
 
 /**
- * Una fila de Progreso: la mejora, la primera marca y la de hoy (se formatean al pintar con `formatWeight` /
+ * Una tarjeta de Progreso: la mejora, la primera marca, la de hoy y el objetivo (se formatean al pintar con
  * `hitWeightLabel`) y la barra como fracciones de la escala común: negro de 0 a [startFraction], rojo de ahí a
- * [currentFraction] y gris hasta el final.
+ * [currentFraction], gris hasta el final y la marca del objetivo en [goalFraction] (`null` sin objetivo).
+ *
+ * @param goalReached `current ≥ goal`: la columna Objetivo va en verde con el check (02.2, Press banca).
  */
 data class ProgressRowUi(
     val exercise: ExerciseId,
@@ -220,33 +234,49 @@ data class ProgressRowUi(
     val today: Weight,
     val startFraction: Float,
     val currentFraction: Float,
+    val goal: Weight? = null,
+    val goalFraction: Float? = null,
+    val goalReached: Boolean = false,
 )
 
 /**
  * Progreso (C6) desde `GET /v2/users/{id}/progress`. Mejora de un ejercicio = `current − first` (D13: `current` es la
- * mejor marca, nunca menor que la primera; si lo fuera, 0). Escala de las barras común a todas las filas (en el Figma
- * todas usan la misma, ≈300 kg; Q12): la mayor marca actual × 1,1 redondeada hacia arriba a la decena.
+ * mejor marca, nunca menor que la primera; si lo fuera, 0). Escala de las barras común a todas las tarjetas (en el
+ * Figma todas usan la misma, ≈297 kg = la mayor marca × 1,1; Q12): la mayor marca actual × 1,1 redondeada hacia arriba
+ * a la decena, o el mayor objetivo redondeado igual si queda más allá, para que su marca no se salga de la barra.
  */
-fun progressUi(items: List<ExerciseProgress>, locale: Locale): ProgressUi {
+fun progressUi(items: List<ExerciseProgress>, locale: Locale, own: Boolean = true): ProgressUi {
     val sorted = items.sortedBy { it.exercise.ordinal }
     val unit = sorted.firstOrNull()?.current?.total?.unit ?: WeightUnit.Kg
     val maxCurrent = sorted.maxOfOrNull { it.current.total.value } ?: 0.0
-    val scale = (ceil(maxCurrent * PROGRESS_SCALE_FACTOR / PROGRESS_SCALE_STEP) * PROGRESS_SCALE_STEP).takeIf { it > 0 } ?: 1.0
+    val maxGoal = sorted.mapNotNull { it.goal?.value }.maxOrNull() ?: 0.0
+    val scale = maxOf(roundUpToStep(maxCurrent * PROGRESS_SCALE_FACTOR), roundUpToStep(maxGoal)).takeIf { it > 0 } ?: 1.0
     val improvements = sorted.map { round2((it.current.total.value - it.first.total.value).coerceAtLeast(0.0)) }
     val rows = sorted.mapIndexed { index, item ->
         val first = item.first.total.value
         val current = item.current.total.value.coerceAtLeast(first)
-        ProgressRowUi(
+        item to ProgressRowUi(
             exercise = item.exercise,
             improvement = Weight(improvements[index], item.current.total.unit),
             start = item.first.total,
             today = item.current.total,
-            startFraction = (first / scale).toFloat().coerceIn(0f, 1f),
-            currentFraction = (current / scale).toFloat().coerceIn(0f, 1f),
+            startFraction = fraction(first, scale),
+            currentFraction = fraction(current, scale),
+            goal = item.goal,
+            goalFraction = item.goal?.let { fraction(it.value, scale) },
+            goalReached = item.goal?.let { item.current.total.value >= it.value } ?: false,
         )
     }
-    return ProgressUi(formatWeightValue(round2(improvements.sum()), locale), unit, rows)
+    val sections = Sport.entries.mapNotNull { sport ->
+        rows.filter { it.first.sport == sport }.map { it.second }.takeIf { it.isNotEmpty() }?.let { ProgressSectionUi(sport, it) }
+    }
+    val showGoals = own || sorted.any { it.goal != null }
+    return ProgressUi(formatWeightValue(round2(improvements.sum()), locale), unit, sections, showGoals)
 }
+
+private fun roundUpToStep(value: Double): Double = ceil(value / PROGRESS_SCALE_STEP) * PROGRESS_SCALE_STEP
+
+private fun fraction(value: Double, scale: Double): Float = (value / scale).toFloat().coerceIn(0f, 1f)
 
 /** Las marcas llegan con 2 decimales: las sumas se dejan en 2 para no arrastrar errores de coma flotante. */
 private fun round2(value: Double): Double = (value * 100).roundToLong() / 100.0

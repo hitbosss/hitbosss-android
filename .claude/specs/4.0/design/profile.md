@@ -262,24 +262,30 @@ Datos (`HitSummary` de `GET /v2/users/{id}/hits`): `videoUrl` (fotograma), `stat
 `beaten` → «Superado»), `total`, `exercise`, fecha = `performedAt` (D5: fecha de grabación; a confirmar Q11),
 `isHidden` (ver H5).
 
-### C6 — Progreso (`HbImprovementCard` + `HbProgressRow`)
+### C6 — Progreso (`HbImprovementCard` + `HbProgressCard`)
 
-> **Figma del 2026-11-28 (F15.32)**: los marcos Android 02.2 y 08.2 dibujan otra lista (rótulos de disciplina, una
-> tarjeta por ejercicio con la mejora en rojo de marca, la marca del objetivo en la barra y una caja Inicio · Actual ·
-> Objetivo). No está construida: pendiente de diseño y de datos de objetivo (H9, Q12). Lo de abajo es lo construido.
+> **Construida en F15.46** con el Figma del 2026-11-28 (marcos Android 02.2 y 08.2) y `goal` del API (F6.21). Lo de
+> la 3.x/F6.2b (una tarjeta con filas, mejora en verde, «… al empezar» / «… hoy») queda sustituido.
 
-- Tarjeta «MEJORA TOTAL DESDE TU PRIMER HIT» (ajeno: «… SU PRIMER HIT»): «+414» (display, rojo de marca) +
-  «kg entre todos los ejercicios» (Body gris).
-- Leyenda: punto negro «AL EMPEZAR» · punto rojo «TU MEJORA» (ajeno: «SU MEJORA») · punto gris claro «OBJETIVO».
-- Tarjeta con una fila por ejercicio (≈93 de alto, divisores):
-  - Nombre (Body M semibold) y a la derecha la mejora «+77,5 KG» (condensado negrita, **verde success**).
-  - Barra ≈8: **negro** de 0 al peso inicial, **rojo** del inicial al actual, **gris claro** hasta el final («Objetivo»).
-  - Debajo: «150 KG AL EMPEZAR» (Label S gris) a la izquierda y «227,5 KG HOY» (Label S negrita negra) a la derecha.
-- Escala de la barra: en el Figma **todas las filas usan la misma escala (≈300 kg)**: 150/300 = 50 %, 115/300 = 38 %,
-  195/300 = 65 %. No es un objetivo por ejercicio. Q12.
-- Orden: catálogo; solo ejercicios con marca (Muscle-up no sale).
+- Tarjeta «MEJORA TOTAL DESDE TU PRIMER HIT» (ajeno: «… SU PRIMER HIT»): «+414» (Figure/XL/ExtraBold, rojo de marca) +
+  «kg entre todos los ejercicios» (Body/M, `content/secondary`).
+- Leyenda (gap 16): cuadro negro «AL EMPEZAR» · cuadro rojo «TU MEJORA» (ajeno: «SU MEJORA») · raya 2 × 10
+  `content/primary` «OBJETIVO». En el ajeno sin ningún objetivo, sin «Objetivo» (08.2).
+- Lista (gap 12): rótulo de disciplina (Label/S/SemiBold `content/secondary`; 12 más por encima desde la segunda) y una
+  tarjeta por ejercicio (`bg/surface`, borde `border/strong`, radio 16, sombra Raised, padding 16, gap 14):
+  - Nombre (Body/M/SemiBold) y a la derecha la mejora «+77,5 KG» (Saira Bold 20, **rojo de marca**).
+  - Barra 8 (radio 4): **negro** de 0 al inicio, **rojo** del inicio al actual, `bg/muted` hasta el final, y la
+    **marca del objetivo** (2 × 16, `content/primary`, sobresale 4) en el objetivo. Sin objetivo, sin marca.
+  - Caja (borde `border/strong` al 60 %, radio 10) Inicio · Actual · Objetivo: etiqueta Label/S `content/secondary`,
+    valor Label/S/SemiBold (Actual en Body/M/SemiBold). Sin objetivo: «-» en `content/secondary`. **Cumplido**
+    (`current ≥ target`): etiqueta y valor en `content/success` con `check_circle` 16. En el ajeno sin objetivos, solo
+    Inicio · Actual (08.2).
+- Escala de la barra común a todas las tarjetas (Q12): la mayor marca actual × 1,1 a la decena (el .fig: ≈297 kg), o el
+  mayor objetivo a la decena si queda más allá.
+- Orden: por disciplina y, dentro, catálogo; solo ejercicios con marca (Muscle-up no sale). StreetHIT no existe (B3).
 
-Datos: `GET /v2/users/{id}/progress` → `items[]` `{exercise, sport, first{total,date}, current{total,date}}`.
+Datos: `GET /v2/users/{id}/progress` → `items[]` `{exercise, sport, first{total,date}, current{total,date}, goal}`
+(`goal: {target} | null`, API F6.21, público también en el ajeno).
 Mejora = `current − first`; «+414» = suma de mejoras (la app). D13: `current` = **mejor** marca hasta hoy, no la
 última. Propio: incluye entrenamientos sin vídeo (`strength_log`) y Hits ocultos; ajeno: solo Hits publicados no
 ocultos.
@@ -1058,7 +1064,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | H6 | **Contadores por disciplina** de la hoja de filtro («8 Hits») | Dos peticiones `sport=…&limit=1` (leer `total`), o que backend devuelva contadores por deporte/estado |
 | H7 | **Filtro multiselección** de disciplinas frente a `sport` de un solo valor | Con 2 deportes basta: una marcada → `sport=`; ninguna o las dos → sin `sport` |
 | H8 | **Cara a cara**: totales HP calculables (suma de `hitPoints`), puestos no (H2) | Sin puestos hasta H2 |
-| H9 | **«Objetivo»** de la barra de progreso: `/progress` no lo trae | Si es el objetivo de Métricas: v1 `GET metrics/strength/{exercise}/goal` (solo del usuario de la sesión; del rival no hay). Si es solo la escala, nada (Q12) |
+| H9 | **Resuelto (F15.46)**: `/progress` trae `goal` por ejercicio (API F6.21). Histórico: **«Objetivo»** de la barra de progreso: `/progress` no lo trae | Si es el objetivo de Métricas: v1 `GET metrics/strength/{exercise}/goal` (solo del usuario de la sesión; del rival no hay). Si es solo la escala, nada (Q12) |
 | H10 | Vídeo de compartir: «de N» participantes no está en `HitDetail` | `GET /v2/ranking/{sport}/summary` (sin filtros) o añadir `rankingTotal` a `HitDetail` |
 | H11 | Vídeo de compartir: «NUEVO RÉCORD» frente a «SUPERAS TU RÉCORD · +5 KG» | Solo hay `improvement`/`previousPosition`; la regla de «NUEVO RÉCORD» no está definida (Q35) |
 | H12 | Nombre del rival («JORGE», «Cuando Jorge suba…»): v2 no da nombre (P10, sin `fullname`) | Usar `username` (Q14) |
@@ -1084,7 +1090,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | Q9 | Altura y unidades en **imperial** (`in`/`lbs`): no dibujado | C1, C8 | «5'11"» / «LBS» |
 | Q10 | **Total acumulado y subtotales**: el Figma suma PowerHIT = sentadilla + banca + peso muerto (excluye el sumo: 625) en kilos, pero suma los 4 en HP (6.790); el tutorial dice «la suma del peso de todos tus Hits que compiten en el ranking» (incluiría el sumo). ¿Regla? ¿Y si falta un ejercicio para el total oficial? | Flujo 01 r0c0/r1c0; Tutorial 02 r0c0 | Total = suma de todos los `bests` (kg y HP con la misma regla); subtotal de disciplina = suma de sus `bests` |
 | Q11 | Fecha de la miniatura: ¿`performedAt` (grabación) o `publishedAt`? | Flujo 01 r1c1 | `performedAt` |
-| Q12 | **«Objetivo»** en la barra de progreso: ¿es el objetivo de fuerza de Métricas o la escala? En el mock todas las barras usan la misma escala (≈300 kg). Para el rival no hay objetivos accesibles | Flujo 02 r0c1/r1c1; Flujo 07 r0c1 | Escala común = mayor `current` × 1,1 redondeado; quitar «Objetivo» de la leyenda si no es un dato |
+| Q12 | **Resuelta (F15.46)**: es el objetivo de fuerza por ejercicio (marca en la barra y columna Objetivo); la escala es común (mayor marca × 1,1). Histórico: **«Objetivo»** en la barra de progreso: ¿es el objetivo de fuerza de Métricas o la escala? En el mock todas las barras usan la misma escala (≈300 kg). Para el rival no hay objetivos accesibles | Flujo 02 r0c1/r1c1; Flujo 07 r0c1 | Escala común = mayor `current` × 1,1 redondeado; quitar «Objetivo» de la leyenda si no es un dato |
 | Q13 | Cara a cara con ejercicios que solo tiene uno de los dos: ¿se listan?, ¿cuentan como gana/pierde? | Flujo 06 r1c1 | Se listan con «—»; no cuentan |
 | Q14 | Nombre corto del rival («JORGE»): el API no da nombre | Flujo 06 r1c1, r0c2 | `username` |
 | Q15 | Toasts dibujados **arriba** en flujos marcados Android; la ficha DS dice Android = snackbar **abajo** con firma slash | Flujo 03 r0c2/r2c1; Flujo 09 r0c2; DS Toast r0c0 | Seguir la ficha DS (abajo) |

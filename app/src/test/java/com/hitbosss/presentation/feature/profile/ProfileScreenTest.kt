@@ -270,7 +270,15 @@ class ProfileScreenTest {
         show(loaded.copy(tab = ProfileTab.Progress, progress = ProgressContent.Loaded(ProfileFixtures.progressItems)))
 
         compose.onNodeWithText("+315").assertExists()
-        compose.onNodeWithContentDescription("Sentadilla: 150 kg al empezar, 227,5 kg hoy, mejora de 77,5 kg").assertExists()
+        compose.onNodeWithText("POWERHIT").assertExists()
+        compose.onNodeWithText("CROSSHIT").assertExists()
+        compose.onNodeWithText("OBJETIVO").assertExists()
+        compose.onNodeWithContentDescription("Sentadilla: inicio 150 kg, actual 227,5 kg, mejora de 77,5 kg, objetivo 260 kg")
+            .assertExists()
+        compose.onNodeWithContentDescription(
+            "Press de banca: inicio 115 kg, actual 140 kg, mejora de 25 kg, objetivo 130 kg cumplido",
+        ).assertExists()
+        compose.onNodeWithContentDescription("Peso muerto sumo: inicio 185 kg, actual 242,5 kg, mejora de 57,5 kg").assertExists()
     }
 
     // Paginación de Superados con el ViewModel de verdad (A21): sin bucle si una página falla.

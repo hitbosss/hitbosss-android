@@ -116,21 +116,26 @@ internal object ProfileFixtures {
         hit(13, ExerciseId.Deadlift, 250.0, 1_778_500_800, HitRankStatus.Beaten, videoUrl = videoUrl),
     )
 
-    fun progress(exercise: ExerciseId, first: Double, current: Double) = ExerciseProgress(
-        exercise = exercise,
-        sport = checkNotNull(exercise.sport),
-        first = ProgressPoint(Weight(first, WeightUnit.Kg), 1_760_000_000),
-        current = ProgressPoint(Weight(current, WeightUnit.Kg), 1_785_000_000),
+    fun progress(exercise: ExerciseId, first: Double, current: Double, goal: Double? = null, unit: WeightUnit = WeightUnit.Kg) =
+        ExerciseProgress(
+            exercise = exercise,
+            sport = checkNotNull(exercise.sport),
+            first = ProgressPoint(Weight(first, unit), 1_760_000_000),
+            current = ProgressPoint(Weight(current, unit), 1_785_000_000),
+            goal = goal?.let { Weight(it, unit) },
+        )
+
+    /** «Mi progreso» del Figma (02.2) sin StreetHIT: objetivo cumplido en Press banca, sin objetivo en Sumo y Clean. */
+    val progressItems = listOf(
+        progress(ExerciseId.Squat, 150.0, 227.5, goal = 260.0),
+        progress(ExerciseId.BenchPress, 115.0, 140.0, goal = 130.0),
+        progress(ExerciseId.Deadlift, 195.0, 270.0, goal = 290.0),
+        progress(ExerciseId.SumoDeadlift, 185.0, 242.5),
+        progress(ExerciseId.Snatch, 72.5, 100.0, goal = 120.0),
+        progress(ExerciseId.Clean, 100.0, 132.5),
+        progress(ExerciseId.CleanAndJerk, 95.0, 115.0, goal = 130.0),
     )
 
-    /** «Mi progreso» del Figma (PRF-02.1) sin StreetHIT. */
-    val progressItems = listOf(
-        progress(ExerciseId.Squat, 150.0, 227.5),
-        progress(ExerciseId.BenchPress, 115.0, 140.0),
-        progress(ExerciseId.Deadlift, 195.0, 270.0),
-        progress(ExerciseId.SumoDeadlift, 185.0, 242.5),
-        progress(ExerciseId.Snatch, 72.5, 100.0),
-        progress(ExerciseId.Clean, 100.0, 132.5),
-        progress(ExerciseId.CleanAndJerk, 95.0, 115.0),
-    )
+    /** El mismo progreso sin objetivos (08.2, el de otro competidor tal como lo dibuja el Figma). */
+    val progressItemsWithoutGoals = progressItems.map { it.copy(goal = null) }
 }

@@ -114,9 +114,15 @@ class ProfileContractTest {
         val items = json.decodeFromString<ProgressResponseDto>(OpenApiFixtures.read("getUserProgress.200.json")).toDomain()
         assertEquals(
             listOf(
-                ExerciseProgress(ExerciseId.Squat, Sport.Powerlifting, ProgressPoint(Weight(100.0, kg), 1_690_000_000), ProgressPoint(Weight(152.5, kg), 1_700_000_000)),
+                ExerciseProgress(
+                    ExerciseId.Squat, Sport.Powerlifting, ProgressPoint(Weight(100.0, kg), 1_690_000_000),
+                    ProgressPoint(Weight(152.5, kg), 1_700_000_000), goal = Weight(160.0, kg),
+                ),
                 ExerciseProgress(ExerciseId.BenchPress, Sport.Powerlifting, ProgressPoint(Weight(80.0, kg), 1_690_500_000), ProgressPoint(Weight(105.0, kg), 1_699_100_250)),
-                ExerciseProgress(ExerciseId.Deadlift, Sport.Powerlifting, ProgressPoint(Weight(140.0, kg), 1_690_000_000), ProgressPoint(Weight(190.0, kg), 1_699_500_350)),
+                ExerciseProgress(
+                    ExerciseId.Deadlift, Sport.Powerlifting, ProgressPoint(Weight(140.0, kg), 1_690_000_000),
+                    ProgressPoint(Weight(190.0, kg), 1_699_500_350), goal = Weight(180.0, kg),
+                ),
             ),
             items,
         )
@@ -124,6 +130,19 @@ class ProfileContractTest {
         assertTrue(json.decodeFromString<ProgressResponseDto>("""{"items":[]}""").toDomain().isEmpty())
         val unknown = OpenApiFixtures.read("getUserProgress.200.json").replaceFirst("\"exercise\": \"squat\"", "\"exercise\": \"pullUp\"")
         assertEquals(listOf(ExerciseId.BenchPress, ExerciseId.Deadlift), json.decodeFromString<ProgressResponseDto>(unknown).toDomain().map { it.exercise })
+    }
+
+    @Test
+    fun `progreso sin goal (API anterior) o con un objetivo en otra unidad sale sin objetivo`() {
+        val old = """{"items":[{"exercise":"squat","sport":"powerlifting","first":{"total":{"value":100,"unit":"kg"},"date":1},""" +
+            """"current":{"total":{"value":150,"unit":"kg"},"date":2}}]}"""
+        assertNull(json.decodeFromString<ProgressResponseDto>(old).toDomain().single().goal)
+        val otherUnit = OpenApiFixtures.read("getUserProgress.200.json")
+            .replaceFirst("\"value\": 160,\n          \"unit\": \"kg\"", "\"value\": 160,\n          \"unit\": \"lbs\"")
+        assertNull(json.decodeFromString<ProgressResponseDto>(otherUnit).toDomain().first().goal)
+        val lbs = """{"items":[{"exercise":"squat","sport":"powerlifting","first":{"total":{"value":220,"unit":"lbs"},"date":1},""" +
+            """"current":{"total":{"value":330.7,"unit":"lbs"},"date":2},"goal":{"target":{"value":352.74,"unit":"lbs"}}}]}"""
+        assertEquals(Weight(352.74, WeightUnit.Lbs), json.decodeFromString<ProgressResponseDto>(lbs).toDomain().single().goal)
     }
 
     @Test

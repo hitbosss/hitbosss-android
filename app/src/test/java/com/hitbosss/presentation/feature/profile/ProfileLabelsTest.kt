@@ -11,7 +11,9 @@ import com.hitbosss.presentation.designsystem.components.HbDiscipline
 import com.hitbosss.presentation.designsystem.components.HbDisciplineShare
 import com.hitbosss.presentation.designsystem.components.HbStatsUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
 import java.util.Locale
@@ -157,6 +159,70 @@ class ProfileLabelsTest {
         assertEquals(0.5f, squat.startFraction, 0.001f)
         assertEquals(227.5f / 300f, squat.currentFraction, 0.001f)
         assertEquals(0.9f, ui.rows.first { it.exercise == ExerciseId.Deadlift }.currentFraction, 0.001f)
+    }
+
+    @Test
+    fun `el progreso va por disciplina y cada tarjeta lleva su objetivo, cumplido o no`() {
+        val ui = progressUi(ProfileFixtures.progressItems.shuffled(java.util.Random(1)), es)
+
+        assertEquals(listOf(Sport.Powerlifting, Sport.Crossfit), ui.sections.map { it.sport })
+        assertEquals(
+            listOf(ExerciseId.Squat, ExerciseId.BenchPress, ExerciseId.Deadlift, ExerciseId.SumoDeadlift),
+            ui.sections.first().rows.map { it.exercise },
+        )
+        assertTrue(ui.showGoals)
+        val squat = ui.rows.first { it.exercise == ExerciseId.Squat }
+        assertEquals(Weight(260.0, WeightUnit.Kg), squat.goal)
+        assertEquals(260f / 300f, squat.goalFraction!!, 0.001f)
+        assertFalse(squat.goalReached)
+        // Press banca: 140 ≥ 130 → cumplido; la marca se queda en el objetivo, dentro del rojo.
+        val bench = ui.rows.first { it.exercise == ExerciseId.BenchPress }
+        assertTrue(bench.goalReached)
+        assertEquals(130f / 300f, bench.goalFraction!!, 0.001f)
+        // Sin objetivo: ni marca ni cumplido.
+        val sumo = ui.rows.first { it.exercise == ExerciseId.SumoDeadlift }
+        assertNull(sumo.goal)
+        assertNull(sumo.goalFraction)
+        assertFalse(sumo.goalReached)
+    }
+
+    @Test
+    fun `un objetivo igual a la marca actual esta cumplido`() {
+        val row = progressUi(listOf(ProfileFixtures.progress(ExerciseId.Squat, 100.0, 150.0, goal = 150.0)), es).rows.single()
+        assertTrue(row.goalReached)
+    }
+
+    @Test
+    fun `un objetivo mas alla de la escala la amplia para que su marca no se salga`() {
+        // 150 × 1,1 = 165 → 170; el objetivo 400 manda: escala 400.
+        val row = progressUi(listOf(ProfileFixtures.progress(ExerciseId.Squat, 100.0, 150.0, goal = 400.0)), es).rows.single()
+        assertEquals(1f, row.goalFraction!!, 0.001f)
+        assertEquals(150f / 400f, row.currentFraction, 0.001f)
+    }
+
+    @Test
+    fun `en imperial la escala, el objetivo y la mejora van en lbs`() {
+        val items = listOf(
+            ProfileFixtures.progress(ExerciseId.Squat, 330.69, 501.55, goal = 573.2, unit = WeightUnit.Lbs),
+            ProfileFixtures.progress(ExerciseId.Snatch, 159.84, 220.46, goal = 200.0, unit = WeightUnit.Lbs),
+        )
+        val ui = progressUi(items, es)
+
+        assertEquals(WeightUnit.Lbs, ui.unit)
+        assertEquals("231,48", ui.totalImprovement)
+        val squat = ui.rows.first()
+        assertEquals(Weight(170.86, WeightUnit.Lbs), squat.improvement)
+        // 501,55 × 1,1 = 551,7 → 560; el objetivo 573,2 → 580 manda.
+        assertEquals(573.2f / 580f, squat.goalFraction!!, 0.001f)
+        assertFalse(squat.goalReached)
+        assertTrue(ui.rows.last().goalReached)
+    }
+
+    @Test
+    fun `en el perfil de otro sin objetivos no hay columna Objetivo, y con alguno si`() {
+        assertFalse(progressUi(ProfileFixtures.progressItemsWithoutGoals, es, own = false).showGoals)
+        assertTrue(progressUi(ProfileFixtures.progressItems, es, own = false).showGoals)
+        assertTrue(progressUi(ProfileFixtures.progressItemsWithoutGoals, es, own = true).showGoals)
     }
 
     @Test
