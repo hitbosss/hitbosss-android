@@ -100,35 +100,46 @@ object Routes {
      * Subir Hit (upload.md UPL-09.1), a pantalla completa desde el FAB de Ranking. [exercise]: `apiName` del ejercicio
      * con el que se abre (el del Ranking). Desde «Convertir en Hit» de un registro de Progreso › Fuerza (MTS-20.2,
      * Ranking F13) llega además su desglose: [unit] (`WeightUnit.apiName`), [bar] y [plates] como texto
-     * (`Double.toString`); sin ellos, Subir Hit pide el del último Hit.
+     * (`Double.toString`) y su [trainingId] (el Hit lo sustituye al publicarse, UPL-13.1); sin ellos, Subir Hit pide el
+     * del último Hit.
      */
     @Serializable data class UploadHit(
         val exercise: String,
         val unit: String? = null,
         val bar: String? = null,
         val plates: String? = null,
+        val trainingId: Long? = null,
     ) {
         companion object {
             const val UNIT = "unit"
             const val BAR = "bar"
             const val PLATES = "plates"
+            const val TRAINING_ID = "trainingId"
         }
     }
 
     /**
      * Grabar el Hit en dos pasos (upload.md UPL-09.3–09.5) con lo elegido en Subir Hit: [exercise] (`apiName`), [unit]
      * (`WeightUnit.apiName`, la del desglose) y el desglose, [bar] y [plates], como texto (`Double.toString`: las rutas
-     * tipadas de navigation 2.8 no llevan `Double`). El ViewModel los lee por su nombre.
+     * tipadas de navigation 2.8 no llevan `Double`). [trainingId]: el registro que se convierte en Hit (UPL-13.1), va al
+     * pendiente. El ViewModel los lee por su nombre.
      */
-    @Serializable data class RecordHit(val exercise: String, val unit: String, val bar: String, val plates: String) {
-        constructor(exercise: String, unit: String, bar: Double, plates: Double) :
-            this(exercise, unit, bar.toString(), plates.toString())
+    @Serializable data class RecordHit(
+        val exercise: String,
+        val unit: String,
+        val bar: String,
+        val plates: String,
+        val trainingId: Long? = null,
+    ) {
+        constructor(exercise: String, unit: String, bar: Double, plates: Double, trainingId: Long? = null) :
+            this(exercise, unit, bar.toString(), plates.toString(), trainingId)
 
         companion object {
             const val EXERCISE = "exercise"
             const val UNIT = "unit"
             const val BAR = "bar"
             const val PLATES = "plates"
+            const val TRAINING_ID = "trainingId"
         }
     }
 

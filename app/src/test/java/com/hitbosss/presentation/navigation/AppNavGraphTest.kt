@@ -272,12 +272,17 @@ class AppNavGraphTest {
         }
         nav.navigate(Routes.StrengthEvolution("benchPress"))
         assertEquals("benchPress", nav.currentBackStackEntry!!.arguments!!.getString(Routes.StrengthEvolution.EXERCISE))
-        nav.navigate(Routes.UploadHit("squat", unit = "kg", bar = "20.0", plates = "160.0"))
+        nav.navigate(Routes.UploadHit("squat", unit = "kg", bar = "20.0", plates = "160.0", trainingId = 31))
         nav.currentBackStackEntry!!.arguments!!.let { args ->
             assertEquals("kg", args.getString(Routes.UploadHit.UNIT))
             assertEquals("20.0", args.getString(Routes.UploadHit.BAR))
             assertEquals("160.0", args.getString(Routes.UploadHit.PLATES))
+            assertEquals(31L, args.getLong(Routes.UploadHit.TRAINING_ID))
         }
+        nav.navigate(Routes.RecordHit("squat", "kg", bar = 20.0, plates = 160.0, trainingId = 31))
+        assertEquals(31L, nav.currentBackStackEntry!!.arguments!!.getLong(Routes.RecordHit.TRAINING_ID))
+        nav.navigate(Routes.RecordHit("squat", "kg", bar = 20.0, plates = 160.0))
+        assertEquals(-1L, nav.currentBackStackEntry!!.arguments!!.getLong(Routes.RecordHit.TRAINING_ID, -1L))
         nav.navigate(Routes.ExerciseTutorial("snatch"))
         assertEquals("snatch", nav.currentBackStackEntry!!.arguments!!.getString("apiKey"))
         nav.navigate(Routes.RulesBlock("Errors"))

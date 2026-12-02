@@ -958,7 +958,8 @@ publicado, D24).
   se vincula al registro existente (record_id): al subirlo no se duplica el punto en la gráfica, el registro pasa a
   ser Hit.» · Producto «Hit = registro + vídeo. Convertir un registro en Hit es el camino al ranking oficial.» ·
   «Tras grabar y subir el vídeo, sigue el flujo normal de Grabar Hit y verificación.»
-- **Datos**: `trainingId` se guarda en el `PendingHit`; el API v2 no lo admite (Huecos H8).
+- **Datos**: `trainingId` (el id del registro que devolvió el API) se guarda en el `PendingHit` y va en
+  `POST /v2/hits` (F6.7; F15.47); el servidor borra el registro al publicar el Hit (Huecos H8, resuelto).
 
 ---
 
@@ -1027,7 +1028,7 @@ publicado, D24).
 | H5 | Modal sin marca personal y notificación «Puesto #9» | `position` = `null` si el Hit no es el que cuenta (D4) | Definir qué se pinta («Puesto —» o sin columna; notificación «Hit publicado» sin puesto) |
 | H6 | «Editar» el registro recién guardado y «Convertir en Hit» con `record_id` | `POST /metrics/strength/{exercise}/trainings` responde `{success:true}` sin id | Responder `201 {id, weight, performedAt}` (cambio v1 declarado en `v1-expected-changes.json`) |
 | H7 | Editar registro: cambiar **ejercicio** y desglose | `PATCH /metrics/strength/trainings/{id}` solo `weight` + `performedAt`; el servidor guarda solo el total (D19) | Cambio de ejercicio = borrar + crear, o ampliar el PATCH; desglose solo en local |
-| H8 | «El Hit se vincula al registro existente (record_id): no se duplica el punto» | `CreateHitRequest` no tiene `trainingId` | Añadir `trainingId?` a `POST /v2/hits` (el servidor borra/vincula el `strength_log` al publicar). Sin él: la app borra el entrenamiento tras publicar (no atómico) |
+| H8 | «El Hit se vincula al registro existente (record_id): no se duplica el punto» | **Resuelto** (F6.7): `CreateHitRequest.trainingId?` (entero ≥ 1); el servidor borra el registro al publicar, en la misma transacción. La app lo manda desde F15.47 | — |
 | H9 | Street Hit (peso corporal + lastre, Dominada/Muscle-up/Fondo) | Sin ejercicios ni tipos `bodyweight`/`ballast` (P11: «después») | Fuera de la 4.0.0 (P1) |
 | H10 | Errores de la subida en segundo plano con motivo | Los códigos llegan, pero el diseño no tiene dónde mostrarlos | Pre-comprobar peso corporal antes de grabar (`GET /v2/users/{miId}.weight == null` → aviso `USER_BODYWEIGHT_REQUIRED`, copy del contrato §1 «Añade tu peso» / «Necesitamos tu peso corporal para calcular los HitPoints de tu HIT.»); `lastErrorCode` en la fila de pendientes (P24) |
 | H11 | «PESO» en la revisión | Local | Hoja Comprobar peso con el vídeo local entero dentro del recorte (B55) |

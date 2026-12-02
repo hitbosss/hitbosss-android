@@ -179,6 +179,9 @@ class RecordHitViewModel @Inject constructor(
     private val unit = WeightUnit.fromApi(savedStateHandle.get<String>(Routes.RecordHit.UNIT)) ?: WeightUnit.Kg
     private val bar = savedStateHandle.get<String>(Routes.RecordHit.BAR)?.toDoubleOrNull() ?: 0.0
     private val plates = savedStateHandle.get<String>(Routes.RecordHit.PLATES)?.toDoubleOrNull() ?: 0.0
+
+    /** Registro que este Hit convierte en Hit (UPL-13.1): va al pendiente y de ahí a `POST /v2/hits`. */
+    private val trainingId = savedStateHandle.get<Long>(Routes.RecordHit.TRAINING_ID)?.takeIf { it > 0 }
     private val uid: String? = authRepository.currentUser()?.uid
 
     private val _state = MutableStateFlow(
@@ -372,6 +375,7 @@ class RecordHitViewModel @Inject constructor(
             ),
             performedAt = performedAt,
             segments = segments,
+            trainingId = trainingId,
             state = PendingHitState.Draft,
             createdAt = clock(),
         )

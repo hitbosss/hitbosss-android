@@ -129,7 +129,7 @@ class UploadHitViewModelTest {
         exercise: String? = "squat",
         metrics: FakeMetricsRepository = FakeMetricsRepository(),
         refresh: RefreshCoordinator = RefreshCoordinator(),
-        args: Map<String, String> = emptyMap(),
+        args: Map<String, Any?> = emptyMap(),
     ) = UploadHitViewModel(
         SavedStateHandle(mapOf(UploadHitViewModel.EXERCISE to exercise) + args),
         users,
@@ -554,6 +554,7 @@ class UploadHitViewModelTest {
         assertFalse(s.savingRecord)
         val record = s.savedRecord!!
         assertEquals(31L, record.trainingId)
+        assertFalse(record.idFromApi)
         assertEquals(RecordMark.NewBest(Weight(7.5, kg)), record.mark)
         assertEquals(Weight(160.0, kg), record.plates)
         assertEquals(Weight(20.0, kg), record.bar)
@@ -573,6 +574,7 @@ class UploadHitViewModelTest {
 
         assertEquals(1, metrics.evolutionCalls.size)
         assertEquals(42L, vm.state.value.savedRecord?.trainingId)
+        assertTrue(vm.state.value.savedRecord!!.idFromApi)
         assertEquals(RecordMark.First, vm.state.value.savedRecord?.mark)
     }
 
@@ -731,6 +733,133 @@ class UploadHitViewModelTest {
         assertEquals("160", s.plates)
         assertEquals("20", s.bar)
         assertTrue(s.canRecord)
+    }
+
+    // F15.47 — Convertir un registro en Hit manda su `trainingId` (UPL-13.1: no se duplica el punto)
+
+    /** El `trainingId` con el que «Grabar Hit» pasa a grabar. */
+    private suspend fun kotlinx.coroutines.test.TestScope.recordedTrainingId(vm: UploadHitViewModel): Long? {
+        var id: Long? = null
+        vm.events.test {
+            vm.onAction(UploadHitAction.Record)
+            advanceUntilIdle()
+            // Antes puede haber otros (el Toast de «Registro actualizado»).
+            var event = awaitItem()
+            while (event !is UploadHitEvent.Record) event = awaitItem()
+            id = event.trainingId
+        }
+        return id
+    }
+
+    @Test
+    fun `convertir en Hit el registro recien guardado lleva su id a la grabacion`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.ConvertRecordToHit)
+
+        assertEquals(42L, recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `editar el registro recien guardado sin convertirlo no lo enlaza (solo Convertir en Hit enlaza)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.EditRecord)
+        vm.onAction(UploadHitAction.ChangeRecordTotal("185"))
+        vm.onAction(UploadHitAction.SaveRecordEdit)
+        advanceUntilIdle()
+        // Vuelve a Subir Hit (UPL-12.2) sin la hoja.
+        assertNull(vm.state.value.sheet)
+        assertEquals(42L, metrics.updates.single().trainingId)
+
+        assertNull(recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `el id localizado en la evolucion (B19) sirve para Editar pero no para convertir en Hit`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply {
+            // El 201 sin id: B19 lo localiza en la evolución de después.
+            evolutions += Result.success(emptyList())
+            evolutions += Result.success(listOf(training(31, 180.0, at = System.currentTimeMillis() / 1000)))
+        }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        assertEquals(31L, vm.state.value.savedRecord?.trainingId)
+        assertFalse(vm.state.value.savedRecord!!.idFromApi)
+
+        vm.onAction(UploadHitAction.ConvertRecordToHit)
+
+        assertNull(recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `cerrar la hoja del registro sin convertirlo graba un Hit normal`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+
+        vm.onAction(UploadHitAction.CloseSheet)
+
+        assertNull(recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `cambiar de ejercicio tras convertir graba un Hit normal (el API no admite otro ejercicio)`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.ConvertRecordToHit)
+
+        vm.onAction(UploadHitAction.SelectExercise(ExerciseId.Deadlift))
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.SelectExercise(ExerciseId.Squat))
+        advanceUntilIdle()
+        vm.type(WeightField.Plates, "160")
+
+        assertNull(recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `guardar otro registro tras convertir el primero deja de enlazarlo`() = runTest(dispatcher) {
+        val metrics = FakeMetricsRepository().apply { createResult = Result.success(42L) }
+        val vm = withFigmaWeights(metrics)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.ConvertRecordToHit)
+
+        metrics.createResult = Result.success(43L)
+        vm.onAction(UploadHitAction.SaveAsRecord)
+        advanceUntilIdle()
+        vm.onAction(UploadHitAction.CloseSheet)
+
+        assertNull(recordedTrainingId(vm))
+    }
+
+    @Test
+    fun `desde convertir en Hit de Progreso el id del registro llega en la ruta y va a la grabacion`() = runTest(dispatcher) {
+        val args = mapOf(
+            Routes.UploadHit.UNIT to "kg",
+            Routes.UploadHit.BAR to "20.0",
+            Routes.UploadHit.PLATES to "162.5",
+            Routes.UploadHit.TRAINING_ID to 77L,
+        )
+        val vm = viewModel(exercise = "deadlift", args = args)
+        advanceUntilIdle()
+
+        assertEquals(77L, recordedTrainingId(vm))
+
+        vm.onAction(UploadHitAction.SelectExercise(ExerciseId.Squat))
+        advanceUntilIdle()
+        vm.type(WeightField.Plates, "160")
+        assertNull(recordedTrainingId(vm))
     }
 
     @Test

@@ -67,7 +67,13 @@ class RecordHitViewModelTest {
         override fun signOut() = Unit
     }
 
-    private fun viewModel(uid: String? = UID, unit: String = "kg", bar: Double = 20.0, plates: Double = 160.0) =
+    private fun viewModel(
+        uid: String? = UID,
+        unit: String = "kg",
+        bar: Double = 20.0,
+        plates: Double = 160.0,
+        trainingId: Long? = null,
+    ) =
         RecordHitViewModel(
             SavedStateHandle(
                 mapOf(
@@ -75,7 +81,7 @@ class RecordHitViewModelTest {
                     Routes.RecordHit.UNIT to unit,
                     Routes.RecordHit.BAR to bar.toString(),
                     Routes.RecordHit.PLATES to plates.toString(),
-                ),
+                ) + listOfNotNull(trainingId?.let { Routes.RecordHit.TRAINING_ID to it }),
             ),
             store,
             Session(uid),
@@ -350,12 +356,31 @@ class RecordHitViewModelTest {
                 assertEquals(listOf(PendingLoad("bar", 20.0), PendingLoad("plates", 160.0)), hit.load)
                 assertEquals(NOW, hit.performedAt)
                 assertEquals(PendingSegments(weighInStart = 0.0, weighInEnd = 2.5, liftStart = 2.5), hit.segments)
+                // Un Hit normal no sustituye a ningún registro.
+                assertNull(hit.trainingId)
                 // El vídeo está ya en el almacén (se movió, no se copió).
                 assertEquals(store.videoFile(recorded.clientHitId), recorded.video)
                 assertTrue(recorded.video.exists())
                 assertFalse(file.exists())
             }
         }
+
+    @Test
+    fun `al convertir un registro en Hit su trainingId queda en el pendiente (UPL-13-1)`() = runTest(dispatcher) {
+        val vm = viewModel(trainingId = 31)
+        vm.onAction(granted())
+        vm.events.test {
+            val file = startRecording(vm)
+            vm.onAction(RecordHitAction.RecordingProgress(seconds(2.0)))
+            vm.onAction(RecordHitAction.RecordButton)
+            vm.onAction(RecordHitAction.RecordButton)
+            awaitItem()
+            vm.onAction(RecordHitAction.RecordingFinalized(file, seconds(3.0)))
+            advanceUntilIdle()
+            val hit = store.get((awaitItem() as RecordHitEvent.Recorded).clientHitId)!!
+            assertEquals(31L, hit.trainingId)
+        }
+    }
 
     @Test
     fun `en libras guarda la unidad imperial`() = runTest(dispatcher) {

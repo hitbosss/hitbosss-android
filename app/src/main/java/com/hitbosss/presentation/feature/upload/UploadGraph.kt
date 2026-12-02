@@ -17,8 +17,8 @@ import com.hitbosss.presentation.navigation.navigateToTab
 /**
  * Subir Hit (UPL-09.1): pantalla completa sin barra que entra desde abajo (upload.md: «propuesta: deslizar desde
  * abajo») y sale hacia abajo al cerrar. «Grabar Hit» → la grabación en dos pasos ([Routes.RecordHit], con el ejercicio,
- * la unidad y el desglose) y, con el borrador guardado, «Revisar Hit» ([Routes.ReviewHit]; la grabación sale de la pila:
- * atrás desde la revisión vuelve a Subir Hit). «Publicar Hit» vuelve al Ranking (UPL-09.7) quitando Subir Hit, la
+ * la unidad, el desglose y, si convierte un registro, su `trainingId`) y, con el borrador guardado, «Revisar Hit»
+ * ([Routes.ReviewHit]; la grabación sale de la pila: atrás desde la revisión vuelve a Subir Hit). «Publicar Hit» vuelve al Ranking (UPL-09.7) quitando Subir Hit, la
  * cámara y la revisión de la pila. «Hits pendientes» ([Routes.PendingHits], también desde Ajustes y los avisos de la
  * subida) apila la lista; «Subir» de un borrador de la 3.x abre Revisar Hit encima. «Ver en mi progreso» de un registro
  * (UPL-11.1, P32) → pestaña Progreso y la evolución de Fuerza del ejercicio ([Routes.StrengthEvolution], con el registro
@@ -36,13 +36,14 @@ fun NavGraphBuilder.uploadGraph(navController: NavController) {
             onClose = { navController.popBackStack() },
             onHowToRecord = { exercise -> navController.navigate(Routes.ExerciseTutorial(exercise.apiName)) },
             onPendingHits = { navController.navigate(Routes.PendingHits) { launchSingleTop = true } },
-            onRecord = { exercise, total, load ->
+            onRecord = { exercise, total, load, trainingId ->
                 navController.navigate(
                     Routes.RecordHit(
                         exercise = exercise.apiName,
                         unit = total.unit.apiName,
                         bar = load.firstOrNull { it.type == LoadType.Bar }?.weight?.value ?: 0.0,
                         plates = load.firstOrNull { it.type == LoadType.Plates }?.weight?.value ?: 0.0,
+                        trainingId = trainingId,
                     ),
                 )
             },

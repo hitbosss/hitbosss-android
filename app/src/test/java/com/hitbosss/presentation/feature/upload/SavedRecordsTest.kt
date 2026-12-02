@@ -40,6 +40,23 @@ class SavedRecordsTest {
     }
 
     @Test
+    fun `solo el id que dio el API sirve para convertir en Hit (F15-47)`() {
+        val record = SavedRecord(
+            exercise = com.hitbosss.domain.model.ExerciseId.Squat,
+            plates = Weight(160.0, kg),
+            bar = Weight(20.0, kg),
+            total = Weight(180.0, kg),
+            performedAt = 1_000,
+            trainingId = 31,
+            mark = null,
+        )
+        // Localizado por B19 (por defecto): vale para «Editar», no para el `trainingId` del Hit.
+        assertNull(record.convertibleId)
+        assertEquals(31L, record.copy(idFromApi = true).convertibleId)
+        assertNull(record.copy(idFromApi = true, trainingId = null).convertibleId)
+    }
+
+    @Test
     fun `el desglose de editar conserva la barra y solo cambia los discos`() {
         val record = SavedRecord(
             exercise = com.hitbosss.domain.model.ExerciseId.Squat,

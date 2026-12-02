@@ -50,6 +50,12 @@ data class PendingHit(
     val networkRetries: Int = 0,
     /** El HIT publicado tal como lo dio el servidor (puesto, mejora, HitPoints): lo pinta «Hit publicado». */
     val published: HitDetailDto? = null,
+    /**
+     * Registro sin vídeo que este Hit convierte en Hit (UPL-13.1, F6.7): `trainingId` de `POST /v2/hits`. El servidor
+     * lo borra al publicar el Hit (no se duplica el punto en la gráfica). `null` = Hit normal; los `meta.json`
+     * guardados antes de este campo no lo traen y se leen así.
+     */
+    val trainingId: Long? = null,
     /** Viene de un `SavedHit` de la 3.x: hay que revisar segmentos y peso antes de subir (B38). */
     val migrated: Boolean = false,
     /** Unix s. */

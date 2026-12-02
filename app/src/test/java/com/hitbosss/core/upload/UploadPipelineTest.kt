@@ -140,6 +140,8 @@ class UploadPipelineTest {
             json.parseToJsonElement("""{"contentType":"video/mp4","sizeBytes":${EXPORTED.size},"durationSeconds":7.5}"""),
             body["video"],
         )
+        // Hit normal: sin registro que sustituir, el campo no va.
+        assertNull(body["trainingId"])
 
         val put = s3.takeRequest()
         assertEquals("PUT", put.method)
@@ -693,6 +695,20 @@ class UploadPipelineTest {
         assertEquals(UploadOutcome.Skipped(SkipReason.NotQueued), pipeline().run(ID))
         assertEquals(UploadOutcome.Skipped(SkipReason.NotFound), pipeline().run("no-existe"))
         assertEquals(0, api.requestCount)
+    }
+
+    @Test
+    fun `un registro convertido en Hit manda su trainingId en createHit (F15-47)`() = runTest {
+        store.create(queued().copy(trainingId = 31), recording())
+        enqueueApi(pendingWithS3Url("createHit.201.json", signedSize = EXPORTED.size), 201)
+        s3.enqueue(MockResponse().setResponseCode(200))
+        enqueueApi(OpenApiFixtures.read("completeHit.200.published.json"))
+
+        val outcome = pipeline().run(ID) {}
+
+        val body = json.parseToJsonElement(api.takeRequest().body.readUtf8()).jsonObject
+        assertEquals(31L, body["trainingId"]!!.jsonPrimitive.long)
+        assertTrue(outcome is UploadOutcome.Published)
     }
 
     // ── Ayudas ──────────────────────────────────────────────────────────────────────────────────────────────────

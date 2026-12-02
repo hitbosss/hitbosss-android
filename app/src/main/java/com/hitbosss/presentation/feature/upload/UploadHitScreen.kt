@@ -88,7 +88,7 @@ fun UploadHitRoute(
     onClose: () -> Unit,
     onHowToRecord: (ExerciseId) -> Unit,
     onPendingHits: () -> Unit,
-    onRecord: (exercise: ExerciseId, total: Weight, load: List<LoadPart>) -> Unit,
+    onRecord: (exercise: ExerciseId, total: Weight, load: List<LoadPart>, trainingId: Long?) -> Unit,
     onViewProgress: (ExerciseId) -> Unit,
     onAddBodyWeight: () -> Unit,
     viewModel: UploadHitViewModel = hiltViewModel(),
@@ -103,7 +103,7 @@ fun UploadHitRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is UploadHitEvent.Record -> record(event.exercise, event.total, event.load)
+                is UploadHitEvent.Record -> record(event.exercise, event.total, event.load, event.trainingId)
                 is UploadHitEvent.OpenProgress -> viewProgress(event.exercise)
                 UploadHitEvent.RecordUpdated -> scope.launch { toasts.showHbToast(HbToastType.Success, updatedMessage) }
                 is UploadHitEvent.Error -> scope.launch { toasts.showHbToast(HbToastType.Error, event.message) }

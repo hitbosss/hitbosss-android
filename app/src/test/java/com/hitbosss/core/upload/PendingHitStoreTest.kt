@@ -55,6 +55,7 @@ class PendingHitStoreTest {
             state = PendingHitState.NeedsAction,
             lastError = PendingError("USER_BODYWEIGHT_REQUIRED", "falta el peso"),
             attempts = 2,
+            trainingId = 31,
         )
         store.create(full, recording("rec.mp4"))
 
@@ -101,6 +102,27 @@ class PendingHitStoreTest {
         // La siguiente escritura pisa el temporal y deja un meta válido.
         reopened.update("a") { it.copy(state = PendingHitState.Queued) }
         assertEquals(PendingHitState.Queued, PendingHitStore(context).get("a")?.state)
+    }
+
+    @Test
+    fun `trainingId se guarda en el meta y un meta anterior sin el campo se lee sin el (F15-47)`() {
+        store.create(hit("a").copy(trainingId = 31), recording("rec.mp4"))
+        val meta = File(store.dir("a"), PendingHitStore.META)
+        assertTrue(meta.readText().contains("\"trainingId\":31"))
+
+        // `meta.json` escrito por una versión sin el campo (tal cual lo dejaba): se lee, sin registro que sustituir.
+        meta.writeText(
+            """{"clientHitId":"a","uid":"$UID","sport":"powerlifting","exercise":"squat","unit":"metric",""" +
+                """"load":[{"type":"bar","weight":20.0},{"type":"plates","weight":120.5}],"performedAt":$NOW,""" +
+                """"segments":{"weighInStart":0.0,"weighInEnd":3.2,"liftStart":3.2},"trim":null,"video":null,""" +
+                """"hitId":null,"state":"queued","lastError":null,"attempts":0,"networkRetries":0,""" +
+                """"published":null,"migrated":false,"createdAt":$NOW,"updatedAt":$NOW}""",
+        )
+        val old = store.get("a")!!
+        assertNull(old.trainingId)
+        assertEquals(PendingHitState.Queued, old.state)
+        assertEquals(listOf(PendingLoad("bar", 20.0), PendingLoad("plates", 120.5)), old.load)
+        assertEquals(1, store.list(UID).size)
     }
 
     @Test

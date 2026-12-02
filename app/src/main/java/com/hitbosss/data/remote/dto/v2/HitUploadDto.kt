@@ -17,7 +17,7 @@ data class CreateHitRequestDto(
     val performedAt: Long,
     val segments: SegmentsDto,
     val video: VideoInputDto,
-    val trainingId: Int? = null,
+    val trainingId: Long? = null,
 )
 
 /** `LoadInputItem`: `{type, weight}` con el peso en la unidad de la petición. */

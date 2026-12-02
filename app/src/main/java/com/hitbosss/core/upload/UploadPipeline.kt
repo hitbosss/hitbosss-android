@@ -262,6 +262,7 @@ class UploadPipeline @Inject constructor(
                 performedAt = hit.performedAt,
                 segments = SegmentsDto(segments.weighInStart, segments.weighInEnd, segments.liftStart),
                 video = VideoInputDto(video.contentType, video.sizeBytes, video.durationSeconds),
+                trainingId = hit.trainingId,
             )
             // Sin cancelación desde el POST hasta guardar el `hitId` (y cancelarlo en el servidor si toca): si el
             // trabajo se para con el POST en vuelo (Cancelar, el sistema), el pendiente que se cree no queda huérfano.

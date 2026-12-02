@@ -21,6 +21,7 @@ import kotlin.math.abs
  * @param trainingId id para «Editar»: el que devuelve el API (G4) o, mientras no lo dé, el localizado en la evolución
  *   (B19); `null` si no se pudo saber (entonces no hay «Editar»).
  * @param mark etiqueta contra la mejor marca previa (Hits y registros); `null` = sin etiqueta (inferior o sin saberla).
+ * @param idFromApi [trainingId] es el que devolvió el API al crearlo (no el localizado por B19).
  */
 data class SavedRecord(
     val exercise: ExerciseId,
@@ -30,7 +31,14 @@ data class SavedRecord(
     val performedAt: Long,
     val trainingId: Long?,
     val mark: RecordMark?,
-)
+    val idFromApi: Boolean = false,
+) {
+    /**
+     * Id que «Convertir en Hit» manda como `trainingId` (UPL-13.1): solo el que dio el API. El localizado por B19 vale
+     * para «Editar», pero no para que el servidor borre un registro al publicar el Hit (podría ser otro).
+     */
+    val convertibleId: Long? get() = trainingId?.takeIf { idFromApi && it > 0 }
+}
 
 /** Etiqueta de «Registro guardado» (Figma, Diseño: «Marca personal, Igualada, Inferior (sin etiqueta) o Primer registro»). */
 sealed interface RecordMark {
@@ -155,6 +163,7 @@ internal suspend fun MetricsRepository.saveRecord(
             performedAt = performedAt,
             trainingId = trainingId,
             mark = SavedRecords.mark(total, before),
+            idFromApi = id != null,
         )
     }
 }

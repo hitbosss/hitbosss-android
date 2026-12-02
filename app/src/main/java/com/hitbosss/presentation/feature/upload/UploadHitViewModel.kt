@@ -163,8 +163,16 @@ sealed interface UploadHitAction {
 }
 
 sealed interface UploadHitEvent {
-    /** Grabar con este peso (`Routes.RecordHit`): el desglose ([load]) va al borrador; [total], al HUD. */
-    data class Record(val exercise: ExerciseId, val total: Weight, val load: List<LoadPart>) : UploadHitEvent
+    /**
+     * Grabar con este peso (`Routes.RecordHit`): el desglose ([load]) va al borrador; [total], al HUD. [trainingId]: el
+     * registro que este Hit convierte en Hit (UPL-13.1), va al pendiente; `null` en un Hit normal.
+     */
+    data class Record(
+        val exercise: ExerciseId,
+        val total: Weight,
+        val load: List<LoadPart>,
+        val trainingId: Long? = null,
+    ) : UploadHitEvent
 
     /** «Ver en mi progreso» (UPL-11.1): Progreso › Fuerza en el ejercicio del registro. */
     data class OpenProgress(val exercise: ExerciseId) : UploadHitEvent
@@ -191,7 +199,11 @@ sealed interface UploadHitEvent {
  * «Registro guardado». Mientras el API no devuelva el id ni la marca previa (G4), B19: lee la evolución del ejercicio
  * antes (mejor marca previa, para la etiqueta) y, si hace falta, después (localiza el registro nuevo, para «Editar»).
  * «Editar» cambia solo el total y la fecha (PATCH v1, B20). «Convertir en Hit» cierra la hoja y deja Subir Hit con el
- * mismo ejercicio y desglose (UPL-13.1); el registro no se borra ni se enlaza (B19: punto duplicado aceptado).
+ * mismo ejercicio y desglose (UPL-13.1) y el registro enlazado: «Grabar Hit» lleva su `trainingId` hasta el pendiente y
+ * el servidor lo borra al publicar el Hit (F6.7, no se duplica el punto). Desde Progreso › Fuerza llega en la ruta
+ * ([Routes.UploadHit.TRAINING_ID]). Solo enlaza «Convertir en Hit», y solo con el id que dio el API (no el de B19).
+ * Editar no enlaza ni quita el enlace; cambiar de ejercicio o guardar otro registro lo quitan (el API no admite un
+ * registro de otro ejercicio).
  */
 @HiltViewModel
 class UploadHitViewModel @Inject constructor(
@@ -207,6 +219,12 @@ class UploadHitViewModel @Inject constructor(
 
     private val locale: Locale = Locale.forLanguageTag(context.getString(R.string.ds_language_tag))
     private val uid: String? = authRepository.currentUser()?.uid
+
+    /**
+     * Registro que se convierte en Hit (UPL-13.1, MTS-20.2): su id y su ejercicio. Solo se manda si «Grabar Hit» va con
+     * ese ejercicio.
+     */
+    private data class LinkedTraining(val id: Long, val exercise: ExerciseId)
 
     /** Desglose de un registro que se convierte en Hit (MTS-20.2, Ranking F13): sustituye al del último Hit. */
     private val givenLoad: UploadHitUiState? = run {
@@ -228,6 +246,11 @@ class UploadHitViewModel @Inject constructor(
 
     private val _events = Channel<UploadHitEvent>(Channel.BUFFERED)
     val events: Flow<UploadHitEvent> = _events.receiveAsFlow()
+
+    /** El registro que «Grabar Hit» convierte en Hit; `null` = Hit normal. */
+    private var linkedTraining: LinkedTraining? = savedStateHandle.get<Long>(Routes.UploadHit.TRAINING_ID)
+        ?.takeIf { givenLoad != null && it > 0 }
+        ?.let { LinkedTraining(it, _state.value.exercise) }
 
     /** Unidad del usuario ya conocida (hasta entonces, kg; con un desglose dado, la suya). */
     private var unitKnown = givenLoad != null
@@ -265,8 +288,11 @@ class UploadHitViewModel @Inject constructor(
                 _state.update { it.copy(sheet = null, savedRecord = null) }
                 _events.trySend(UploadHitEvent.OpenProgress(exercise))
             }
-            // Subir Hit ya tiene el ejercicio y el desglose del registro (UPL-13.1): basta con cerrar la hoja.
-            UploadHitAction.ConvertRecordToHit -> _state.update { it.copy(sheet = null, savedRecord = null) }
+            // Subir Hit ya tiene el ejercicio y el desglose del registro (UPL-13.1): se cierra la hoja y queda enlazado.
+            UploadHitAction.ConvertRecordToHit -> {
+                _state.value.savedRecord?.let(::link)
+                _state.update { it.copy(sheet = null, savedRecord = null) }
+            }
             is UploadHitAction.ChangeRecordTotal -> UploadWeights.sanitize(action.text)?.let { clean ->
                 updateEdit { it.copy(total = clean, error = null) }
             }
@@ -313,6 +339,8 @@ class UploadHitViewModel @Inject constructor(
     private fun selectExercise(exercise: ExerciseId) {
         _state.update { it.copy(sheet = null) }
         if (exercise == _state.value.exercise || exercise == ExerciseId.Official) return
+        // Un registro de otro ejercicio no se puede convertir en este Hit (el API lo rechaza).
+        linkedTraining = null
         _state.update { it.copy(exercise = exercise) }
         requestLastLoad(exercise)
     }
@@ -365,7 +393,8 @@ class UploadHitViewModel @Inject constructor(
             _state.update { it.copy(bodyWeightRequired = true) }
             return
         }
-        _events.trySend(UploadHitEvent.Record(s.exercise, s.total, s.load()))
+        val trainingId = linkedTraining?.takeIf { it.exercise == s.exercise }?.id
+        _events.trySend(UploadHitEvent.Record(s.exercise, s.total, s.load(), trainingId))
     }
 
     /** «Guardar como registro»: guarda al instante con lo escrito (redondeado) y abre «Registro guardado». */
@@ -378,6 +407,8 @@ class UploadHitViewModel @Inject constructor(
             metricsRepository.saveRecord(s.exercise, s.load(), s.total, performedAt)
                 .onSuccess { record ->
                     refreshCoordinator.onTrainingsChanged()
+                    // «Guardar como registro» otra vez: el usuario cambió de idea, el Hit ya no sustituye al anterior.
+                    linkedTraining = null
                     _state.update { it.copy(savingRecord = false, savedRecord = record, sheet = UploadHitSheet.RecordSaved) }
                 }
                 .onFailure { error ->
@@ -416,6 +447,7 @@ class UploadHitViewModel @Inject constructor(
             val result = metricsRepository.updateSavedRecord(record, edit) ?: return@launch
             result
                 .onSuccess {
+                    // Editar no enlaza (solo «Convertir en Hit»): el enlace que hubiera sigue igual.
                     refreshCoordinator.onTrainingsChanged()
                     _state.update { it.copy(sheet = null, savedRecord = null, recordEdit = null) }
                     _events.trySend(UploadHitEvent.RecordUpdated)
@@ -424,6 +456,10 @@ class UploadHitViewModel @Inject constructor(
                     updateEdit { it.copy(saving = false, error = error.toUiError(context).message) }
                 }
         }
+    }
+
+    private fun link(record: SavedRecord) {
+        linkedTraining = record.convertibleId?.let { LinkedTraining(it, record.exercise) }
     }
 
     /** Redondea los dos campos (pulsar un botón no quita el foco del campo). */
