@@ -161,6 +161,7 @@
 | F15.53 | Perfil ajeno › Progreso: columna Objetivo siempre | F15.55 | done | Leyenda «Objetivo» y caja Inicio · Actual · Objetivo siempre («-» sin objetivo), propio sin cambios; fuera `showGoals`. Revisión APROBADA |
 | F15.54 | Calculadora sin selector ni nivel | F15.55 | done | .fig 2026-12-02, petición 13; José: manda el Figma (D5 deja de valer). `tasks/F15.md` |
 | F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | done | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
+| F15.57 | Ranking: tras reinstalar, Powerhit · Sumatorio (la copia de seguridad no restaura la página) | F15.44 | todo | José (2026-12-03): tras reinstalar abrió en Sentadilla. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
