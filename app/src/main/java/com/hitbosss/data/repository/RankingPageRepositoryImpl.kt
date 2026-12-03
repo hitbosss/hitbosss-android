@@ -32,8 +32,9 @@ class RankingPageRepositoryImpl @Inject constructor(
         prefs.edit { putString(KEY_PAGE, "${sport.apiName}/${exercise.apiName}") }
     }
 
-    private companion object {
+    internal companion object {
+        /** Fuera de la copia de seguridad (`res/xml/backup_rules.xml` y `data_extraction_rules.xml`, F15.57). */
         const val PREFS = "hitbosss_ranking"
-        const val KEY_PAGE = "last_page"
+        private const val KEY_PAGE = "last_page"
     }
 }
