@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copia de seguridad y paso a otro móvil en Android 12+ (API 31+). Lo mismo que backup_rules.xml: fuera
      files/shared/ (lo que se comparte con otras apps), files/pending/ (vídeos de los Hits pendientes) y la última
-     página del Ranking (hitbosss_ranking.xml, F15.57). -->
+     página del Ranking (hitbosss_ranking.xml, F15.57) y los tutoriales vistos (hitbosss_tutorials.xml, F15.59). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="shared/" />
         <exclude domain="file" path="pending/" />
         <exclude domain="sharedpref" path="hitbosss_ranking.xml" />
+        <exclude domain="sharedpref" path="hitbosss_tutorials.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="shared/" />
         <exclude domain="file" path="pending/" />
         <exclude domain="sharedpref" path="hitbosss_ranking.xml" />
+        <exclude domain="sharedpref" path="hitbosss_tutorials.xml" />
     </device-transfer>
 </data-extraction-rules>

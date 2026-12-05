@@ -163,7 +163,7 @@
 | F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | done | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
 | F15.57 | Ranking: tras reinstalar, Powerhit · Sumatorio (la copia de seguridad no restaura la página) | F15.44 | done | José (2026-12-03): tras reinstalar abrió en Sentadilla. `tasks/F15.md` |
 | F15.58 | Perfil: peso total acumulado desde `totalLifted` (API F6.25) | — | done | API F6.25 en `feature/4.0-api`, aún no en PRE. `tasks/F15.md` |
-| F15.59 | Tutoriales fuera de la copia de seguridad (vuelven a salir al reinstalar) | F15.57 | todo | José (2026-12-05). `tasks/F15.md` |
+| F15.59 | Tutoriales fuera de la copia de seguridad (vuelven a salir al reinstalar) | F15.57 | done | José (2026-12-05). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -1843,3 +1843,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-02 | F15.56 done. Revisión APROBADA. 3595/3595, 25 capturas de tutoriales regrabadas (Figma OK por `fig dump`). `rememberAnimationsRemoved` pasa a `designsystem/theme/HbReducedMotion.kt`. |
 | 2026-12-03 | F15.57 done. Revisión APROBADA. 3597/3597 (+2 RankingPageBackupRulesTest). Causa confirmada con `bmgr` en emulador: la copia automática restauraba `hitbosss_ranking`. Sin UI. |
 | 2026-12-05 | F15.58 done. Revisión APROBADA (menores de docs corregidos por el orquestador). 3602/3602, sin capturas nuevas. Pendiente probar contra PRE. |
+| 2026-12-05 | F15.59 done. Revisión APROBADA. 3602/3602 (`RankingPageBackupRulesTest` pasa a `PrefsBackupRulesTest`). Sin UI. |
