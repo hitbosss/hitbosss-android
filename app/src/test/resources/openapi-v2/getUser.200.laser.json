@@ -61,6 +61,10 @@
       "levelHitPoints": "elite"
     }
   ],
+  "totalLifted": {
+    "value": 2740,
+    "unit": "kg"
+  },
   "officialPositions": [
     {
       "sport": "powerlifting",

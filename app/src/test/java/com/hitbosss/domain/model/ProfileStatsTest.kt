@@ -153,4 +153,28 @@ class ProfileStatsTest {
         assertEquals(0.3, totals.hitPoints, 0.0)
     }
 
+    @Test
+    fun `con totalLifted el total en KG es el del API y el resto sale de los bests`() {
+        val sumo = best(ExerciseId.SumoDeadlift, 180.0, 140.0)
+        val snatch = best(ExerciseId.Snatch, 70.5, 60.25)
+        val bests = listOf(squat, bench, deadlift, sumo, snatch)
+        val fromBests = ProfileStats.totals(bests, kg)
+
+        val totals = ProfileStats.totals(bests, kg, totalLifted = Weight(2740.0, kg))
+
+        // F15.58: la suma de todos sus HITs publicados la da el API.
+        assertEquals(Weight(2740.0, kg), totals.weight)
+        // HitPoints, reparto, ejercicios y estrella, como sin él (desde los bests).
+        assertEquals(fromBests.copy(weight = Weight(2740.0, kg)), totals)
+        assertEquals(86, totals.of(Sport.Powerlifting).weightPercent)
+        assertEquals(14, totals.of(Sport.Crossfit).weightPercent)
+    }
+
+    @Test
+    fun `totalLifted a cero se respeta y en otra unidad se ignora`() {
+        assertEquals(Weight(0.0, kg), ProfileStats.totals(emptyList(), kg, totalLifted = Weight(0.0, kg)).weight)
+        // Una unidad distinta de la de los bests no se puede pintar con su sufijo: se suman los bests como antes.
+        val lbs = ProfileStats.totals(listOf(squat, bench, deadlift), kg, totalLifted = Weight(6040.6, WeightUnit.Lbs))
+        assertEquals(Weight(447.5, kg), lbs.weight)
+    }
 }

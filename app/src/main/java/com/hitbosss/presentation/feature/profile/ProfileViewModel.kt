@@ -598,7 +598,9 @@ class ProfileViewModel @Inject constructor(
 
     /** Perfil de [uid] con sus totales. */
     private suspend fun fetch(uid: String): Result<ProfileData> =
-        profileRepository.getUser(uid).map { user -> ProfileData(user, ProfileStats.totals(user.bests, user.weightUnit())) }
+        profileRepository.getUser(uid).map { user ->
+            ProfileData(user, ProfileStats.totals(user.bests, user.weightUnit(), user.totalLifted))
+        }
 
     /**
      * Carga completa de la pestaña Hits: contadores por disciplina y las dos secciones con el filtro aplicado.
@@ -762,5 +764,6 @@ private fun hitsData(pages: SectionPages, counts: Map<Sport, Int>) = HitsData(
     sportCounts = counts,
 )
 
-/** Unidad de los totales: la de los `bests` (la de la petición) o, sin marcas, la del peso del usuario. */
-private fun UserSummary.weightUnit(): WeightUnit = bests.firstOrNull()?.total?.unit ?: weight?.unit ?: WeightUnit.Kg
+/** Unidad de los totales: la de los `bests` o `totalLifted` (la de la petición) o, sin ellos, la del peso del usuario. */
+private fun UserSummary.weightUnit(): WeightUnit =
+    bests.firstOrNull()?.total?.unit ?: totalLifted?.unit ?: weight?.unit ?: WeightUnit.Kg
