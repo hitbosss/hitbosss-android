@@ -722,7 +722,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
-- F15.58: con `totalLifted` el total en KG es el acumulado de todos los HITs, pero el reparto Powerhit/Crosshit, la cifra en HP y el texto de TUT-02 («Hits que compiten en el ranking») siguen con el significado de `bests`. Dudas para José. Probar contra PRE cuando F6.25 llegue a develop.
+- F15.58: con `totalLifted` el total en KG es el acumulado de todos los HITs, pero el reparto Powerhit/Crosshit, la cifra en HP y el texto de TUT-02 («Hits que compiten en el ranking») siguen con el significado de `bests`. José (2026-12-05): se deja así; solo cambia la cifra del perfil. Probar contra PRE cuando F6.25 llegue a develop.
 
 - F15.57: la copia de seguridad de Android sigue restaurando `hitbosss_tutorials` (tutoriales vistos), `hitbosss_appearance`, `hitbosss_whats_new` y `hitbosss_terms` al reinstalar o cambiar de móvil. Duda para José: si alguno debe quedar fuera. Para ver los tutoriales en Maestro/e2e, `pm clear` en vez de desinstalar.
 
