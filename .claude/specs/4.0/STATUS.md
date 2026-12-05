@@ -163,6 +163,7 @@
 | F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | done | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
 | F15.57 | Ranking: tras reinstalar, Powerhit · Sumatorio (la copia de seguridad no restaura la página) | F15.44 | done | José (2026-12-03): tras reinstalar abrió en Sentadilla. `tasks/F15.md` |
 | F15.58 | Perfil: peso total acumulado desde `totalLifted` (API F6.25) | — | done | API F6.25 en `feature/4.0-api`, aún no en PRE. `tasks/F15.md` |
+| F15.59 | Tutoriales fuera de la copia de seguridad (vuelven a salir al reinstalar) | F15.57 | todo | José (2026-12-05). `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -724,7 +725,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 
 - F15.58: con `totalLifted` el total en KG es el acumulado de todos los HITs, pero el reparto Powerhit/Crosshit, la cifra en HP y el texto de TUT-02 («Hits que compiten en el ranking») siguen con el significado de `bests`. José (2026-12-05): se deja así; solo cambia la cifra del perfil. Probar contra PRE cuando F6.25 llegue a develop.
 
-- F15.57: la copia de seguridad de Android sigue restaurando `hitbosss_tutorials` (tutoriales vistos), `hitbosss_appearance`, `hitbosss_whats_new` y `hitbosss_terms` al reinstalar o cambiar de móvil. Duda para José: si alguno debe quedar fuera. Para ver los tutoriales en Maestro/e2e, `pm clear` en vez de desinstalar.
+- F15.57: la copia de seguridad de Android sigue restaurando `hitbosss_tutorials` (tutoriales vistos), `hitbosss_appearance`, `hitbosss_whats_new` y `hitbosss_terms` al reinstalar o cambiar de móvil. José (2026-12-05): los tutoriales salen de la copia (F15.59); el resto se queda. Para ver los tutoriales en Maestro/e2e, `pm clear` en vez de desinstalar.
 
 - F15.56: `SplashScreen.kt:374` mantiene una copia privada de `Context.animationsRemoved()` idéntica a la de `designsystem/theme/HbReducedMotion.kt`; unificar haciendo `internal` la extensión del DS.
 
