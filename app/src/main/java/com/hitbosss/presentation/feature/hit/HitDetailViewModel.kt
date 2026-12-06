@@ -291,12 +291,14 @@ class HitDetailViewModel @Inject constructor(
             result.fold(
                 onSuccess = { hit ->
                     // El umbral del nivel no cambia si el nivel y la unidad son los mismos: no parpadea al recargar.
+                    // Si el HIT trae el género de su dueño (API F6.27), sale con él; si no, del perfil (una llamada más).
                     val range = previous?.levelRange
                         ?.takeIf { previous.hit.levelWeight == hit.levelWeight && previous.hit.total.unit == hit.total.unit }
+                        ?: hit.user.gender?.let { hit.levelRange(it) }
                         ?: ownerGender?.let { hit.levelRange(it.getOrNull()) }
                     val loaded = HitDetailContent.Loaded(hit, range)
                     if (!pagesBuilt && id == hitId) buildPages(loaded) else setPage(id, loaded)
-                    if (hit.levelWeight != null && range == null) loadOwnerGender(hit.user.ref.id)
+                    if (hit.levelWeight != null && range == null && hit.user.gender == null) loadOwnerGender(hit.user.ref.id)
                 },
                 onFailure = { error ->
                     val apiError = error.toApiError()

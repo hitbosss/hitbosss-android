@@ -4,6 +4,7 @@ import com.hitbosss.core.di.NetworkModule
 import com.hitbosss.data.remote.dto.v2.HitDetailDto
 import com.hitbosss.data.remote.dto.v2.ReportResponseDto
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitStatus
 import com.hitbosss.domain.model.HitUser
@@ -42,6 +43,7 @@ class HitContractTest {
             countryCode = "ES",
         ),
         hitsCount = 4,
+        gender = Gender.Male,
     )
 
     @Test
@@ -83,6 +85,22 @@ class HitContractTest {
         assertEquals(-1.2, with("\"improvementHitPoints\": -1.2"))
         assertNull(with("\"improvementHitPoints\": null"))
         assertNull(with("\"_\": 0"))
+    }
+
+    /** F6.27: el género del dueño viene en el `user` del HIT; sin la clave o desconocido, `null` (Ver Hit lo pide al perfil). */
+    @Test
+    fun `genero del dueño, sin la clave y con un valor desconocido`() {
+        val body = OpenApiFixtures.read("getHit.200.published.json")
+        val gender = "\"gender\": \"male\","
+        check(body.contains(gender))
+        fun with(value: String) = hitJson(body.replace(gender, value)).user
+
+        assertEquals(Gender.Male, hit("getHit.200.published.json").user.gender)
+        assertEquals(Gender.Female, with("\"gender\": \"female\",").gender)
+        // El API de antes de F6.27 no trae la clave: el HIT se lee igual.
+        assertEquals(laser.copy(gender = null), with(""))
+        assertNull(with("\"gender\": \"other\",").gender)
+        assertNull(with("\"gender\": null,").gender)
     }
 
     @Test

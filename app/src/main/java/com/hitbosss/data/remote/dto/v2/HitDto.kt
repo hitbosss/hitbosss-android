@@ -5,13 +5,15 @@ import kotlinx.serialization.Serializable
 // HITs v2 (`getHit`, `reportHit`). Lo que el OpenAPI marca `nullable` (o puede faltar) va nullable con valor por
 // defecto; los enums del servidor, como `String` (el mapper los traduce).
 
-/** `HitUser`: `UserRef` + `hitsCount` (publicados, visibles, globales). */
+/** `HitUser`: `UserRef` + `gender` + `hitsCount` (publicados, visibles, globales). */
 @Serializable
 data class HitUserDto(
     val id: String,
     val username: String,
     val profilePic: String? = null,
     val countryCode: String? = null,
+    /** `male` | `female` (API F6.27); el API de antes no lo trae. */
+    val gender: String? = null,
     val hitsCount: Int? = null,
 )
 

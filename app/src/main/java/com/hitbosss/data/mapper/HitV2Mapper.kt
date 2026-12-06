@@ -5,6 +5,7 @@ import com.hitbosss.data.remote.dto.v2.HitSummaryDto
 import com.hitbosss.data.remote.dto.v2.HitUserDto
 import com.hitbosss.data.remote.dto.v2.OwnerBestDto
 import com.hitbosss.domain.model.ExerciseId
+import com.hitbosss.domain.model.Gender
 import com.hitbosss.domain.model.HitDetail
 import com.hitbosss.domain.model.HitRankStatus
 import com.hitbosss.domain.model.HitStatus
@@ -77,7 +78,9 @@ fun HitSummaryDto.toDomain(): HitSummary? {
     )
 }
 
-private fun HitUserDto.toDomain() = HitUser(UserRef(id, username, profilePic, countryCode), hitsCount ?: 0)
+// Un género que la app no conoce, como si no llegara: Ver Hit lo pide al perfil.
+private fun HitUserDto.toDomain() =
+    HitUser(UserRef(id, username, profilePic, countryCode), hitsCount ?: 0, Gender.fromApi(gender))
 
 private fun unknown(field: String, value: String?): Nothing =
     throw SerializationException("HitDetail: unknown $field '$value'")

@@ -6,7 +6,8 @@
         "id": "Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F",
         "username": "barbender",
         "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/Hn7Ts2Wq9Lk4Xc8Vb1Mz6Pr3Jd5F/photos/profilePic.jpg?v=1695000000",
-        "countryCode": "ES"
+        "countryCode": "ES",
+        "gender": "male"
       },
       "total": {
         "value": 230,
@@ -23,7 +24,8 @@
         "id": "Zr5Yk1Nq8Ws3Fd7Gh2Lm9Xc4Bv6T",
         "username": "chalkdust",
         "profilePic": null,
-        "countryCode": "PT"
+        "countryCode": "PT",
+        "gender": "female"
       },
       "total": {
         "value": 222.5,
@@ -40,7 +42,8 @@
         "id": "Qd4Mx9Lr2Tc7Vn1Kb8Sh3Wf6Yj5P",
         "username": "platecrusher",
         "profilePic": null,
-        "countryCode": null
+        "countryCode": null,
+        "gender": "male"
       },
       "total": {
         "value": 215,
@@ -61,7 +64,8 @@
       "id": "p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A",
       "username": "laser",
       "profilePic": "https://hitbosss-media.s3.eu-south-2.amazonaws.com/users/p3Lq8XvN2kRt7WmZc4Yb9Hs1Df6A/photos/profilePic.jpg?v=1699000000",
-      "countryCode": "ES"
+      "countryCode": "ES",
+      "gender": "male"
     },
     "total": {
       "value": 152.5,

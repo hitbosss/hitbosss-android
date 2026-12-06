@@ -124,10 +124,11 @@ class HitDetailViewModelTest {
         isHidden: Boolean = false,
         levelWeight: Level? = Level.Advanced,
         total: Weight = Weight(152.5, WeightUnit.Kg),
+        ownerGender: Gender? = null,
     ) = HitDetail(
         hitId = hitId,
         status = status,
-        user = HitUser(UserRef("u-marcos", "marcos_vidal", null, "ES"), hitsCount = 4),
+        user = HitUser(UserRef("u-marcos", "marcos_vidal", null, "ES"), hitsCount = 4, gender = ownerGender),
         sport = exercise.sport!!,
         exercise = exercise,
         position = if (status == HitStatus.Published) 16 else null,
@@ -184,6 +185,27 @@ class HitDetailViewModelTest {
         assertEquals(LevelRange(Level.Elite, 170, null), noGender.loaded.levelRange)
         // En lbs: floor(139 × 2,20462) + 1 = 307; floor(169 × 2,20462) = 372.
         assertEquals(LevelRange(Level.Advanced, 307, 372), lbs.loaded.levelRange)
+    }
+
+    @Test
+    fun `con el genero en el HIT el umbral sale a la vez, sin pedir el perfil`() = runTest(dispatcher) {
+        val users = FakeUsers(Result.success(Gender.Male))
+        val vm = viewModel(FakeHits(Result.success(hit(ownerGender = Gender.Female))), users)
+        advanceUntilIdle()
+
+        assertTrue(users.genderCalls.isEmpty())
+        // Mujer: Avanzado = 90–119 kg (el del HIT, no el Male del perfil).
+        assertEquals(LevelRange(Level.Advanced, 90, 119), vm.loaded.levelRange)
+    }
+
+    @Test
+    fun `sin el genero en el HIT se pide al perfil`() = runTest(dispatcher) {
+        val users = FakeUsers(Result.success(Gender.Female))
+        val vm = viewModel(FakeHits(Result.success(hit(ownerGender = null))), users)
+        advanceUntilIdle()
+
+        assertEquals(listOf("u-marcos"), users.genderCalls)
+        assertEquals(LevelRange(Level.Advanced, 90, 119), vm.loaded.levelRange)
     }
 
     @Test

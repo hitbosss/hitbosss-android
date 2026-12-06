@@ -10,8 +10,13 @@ enum class HitStatus(override val apiName: String) : ApiEnum {
     }
 }
 
-/** Dueño de un HIT: [UserRef] y sus HITs publicados y visibles («4 Hits subidos»). */
-data class HitUser(val ref: UserRef, val hitsCount: Int)
+/**
+ * Dueño de un HIT: [UserRef] y sus HITs publicados y visibles («4 Hits subidos»).
+ *
+ * @param gender su género (API F6.27), para el umbral del nivel de Ver Hit; `null` si el API no lo trae (anterior a
+ *   F6.27) o trae uno que la app no conoce.
+ */
+data class HitUser(val ref: UserRef, val hitsCount: Int, val gender: Gender? = null)
 
 /**
  * Un HIT tal como lo da el servidor (Ver Hit y Comprobar peso, ranking.md RNK-07). Nada se recalcula: puesto (sin
