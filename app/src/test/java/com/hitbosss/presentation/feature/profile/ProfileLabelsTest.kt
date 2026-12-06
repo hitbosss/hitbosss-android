@@ -47,21 +47,6 @@ class ProfileLabelsTest {
     }
 
     @Test
-    fun `con totalLifted la cifra en KG es la del API y el reparto, la estrella y HP no cambian`() {
-        val totals = ProfileFixtures.data(ProfileFixtures.user(totalLifted = Weight(12480.5, WeightUnit.Kg))).totals
-
-        val kg = totals.toStatsUi(ProfileStatsMode.Weight, es, hitPointsSymbol = "HP")
-        assertEquals("12.480,5", kg.total)
-        assertEquals(7, kg.exercisesCount)
-        assertEquals(listOf(HbDisciplineShare(HbDiscipline.PowerHit, 66), HbDisciplineShare(HbDiscipline.CrossHit, 34)), kg.shares)
-        assertEquals("262,5 kg", kg.starValue)
-
-        val hp = totals.toStatsUi(ProfileStatsMode.HitPoints, es, hitPointsSymbol = "HP")
-        assertEquals("7.630", hp.total)
-        assertEquals("1.980 HP", hp.starValue)
-    }
-
-    @Test
     fun `sin marcas la ficha va a cero sin estrella`() {
         val totals = ProfileStats.totals(emptyList(), WeightUnit.Kg)
 

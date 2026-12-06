@@ -4,11 +4,10 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Totales de la Ficha de estadísticas (profile.md C3) calculados desde `bests`, salvo el total en kilos, que viene de
- * `totalLifted` si llega (F15.58) (lo que dice el contrato: «con ellas la
+ * Totales de la Ficha de estadísticas (profile.md C3) calculados desde `bests` (lo que dice el contrato: «con ellas la
  * app calcula total acumulado, reparto y ejercicio estrella»).
  *
- * @param weight total acumulado en kilos (o libras): el `totalLifted` del API si llega; si no, suma de las [disciplines].
+ * @param weight total acumulado en kilos (o libras): suma de las [disciplines].
  * @param hitPoints total acumulado en HitPoints, con los mismos Hits que [weight].
  * @param exerciseCount «En N ejercicios» = número de `bests` (también el peso muerto que no entra en la suma).
  * @param disciplines una por deporte, en el orden de [Sport] (también las que no tienen marcas, a cero).
@@ -52,11 +51,8 @@ object ProfileStats {
      * Official (B34, API·D3) en kilos y en HitPoints: por disciplina se suman sus bests, y en powerlifting solo el mejor
      * de peso muerto / sumo por kilos (con sus HitPoints). Una disciplina incompleta suma lo que tenga
      * ([DisciplineTotals.isComplete] lo dice). Un best sin HitPoints suma 0 en HP.
-     *
-     * [totalLifted] (API F6.25) sustituye solo el total en kilos; el reparto en porcentaje sigue saliendo de los bests.
-     * En otra unidad que [unit] se ignora.
      */
-    fun totals(bests: List<UserBest>, unit: WeightUnit, totalLifted: Weight? = null): ProfileTotals {
+    fun totals(bests: List<UserBest>, unit: WeightUnit): ProfileTotals {
         val sorted = bests.sortedBy { it.exercise.ordinal }
         val subtotals = Sport.entries.map { sport -> sport to counted(sorted.filter { it.sport == sport }) }
         val totalWeight = round2(subtotals.sumOf { (_, counted) -> counted.sumOf { it.total.value } })
@@ -75,7 +71,7 @@ object ProfileStats {
             )
         }
         return ProfileTotals(
-            weight = totalLifted?.takeIf { it.unit == unit } ?: Weight(totalWeight, unit),
+            weight = Weight(totalWeight, unit),
             hitPoints = totalHitPoints,
             exerciseCount = bests.size,
             disciplines = disciplines,

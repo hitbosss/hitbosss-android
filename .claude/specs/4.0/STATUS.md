@@ -162,7 +162,7 @@
 | F15.54 | Calculadora sin selector ni nivel | F15.55 | done | .fig 2026-12-02, petición 13; José: manda el Figma (D5 deja de valer). `tasks/F15.md` |
 | F15.56 | Tutoriales: globo con radio 16 y margen 3 (`radius/md`) | — | done | Revisión de F15.51: el globo de todos los tutoriales usa radio 20 y margen 4 (F9.1). `tasks/F15.md` |
 | F15.57 | Ranking: tras reinstalar, Powerhit · Sumatorio (la copia de seguridad no restaura la página) | F15.44 | done | José (2026-12-03): tras reinstalar abrió en Sentadilla. `tasks/F15.md` |
-| F15.58 | Perfil: peso total acumulado desde `totalLifted` (API F6.25) | — | done | API F6.25 en `feature/4.0-api`, aún no en PRE. `tasks/F15.md` |
+| F15.58 | Perfil: peso total acumulado desde `totalLifted` (API F6.25) | — | revertida | API F6.25 en `feature/4.0-api`, aún no en PRE. `tasks/F15.md` |
 | F15.59 | Tutoriales fuera de la copia de seguridad (vuelven a salir al reinstalar) | F15.57 | done | José (2026-12-05). `tasks/F15.md` |
 | F15.60 | Ver Hit: género del dueño desde el HIT (API F6.27), sin llamada extra al perfil | — | done | API F6.27 en PRE. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
@@ -724,7 +724,7 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 - F15.21 (José 2026-11-30): UPL-09.3 pone el Botón grabar en la guía y arranca la grabación; ahora la guía se acepta con «Entendido» y queda la cámara en espera hasta REC (`design/upload.md` actualizado).
 ## Hallazgos
 
-- F15.58: con `totalLifted` el total en KG es el acumulado de todos los HITs, pero el reparto Powerhit/Crosshit, la cifra en HP y el texto de TUT-02 («Hits que compiten en el ranking») siguen con el significado de `bests`. José (2026-12-05): se deja así; solo cambia la cifra del perfil. Probar contra PRE cuando F6.25 llegue a develop.
+- F15.58: con `totalLifted` el total en KG es el acumulado de todos los HITs, pero el reparto Powerhit/Crosshit, la cifra en HP y el texto de TUT-02 («Hits que compiten en el ranking») siguen con el significado de `bests`. José (2026-12-05): se deja así; solo cambia la cifra del perfil. **José (2026-12-06): se quita; el perfil vuelve a sumar `bests` y `totalLifted` se ignora hasta decidir dónde va (otro sitio).** Probar contra PRE cuando F6.25 llegue a develop.
 
 - F15.57: la copia de seguridad de Android sigue restaurando `hitbosss_tutorials` (tutoriales vistos), `hitbosss_appearance`, `hitbosss_whats_new` y `hitbosss_terms` al reinstalar o cambiar de móvil. José (2026-12-05): los tutoriales salen de la copia (F15.59); el resto se queda. Para ver los tutoriales en Maestro/e2e, `pm clear` en vez de desinstalar.
 
@@ -1846,3 +1846,4 @@ _(Cada tarea anota aquí lo que resolvió con A20 o B*, con la referencia.)_
 | 2026-12-05 | F15.58 done. Revisión APROBADA (menores de docs corregidos por el orquestador). 3602/3602, sin capturas nuevas. Pendiente probar contra PRE. |
 | 2026-12-05 | F15.59 done. Revisión APROBADA. 3602/3602 (`RankingPageBackupRulesTest` pasa a `PrefsBackupRulesTest`). Sin UI. |
 | 2026-12-06 | F15.60 done. Revisión APROBADA. 3605/3605, verifyRoborazziDebug OK sin capturas cambiadas. `getUserGender` queda solo para un API anterior a F6.27 (se puede quitar). |
+| 2026-12-06 | F15.58 revertida por orden de José: el total del perfil vuelve a ser la suma de `bests`; `totalLifted` se ignora (los fixtures del contrato lo conservan). |

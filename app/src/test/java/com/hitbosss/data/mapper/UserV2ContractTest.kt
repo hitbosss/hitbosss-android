@@ -58,8 +58,6 @@ class UserV2ContractTest {
                 socialNetworks = listOf(SocialNetwork(name = "instagram", url = "https://www.instagram.com/laser", username = "laser")),
                 // Total completo de PowerHIT (squat, benchpress, deadlift); CrossHIT no viene (F15.45).
                 officialPositions = mapOf(Sport.Powerlifting to 12),
-                // Todos sus HITs publicados (F15.58), no solo los tres que cuentan (447,5).
-                totalLifted = Weight(2740.0, kg),
             ),
             user(OpenApiFixtures.read("getUser.200.laser.json")),
         )
@@ -95,29 +93,6 @@ class UserV2ContractTest {
             "\"officialPositions\": [{\"sport\": \"streetlifting\", \"position\": 2}, {\"sport\": \"crossfit\", \"position\": 0}]",
         )
         assertEquals(emptyMap<Sport, Int>(), user(odd).officialPositions)
-    }
-
-    @Test
-    fun `totalLifted a cero, en libras, sin la clave y con una unidad que la app no conoce`() {
-        val base = OpenApiFixtures.read("getUser.200.laser.json")
-        val total = Regex(""""totalLifted": \{[^}]*\}""")
-        check(total.containsMatchIn(base))
-
-        // Sin HITs llega a 0, nunca null.
-        assertEquals(Weight(0.0, kg), user(base.replace(total, "\"totalLifted\": {\"value\": 0, \"unit\": \"kg\"}")).totalLifted)
-        assertEquals(
-            Weight(6040.6, WeightUnit.Lbs),
-            user(base.replace(total, "\"totalLifted\": {\"value\": 6040.6, \"unit\": \"lbs\"}")).totalLifted,
-        )
-
-        // El API de antes de F6.25 (PRE hoy) no trae la clave: el perfil se lee igual y la app suma los bests.
-        val withoutKey = base.replace(Regex("${total.pattern},\\s*"), "")
-        check(!withoutKey.contains("totalLifted"))
-        val legacy = user(withoutKey)
-        assertNull(legacy.totalLifted)
-        assertEquals(user(base).copy(totalLifted = null), legacy)
-
-        assertNull(user(base.replace(total, "\"totalLifted\": {\"value\": 12, \"unit\": \"stone\"}")).totalLifted)
     }
 
     @Test

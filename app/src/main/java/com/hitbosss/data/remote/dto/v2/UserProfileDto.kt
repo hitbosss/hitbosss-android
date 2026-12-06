@@ -19,8 +19,6 @@ data class UserProfileDto(
     val age: Int? = null,
     val socialNetworks: List<SocialNetworkDto> = emptyList(),
     val bests: List<BestDto> = emptyList(),
-    /** Peso total acumulado de todos sus HITs publicados, en la unidad de la respuesta (API F6.25); el API de antes no lo trae. */
-    val totalLifted: WeightDto? = null,
     /** Puesto en el `official` sin filtros de cada deporte con el total completo (API F6.20); el API de antes no lo trae. */
     val officialPositions: List<OfficialPositionDto> = emptyList(),
     val isOwn: Boolean = false,

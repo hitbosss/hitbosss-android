@@ -39,8 +39,6 @@ fun UserProfileDto.toDomain(): UserSummary = UserSummary(
     officialPositions = officialPositions
         .mapNotNull { dto -> Sport.fromApi(dto.sport)?.takeIf { dto.position >= 1 }?.let { it to dto.position } }
         .toMap(),
-    // Con una unidad que la app no entiende, como si no llegara: la ficha suma los `bests`.
-    totalLifted = totalLifted?.toDomain(),
 )
 
 /** `cm` → centímetros; `in` → pulgadas totales ([HeightUnit.Ft]); otra unidad → `null` (no se pinta). */

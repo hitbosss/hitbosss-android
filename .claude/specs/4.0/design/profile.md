@@ -216,15 +216,15 @@ Fondo `bg/surface`, tres pestañas iguales a 8 de los bordes, alto 44 + divisor 
        «1.980 HP» (HP).
      - «RANKING GLOBAL» → «#7» (título) → «de 18.492» y **chevron** a la derecha (toda la celda abre PRF-05).
 
-Cálculo (la app, desde `bests` salvo el total en KG, que viene de `totalLifted` si llega (F15.58, API F6.25); nota del contrato: «con ellas la app calcula total acumulado, reparto y ejercicio
+Cálculo (la app, desde `bests`; nota del contrato: «con ellas la app calcula total acumulado, reparto y ejercicio
 estrella»):
 
 | Dato | Regla | Ambigüedad |
 |---|---|---|
-| Total acumulado (KG) | `totalLifted.value` de `UserProfile` (F15.58, API F6.25: todos los HITs publicados, no solo los que cuentan; mismo valor propio y ajeno). Sin la clave (API anterior): suma de `bests[].total.value` | El Figma pinta 1.269,8 = PowerHIT 625 (sin el sumo) + CrossHIT 327,5 + StreetHIT 317,3; la suma de las 9 marcas da 1.519,8. Tutorial 02: «La suma del peso de todos tus Hits que compiten en el ranking». Q10 |
+| Total acumulado (KG) | Suma de `bests[].total.value` | El Figma pinta 1.269,8 = PowerHIT 625 (sin el sumo) + CrossHIT 327,5 + StreetHIT 317,3; la suma de las 9 marcas da 1.519,8. Tutorial 02: «La suma del peso de todos tus Hits que compiten en el ranking». Q10 |
 | Total acumulado (HP) | Suma de `bests[].hitPoints` | El Figma (12.000) sí suma los 4 de PowerHIT. Q10 |
 | «En N ejercicios» | `bests.size` | — |
-| Reparto % | Subtotal de cada disciplina / total, redondeado a entero; subtotales y total desde `bests` (no desde `totalLifted`) | Mismo criterio de subtotal que Q10 |
+| Reparto % | Subtotal de cada disciplina / total, redondeado a entero | Mismo criterio de subtotal que Q10 |
 | Ejercicio estrella | KG: el best de mayor `total`; HP: el de mayor `hitPoints` | Tutorial 02: «El ejercicio en el que más peso has levantado» |
 | Ranking global «#7 de 18.492» | **No hay dato en el API** | Q2 |
 
@@ -1089,7 +1089,7 @@ Ajustes → «HITs ocultos» con restaurar y borrar.
 | Q7 | ¿La cabecera se colapsa al hacer scroll (Header Compact) o se va con el contenido? | DS Header; no dibujado en Perfil | Compact fijo |
 | Q8 | Datos de cabecera a `null` (sin país, sin peso, sin altura, sin edad, género distinto) | No dibujado | «—» en datos; sin bandera si no hay país |
 | Q9 | Altura y unidades en **imperial** (`in`/`lbs`): no dibujado | C1, C8 | «5'11"» / «LBS» |
-| Q10 | **Total acumulado y subtotales**: el Figma suma PowerHIT = sentadilla + banca + peso muerto (excluye el sumo: 625) en kilos, pero suma los 4 en HP (6.790); el tutorial dice «la suma del peso de todos tus Hits que compiten en el ranking» (incluiría el sumo). ¿Regla? ¿Y si falta un ejercicio para el total oficial? | Flujo 01 r0c0/r1c0; Tutorial 02 r0c0 | Total = suma de todos los `bests` (kg y HP con la misma regla); subtotal de disciplina = suma de sus `bests`. Desde F15.58 el total en KG viene de `totalLifted` (todos los HITs publicados); HP y subtotales siguen desde `bests` |
+| Q10 | **Total acumulado y subtotales**: el Figma suma PowerHIT = sentadilla + banca + peso muerto (excluye el sumo: 625) en kilos, pero suma los 4 en HP (6.790); el tutorial dice «la suma del peso de todos tus Hits que compiten en el ranking» (incluiría el sumo). ¿Regla? ¿Y si falta un ejercicio para el total oficial? | Flujo 01 r0c0/r1c0; Tutorial 02 r0c0 | Total = suma de todos los `bests` (kg y HP con la misma regla); subtotal de disciplina = suma de sus `bests` |
 | Q11 | Fecha de la miniatura: ¿`performedAt` (grabación) o `publishedAt`? | Flujo 01 r1c1 | `performedAt` |
 | Q12 | **Resuelta (F15.46)**: es el objetivo de fuerza por ejercicio (marca en la barra y columna Objetivo); la escala es común (mayor marca × 1,1). Histórico: **«Objetivo»** en la barra de progreso: ¿es el objetivo de fuerza de Métricas o la escala? En el mock todas las barras usan la misma escala (≈300 kg). Para el rival no hay objetivos accesibles | Flujo 02 r0c1/r1c1; Flujo 07 r0c1 | Escala común = mayor `current` × 1,1 redondeado; quitar «Objetivo» de la leyenda si no es un dato |
 | Q13 | Cara a cara con ejercicios que solo tiene uno de los dos: ¿se listan?, ¿cuentan como gana/pierde? | Flujo 06 r1c1 | Se listan con «—»; no cuentan |

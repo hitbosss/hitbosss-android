@@ -213,24 +213,6 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `el peso total es el totalLifted del API y sin el se suman los bests`() = runTest(dispatcher) {
-        val withTotal = viewModel(FakeProfiles(user = Result.success(ProfileFixtures.user(totalLifted = Weight(12480.5, WeightUnit.Kg)))))
-        advanceUntilIdle()
-        val totals = withTotal.state.value.loaded().totals
-        assertEquals(Weight(12480.5, WeightUnit.Kg), totals.weight)
-        // HitPoints y ejercicios siguen saliendo de los bests (F15.58).
-        assertEquals(7630.0, totals.hitPoints, 0.0)
-        assertEquals(7, totals.exerciseCount)
-        val stats = totals.toStatsUi(ProfileStatsMode.Weight, Locale.forLanguageTag("es-ES"), hitPointsSymbol = "HP")
-        assertEquals("12.480,5", stats.total)
-
-        // PRE sin F6.25: sin `totalLifted`, la suma de los bests como antes.
-        val legacy = viewModel(FakeProfiles(user = Result.success(ProfileFixtures.user(totalLifted = null))))
-        advanceUntilIdle()
-        assertEquals(Weight(952.5, WeightUnit.Kg), legacy.state.value.loaded().totals.weight)
-    }
-
-    @Test
     fun `un deporte sin total completo no viene en officialPositions y su RK es un guion`() = runTest(dispatcher) {
         val profiles = FakeProfiles(user = Result.success(ProfileFixtures.user(officialPositions = mapOf(Sport.Powerlifting to 3))))
         val vm = viewModel(profiles)
