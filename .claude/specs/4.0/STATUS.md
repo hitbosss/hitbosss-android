@@ -164,6 +164,7 @@
 | F15.57 | Ranking: tras reinstalar, Powerhit · Sumatorio (la copia de seguridad no restaura la página) | F15.44 | done | José (2026-12-03): tras reinstalar abrió en Sentadilla. `tasks/F15.md` |
 | F15.58 | Perfil: peso total acumulado desde `totalLifted` (API F6.25) | — | done | API F6.25 en `feature/4.0-api`, aún no en PRE. `tasks/F15.md` |
 | F15.59 | Tutoriales fuera de la copia de seguridad (vuelven a salir al reinstalar) | F15.57 | done | José (2026-12-05). `tasks/F15.md` |
+| F15.60 | Ver Hit: género del dueño desde el HIT (API F6.27), sin llamada extra al perfil | — | todo | API F6.27 en PRE. `tasks/F15.md` |
 | F15.23 | Notificación de subida duplicada o superpuesta | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.24 | Ver Hit: hueco vacío bajo el carrusel | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
 | F15.25 | Ajustes: elegir tema (sistema / claro / oscuro) | — | done | Prueba manual de José (2026-11-30). `tasks/F15.md` |
